@@ -140,6 +140,8 @@ final class AppModel {
         if arguments.contains("-uitest") {
             AIConsent.defaults = UserDefaults(suiteName: "uitest") ?? .standard
             if !arguments.contains("-uitest-no-consent") { AIConsent.grant() } else { AIConsent.revoke() }
+            // Base vide à chaque lancement : structure de la journée (réglage de l'appareil) remise à l'automatique.
+            DayStructure.store(nil)
             let key = arguments.contains("-uitest-no-key") ? nil : "sk-uitest-0000"
             return AppModel(
                 clock: SystemClock(), keyStore: InMemoryKeyStore(key: key), transport: UITestAITransport(), isUITest: true
