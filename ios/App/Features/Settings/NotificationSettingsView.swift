@@ -50,6 +50,10 @@ struct NotificationSettingsView: View {
                 minutes: $notifications.settings.shoppingMinutes,
                 footer: "Premier jour du planning, s'il reste des articles à cocher."
             )
+            reminder(
+                "Bilan", toggle: "Bilan de la semaine", enabled: $notifications.settings.recapEnabled,
+                minutes: $notifications.settings.recapMinutes, footer: "Le soir du dernier jour planifié."
+            )
         }
         .themedList()
         .navigationTitle("Notifications")

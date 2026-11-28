@@ -142,6 +142,8 @@ final class NotificationService: NSObject {
             model.deepLink = .weighIn
         case .shopping:
             model.selectedTab = .shopping
+        case .recap:
+            model.selectedTab = .journal
         case nil: break
         }
     }

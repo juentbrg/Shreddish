@@ -1,0 +1,59 @@
+import StoreKit
+import SwiftUI
+
+/// Réglages → Abonnement (spec 017, FR-1715) : formule en cours, essai, renouvellement, gestion Apple ;
+/// écran d'achat seulement sans abonnement.
+struct SubscriptionSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var showPaywall = false
+    @State private var showManage = false
+
+    var body: some View {
+        let store = model.subscriptions
+        List {
+            if let active = store.active {
+                Section {
+                    LabeledContent("Formule", value: active.isYearly ? String(localized: "Annuelle") : String(localized: "Mensuelle"))
+                    if let date = active.expiresAt {
+                        LabeledContent(Self.dateLabel(active), value: date.formatted(date: .long, time: .omitted))
+                    }
+                } header: {
+                    ListHeader { Text(active.isTrial ? "Essai gratuit en cours" : "Abonnement actif") }
+                } footer: {
+                    if !active.willRenew {
+                        ListFooter { Text("Résilié : accès complet jusqu'à la date de fin.") }
+                    }
+                }
+                .accessibilityIdentifier("activeSubscription")
+                Section {
+                    Button("Gérer mon abonnement", systemImage: "creditcard") { showManage = true }
+                        .accessibilityIdentifier("manageSubscription")
+                }
+            } else {
+                Section {
+                    Button(
+                        store.isEligibleForTrial ? "Essayer 7 jours gratuitement" : "S'abonner",
+                        systemImage: "sparkles"
+                    ) { showPaywall = true }
+                    .accessibilityIdentifier("openPaywall")
+                } footer: {
+                    ListFooter { Text("Un abonnement couvre tout le foyer.") }
+                }
+            }
+            Section {
+                Button("Restaurer mes achats") { Task { await store.restore() } }
+            }
+        }
+        .themedList()
+        .navigationTitle("Abonnement")
+        .task { await store.load() }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .manageSubscriptionsSheet(isPresented: $showManage)
+        .onChange(of: showManage) { _, shown in if !shown { Task { await store.refresh() } } }
+    }
+
+    private static func dateLabel(_ active: ActiveSubscription) -> LocalizedStringKey {
+        if !active.willRenew { return "Fin de l'accès" }
+        return active.isTrial ? "Premier paiement" : "Renouvellement"
+    }
+}

@@ -1,5 +1,6 @@
 import ShreddishCore
 import SwiftData
+import StoreKit
 import SwiftUI
 
 /// Journal alimentaire : repas mangés / sautés, extras, réel face à la cible (US4 ; design « Écrans clairs »).
@@ -69,6 +70,7 @@ struct JournalView: View {
 struct JournalDayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
+    @Environment(\.requestReview) private var requestReview
     let day: DayPlan
     @State private var showAddExtra = false
 
@@ -106,6 +108,18 @@ struct JournalDayView: View {
         meal.setStatus(status, at: model.clock.now)
         meal.eatenFraction = status == .eaten && fraction != 1 ? fraction : nil
         try? context.save()
+        if status == .eaten { askForReviewIfDeserved() }
+    }
+
+    /// Note App Store demandée après plusieurs jours suivis (ReviewPrompt).
+    private func askForReviewIfDeserved() {
+        guard !model.isUITest else { return }
+        let defaults = UserDefaults.standard
+        let last = defaults.object(forKey: ReviewPrompt.lastAskedKey) as? Date
+        guard ReviewPrompt.shouldAsk(trackedDays: ReviewPrompt.trackedDays(in: context), lastAskedAt: last, now: model.clock.now)
+        else { return }
+        defaults.set(model.clock.now, forKey: ReviewPrompt.lastAskedKey)
+        requestReview()
     }
 
     private var extras: some View {

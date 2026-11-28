@@ -19,6 +19,15 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Pour SwiftUI ; `nil` : thème de l'iPhone.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
     private var style: UIUserInterfaceStyle {
         switch self {
         case .system: .unspecified
@@ -32,7 +41,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     @MainActor
     func apply() {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            // Fenêtre inchangée si déjà au bon style : réassigner relance le rendu des barres (grands titres).
+            for window in scene.windows where window.overrideUserInterfaceStyle != style {
+                window.overrideUserInterfaceStyle = style
+            }
         }
     }
 }

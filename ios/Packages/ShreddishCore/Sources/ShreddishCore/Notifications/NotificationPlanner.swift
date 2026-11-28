@@ -16,10 +16,15 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
     public var prepMinutes = 10 * 60
     public var shoppingEnabled = true
     public var shoppingMinutes = 10 * 60
+    /// Bilan de la semaine, le soir du dernier jour planifié.
+    public var recapEnabled = true
+    public var recapMinutes = 20 * 60
 
     public init() {}
 
-    public var anyEnabled: Bool { mealsEnabled || weighInEnabled || planNextEnabled || prepEnabled || shoppingEnabled }
+    public var anyEnabled: Bool {
+        mealsEnabled || weighInEnabled || planNextEnabled || prepEnabled || shoppingEnabled || recapEnabled
+    }
 
     // Champs ajoutés plus tard : défaut si absents.
     public init(from decoder: any Decoder) throws {
@@ -38,12 +43,14 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
         prepMinutes = value(.prepMinutes, defaults.prepMinutes)
         shoppingEnabled = value(.shoppingEnabled, defaults.shoppingEnabled)
         shoppingMinutes = value(.shoppingMinutes, defaults.shoppingMinutes)
+        recapEnabled = value(.recapEnabled, defaults.recapEnabled)
+        recapMinutes = value(.recapMinutes, defaults.recapMinutes)
     }
 }
 
 /// Nature d'un rappel : catégorie iOS et onglet ouvert au toucher.
 public enum ReminderKind: String, Sendable, CaseIterable {
-    case meal, weighIn, planNext, prep, shopping
+    case meal, weighIn, planNext, prep, shopping, recap
 }
 
 /// Rappel à programmer.
@@ -120,6 +127,7 @@ public enum NotificationPlanner {
         }
         if settings.prepEnabled { reminders += prepSessions(input.plans, minutes: settings.prepMinutes, window: window) }
         if settings.shoppingEnabled { reminders += shopping(input.plans, minutes: settings.shoppingMinutes, window: window) }
+        if settings.recapEnabled { reminders += recaps(input.plans, minutes: settings.recapMinutes, window: window) }
         return Array(reminders.sorted { $0.date < $1.date }.prefix(maxReminders))
     }
 
@@ -202,6 +210,20 @@ public enum NotificationPlanner {
                 body: count > 1
                     ? String(localized: "\(count) articles à acheter sur ta liste.", bundle: .module)
                     : String(localized: "\(count) article à acheter sur ta liste.", bundle: .module)
+            )
+        }
+    }
+}
+
+extension NotificationPlanner {
+    /// Bilan le soir du dernier jour de chaque planning : repas suivis, poids, budget (journal).
+    static func recaps(_ plans: [ReminderInput.PlanSlot], minutes: Int, window: Window) -> [PlannedReminder] {
+        plans.compactMap { plan in
+            guard let date = window.upcoming(plan.endDay, minutes) else { return nil }
+            return PlannedReminder(
+                id: "recap-\(plan.endDay.key)", kind: .recap, date: date,
+                title: String(localized: "Bilan de ta semaine", bundle: .module),
+                body: String(localized: "Repas suivis, poids, budget : vois comment s'est passée ta semaine.", bundle: .module)
             )
         }
     }
