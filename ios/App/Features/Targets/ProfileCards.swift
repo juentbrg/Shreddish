@@ -10,7 +10,7 @@ struct WeightSummaryCard: View {
     let weighIn: () -> Void
 
     var body: some View {
-        let today = model.clock.today
+        let today = model.today
         let recent = entries.filter { $0.day >= today.adding(days: -21) }
         let current = entries.last?.weightKg ?? profile.weightKg
         HStack(spacing: 12) {

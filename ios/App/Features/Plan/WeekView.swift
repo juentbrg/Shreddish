@@ -26,16 +26,20 @@ struct WeekView: View {
     }
 
     private var shownPlan: WeeklyPlan? {
-        weeks.first { $0.id == selectedPlanID } ?? PlanStore.focusPlan(activePlans, today: model.clock.today)
+        weeks.first { $0.id == selectedPlanID } ?? PlanStore.focusPlan(activePlans, today: model.today)
     }
+
+    /// Plus aucun repas prévu aujourd'hui ni après (dernier planning terminé) : écran pour planifier, historique
+    /// toujours dans le menu.
+    private var hasPlanAhead: Bool { activePlans.contains { $0.endDay >= model.today } }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let plan = shownPlan {
+                if let plan = shownPlan, hasPlanAhead || selectedPlanID != nil {
                     VStack(spacing: 0) {
                         WeekNavigator(
-                            weeks: weeks, selected: plan, today: model.clock.today,
+                            weeks: weeks, selected: plan, today: model.today,
                             planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil
                         ) { id in
                             withAnimation(Motion.snappy) { selectedPlanID = id }
@@ -54,6 +58,8 @@ struct WeekView: View {
                 }
             }
             .navigationTitle("Ma semaine")
+            // Nouveau jour : retour au planning du jour, choix d'une autre semaine oublié.
+            .onChange(of: model.dayKey) { selectedPlanID = nil }
             .toolbar { toolbar }
             .navigationDestination(for: MealRef.self) { ref in
                 if let meal = meal(ref) { MealDetailView(meal: meal) }
@@ -77,7 +83,7 @@ struct WeekView: View {
             .onAppear(perform: openDeepLink)
             .onChange(of: model.deepLink) { openDeepLink() }
             .sheet(isPresented: $showNewWeek) {
-                NewWeekSheet(today: model.clock.today, activePlans: activePlans) { start, dayCount, pantry, recipes in
+                NewWeekSheet(today: model.today, activePlans: activePlans) { start, dayCount, pantry, recipes in
                     showNewWeek = false
                     generate(from: start, dayCount: dayCount, pantry: pantry, recipes: recipes)
                 }
@@ -155,10 +161,17 @@ struct WeekView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("Pas encore de planning", systemImage: "fork.knife")
+            Label(
+                plans.isEmpty ? LocalizedStringKey("Pas encore de planning") : LocalizedStringKey("Ta semaine est terminée"),
+                systemImage: "fork.knife"
+            )
         } description: {
             if model.hasAPIKey {
-                Text("7 jours de repas simples, calés sur tes cibles.")
+                Text(plans.isEmpty
+                    ? LocalizedStringKey("7 jours de repas simples, calés sur tes cibles.")
+                    : LocalizedStringKey(
+                        "Plus aucun repas prévu à partir d'aujourd'hui. Planifie la suite : 7 jours calés sur tes cibles."
+                    ))
             } else {
                 Text("Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.")
                     .accessibilityIdentifier("missingAPIKey")
@@ -188,7 +201,7 @@ struct WeekView: View {
 
     /// Bouton « Planifier la suite » : seulement sous le dernier planning actif, s'il n'est pas terminé.
     private func canPlanAfter(_ plan: WeeklyPlan) -> Bool {
-        model.hasAPIKey && !model.isBusy && plan.id == activePlans.last?.id && plan.endDay >= model.clock.today
+        model.hasAPIKey && !model.isBusy && plan.id == activePlans.last?.id && plan.endDay >= model.today
     }
 
     private func generate(from start: LocalDay, dayCount: Int, pantry: [IngredientDTO], recipes: [SavedRecipe]) {
@@ -198,7 +211,7 @@ struct WeekView: View {
         let live = model.liveMealsHandler
         selectedPlanID = nil
         let liveWeek = LiveWeek(
-            startDay: max(start, model.clock.today), dayCount: min(max(dayCount, 1), 7),
+            startDay: max(start, model.today), dayCount: min(max(dayCount, 1), 7),
             mealsPerDay: preferences.mealsPerDay, targetKcal: profile.targets(clock: model.clock)?.targetKcal
         )
         let model = model
@@ -305,7 +318,7 @@ struct WeekPlanList: View {
     private var days: [DayPlan] { plan.sortedDays }
 
     private var selectedDay: DayPlan? {
-        let offset = selectedOffset ?? days.first { $0.day == model.clock.today }?.offset ?? 0
+        let offset = selectedOffset ?? days.first { $0.day == model.today }?.offset ?? 0
         return days.first { $0.offset == offset } ?? days.first
     }
 
@@ -332,7 +345,7 @@ struct WeekPlanList: View {
                     }
                     BannedMealsBanner()
                 }
-                DayStrip(days: days, selected: selectedDay?.offset, today: model.clock.today) { offset in
+                DayStrip(days: days, selected: selectedDay?.offset, today: model.today) { offset in
                     withAnimation(Motion.snappy) { selectedOffset = offset }
                 }
                 if let day = selectedDay {

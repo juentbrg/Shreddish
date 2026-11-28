@@ -12694,6 +12694,34 @@
         }
       }
     },
+    "Plus aucun repas prévu à partir d'aujourd'hui. Planifie la suite : 7 jours calés sur tes cibles.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab heute sind keine Mahlzeiten mehr geplant. Plane die nächsten 7 Tage, abgestimmt auf deine Ziele."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No meals planned from today. Plan what's next: 7 days tailored to your targets."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay comidas previstas a partir de hoy. Planifica lo siguiente: 7 días ajustados a tus objetivos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun pasto previsto da oggi. Pianifica i prossimi 7 giorni, calibrati sui tuoi obiettivi."
+          }
+        }
+      }
+    },
     "Plus de 10 000 pas, ou métier physique.": {
       "localizations": {
         "de": {
@@ -17516,6 +17544,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La tua settimana è pronta"
+          }
+        }
+      }
+    },
+    "Ta semaine est terminée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Woche ist vorbei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week is over"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu semana ha terminado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua settimana è finita"
           }
         }
       }

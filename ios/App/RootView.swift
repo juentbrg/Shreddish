@@ -19,11 +19,11 @@ struct RootView: View {
         } else {
             tabs
                 .task {
-                    Self.cleanUpStoredData(in: context, today: model.clock.today)
+                    Self.cleanUpStoredData(in: context, today: model.today)
                     Prices.shared.refresh(in: context)
                     // Une fois : recettes écrites avant l'ajustement des portions, réécrites aux bonnes quantités.
                     if !UserDefaults.standard.bool(forKey: "staleRecipesCleared") {
-                        PlanStore.clearStaleRecipes(from: model.clock.today, in: context)
+                        PlanStore.clearStaleRecipes(from: model.today, in: context)
                         UserDefaults.standard.set(true, forKey: "staleRecipesCleared")
                     }
                     model.recipes.fillMissing(in: context)
@@ -32,8 +32,13 @@ struct RootView: View {
                     await model.notifications.reschedule()
                     await model.health.sync(container: context.container, clock: model.clock)
                 }
+                // Minuit passé, l'app ouverte : planning du nouveau jour.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    model.refreshDay()
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        model.refreshDay()
                         Prices.shared.refresh(in: context)
                         model.calibrateIfDue(context: context)
                         Task { await model.health.sync(container: context.container, clock: model.clock) }

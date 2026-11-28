@@ -64,7 +64,7 @@ final class WatchBridge: NSObject {
             meal?.eatenFraction = nil
         case let .weight(kg):
             guard NutritionCalculator.weightRange.contains(kg) else { return }
-            let today = model.clock.today
+            let today = model.today
             let entries = (try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []
             if let existing = entries.first(where: { $0.dayKey == today.key }) {
                 existing.weightKg = kg

@@ -54,7 +54,7 @@ struct OnboardingView: View {
         if (try? context.fetchCount(FetchDescriptor<Preferences>())) ?? 0 == 0 {
             context.insert(Prices.shared.newPreferences())
         }
-        let day = model.clock.today
+        let day = model.today
         context.insert(WeightEntry(day: day, weightKg: input.weightKg, recordedAt: model.clock.now))
         try? context.save()
         model.selectedTab = .targets

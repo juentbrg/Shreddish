@@ -11,7 +11,7 @@ struct JournalView: View {
     @State private var selectedKey: Int?
 
     /// Planning du jour (spec 006 : semaine en cours avant la semaine à venir).
-    private var plan: WeeklyPlan? { PlanStore.focusPlan(plans, today: model.clock.today) }
+    private var plan: WeeklyPlan? { PlanStore.focusPlan(plans, today: model.today) }
 
     var body: some View {
         NavigationStack {
@@ -27,6 +27,7 @@ struct JournalView: View {
                 }
             }
             .navigationTitle("Journal")
+            .onChange(of: model.dayKey) { selectedKey = nil }
             .toolbar {
                 if let plan {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -44,14 +45,14 @@ struct JournalView: View {
 
     private func content(_ plan: WeeklyPlan) -> some View {
         let days = plan.sortedDays
-        let todayKey = model.clock.today.key
+        let todayKey = model.today.key
         let defaultKey = days.first { $0.dayKey == todayKey }?.dayKey ?? days.first?.dayKey
         // Jour choisi absent du planning affiché (nouvelle semaine) : retour au jour par défaut.
         let key = selectedKey.flatMap { selected in days.contains { $0.dayKey == selected } ? selected : nil } ?? defaultKey
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 DayStrip(
-                    days: days, selected: days.first { $0.dayKey == key }?.offset, today: model.clock.today,
+                    days: days, selected: days.first { $0.dayKey == key }?.offset, today: model.today,
                     idPrefix: "journal-day-"
                 ) { offset in
                     selectedKey = days.first { $0.offset == offset }?.dayKey
@@ -77,14 +78,14 @@ struct JournalDayView: View {
 
     /// Prochain repas à cocher, mis en avant le jour même.
     private var nextMeal: Meal? {
-        guard day.day == model.clock.today else { return nil }
+        guard day.day == model.today else { return nil }
         return day.sortedMeals.first { $0.status == .planned }
     }
 
     var body: some View {
         let meals = day.sortedMeals
         VStack(alignment: .leading, spacing: 18) {
-            JournalHeroCard(day: day, isToday: day.day == model.clock.today)
+            JournalHeroCard(day: day, isToday: day.day == model.today)
                 .cascadeIn(0)
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(

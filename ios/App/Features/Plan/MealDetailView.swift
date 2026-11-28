@@ -138,7 +138,7 @@ struct MealDetailView: View {
             guard let preferences = allPreferences.first else { return }
             preferences.ban(food)
             try? context.save()
-            bannedMeals = PlanStore.upcomingMeals(containing: food, from: model.clock.today, in: context)
+            bannedMeals = PlanStore.upcomingMeals(containing: food, from: model.today, in: context)
             banned = food
         }
         .alert(

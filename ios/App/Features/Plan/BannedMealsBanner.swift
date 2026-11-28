@@ -13,7 +13,7 @@ struct BannedMealsBanner: View {
 
     var body: some View {
         let banned = allPreferences.first?.excludedFoods ?? []
-        let meals = PlanStore.upcomingMeals(containingAnyOf: banned, from: model.clock.today, in: context)
+        let meals = PlanStore.upcomingMeals(containingAnyOf: banned, from: model.today, in: context)
         if !meals.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Label {

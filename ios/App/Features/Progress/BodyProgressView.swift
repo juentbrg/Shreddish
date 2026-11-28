@@ -17,7 +17,7 @@ struct BodyProgressView: View {
     @State private var sharePhotos = false
 
     private var report: MonthlyReport {
-        let today = model.clock.today
+        let today = model.today
         let meals = plans.flatMap(\.days).filter { $0.day <= today }.flatMap { day in day.meals.map { (day: day.day, status: $0.status) } }
         return MonthlyReport.make(
             today: today, weights: weights.map(\.point),
@@ -166,7 +166,7 @@ struct BodyProgressView: View {
               let image = UIImage(data: data) else { return }
         // Réduite à 1600 px : assez pour comparer, légère pour iCloud.
         let jpeg = image.scaled(maxSide: 1600).jpegData(compressionQuality: 0.8) ?? data
-        context.insert(ProgressPhoto(day: model.clock.today, pose: "front", imageData: jpeg, createdAt: model.clock.now))
+        context.insert(ProgressPhoto(day: model.today, pose: "front", imageData: jpeg, createdAt: model.clock.now))
         try? context.save()
         pickedPhoto = nil
     }
@@ -226,7 +226,7 @@ private struct MeasurementEditView: View {
     }
 
     private func save() {
-        let entry = BodyMeasurement(day: model.clock.today, recordedAt: model.clock.now)
+        let entry = BodyMeasurement(day: model.today, recordedAt: model.clock.now)
         entry.waistCm = parse(values[0])
         entry.hipsCm = parse(values[1])
         entry.chestCm = parse(values[2])
