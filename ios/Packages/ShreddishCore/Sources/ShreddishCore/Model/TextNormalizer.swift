@@ -12,8 +12,17 @@ public enum TextNormalizer {
             .replacingOccurrences(of: "\u{2013}", with: "-")
     }
 
+    /// Résultats mémorisés : fonctions pures appelées des milliers de fois par génération et par liste.
+    private static let basicMemo = StringMemo<String>()
+    private static let singularMemo = StringMemo<String>()
+    private static let wordsMemo = StringMemo<[String]>()
+
     /// Minuscules, sans accents ni ligatures, trim, espaces multiples réduits.
     public static func basic(_ text: String) -> String {
+        basicMemo.value(for: text) { computeBasic($0) }
+    }
+
+    private static func computeBasic(_ text: String) -> String {
         text
             .replacingOccurrences(of: "œ", with: "oe")
             .replacingOccurrences(of: "Œ", with: "oe")
@@ -28,7 +37,9 @@ public enum TextNormalizer {
 
     /// Mots au singulier, ponctuation retirée : « Beurre d'arachides, » → ["beurre", "d", "arachide"].
     public static func words(_ text: String) -> [String] {
-        singular(String(basic(text).map { $0.isLetter || $0.isNumber ? $0 : " " })).split(separator: " ").map(String.init)
+        wordsMemo.value(for: text) { text in
+            singular(String(basic(text).map { $0.isLetter || $0.isNumber ? $0 : " " })).split(separator: " ").map(String.init)
+        }
     }
 
     /// Les mots de `needle` se suivent dans `text` : « lait » trouvé dans « lait demi-écrémé », pas dans
@@ -44,6 +55,10 @@ public enum TextNormalizer {
     /// (sauf « ss »). Pas de grammaire complète : il suffit que deux formes d'un même aliment
     /// donnent la même clé (research R11).
     public static func singular(_ text: String) -> String {
+        singularMemo.value(for: text) { computeSingular($0) }
+    }
+
+    private static func computeSingular(_ text: String) -> String {
         basic(text)
             .split(separator: " ")
             .map { word -> String in
@@ -54,5 +69,26 @@ public enum TextNormalizer {
                 return word
             }
             .joined(separator: " ")
+    }
+}
+
+/// Cache texte → résultat, vidé au-delà de `capacity` entrées (noms d'aliments : ensemble borné), sûr entre fils.
+final class StringMemo<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private let capacity: Int
+    private var values: [String: Value] = [:]
+
+    init(capacity: Int = 8192) {
+        self.capacity = capacity
+    }
+
+    func value(for key: String, compute: (String) -> Value) -> Value {
+        if let cached = lock.withLock({ values[key] }) { return cached }
+        let value = compute(key)
+        lock.withLock {
+            if values.count >= capacity { values.removeAll(keepingCapacity: true) }
+            values[key] = value
+        }
+        return value
     }
 }

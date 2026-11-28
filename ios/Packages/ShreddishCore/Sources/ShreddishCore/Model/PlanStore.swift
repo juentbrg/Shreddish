@@ -254,8 +254,47 @@ public enum PlanStore {
     }
 
     /// Ticket de tous les repas du planning, mangés compris : coût de la semaine face au budget (spec 019).
+    /// Mémorisé tant que ses entrées ne changent pas (lu dans le corps des vues, coûteux à recalculer).
     public static func fullShoppingSummary(for plan: WeeklyPlan, in context: ModelContext) -> ShoppingSummary {
-        ShoppingListBuilder.summary(shoppingLines(for: plan, in: context, allMeals: true))
+        let key = summaryKey(for: plan, in: context)
+        if let cached = summaryMemo.value(for: key) { return cached }
+        let summary = ShoppingListBuilder.summary(shoppingLines(for: plan, in: context, allMeals: true))
+        summaryMemo.store(summary, for: key)
+        return summary
+    }
+
+    private static let summaryMemo = Memo<Int, ShoppingSummary>(capacity: 8)
+
+    /// Empreinte des entrées du ticket, sans lecture en base : ingrédients de tous les repas, et articles de la
+    /// liste (quantités, prix). La liste est reconstruite à chaque changement du foyer, des compléments
+    /// possédés, des ingrédients à écouler ou des restes du planning précédent : ses articles en portent la trace.
+    private static func summaryKey(for plan: WeeklyPlan, in context: ModelContext) -> Int {
+        // Relations sans ordre : somme des empreintes de chaque élément, indépendante de l'ordre de lecture.
+        var meals = 0
+        for day in plan.days {
+            for meal in day.meals {
+                // Tous les octets : le hachage de `Data` peut se limiter au début (quantités plus loin).
+                var hasher = Hasher()
+                hasher.combine(day.dayKey)
+                hasher.combine(meal.order)
+                meal.ingredientsData.withUnsafeBytes { hasher.combine(bytes: $0) }
+                meals &+= hasher.finalize()
+            }
+        }
+        var items = 0
+        for item in plan.shoppingItems {
+            var hasher = Hasher()
+            hasher.combine(item.key)
+            hasher.combine(item.totalQuantity)
+            hasher.combine(item.costEUR)
+            items &+= hasher.finalize()
+        }
+        var hasher = Hasher()
+        hasher.combine(plan.id)
+        plan.pantryData?.withUnsafeBytes { hasher.combine(bytes: $0) }
+        hasher.combine(meals)
+        hasher.combine(items)
+        return hasher.finalize()
     }
 
     /// Repas prévus des plannings actifs remis aux prix de la table (mise à jour de `prices.json`, spec 018) ;
@@ -324,10 +363,22 @@ public enum PlanStore {
 
     public static func cleanUpStoredData(in context: ModelContext, today: LocalDay? = nil) {
         if let today { validatePastShopping(today: today, in: context) }
-        let clean = TextNormalizer.withoutDashes
-        func cleanData(_ data: Data) -> Data {
-            String(data: data, encoding: .utf8).map { Data(clean($0).utf8) } ?? data
+        cleanMealTexts(in: context)
+        repriceActivePlans(in: context, today: today)
+        cleanPlansAndLists(in: context)
+        for preferences in (try? context.fetch(FetchDescriptor<Preferences>())) ?? [] {
+            preferences.upgradeLegacyDefaultModel()
         }
+        if context.hasChanges { try? context.save() }
+    }
+
+    private static func cleanData(_ data: Data) -> Data {
+        String(data: data, encoding: .utf8).map { Data(TextNormalizer.withoutDashes($0).utf8) } ?? data
+    }
+
+    /// Noms, étapes et ingrédients sans tiret cadratin.
+    private static func cleanMealTexts(in context: ModelContext) {
+        let clean = TextNormalizer.withoutDashes
         for meal in (try? context.fetch(FetchDescriptor<Meal>())) ?? [] {
             if clean(meal.name) != meal.name { meal.name = clean(meal.name) }
             let steps = meal.steps.map(clean)
@@ -335,7 +386,11 @@ public enum PlanStore {
             let ingredients = cleanData(meal.ingredientsData)
             if ingredients != meal.ingredientsData { meal.ingredientsData = ingredients }
         }
-        repriceActivePlans(in: context, today: today)
+    }
+
+    /// Sessions de batch cooking, listes de courses d'anciennes versions, articles et extras nettoyés.
+    private static func cleanPlansAndLists(in context: ModelContext) {
+        let clean = TextNormalizer.withoutDashes
         for plan in (try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? [] {
             let sessions = cleanData(plan.prepSessionsData)
             if sessions != plan.prepSessionsData { plan.prepSessionsData = sessions }
@@ -345,9 +400,5 @@ public enum PlanStore {
         for extra in (try? context.fetch(FetchDescriptor<ExtraEntry>())) ?? [] where clean(extra.name) != extra.name {
             extra.name = clean(extra.name)
         }
-        for preferences in (try? context.fetch(FetchDescriptor<Preferences>())) ?? [] {
-            preferences.upgradeLegacyDefaultModel()
-        }
-        if context.hasChanges { try? context.save() }
     }
 }

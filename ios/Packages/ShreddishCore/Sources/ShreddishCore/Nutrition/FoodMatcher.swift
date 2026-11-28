@@ -18,11 +18,11 @@ public enum FoodMatcher {
     static let macroTolerance = 0.15
 
     public static func match(_ name: String, in catalog: FoodCatalog = .shared, candidates limit: Int = 5) -> Outcome {
-        let ranked = rank(name, in: catalog)
+        let ranked = rankedCandidates(name, in: catalog)
         guard let best = ranked.first, best.score >= minimumScore else { return .notFound }
-        // Nom identique à un aliment Ciqual : pas d'ambiguïté.
+        // Nom identique à un aliment Ciqual : pas d'ambiguïté (mots du catalogue déjà calculés).
         let query = Set(tokens(name))
-        if let exact = ranked.first(where: { Set(tokens($0.food.name)) == query }) { return .confident(exact.food) }
+        if let exact = ranked.first(where: { Set($0.tokens) == query }) { return .confident(exact.food) }
         let close = ranked.prefix { best.score - $0.score <= tieMargin }.map(\.food)
         if close.allSatisfy({ interchangeable($0, best.food) }) { return .confident(best.food) }
         return .ambiguous(Array(ranked.prefix(limit).map(\.food)))
@@ -30,10 +30,21 @@ public enum FoodMatcher {
 
     /// Candidats classés, meilleur d'abord.
     public static func rank(_ name: String, in catalog: FoodCatalog = .shared) -> [(food: Food, score: Double)] {
+        rankedCandidates(name, in: catalog).map { (food: $0.food, score: $0.score) }
+    }
+
+    /// Candidat classé, avec ses mots (déjà calculés par le catalogue).
+    private struct Candidate {
+        let food: Food
+        let score: Double
+        let tokens: [String]
+    }
+
+    private static func rankedCandidates(_ name: String, in catalog: FoodCatalog) -> [Candidate] {
         let query = tokens(name)
         guard !query.isEmpty else { return [] }
         return catalog.candidatePositions(for: query)
-            .map { (food: catalog.foods[$0], score: score(query: query, food: catalog.tokens[$0])) }
+            .map { Candidate(food: catalog.foods[$0], score: score(query: query, food: catalog.tokens[$0]), tokens: catalog.tokens[$0]) }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.food.name.count < $1.food.name.count }
     }
 
@@ -64,6 +75,13 @@ public enum FoodMatcher {
     /// Mots normalisés : sans accents, au singulier, synonymes ramenés au vocabulaire Ciqual ;
     /// « 0 % » → « p0 ».
     public static func tokens(_ text: String) -> [String] {
+        tokensMemo.value(for: text) { computeTokens($0) }
+    }
+
+    /// Mots mémorisés (fonction pure, expression régulière coûteuse).
+    private static let tokensMemo = StringMemo<[String]>()
+
+    private static func computeTokens(_ text: String) -> [String] {
         var text = TextNormalizer.basic(text)
         text = text.replacing(/(\d+(?:[.,]\d+)?)\s*%/) { match in " p\(match.output.1.replacingOccurrences(of: ",", with: ".")) " }
         return text

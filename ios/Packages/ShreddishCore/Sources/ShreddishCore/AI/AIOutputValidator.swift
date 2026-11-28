@@ -109,14 +109,6 @@ public enum ValidationIssue: Equatable, Sendable {
         default: false
         }
     }
-
-    /// Coût au-dessus du plafond : justifie un nouvel essai avec retour de coût.
-    public var isOverCeiling: Bool {
-        switch self {
-        case .weekOverBudget, .overCostLimit: true
-        default: false
-        }
-    }
 }
 
 public struct ValidationResult<Value: Sendable>: Sendable {

@@ -282,10 +282,6 @@ public enum ShoppingListBuilder {
         }
     }
 
-    public static func totalCost(_ lines: [ShoppingLine]) -> Double {
-        lines.reduce(0) { $0 + $1.costEur }
-    }
-
     private static func displayName(_ name: String) -> String {
         let trimmed = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return trimmed.prefix(1).uppercased() + trimmed.dropFirst()

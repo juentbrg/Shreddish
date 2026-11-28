@@ -115,8 +115,6 @@ public final class PriceCatalog: Sendable {
     /// Produit par identifiant (clé d'une ligne de courses).
     public func product(id: String) -> PurchaseProduct? { productsById[id] }
 
-    public var allProducts: [PurchaseProduct] { Array(productsById.values) }
-
     /// Aliment Ciqual « tel qu'acheté » d'un produit (part mangée ≤ 1 la plus haute : cru, égoutté), pour
     /// exprimer un reste en quantité mangeable.
     public func purchasedFood(productId: String) -> (code: Int, edibleYield: Double)? {
