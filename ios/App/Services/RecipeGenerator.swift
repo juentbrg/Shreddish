@@ -5,6 +5,8 @@ import SwiftData
 
 /// Recettes rédigées après la semaine, en arrière-plan (spec 010). Un repas ouvert avant sa recette passe
 /// en priorité. Échec : recette laissée vide, redemandée à l'ouverture du repas ou au prochain lancement.
+/// Batch cooking (spec 025, FR-2505) : un appel par session écrit son déroulé et les étapes du jour J de ses
+/// repas, à la place de leurs recettes ; session en échec : ses repas reçoivent une recette classique.
 @MainActor
 @Observable
 final class RecipeGenerator {
@@ -15,6 +17,9 @@ final class RecipeGenerator {
     /// Repas en cours de rédaction.
     private(set) var inFlight: Set<PersistentIdentifier> = []
     private var queue: [PersistentIdentifier] = []
+    /// Sessions en cours d'écriture, puis en échec pendant ce lancement (« planning-index »).
+    private(set) var sessionsInFlight: Set<String> = []
+    private var failedSessions: Set<String> = []
 
     init(client: OpenAIClient, keyStore: any APIKeyStore) {
         self.client = client
@@ -30,25 +35,95 @@ final class RecipeGenerator {
 
     func isPreparing(_ meal: Meal) -> Bool {
         inFlight.contains(meal.persistentModelID) || queue.contains(meal.persistentModelID)
+            || Self.sessionKey(of: meal).map(sessionsInFlight.contains) == true
     }
 
-    /// Met en file toutes les recettes manquantes des plannings actifs.
+    /// Met en file toutes les recettes manquantes des plannings actifs ; déroulés de session d'abord.
     func fillMissing(in context: ModelContext) {
+        writeSessions(in: context)
         let meals = PlanStore.activePlans(in: context).flatMap(\.sortedDays).flatMap(\.sortedMeals).filter(\.needsRecipe)
-        for meal in meals where !isPreparing(meal) { queue.append(meal.persistentModelID) }
+        for meal in meals where !isPreparing(meal) && !awaitsSession(meal, in: context) {
+            queue.append(meal.persistentModelID)
+        }
         pump(context)
     }
 
-    /// Repas ouvert : rédigé tout de suite, hors file.
+    /// Repas ouvert : rédigé tout de suite, hors file (repas préparé : sa session).
     func prioritize(_ meal: Meal, in context: ModelContext) {
         guard meal.needsRecipe, !inFlight.contains(meal.persistentModelID) else { return }
+        if awaitsSession(meal, in: context) {
+            writeSessions(in: context)
+            return
+        }
         queue.removeAll { $0 == meal.persistentModelID }
         start(meal.persistentModelID, in: context)
     }
 
     /// Attend la fin de la file (tests).
     func waitUntilIdle() async {
-        while !inFlight.isEmpty || !queue.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+        while !inFlight.isEmpty || !queue.isEmpty || !sessionsInFlight.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    // MARK: Batch cooking (spec 025)
+
+    private static func sessionKey(planID: UUID, index: Int) -> String { "\(planID)-\(index)" }
+
+    private static func sessionKey(of meal: Meal) -> String? {
+        guard let ref = meal.prepSessionRef, let plan = meal.day?.plan else { return nil }
+        return sessionKey(planID: plan.id, index: ref)
+    }
+
+    /// Repas préparé dont la session attend son déroulé : ses étapes viendront de là.
+    private func awaitsSession(_ meal: Meal, in context: ModelContext) -> Bool {
+        guard let key = Self.sessionKey(of: meal), !failedSessions.contains(key) else { return false }
+        return BatchPlan.sessionsToWrite(in: context).contains {
+            Self.sessionKey(planID: $0.plan.id, index: $0.content.session.index) == key
+        }
+    }
+
+    /// Déroulés manquants ou périmés (repas liés changés) écrits, un appel par session.
+    private func writeSessions(in context: ModelContext) {
+        guard AIConsent.isGranted, let apiKey = keyStore.read(),
+              let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return }
+        let portions = Household.portions(in: context)
+        let prompt = languagePreferences(preferences)
+        for (plan, content) in BatchPlan.sessionsToWrite(in: context) {
+            let key = Self.sessionKey(planID: plan.id, index: content.session.index)
+            guard !sessionsInFlight.contains(key), !failedSessions.contains(key) else { continue }
+            sessionsInFlight.insert(key)
+            let meals = content.meals.map { meal in
+                var dto = meal.dto
+                dto.ingredients = Household.scaled(dto.ingredients, portions: portions)
+                return (dayOffset: meal.day?.offset ?? content.session.dayOffset, meal: dto)
+            }
+            let input = PromptBuilder.prepSessionInput(
+                session: content.session, meals: meals, householdPortions: portions, preferences: prompt
+            )
+            let client = client
+            let planID = plan.persistentModelID
+            Task {
+                let data = try? await client.generate(
+                    kind: .prepSession, instructions: PromptBuilder.prepSessionInstructions(), input: input,
+                    model: AIConfig.defaultModel, apiKey: apiKey
+                )
+                let response = data.flatMap { try? AIResponseDecoder.decodePrepSession($0) }
+                // Planning toujours là et repas inchangés pendant l'écriture : déroulé enregistré.
+                if let response, let plan = context.model(for: planID) as? WeeklyPlan, !plan.isDeleted,
+                   let session = plan.prepSessions.first(where: { $0.index == content.session.index }) {
+                    let current = BatchPlan.content(of: session, in: plan, portions: Household.portions(in: context))
+                    if current.signature == content.signature {
+                        BatchPlan.store(response, for: current, in: plan)
+                        try? context.save()
+                    }
+                } else if response == nil {
+                    failedSessions.insert(key)
+                }
+                sessionsInFlight.remove(key)
+                fillMissing(in: context)
+            }
+        }
     }
 
     private func pump(_ context: ModelContext) {

@@ -4,6 +4,22 @@ import SwiftData
 import Testing
 @testable import Shreddish
 
+/// Réponses du stub UI tests selon la tâche de la requête, tâches comptées.
+final class TaskCountingTransport: AITransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var counts: [String: Int] = [:]
+    private let stub = UITestAITransport()
+
+    var tasks: [String: Int] { lock.withLock { counts } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let body = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+        let input = (body?["input"] as? String).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any]
+        lock.withLock { counts[input?["task"] as? String ?? "?", default: 0] += 1 }
+        return try await stub.send(request)
+    }
+}
+
 /// Transport scripté : réponses jouées dans l'ordre, requêtes enregistrées.
 final class ScriptedTransport: AITransport, @unchecked Sendable {
     enum Step {
@@ -160,6 +176,42 @@ struct PlanGeneratorTests {
     }
 
     typealias Step = ScriptedTransport.Step
+
+    /// Spec 025 : liens repas ↔ session gardés, un déroulé par session à la place des recettes des repas
+    /// préparés (jamais plus d'appels qu'avant), étapes du jour J sur ces repas.
+    @Test func batchCookingSessionsAreWrittenInsteadOfRecipes() async throws {
+        preferences.batchCooking = true
+        AIConsent.grant()
+        let targets = try #require(profile.targets(clock: clock))
+        let week = try UITestAITransport.response(for: [
+            "task": "week",
+            "targets": ["kcal": targets.targetKcal, "protein_g": targets.proteinG, "carbs_g": targets.carbsG, "fat_g": targets.fatG],
+            "preferences": ["meals_per_day": 4, "batch_cooking": true],
+        ])
+        let transport = ScriptedTransport([.output(week)])
+        try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        #expect(plan.prepSessions.map(\.index) == [0, 1])
+        let linked = plan.sortedDays.flatMap(\.meals).filter { $0.prepSessionRef != nil }
+        #expect(linked.count == 12)
+
+        // Réponses servies selon la tâche : déroulés et recettes partent en parallèle.
+        let stub = TaskCountingTransport()
+        let recipes = RecipeGenerator(client: OpenAIClient(transport: stub), keyStore: InMemoryKeyStore(key: "sk-test"))
+        recipes.fillMissing(in: context)
+        await recipes.waitUntilIdle()
+        // 12 repas préparés (2 sessions × 6) : 2 déroulés et 16 recettes au lieu de 28 recettes.
+        #expect(stub.tasks["prep_session"] == 2)
+        #expect(stub.tasks["recipe"] == 16)
+        let contents = plan.prepSessions.map { BatchPlan.content(of: $0, in: plan, portions: 1) }
+        let allWritten = contents.allSatisfy { content in content.isWritten }
+        #expect(allWritten)
+        #expect(contents.first?.session.displayDuration == 80)
+        let dayOfSteps = ["Réchauffe la boîte 2 min.", "Sers."]
+        #expect(linked.allSatisfy { meal in meal.steps == dayOfSteps })
+        let others = plan.sortedDays.flatMap(\.meals).filter { meal in meal.prepSessionRef == nil }
+        #expect(others.allSatisfy { meal in meal.steps.count == 4 })
+    }
 
     /// Spec 010 : semaine sans étapes, recettes rédigées ensuite ; créatine dans le repas d'après séance.
     @Test func recipesAreWrittenAfterTheWeekWithDoses() async throws {

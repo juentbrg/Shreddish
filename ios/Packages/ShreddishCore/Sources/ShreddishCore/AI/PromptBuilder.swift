@@ -327,19 +327,7 @@ public enum PromptBuilder {
         - Privilégie liked_foods. Avocat, banane, pomme, citron, poivron, oignon et autre fruit ou légume entamé : ½ pièce minimum.
         - task "week" : toujours day_count jours, day_offset 0 à day_count - 1 (0 = jour de génération), \
         weekly_budget_eur couvre ces jours. La période est fixe : jamais un motif d'infeasible.
-        - batch_cooking vrai : semaine pensée pour cuisiner en avance sans perte de qualité. \
-        prep_sessions : 1 session si day_count ≤ 4, 2 sinon (index 0 et 1, day_offset de la session = jour où \
-        l'on cuisine). Un repas préparé a prep_session_ref = index de sa session, se mange le jour de la \
-        session ou dans les 3 jours suivants (restes au réfrigérateur : 3 jours au plus), jamais avant. \
-        Plats préparés : ceux qui se gardent et se réchauffent bien (mijotés, currys, chilis, gratins, \
-        boulettes, poulet rôti, légumes rôtis, féculents et légumineuses cuits, soupes, sauces), avec des \
-        composants partagés entre repas d'une même session (une base cuite une fois, plusieurs plats \
-        différents). Hors session, préparés le jour même : ce qui se dégrade (crudités assaisonnées, salade \
-        verte, avocat, croustillant, œuf au plat, poisson poêlé) ; un repas préparé peut en recevoir au moment \
-        de servir. Surtout les déjeuners et dîners ; petit-déjeuner et collations seulement s'ils se gardent \
-        (overnight oats, œufs durs). title : ce que l'on prépare (ex. « Poulet rôti, riz et légumes du four »), \
-        steps : 3 à 6 grandes lignes sans quantités (le déroulé détaillé est écrit ensuite). \
-        batch_cooking faux : prep_sessions vide, prep_session_ref null.
+        \(batchRules)
         - task "day" : régénère uniquement le jour day_offset, différent de avoid_meal_names.
         - task "replace_meal" : propose un seul repas de type meal_type_to_replace, proche de remaining_targets, \
         différent de avoid_meal_names et de existing_day_meals, avec ses étapes. \(recipeRules)
@@ -349,6 +337,23 @@ public enum PromptBuilder {
         - Noms de plats, étapes et textes en français, sauf language indiqué.
         """
     }
+
+    /// Batch cooking : composition et conservation (spec 025, FR-2501, FR-2502).
+    static let batchRules = """
+    - batch_cooking vrai : semaine pensée pour cuisiner en avance sans perte de qualité. \
+    prep_sessions : 1 session si day_count ≤ 4, 2 sinon (index 0 et 1, day_offset de la session = jour où \
+    l'on cuisine). Un repas préparé a prep_session_ref = index de sa session, se mange le jour de la \
+    session ou dans les 3 jours suivants (restes au réfrigérateur : 3 jours au plus), jamais avant. \
+    Plats préparés : ceux qui se gardent et se réchauffent bien (mijotés, currys, chilis, gratins, \
+    boulettes, poulet rôti, légumes rôtis, féculents et légumineuses cuits, soupes, sauces), avec des \
+    composants partagés entre repas d'une même session (une base cuite une fois, plusieurs plats \
+    différents). Hors session, préparés le jour même : ce qui se dégrade (crudités assaisonnées, salade \
+    verte, avocat, croustillant, œuf au plat, poisson poêlé) ; un repas préparé peut en recevoir au moment \
+    de servir. Surtout les déjeuners et dîners ; petit-déjeuner et collations seulement s'ils se gardent \
+    (overnight oats, œufs durs). title : ce que l'on prépare (ex. « Poulet rôti, riz et légumes du four »), \
+    steps : 3 à 6 grandes lignes sans quantités (le déroulé détaillé est écrit ensuite). \
+    batch_cooking faux : prep_sessions vide, prep_session_ref null.
+    """
 
     // MARK: Recettes (spec 010)
 
