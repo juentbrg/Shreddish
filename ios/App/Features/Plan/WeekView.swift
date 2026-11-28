@@ -197,9 +197,13 @@ struct WeekView: View {
         let context = context
         let live = model.liveMealsHandler
         selectedPlanID = nil
+        let liveWeek = LiveWeek(
+            startDay: max(start, model.clock.today), dayCount: min(max(dayCount, 1), 7),
+            mealsPerDay: preferences.mealsPerDay, targetKcal: profile.targets(clock: model.clock)?.targetKcal
+        )
         Task {
             let message = String(localized: "Préparation de ta semaine…")
-            await model.run(message, recipesIn: context) { () async throws(AIError) -> [ValidationIssue] in
+            await model.run(message, recipesIn: context, liveWeek: liveWeek) { () async throws(AIError) -> [ValidationIssue] in
                 let warnings = try await generator.generateWeek(
                     profile: profile, preferences: preferences, startDay: start, dayCount: dayCount, pantry: pantry,
                     recipes: recipes.map(\.dto), in: context, onText: live

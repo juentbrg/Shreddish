@@ -223,4 +223,25 @@ struct LiveMealsTests {
             + #"{"carbs_g":3,"name":"Skyr"#
         #expect(LiveMeals.names(in: partial) == ["Poulet riz"])
     }
+
+    @Test func mealsCarryTheirDayTypeAndKcal() {
+        let partial = #"{"prep_sessions":[],"days":[{"day_offset":0,"meals":[{"type":"breakfast","kcal":495,"name":"Porridge"},"#
+            + #"{"name":"Poulet riz","ingredients":[{"name":"Riz","quantity":80}],"kcal":653.5,"type":"lunch"}]},"#
+            + #"{"day_offset":1,"meals":[{"type":"dinner","name":"Dahl","kcal":4"#
+        let meals = LiveMeals.meals(in: partial)
+        #expect(meals == [
+            LiveMeal(day: 0, type: .breakfast, name: "Porridge", kcal: 495),
+            LiveMeal(day: 0, type: .lunch, name: "Poulet riz", kcal: 653.5),
+            LiveMeal(day: 1, type: .dinner, name: "Dahl", kcal: nil),
+        ])
+    }
+
+    @Test func fullFixtureWeekIsRead() throws {
+        let text = try #require(String(data: try Fixture.data("valid_week"), encoding: .utf8))
+        let meals = LiveMeals.meals(in: text)
+        let week = try Fixture.week()
+        #expect(meals.map(\.name) == week.days.flatMap { $0.meals.map(\.name) })
+        #expect(meals.map(\.kcal) == week.days.flatMap { $0.meals.map { Optional($0.kcal) } })
+        #expect(Set(meals.map(\.day)).count == week.days.count)
+    }
 }

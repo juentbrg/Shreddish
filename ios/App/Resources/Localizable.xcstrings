@@ -8725,6 +8725,34 @@
         }
       }
     },
+    "L'IA compose tes repas, ça prend jusqu'à une minute.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI stellt deine Mahlzeiten zusammen, das dauert bis zu einer Minute."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI is putting your meals together, this takes up to a minute."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La IA está preparando tus comidas, tarda hasta un minuto."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'IA sta componendo i tuoi pasti, ci vuole fino a un minuto."
+          }
+        }
+      }
+    },
     "L'IA les place dans la semaine, quantités ajustées à tes cibles.": {
       "localizations": {
         "de": {
@@ -16960,6 +16988,34 @@
         }
       }
     },
+    "Ta semaine est prête": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Woche ist fertig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week is ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu semana está lista"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua settimana è pronta"
+          }
+        }
+      }
+    },
     "Table Ciqual": {
       "extractionState": "manual",
       "localizations": {
@@ -18886,6 +18942,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "pezzo"
+          }
+        }
+      }
+    },
+    "planifiées sur %lld jours · cible %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geplant für %lld Tage · Ziel %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planned over %lld days · target %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planificadas en %lld días · objetivo %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pianificate su %lld giorni · obiettivo %@"
           }
         }
       }

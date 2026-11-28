@@ -25,6 +25,11 @@ struct ShreddishApp: App {
                 .font(Theme.text())
                 .foregroundStyle(Theme.ink)
                 .preferredColorScheme(appearance.colorScheme)
+                #if DEBUG
+                .overlay {
+                    if ProcessInfo.processInfo.arguments.contains("-previewGeneration") { WeekGenerationPreview() }
+                }
+                #endif
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { _, new in new.apply() }
         }

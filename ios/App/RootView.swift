@@ -71,8 +71,11 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let message = model.busyMessage {
-                BusyOverlay(message: message, liveMeals: model.liveMeals)
+            if let week = model.liveWeek, model.busyMessage != nil {
+                WeekGenerationView(week: week, meals: model.liveMeals, isReady: model.weekReady)
+                    .transition(.opacity)
+            } else if let message = model.busyMessage {
+                BusyOverlay(message: message, liveMeals: model.liveMeals.map(\.name))
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
