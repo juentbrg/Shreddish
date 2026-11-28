@@ -18,7 +18,8 @@ extension PlanGenerator {
         var toRetry: [DayPlanDTO] = []
         // Jours avec une recette sauvegardée gardés : elle serait perdue.
         let recipeNames = Set(ctx.recipes.map(\.name))
-        let candidates = days.filter { !$0.meals.contains { recipeNames.contains($0.name) } }
+        // Jours avec un repas de session gardés aussi : la session les prépare (spec 025, FR-2504).
+        let candidates = days.filter { !$0.meals.contains { recipeNames.contains($0.name) } && !BatchPlan.hasBatchMeal($0) }
         for day in candidates.sorted(by: { Self.cost(of: [$0]) > Self.cost(of: [$1]) })
         where excess > 0 && Self.cost(of: [day]) > dayLimit {
             toRetry.append(day)

@@ -61,9 +61,34 @@ struct UITestAITransport: AITransport {
         case "replace_meal":
             let type = MealType(rawValue: input["meal_type_to_replace"] as? String ?? "lunch") ?? .lunch
             object = MealEnvelope(meal: meal(type: type, share: 1 / Double(types.count), target: target, variant: "remplacé"))
+        case "prep_session":
+            let meals = input["meals"] as? [[String: Any]] ?? []
+            object = PrepSessionEnvelope(
+                durationMinutes: 80,
+                steps: ["Préchauffe le four à 200 °C.", "Cuis tout le riz en une fois.", "Rôtis le poulet 35 min.",
+                        "Laisse refroidir moins de 2 h, puis mets en boîtes au réfrigérateur."],
+                meals: meals.map { .init(index: $0["index"] as? Int ?? 0, steps: ["Réchauffe la boîte 2 min.", "Sers."]) }
+            )
         default:
             let count = input["day_count"] as? Int ?? 7
-            object = WeekEnvelope(days: (0..<count).map { day($0, variant: "J\($0 + 1)") })
+            var envelope = WeekEnvelope(days: (0..<count).map { day($0, variant: "J\($0 + 1)") })
+            // Batch cooking (spec 025) : déjeuners et dîners des jours 0 à 2 préparés en une session, jours 3 à 5
+            // en une seconde (au plus 3 jours après chaque session).
+            if preferences["batch_cooking"] as? Bool == true {
+                envelope.prepSessions = [
+                    PrepSessionDTO(index: 0, dayOffset: 0, title: "Poulet et riz pour 3 jours", durationMinutes: 75,
+                                   steps: ["Cuire le riz", "Rôtir le poulet", "Mettre en boîtes"]),
+                    PrepSessionDTO(index: 1, dayOffset: 3, title: "Bœuf et pâtes pour 3 jours", durationMinutes: 70,
+                                   steps: ["Cuire les pâtes", "Saisir le bœuf", "Mettre en boîtes"]),
+                ].filter { $0.dayOffset < count }
+                for dayIndex in envelope.days.indices where dayIndex < 6 {
+                    for mealIndex in envelope.days[dayIndex].meals.indices
+                    where [.lunch, .dinner].contains(envelope.days[dayIndex].meals[mealIndex].type) {
+                        envelope.days[dayIndex].meals[mealIndex].prepSessionRef = dayIndex < 3 ? 0 : 1
+                    }
+                }
+            }
+            object = envelope
         }
         return String(bytes: try encoder.encode(object), encoding: .utf8) ?? "{}"
     }
@@ -129,6 +154,17 @@ struct UITestAITransport: AITransport {
             kcal: 4 * protein + 4 * carbs + 9 * fat, proteinG: protein, carbsG: carbs, fatG: fat, prepSessionRef: nil,
             time: times[type]
         )
+    }
+
+    private struct PrepSessionEnvelope: Encodable {
+        struct MealSteps: Encodable {
+            var index: Int
+            var steps: [String]
+        }
+
+        var durationMinutes: Int
+        var steps: [String]
+        var meals: [MealSteps]
     }
 
     private struct WeekEnvelope: Encodable {

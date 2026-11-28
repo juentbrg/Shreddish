@@ -54,8 +54,9 @@ extension PlanGenerator {
         let repeated = VarietyCheck.repeatedDays(days)
         // Jours avec une recette sauvegardée gardés : la régénération la perdrait.
         let recipeNames = Set(ctx.recipes.map(\.name))
+        // Jours avec un repas de session gardés aussi (spec 025, FR-2504).
         let toRetry = days.filter { day in
-            !day.meals.contains { recipeNames.contains($0.name) }
+            !day.meals.contains { recipeNames.contains($0.name) } && !BatchPlan.hasBatchMeal(day)
                 && (repeated[day.dayOffset] != nil || Totals.needsRegeneration(Totals.planned(day.meals), targets: targets))
         }
         guard !toRetry.isEmpty else { return days }
