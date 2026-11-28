@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @State private var confirmErase = false
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     var body: some View {
         List {
@@ -24,6 +25,12 @@ struct SettingsView: View {
                     .accessibilityIdentifier("healthSettings")
                 NavigationLink("Confidentialité") { PrivacySettingsView() }
                     .accessibilityIdentifier("privacySettings")
+            }
+            Section {
+                Picker("Apparence", selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+                }
+                .accessibilityIdentifier("appearancePicker")
             }
             Section {
                 NavigationLink("Modifier mon profil") { ProfileEditView() }
@@ -77,6 +84,7 @@ extension SettingsView {
         model.notifications.settings = NotificationSettings()
         UserDefaults.standard.removeObject(forKey: NotificationService.settingsKey)
         UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
+        appearance = .system
         try? context.delete(model: Profile.self)
         try? context.save()
         model.calibrationMessage = nil
