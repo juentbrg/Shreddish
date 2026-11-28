@@ -320,9 +320,14 @@ struct WeekPlanList: View {
                     }
                     BannedMealsBanner()
                 }
-                DayStrip(days: days, selected: selectedDay?.offset, today: model.clock.today) { selectedOffset = $0 }
+                DayStrip(days: days, selected: selectedDay?.offset, today: model.clock.today) { offset in
+                    withAnimation(Motion.snappy) { selectedOffset = offset }
+                }
                 if let day = selectedDay {
+                    // Changement de jour : fondu croisé, le nouveau jour glisse à peine.
                     DayContent(day: day)
+                        .id(day.offset)
+                        .transition(.opacity.combined(with: .offset(y: 8)))
                 }
                 weekCard
                 if let planNext {

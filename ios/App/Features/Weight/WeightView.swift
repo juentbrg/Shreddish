@@ -68,6 +68,8 @@ struct WeightEntrySection: View {
     @Query(sort: \WeightEntry.dayKey) var entries: [WeightEntry]
     @Query var profiles: [Profile]
     @State private var input = ""
+    /// Pesée enregistrée : coche qui apparaît avec un anneau, retour haptique.
+    @State private var savedTick = 0
     @State private var pendingRecalc: Double?
     /// Pesée (jour et poids) dont le recalcul a été remis à plus tard : pas reproposée.
     @AppStorage("weightRecalcDismissed") private var dismissedWeighIn = ""
@@ -84,11 +86,21 @@ struct WeightEntrySection: View {
                 TextField("Poids du jour (kg)", text: $input)
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier("weightInput")
+                if savedTick > 0 && input.isEmpty {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Theme.success)
+                        .actionPop(savedTick)
+                        .actionBurst(savedTick, color: Theme.success, radius: 12)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityLabel("Pesée enregistrée")
+                }
                 Button("Enregistrer", action: save)
                     .buttonStyle(CompactButtonStyle())
                     .disabled(parsedInput == nil)
                     .accessibilityIdentifier("saveWeight")
             }
+            .sensoryFeedback(.success, trigger: savedTick)
         } header: {
             ListHeader {
                 Text("Pesée")
@@ -163,7 +175,10 @@ struct WeightEntrySection: View {
             context.insert(WeightEntry(day: today, weightKg: weight, recordedAt: model.clock.now))
         }
         try? context.save()
-        input = ""
+        withAnimation(.spring(duration: 0.4, bounce: 0.4)) {
+            input = ""
+            savedTick += 1
+        }
         if let profile = profiles.first, abs(profile.weightKg - weight) >= 0.1 {
             pendingRecalc = weight
         }

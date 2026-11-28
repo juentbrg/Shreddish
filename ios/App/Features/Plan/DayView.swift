@@ -13,12 +13,15 @@ struct DayContent: View {
     @State private var confirmRegenerate = false
     /// Repas à remplacer, en attente de confirmation.
     @State private var mealToReplace: Meal?
+    /// Zoom d'une carte de repas vers son détail.
+    @Namespace private var mealZoom
 
     private var isEditable: Bool { day.plan?.isCurrent == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             DayHeroCard(day: day, targets: day.plan?.targets)
+                .cascadeIn(0)
             if let replaced = model.undoableReplacement, replaced.dayID == day.persistentModelID,
                day.meals.contains(where: { $0.persistentModelID == replaced.replacementID }) {
                 UndoReplacementCard(name: replaced.previous.name) {
@@ -34,13 +37,16 @@ struct DayContent: View {
                         ? String(localized: "\(Format.cost(day.plannedCostEUR)) la journée")
                         : String(localized: "\(Format.cost(day.plannedCostEUR * Household.portions(members))) pour le foyer")
                 )
-                ForEach(day.sortedMeals) { meal in
+                ForEach(Array(day.sortedMeals.enumerated()), id: \.element.id) { index, meal in
                     NavigationLink {
                         MealDetailView(meal: meal)
+                            .navigationTransition(.zoom(sourceID: meal.id, in: mealZoom))
                     } label: {
                         MealCard(meal: meal)
+                            .matchedTransitionSource(id: meal.id, in: mealZoom)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
+                    .cascadeIn(index + 1)
                     .contextMenu {
                         if isEditable {
                             Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath") { mealToReplace = meal }
