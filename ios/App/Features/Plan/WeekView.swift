@@ -60,7 +60,7 @@ struct WeekView: View {
             }
             .navigationDestination(for: PrepRoute.self) { route in
                 if let plan = activePlans.first(where: { $0.startDayKey == route.planStartKey }) {
-                    PrepSessionView(sessions: plan.prepSessions, startDay: plan.startDay)
+                    PrepSessionView(plan: plan)
                 }
             }
             .sheet(isPresented: $sharing) {
@@ -388,7 +388,7 @@ struct WeekPlanList: View {
                 if !prepSessions.isEmpty {
                     Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 12)
                     NavigationLink {
-                        PrepSessionView(sessions: prepSessions, startDay: plan.startDay)
+                        PrepSessionView(plan: plan)
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "frying.pan")
@@ -397,8 +397,18 @@ struct WeekPlanList: View {
                                 .frame(width: 32, height: 32)
                                 .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .accessibilityHidden(true)
-                            Text("\(prepSessions.count) session(s) de batch cooking")
-                                .font(Theme.text(.subheadline, .semibold))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Batch cooking")
+                                    .font(Theme.text(.subheadline, .semibold))
+                                // Jour et repas préparés de chaque session (spec 025).
+                                Text(prepSessions.map { session in
+                                    let meals = plan.days.flatMap(\.meals).filter { $0.prepSessionRef == session.index }.count
+                                    let day = Format.weekdayShort(plan.startDay.adding(days: session.dayOffset)).capitalizedFirst
+                                    return String(localized: "\(day) : \(meals) repas")
+                                }.joined(separator: " · "))
+                                    .font(Theme.text(.caption))
+                                    .foregroundStyle(Theme.muted)
+                            }
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(Theme.text(.footnote, .semibold))

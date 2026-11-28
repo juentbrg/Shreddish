@@ -96,10 +96,17 @@ struct MealDetailView: View {
                 .font(Theme.text(.footnote))
                 .foregroundStyle(Theme.ink)
             FrancePriceNote()
-            if let ref = meal.prepSessionRef,
-               let session = meal.day?.plan?.prepSessions.first(where: { $0.index == ref }) {
-                Label("Préparé pendant « \(session.title) »", systemImage: "frying.pan")
-                    .font(Theme.text(.footnote))
+            if let ref = meal.prepSessionRef, let plan = meal.day?.plan,
+               let session = plan.prepSessions.first(where: { $0.index == ref }) {
+                // Spec 025, FR-2507 : repas préparé en session, étapes du jour J ; la session s'ouvre d'ici.
+                NavigationLink {
+                    PrepSessionView(plan: plan, session: ref)
+                } label: {
+                    Label("Préparé pendant « \(session.title) »", systemImage: "frying.pan")
+                        .font(Theme.text(.footnote, .semibold))
+                        .foregroundStyle(Theme.wheatInk)
+                }
+                .accessibilityIdentifier("openPrepSession")
             }
         }
         .padding(.horizontal, 20)

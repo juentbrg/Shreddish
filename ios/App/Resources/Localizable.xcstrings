@@ -128,6 +128,34 @@
         }
       }
     },
+    "%@ : %lld repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld meals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld comidas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld pasti"
+          }
+        }
+      }
+    },
     "%@ au-dessus du budget": {
       "localizations": {
         "de": {
@@ -1411,6 +1439,34 @@
       }
     },
     "%lld kcal": {},
+    "%lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
     "%lld min avant": {
       "localizations": {
         "de": {
@@ -1635,6 +1691,34 @@
         }
       }
     },
+    "%lld repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld meals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld comidas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pasti"
+          }
+        }
+      }
+    },
     "%lld repas aux macros estimées par l'IA": {
       "extractionState": "manual",
       "localizations": {
@@ -1720,6 +1804,34 @@
         }
       }
     },
+    "%lld repas préparés · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld vorbereitete Mahlzeiten · %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld prepared meals · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld comidas preparadas · %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld pasti preparati · %2$@"
+          }
+        }
+      }
+    },
     "%lld repas à venir contiennent un aliment banni.": {
       "localizations": {
         "de": {
@@ -1772,34 +1884,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sett."
-          }
-        }
-      }
-    },
-    "%lld session(s) de batch cooking": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Meal-Prep-Session(s)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld batch cooking session(s)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesión(es) de batch cooking"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessione/i di batch cooking"
           }
         }
       }
@@ -1902,6 +1986,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld su %2$lld spuntati"
+          }
+        }
+      }
+    },
+    "%lld sur %lld étapes faites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Schritten erledigt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld steps done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld pasos hechos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld di %2$lld passaggi fatti"
           }
         }
       }
@@ -3640,6 +3752,34 @@
         }
       }
     },
+    "Au réfrigérateur moins de 2 h après la cuisson.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger als 2 Std. nach dem Kochen in den Kühlschrank."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Into the fridge less than 2 hours after cooking."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al frigorífico menos de 2 h después de cocinar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In frigorifero meno di 2 ore dopo la cottura."
+          }
+        }
+      }
+    },
     "Au-dessus de la tolérance": {
       "extractionState": "stale",
       "localizations": {
@@ -4228,6 +4368,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batch cooking"
+          }
+        }
+      }
+    },
+    "Batch cooking aujourd'hui": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Cooking heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking hoy"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking oggi"
+          }
+        }
+      }
+    },
+    "Batch cooking ce jour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Cooking an diesem Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking that day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking ese día"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch cooking quel giorno"
           }
         }
       }
@@ -5601,6 +5797,34 @@
         }
       }
     },
+    "Conservation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufbewahrung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservación"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservazione"
+          }
+        }
+      }
+    },
     "Continue avec Shreddish": {
       "localizations": {
         "de": {
@@ -6109,6 +6333,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entro la tolleranza"
+          }
+        }
+      }
+    },
+    "Dans la zone la plus froide, entre 0 et 4 °C.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im kältesten Bereich, zwischen 0 und 4 °C."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the coldest zone, between 0 and 4 °C."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la zona más fría, entre 0 y 4 °C."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella zona più fredda, tra 0 e 4 °C."
           }
         }
       }
@@ -6867,6 +7119,34 @@
         }
       }
     },
+    "Déroulé": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svolgimento"
+          }
+        }
+      }
+    },
     "Désactivé : plus aucun envoi, les menus et recettes déjà créés restent.": {
       "localizations": {
         "de": {
@@ -7205,6 +7485,34 @@
         }
       }
     },
+    "Esquisse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrador"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bozza"
+          }
+        }
+      }
+    },
     "Essai gratuit en cours": {
       "localizations": {
         "de": {
@@ -7455,6 +7763,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extra"
+          }
+        }
+      }
+    },
+    "Fait": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatto"
           }
         }
       }
@@ -8891,6 +9227,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il %@, 1 giorno."
+          }
+        }
+      }
+    },
+    "Le déroulé détaillé, avec les quantités de ta semaine, s'écrit en arrière-plan.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der detaillierte Ablauf mit den Mengen deiner Woche wird im Hintergrund erstellt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The detailed steps, with your week's quantities, are being written in the background."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pasos detallados, con las cantidades de tu semana, se escriben en segundo plano."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo svolgimento dettagliato, con le quantità della tua settimana, si scrive in background."
           }
         }
       }
@@ -11906,6 +12270,34 @@
         }
       }
     },
+    "Petites boîtes peu épaisses, une par repas, avec son jour.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine, flache Dosen, eine pro Mahlzeit, mit ihrem Tag beschriftet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small, shallow boxes, one per meal, labelled with its day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recipientes pequeños y poco profundos, uno por comida, con su día."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenitori piccoli e bassi, uno per pasto, con il suo giorno."
+          }
+        }
+      }
+    },
     "Peu actif": {
       "localizations": {
         "de": {
@@ -14854,6 +15246,34 @@
         }
       }
     },
+    "Repas préparés": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorbereitete Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepared meals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas preparadas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti preparati"
+          }
+        }
+      }
+    },
     "Repas simples, pas chers et rapides, calés sur ton objectif.": {
       "localizations": {
         "de": {
@@ -14990,6 +15410,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasti, diario e spesa eliminati. Irreversibile."
+          }
+        }
+      }
+    },
+    "Repères Santé publique France (Manger Bouger).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfehlungen von Santé publique France (Manger Bouger)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guidance from Santé publique France (Manger Bouger)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recomendaciones de Santé publique France (Manger Bouger)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicazioni di Santé publique France (Manger Bouger)."
           }
         }
       }
@@ -16198,6 +16646,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settimana prossima"
+          }
+        }
+      }
+    },
+    "Session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessione"
+          }
+        }
+      }
+    },
+    "Session terminée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session abgeschlossen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión terminada"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessione finita"
           }
         }
       }
@@ -19170,6 +19674,62 @@
         }
       }
     },
+    "À manger d'ici %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu essen bis %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eat by %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comer antes del %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da mangiare entro %@"
+          }
+        }
+      }
+    },
+    "À manger d'ici %@ : 3 jours au plus.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu essen bis %@: höchstens 3 Tage."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eat by %@: 3 days at most."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comer antes del %@: 3 días como máximo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da mangiare entro %@: 3 giorni al massimo."
+          }
+        }
+      }
+    },
     "À propos": {
       "extractionState": "manual",
       "localizations": {
@@ -19195,6 +19755,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Informazioni"
+          }
+        }
+      }
+    },
+    "À préparer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorzubereiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To prepare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para preparar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da preparare"
           }
         }
       }
