@@ -47,7 +47,7 @@ struct StoreKitSubscriptionTests {
         #expect(store.products.count == 2)
         #expect(store.isEligibleForTrial)
         #expect(store.active == nil)
-        // Réduction calculée : prix du fichier .storekit mal lus en locale française (« 9.99 » → 9), voir
+        // Réduction calculée : prix du fichier .storekit mal lus en locale française (« 7.99 » → 7), voir
         // savingsIgnoresTinyDiscounts.
         #expect(store.yearlySavingsPercent != nil)
 
@@ -62,7 +62,7 @@ struct StoreKitSubscriptionTests {
     }
 
     @Test func savingsIgnoresTinyDiscounts() {
-        #expect(SubscriptionStore.savingsPercent(yearly: 69.99, monthly: 9.99) == 41)
-        #expect(SubscriptionStore.savingsPercent(yearly: 119, monthly: 9.99) == nil)
+        #expect(SubscriptionStore.savingsPercent(yearly: 49.99, monthly: 7.99) == 47)
+        #expect(SubscriptionStore.savingsPercent(yearly: 93, monthly: 7.99) == nil)
     }
 }

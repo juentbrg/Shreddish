@@ -61,8 +61,9 @@ mention « option » ou « à décider ».
   l'abonnement (App Store Connect) : une fois par identifiant Apple, éligibilité gérée par Apple, abonnement
   payant à la fin sauf annulation ; pendant l'essai, accès complet, quota compris (précisé le 2026-11-27,
   spec 022 FR-2208). Un abonnement couvre tout le foyer. Offre de lancement :
-  première année annuelle à prix réduit pour les premiers abonnés. **Prix : 9,99 € / mois, 69,99 € / an,
-  lancement 49,99 € la première année.**
+  première année annuelle à prix réduit pour les premiers abonnés. **Prix : 7,99 € / mois, 49,99 € / an,
+  lancement 34,99 € la première année** (révisé le 2026-11-28 : planificateurs IA concurrents à 50-100 $ / an,
+  net par abonné ≈ 4 € / mois au mensuel, ≈ 2,20 € / mois à l'annuel après TVA, Apple 15 %, cotisations).
 
 ### Effet « waouh » (acquisition, UGC)
 - FR-1717 Première semaine en moins de 60 s après l'accueil : génération montrée en direct (plats qui
@@ -110,7 +111,7 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
 - Modèle gratuit / payant : aujourd'hui première semaine offerte puis essai Apple de 7 jours (deux périodes
   gratuites ; drapeau local contourné en réinstallant). Pistes : écran d'achat avec essai dès l'accueil, ou
   semaine offerte contrôlée par le serveur sans essai Apple.
-- Prix du mensuel (9,99 € contre 3 à 5 € chez les concurrents) ; photos des plats (coût par image).
+- Photos des plats : bibliothèque de plats types générée une fois (coût unique ≈ 5-20 $), reportée.
 - Support : adresse e-mail et site (mentions légales, confidentialité, conditions) avec le nom de domaine.
 - Coût IA mesuré (gpt-6-luna, 20/11/2026) : semaine + 28 recettes ≈ 0,013 $, repas remplacé
   ≈ 0,001 $, jour régénéré ≈ 0,002 $. Usage intensif ≈ 0,15 $ / mois ; plafond par quota (ex. 3 semaines
