@@ -20,7 +20,7 @@ struct PrepSessionView: View {
     var body: some View {
         let sessions = plan.prepSessions
         let portions = Household.portions(members)
-        let today = model.clock.today
+        let today = model.today
         let defaultIndex = sessions.first { plan.startDay.adding(days: $0.dayOffset) >= today }?.index ?? sessions.last?.index
         let index = selected ?? defaultIndex
         ScrollView {

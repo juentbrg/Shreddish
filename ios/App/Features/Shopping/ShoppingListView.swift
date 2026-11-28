@@ -117,7 +117,7 @@ struct ShoppingListView: View {
         guard let preferences = allPreferences.first else { return }
         preferences.ban(food)
         try? context.save()
-        banned = (food, PlanStore.upcomingMeals(containing: food, from: model.clock.today, in: context))
+        banned = (food, PlanStore.upcomingMeals(containing: food, from: model.today, in: context))
     }
 
     private func list(_ plan: WeeklyPlan) -> some View {
@@ -132,7 +132,7 @@ struct ShoppingListView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if activePlans.count > 1 {
-                    WeekNavigator(weeks: activePlans, selected: plan, today: model.clock.today) { selectedPlanID = $0 }
+                    WeekNavigator(weeks: activePlans, selected: plan, today: model.today) { selectedPlanID = $0 }
                 }
                 subtitle(plan, count: items.count)
                 ShoppingBudgetCard(

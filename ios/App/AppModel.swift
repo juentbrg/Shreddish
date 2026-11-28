@@ -99,12 +99,27 @@ final class AppModel {
     var undoableReplacement: ReplacedMeal?
     /// Dernier ajustement de calibration appliqué (spec 002).
     var calibrationMessage: String?
+    /// Jour affiché, observé : les écrans se recalent à minuit et au retour dans l'app un autre jour.
+    private(set) var dayKey: Int
+
+    /// Aujourd'hui, lu de l'horloge ; la lecture de `dayKey` abonne la vue au changement de jour.
+    var today: LocalDay {
+        _ = dayKey
+        return clock.today
+    }
+
+    /// Changement de jour (minuit, retour dans l'app) : écrans recalculés.
+    func refreshDay() {
+        let key = clock.today.key
+        if key != dayKey { dayKey = key }
+    }
 
     init(
         clock: any AppClock, keyStore: any APIKeyStore, transport: any AITransport, isUITest: Bool = false,
         matchCache: any FoodMatchCache = InMemoryFoodMatchCache()
     ) {
         self.clock = clock
+        dayKey = clock.today.key
         self.keyStore = keyStore
         self.isUITest = isUITest
         client = OpenAIClient(transport: transport)

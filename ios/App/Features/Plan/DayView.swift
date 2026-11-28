@@ -24,7 +24,7 @@ struct DayContent: View {
                 .cascadeIn(0)
             if let plan = day.plan {
                 ForEach(plan.prepSessions.filter { $0.dayOffset == day.offset }, id: \.index) { session in
-                    PrepSessionBanner(plan: plan, session: session, isToday: day.day == model.clock.today)
+                    PrepSessionBanner(plan: plan, session: session, isToday: day.day == model.today)
                         .cascadeIn(1)
                 }
             }
@@ -81,7 +81,7 @@ struct DayContent: View {
             }
         }
         .sheet(isPresented: $confirmRegenerate) {
-            RegenerateDaySheet(day: day, today: model.clock.today) { pantry in
+            RegenerateDaySheet(day: day, today: model.today) { pantry in
                 confirmRegenerate = false
                 regenerate(pantry: pantry)
             }

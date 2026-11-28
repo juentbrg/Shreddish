@@ -162,7 +162,7 @@ struct WeightEntrySection: View {
 
     private func save() {
         guard let weight = parsedInput else { return }
-        let today = model.clock.today
+        let today = model.today
         if let existing = entries.first(where: { $0.dayKey == today.key }) {
             existing.weightKg = weight
             existing.recordedAt = model.clock.now
