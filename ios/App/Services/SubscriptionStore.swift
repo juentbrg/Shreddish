@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import StoreKit
 
-/// Abonnement (spec 017, FR-1715) : mensuel 9,99 €, annuel 69,99 €, essai de 7 jours.
+/// Abonnement (spec 017, FR-1715) : mensuel 7,99 €, annuel 49,99 €, essai de 7 jours.
 /// La première semaine est offerte avant toute demande de paiement (FR-1717). En build Debug, accès complet.
 @MainActor
 @Observable
