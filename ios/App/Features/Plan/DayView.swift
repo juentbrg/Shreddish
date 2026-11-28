@@ -22,6 +22,12 @@ struct DayContent: View {
         VStack(alignment: .leading, spacing: 18) {
             DayHeroCard(day: day, targets: day.plan?.targets)
                 .cascadeIn(0)
+            if let plan = day.plan {
+                ForEach(plan.prepSessions.filter { $0.dayOffset == day.offset }, id: \.index) { session in
+                    PrepSessionBanner(plan: plan, session: session, isToday: day.day == model.clock.today)
+                        .cascadeIn(1)
+                }
+            }
             if let replaced = model.undoableReplacement, replaced.dayID == day.persistentModelID,
                day.meals.contains(where: { $0.persistentModelID == replaced.replacementID }) {
                 UndoReplacementCard(name: replaced.previous.name) {
@@ -194,6 +200,49 @@ struct MacroSplitBar: View {
         }
         .frame(height: 8)
         .accessibilityHidden(true)
+    }
+}
+
+/// Jour de batch cooking (spec 025) : ce que l'on prépare, pour combien de repas, ouvre la session.
+struct PrepSessionBanner: View {
+    let plan: WeeklyPlan
+    let session: PrepSessionDTO
+    let isToday: Bool
+
+    var body: some View {
+        let meals = plan.days.flatMap(\.meals).filter { $0.prepSessionRef == session.index }.count
+        NavigationLink {
+            PrepSessionView(plan: plan, session: session.index)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "frying.pan.fill")
+                    .font(Theme.text(.title3, .semibold))
+                    .foregroundStyle(Theme.wheatInk)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isToday ? "Batch cooking aujourd'hui" : "Batch cooking ce jour")
+                        .font(Theme.text(.caption, .bold))
+                        .foregroundStyle(Theme.wheatInk)
+                    Text(session.title)
+                        .font(Theme.text(.subheadline, .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                    Text("\(meals) repas préparés · \(Format.shortDuration(session.displayDuration))")
+                        .font(Theme.text(.caption))
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
+            .card(padding: 12)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("prepSessionBanner")
     }
 }
 

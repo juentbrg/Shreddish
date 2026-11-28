@@ -2,36 +2,6 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Sessions de batch cooking du planning (FR-014).
-struct PrepSessionView: View {
-    @Environment(AppModel.self) private var model
-    let sessions: [PrepSessionDTO]
-    let startDay: LocalDay
-
-    var body: some View {
-        List {
-            ForEach(sessions, id: \.index) { session in
-                Section {
-                    LabeledContent("Quand", value: Format.day(startDay.adding(days: session.dayOffset), calendar: model.clock.calendar))
-                    LabeledContent("Durée", value: "\(session.durationMinutes) min")
-                    ForEach(Array(session.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .top, spacing: 10) {
-                            Text("\(index + 1).").bold().monospacedDigit()
-                            Text(step)
-                        }
-                    }
-                } header: {
-                    ListHeader {
-                        Text(session.title)
-                    }
-                }
-            }
-        }
-        .themedList()
-        .navigationTitle("Batch cooking")
-    }
-}
-
 /// Plannings précédents, consultables hors ligne (FR-013).
 struct PlanHistoryView: View {
     @Environment(AppModel.self) private var model

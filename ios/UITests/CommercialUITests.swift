@@ -127,6 +127,34 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
     }
 
+    /// Spec 025 : batch cooking activé, jour de session signalé, page de session tirée de la semaine.
+    func testBatchCookingSession() {
+        let app = launch()
+        onboard(app)
+        app.buttons["settings"].tap()
+        app.buttons["preferencesSettings"].tap()
+        let toggle = app.switches["batchCookingToggle"]
+        reveal(toggle, in: app)
+        if toggle.value as? String != "1" { toggle.switches.firstMatch.tap() }
+        app.back()
+        app.back()
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        let banner = app.buttons["prepSessionBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "batch-day")
+        banner.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["prepSteps"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["prepIngredients"].exists)
+        Self.saveScreenshot(app, name: "batch-session")
+        app.swipeUp()
+        Self.saveScreenshot(app, name: "batch-session-2")
+        app.swipeUp()
+        Self.saveScreenshot(app, name: "batch-session-3")
+    }
+
     /// Spec 017, FR-1718 : ticket réel saisi dans les courses, comparé à l'estimation, partageable.
     func testActualReceipt() {
         let app = launch()

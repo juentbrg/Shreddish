@@ -41,6 +41,7 @@ private struct MealsSection: View {
                 in: Preferences.maxPrepMinutesRange, step: 5
             )
             Toggle("Batch cooking", isOn: $preferences.batchCooking)
+                .accessibilityIdentifier("batchCookingToggle")
         } header: {
             ListHeader {
                 Text("Repas")

@@ -147,6 +147,16 @@ enum Format {
     }
 
     /// « 16 h 30 », « 16 h ».
+    /// Durée courte : « 45 min », « 1 h 20 ».
+    static func shortDuration(_ minutes: Int) -> String {
+        minutes < 60 ? String(localized: "\(minutes) min") : duration(minutes)
+    }
+
+    /// Jour de la semaine en toutes lettres, minuscule : « lundi ».
+    static func weekdayName(_ day: LocalDay) -> String {
+        day.startDate(calendar: frenchCalendar).formatted(Date.FormatStyle(date: .omitted, time: .omitted).weekday(.wide).locale(locale))
+    }
+
     static func duration(_ minutes: Int) -> String {
         minutes % 60 == 0 ? String(localized: "\(minutes / 60) h") : "\(minutes / 60) h \(String(format: "%02d", minutes % 60))"
     }
