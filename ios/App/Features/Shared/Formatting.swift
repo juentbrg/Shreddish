@@ -19,6 +19,9 @@ enum Format {
         value.formatted(.currency(code: "EUR").locale(locale))
     }
 
+    /// Prix relevés en France (Open Prices) : à signaler hors France (spec 017, FR-1712).
+    static var pricesAreForeign: Bool { locale.region != .france }
+
     static func percent(_ value: Double, signed: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Percent.percent.locale(locale).precision(.fractionLength(0))
         return signed ? value.formatted(style.sign(strategy: .always())) : value.formatted(style)

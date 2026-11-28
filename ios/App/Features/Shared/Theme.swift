@@ -346,3 +346,45 @@ struct EmptyState: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+/// « Prix : estimation France », affichée seulement hors France (spec 017, FR-1712).
+struct FrancePriceNote: View {
+    var body: some View {
+        if Format.pricesAreForeign {
+            Label("Prix : estimation France", systemImage: "info.circle")
+                .font(Theme.text(.caption))
+                .foregroundStyle(Theme.muted)
+                .accessibilityIdentifier("francePriceNote")
+        }
+    }
+}
+
+// MARK: - Mouvement
+
+/// « Réduire les animations » (spec 017, FR-1713) : déplacements supprimés, fondus gardés.
+@MainActor
+enum Motion {
+    /// Pour `withAnimation` : `nil` (changement immédiat) si l'utilisateur réduit les animations.
+    static var snappy: Animation? { UIAccessibility.isReduceMotionEnabled ? nil : .snappy }
+    /// Apparition par le bas, simple fondu si les animations sont réduites.
+    static var riseIn: AnyTransition {
+        UIAccessibility.isReduceMotionEnabled ? .opacity : .move(edge: .bottom).combined(with: .opacity)
+    }
+}
+
+private struct MotionAnimation<Value: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let animation: Animation
+    let value: Value
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+extension View {
+    /// `.animation(_:value:)` désactivée quand « Réduire les animations » est actif.
+    func motion(_ animation: Animation = .snappy, value: some Equatable) -> some View {
+        modifier(MotionAnimation(animation: animation, value: value))
+    }
+}

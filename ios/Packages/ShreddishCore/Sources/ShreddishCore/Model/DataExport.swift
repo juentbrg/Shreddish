@@ -1,0 +1,145 @@
+import Foundation
+import SwiftData
+
+/// Export RGPD (spec 017, FR-1714) : toutes les données de l'utilisateur dans un fichier JSON lisible.
+/// Photos de progrès : date et pose seulement, les images restent sur l'iPhone.
+public enum DataExport {
+    @MainActor
+    public static func payload(in context: ModelContext, now: Date = .now) -> [String: Any] {
+        func fetch<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
+        let plans = fetch(WeeklyPlan.self).sorted { $0.startDayKey < $1.startDayKey }
+        let memberWeights = fetch(MemberWeight.self).sorted { $0.dayKey < $1.dayKey }
+        return [
+            "exportedAt": date(now),
+            "profile": fetch(Profile.self).map(profile),
+            "preferences": fetch(Preferences.self).map(preferences),
+            "plans": plans.map(plan),
+            "weights": fetch(WeightEntry.self).sorted { $0.dayKey < $1.dayKey }
+                .map { ["day": day($0.dayKey), "kg": $0.weightKg] },
+            "measurements": fetch(BodyMeasurement.self).sorted { $0.dayKey < $1.dayKey }.map(measurement),
+            "progressPhotos": fetch(ProgressPhoto.self).sorted { $0.dayKey < $1.dayKey }
+                .map { ["day": day($0.dayKey), "pose": $0.poseRaw] },
+            "recipes": fetch(SavedRecipe.self).sorted { $0.savedAt < $1.savedAt }.map(recipe),
+            "household": fetch(HouseholdMember.self).sorted { $0.createdAt < $1.createdAt }.map { member in
+                [
+                    "name": member.name, "portion": member.portion, "sex": opt(member.sexRaw),
+                    "birthDate": opt(member.birthDate.map(date)), "heightCm": opt(member.heightCm),
+                    "weightKg": opt(member.weightKg), "activity": opt(member.activityRaw), "goal": opt(member.goalRaw),
+                    "weights": memberWeights.filter { $0.memberID == member.id }
+                        .map { ["day": day($0.dayKey), "kg": $0.weightKg] },
+                ] as [String: Any]
+            },
+            "receipts": fetch(ShoppingReceipt.self).sorted { $0.recordedAt < $1.recordedAt }.map { receipt in
+                [
+                    "weekStart": opt(plans.first { $0.id == receipt.planID }.map { day($0.startDayKey) }),
+                    "paidEUR": receipt.amountEUR, "recordedAt": date(receipt.recordedAt),
+                ] as [String: Any]
+            },
+            "quickFoods": fetch(QuickFood.self).sorted { $0.name < $1.name }.map { food in
+                [
+                    "name": food.name, "per100g": macros(food.per100g), "lastGrams": food.lastGrams,
+                    "barcode": opt(food.barcode), "favorite": food.isFavorite,
+                ] as [String: Any]
+            },
+        ]
+    }
+
+    @MainActor
+    public static func data(in context: ModelContext, now: Date = .now) throws -> Data {
+        try JSONSerialization.data(withJSONObject: payload(in: context, now: now), options: [.prettyPrinted, .sortedKeys])
+    }
+
+    // MARK: - Entités
+
+    private static func profile(_ profile: Profile) -> [String: Any] {
+        [
+            "sex": profile.sexRaw, "birthDate": date(profile.birthDate), "heightCm": profile.heightCm,
+            "weightKg": profile.weightKg, "activity": profile.activityRaw, "goal": profile.goalRaw,
+            "proteinPerKg": opt(profile.proteinPerKg), "fatPerKg": opt(profile.fatPerKg),
+            "calorieAdjustment": opt(profile.calorieAdjustment), "dailyActivity": opt(profile.dailyActivityRaw),
+            "trainingSessionsPerWeek": opt(profile.trainingSessionsPerWeek),
+            "trainingMinutes": opt(profile.trainingMinutes), "trainingIntensity": opt(profile.trainingIntensityRaw),
+            "tdeeAdjustmentKcal": opt(profile.tdeeAdjustmentKcal),
+            "disclaimerAcceptedAt": opt(profile.disclaimerAcceptedAt.map(date)),
+        ]
+    }
+
+    private static func preferences(_ prefs: Preferences) -> [String: Any] {
+        [
+            "mealsPerDay": prefs.mealsPerDay, "maxPrepMinutes": prefs.maxPrepMinutes,
+            "weeklyBudgetEUR": prefs.weeklyBudget, "budgetTolerance": prefs.tolerance,
+            "allergies": prefs.allergyList, "dislikedFoods": prefs.excludedFoods, "likedFoods": prefs.likedFoods,
+            "diets": prefs.diets.map(\.rawValue), "equipment": prefs.equipment, "batchCooking": prefs.batchCooking,
+            "supplements": prefs.supplementList, "trainingTime": opt(prefs.trainingTimeLabel),
+            "eatingWindow": opt(prefs.eatingWindow?.label), "store": opt(prefs.customStoreName ?? prefs.storeRaw),
+            "city": opt(prefs.city), "ingredientAvailability": prefs.availability.rawValue,
+        ]
+    }
+
+    private static func plan(_ plan: WeeklyPlan) -> [String: Any] {
+        [
+            "startDay": day(plan.startDayKey), "createdAt": date(plan.createdAt),
+            "targets": opt(plan.targets.map { targets in
+                [
+                    "kcal": targets.targetKcal, "proteinG": targets.proteinG, "carbsG": targets.carbsG,
+                    "fatG": targets.fatG, "bmr": targets.bmr, "tdee": targets.tdee,
+                ]
+            }),
+            "days": plan.sortedDays.map { dayPlan in
+                [
+                    "day": day(dayPlan.dayKey),
+                    "meals": dayPlan.sortedMeals.map { meal in
+                        [
+                            "type": meal.typeRaw, "name": meal.name, "time": opt(meal.time),
+                            "status": meal.statusRaw, "eatenFraction": opt(meal.eatenFraction),
+                            "macros": macros(meal.macros), "costEUR": meal.costEUR, "prepMinutes": meal.prepMinutes,
+                            "ingredients": meal.ingredients.map(ingredient), "steps": meal.steps,
+                        ] as [String: Any]
+                    },
+                    "extras": dayPlan.sortedExtras.map { extra in
+                        [
+                            "name": extra.name, "quantity": opt(extra.quantityLabel), "macros": macros(extra.macros),
+                            "loggedAt": date(extra.loggedAt),
+                        ] as [String: Any]
+                    },
+                ] as [String: Any]
+            },
+        ]
+    }
+
+    private static func measurement(_ entry: BodyMeasurement) -> [String: Any] {
+        [
+            "day": day(entry.dayKey), "waistCm": opt(entry.waistCm), "hipsCm": opt(entry.hipsCm),
+            "chestCm": opt(entry.chestCm), "armCm": opt(entry.armCm), "thighCm": opt(entry.thighCm),
+        ]
+    }
+
+    private static func recipe(_ recipe: SavedRecipe) -> [String: Any] {
+        [
+            "type": recipe.typeRaw, "name": recipe.name, "macros": macros(recipe.macrosTotal),
+            "costEUR": recipe.costEUR, "prepMinutes": recipe.prepMinutes,
+            "ingredients": recipe.ingredients.map(ingredient), "steps": recipe.steps, "savedAt": date(recipe.savedAt),
+        ]
+    }
+
+    // MARK: - Valeurs
+
+    private static func ingredient(_ item: IngredientDTO) -> [String: Any] {
+        ["name": item.name, "quantity": item.quantity, "unit": item.unit, "costEUR": item.costEur]
+    }
+
+    private static func macros(_ totals: MacroTotals) -> [String: Any] {
+        ["kcal": totals.kcal, "proteinG": totals.proteinG, "carbsG": totals.carbsG, "fatG": totals.fatG]
+    }
+
+    private static func day(_ key: Int) -> String {
+        let day = LocalDay(key: key)
+        return String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+    }
+    private static func date(_ value: Date) -> String { ISO8601DateFormatter().string(from: value) }
+    private static func opt(_ value: Any?) -> Any { value ?? NSNull() }
+}
+
+private extension SavedRecipe {
+    var macrosTotal: MacroTotals { MacroTotals(kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG) }
+}

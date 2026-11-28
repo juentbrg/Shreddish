@@ -76,6 +76,16 @@ struct TargetsView: View {
                     .buttonStyle(.plain)
                 }
                 CalculationLadder(breakdown: targets.breakdown, targets: targets, profile: profile)
+                if profile.sex == .female {
+                    // Grossesse non détectable : rappel à chaque consultation des cibles (spec 017, FR-1714).
+                    Label(
+                        String(localized: "Enceinte ou allaitante : ces cibles ne s'appliquent pas, demande l'avis de ton médecin."),
+                        systemImage: "heart.text.square"
+                    )
+                    .font(Theme.text(.footnote))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityIdentifier("pregnancyNotice")
+                }
                 Text("Estimations, pas un avis médical.")
                     .font(Theme.text(.footnote))
                     .foregroundStyle(Theme.muted)

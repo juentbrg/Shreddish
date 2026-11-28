@@ -38,7 +38,7 @@ struct WeekView: View {
                             weeks: weeks, selected: plan, today: model.clock.today,
                             planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil
                         ) { id in
-                            withAnimation(.snappy) { selectedPlanID = id }
+                            withAnimation(Motion.snappy) { selectedPlanID = id }
                         }
                         .frame(maxWidth: Theme.readableWidth)
                         .padding(.horizontal, 20)
@@ -182,7 +182,7 @@ struct WeekView: View {
                   let index = weeks.firstIndex(where: { $0.id == plan.id }) else { return }
             let target = dx < 0 ? index + 1 : index - 1
             guard weeks.indices.contains(target) else { return }
-            withAnimation(.snappy) { selectedPlanID = weeks[target].id }
+            withAnimation(Motion.snappy) { selectedPlanID = weeks[target].id }
         }
     }
 
@@ -389,7 +389,7 @@ struct WeekPlanList: View {
                                 .font(Theme.text(.subheadline, .semibold))
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(Theme.text(.footnote, .semibold))
                                 .foregroundStyle(Theme.muted)
                                 .accessibilityHidden(true)
                         }
