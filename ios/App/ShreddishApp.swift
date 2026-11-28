@@ -6,6 +6,7 @@ import SwiftUI
 struct ShreddishApp: App {
     @State private var model: AppModel
     private let container: ModelContainer
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     init() {
         let model = AppModel.live()
@@ -23,6 +24,8 @@ struct ShreddishApp: App {
                 .tint(Theme.accent)
                 .font(Theme.text())
                 .foregroundStyle(Theme.ink)
+                .onAppear { appearance.apply() }
+                .onChange(of: appearance) { _, new in new.apply() }
         }
         .modelContainer(container)
     }

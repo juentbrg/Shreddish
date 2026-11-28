@@ -3303,6 +3303,34 @@
         }
       }
     },
+    "Apparence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheinungsbild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetto"
+          }
+        }
+      }
+    },
     "Apple Santé": {
       "localizations": {
         "de": {
@@ -3808,6 +3836,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auto, dalle pesate"
+          }
+        }
+      }
+    },
+    "Automatique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatico"
           }
         }
       }
@@ -5064,6 +5120,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obiettivi, valori e prezzi: stime."
+          }
+        }
+      }
+    },
+    "Clair": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiaro"
           }
         }
       }
@@ -15638,6 +15722,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shreddish conserva i tuoi dati sul tuo iPhone. Nessun account, nessuna pubblicità, nessun tracciamento.\n\nDati inviati a OpenAI, solo con il tuo consenso: i tuoi obiettivi nutrizionali, il tuo traguardo, le tue preferenze alimentari e gli ingredienti dei pasti da scrivere. Mai la tua età, peso, altezza, diario, foto o dati sanitari. OpenAI non conserva queste richieste (opzione store disattivata).\n\nCodici a barre: viene inviato a Open Food Facts solo il codice scansionato per trovare il prodotto.\n\nSalute di Apple: disattivato per impostazione predefinita. Una volta attivato, i dati restano tra Shreddish e Salute, sul tuo iPhone.\n\nI tuoi diritti (GDPR): esportare i dati (Impostazioni → Privacy), eliminarli (Impostazioni → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI."
+          }
+        }
+      }
+    },
+    "Sombre": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscuro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scuro"
           }
         }
       }
