@@ -123,4 +123,4 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
 - Drives : aucune API publique d'ajout au panier (Carrefour, Leclerc, Intermarché) ; Jow passe par des
   partenariats commerciaux. Ni export ni lien drive en V1.
 - Partenariats drives (ajout direct au panier).
-- Prix hors France.
+- Prix hors France : en partie levé par la spec 024 (Belgique, Luxembourg, Monaco, Suisse ; calibration sur les tickets).

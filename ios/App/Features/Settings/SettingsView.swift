@@ -85,8 +85,10 @@ extension SettingsView {
         UserDefaults.standard.removeObject(forKey: NotificationService.settingsKey)
         UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
         appearance = .system
+        UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)
         try? context.delete(model: Profile.self)
         try? context.save()
+        Prices.shared.refresh(in: context)
         model.calibrationMessage = nil
         model.warningMessage = nil
         model.undoableReplacement = nil

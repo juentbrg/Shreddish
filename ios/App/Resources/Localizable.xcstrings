@@ -5658,30 +5658,30 @@
         }
       }
     },
-    "Corriger le montant (€)": {
+    "Corriger le montant (%@)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Betrag korrigieren (€)"
+            "value": "Betrag korrigieren (%@)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correct the amount (€)"
+            "value": "Correct the amount (%@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corregir el importe (€)"
+            "value": "Corregir el importe (%@)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correggi l'importo (€)"
+            "value": "Correggi l'importo (%@)"
           }
         }
       }
@@ -10188,30 +10188,30 @@
         }
       }
     },
-    "Montant payé (€)": {
+    "Montant payé (%@)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bezahlter Betrag (€)"
+            "value": "Bezahlter Betrag (%@)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amount paid (€)"
+            "value": "Amount paid (%@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importe pagado (€)"
+            "value": "Importe pagado (%@)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importo pagato (€)"
+            "value": "Importo pagato (%@)"
           }
         }
       }
@@ -11962,30 +11962,30 @@
         }
       }
     },
-    "Plafond %@. Prix moyens relevés en France (Open Prices).": {
+    "Plafond %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obergrenze %@. Durchschnittspreise in Frankreich (Open Prices)."
+            "value": "Obergrenze %@."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cap %@. Average prices recorded in France (Open Prices)."
+            "value": "Ceiling %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tope %@. Precios medios registrados en Francia (Open Prices)."
+            "value": "Tope %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tetto %@. Prezzi medi rilevati in Francia (Open Prices)."
+            "value": "Tetto %@."
           }
         }
       }
@@ -12893,6 +12893,34 @@
         }
       }
     },
+    "Prix ajustés à tes %lld derniers tickets de caisse : %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preise an deine letzten %lld Kassenbons angepasst: %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prices adjusted to your last %lld receipts: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precios ajustados a tus últimos %lld tickets de compra: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi adattati ai tuoi ultimi %lld scontrini: %@."
+          }
+        }
+      }
+    },
     "Prix moyens en France, paquets entiers. Coche ce que tu as déjà. Appui long sur un article pour le bannir.": {
       "localizations": {
         "de": {
@@ -12917,6 +12945,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prezzi medi in Francia, confezioni intere. Spunta ciò che hai già. Tieni premuto un articolo per escluderlo."
+          }
+        }
+      }
+    },
+    "Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région. Saisis tes tickets de caisse pour les caler sur ton magasin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices), an das Preisniveau deiner Region angepasst. Gib deine Kassenbons ein, um sie an deinen Laden anzupassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average prices recorded in France (Open Prices), adjusted to your region's price level. Enter your receipts to match them to your store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precios medios registrados en Francia (Open Prices), ajustados al nivel de tu región. Introduce tus tickets de compra para ajustarlos a tu tienda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi medi rilevati in Francia (Open Prices), adattati al livello della tua regione. Inserisci i tuoi scontrini per allinearli al tuo negozio."
+          }
+        }
+      }
+    },
+    "Prix moyens relevés en France (Open Prices). Saisis tes tickets de caisse pour les caler sur ton magasin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices). Gib deine Kassenbons ein, um sie an deinen Laden anzupassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average prices recorded in France (Open Prices). Enter your receipts to match them to your store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precios medios registrados en Francia (Open Prices). Introduce tus tickets de compra para ajustarlos a tu tienda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi medi rilevati in Francia (Open Prices). Inserisci i tuoi scontrini per allinearli al tuo negozio."
           }
         }
       }
@@ -15158,6 +15242,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimuovi dalle ricette"
+          }
+        }
+      }
+    },
+    "Revenir aux prix moyens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu Durchschnittspreisen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to average prices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a los precios medios"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torna ai prezzi medi"
           }
         }
       }

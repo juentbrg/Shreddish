@@ -88,7 +88,7 @@ struct MealDetailView: View {
                 .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
                 .foregroundStyle(Theme.ink)
             FlowPills(items: [
-                "\(meal.prepMinutes) min", Format.euros(meal.costEUR), Format.kcal(meal.kcal),
+                "\(meal.prepMinutes) min", Format.cost(meal.costEUR), Format.kcal(meal.kcal),
             ])
             Text("Protéines \(Format.grams(meal.proteinG)) · Glucides \(Format.grams(meal.carbsG)) · Lipides \(Format.grams(meal.fatG))")
                 .font(Theme.text(.footnote))
@@ -206,7 +206,7 @@ struct IngredientGrid: View {
                         Text(
                             (WholeProduce.pieces(of: ingredient).map(Format.pieces)
                                 ?? Format.quantity(ingredient.quantity, unit: ingredient.measureUnit ?? .g))
-                                + " · " + (isOwned ? String(localized: "possédé") : Format.euros(ingredient.costEur))
+                                + " · " + (isOwned ? String(localized: "possédé") : Format.cost(ingredient.costEur))
                         )
                         .font(Theme.text(.caption))
                         .foregroundStyle(isOwned ? Theme.success : Theme.muted)

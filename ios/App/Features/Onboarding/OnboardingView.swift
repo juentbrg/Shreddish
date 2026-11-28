@@ -52,7 +52,7 @@ struct OnboardingView: View {
         profile.disclaimerAcceptedAt = model.clock.now
         context.insert(profile)
         if (try? context.fetchCount(FetchDescriptor<Preferences>())) ?? 0 == 0 {
-            context.insert(Preferences())
+            context.insert(Prices.shared.newPreferences())
         }
         let day = model.clock.today
         context.insert(WeightEntry(day: day, weightKg: input.weightKg, recordedAt: model.clock.now))

@@ -23,9 +23,13 @@ struct ReceiptSection: View {
         _receipts = Query(filter: #Predicate<ShoppingReceipt> { $0.planID == planID }, sort: \.recordedAt, order: .reverse)
     }
 
+    /// Montants dans la devise locale ; estimation recalée sur les autres tickets seulement (spec 024).
     private var comparison: ReceiptComparison? {
         receipts.first.map {
-            ReceiptComparison(estimatedEUR: plan.shoppingSummary.checkoutEur, paidEUR: $0.amountEUR, budgetEUR: budget)
+            let level = Prices.shared.level(excluding: plan.id, in: context)
+            return ReceiptComparison(
+                estimatedEUR: level.local(plan.shoppingSummary.checkoutEur), paidEUR: $0.amountEUR, budgetEUR: budget
+            )
         }
     }
 
@@ -60,11 +64,14 @@ struct ReceiptSection: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
             if let comparison {
-                LabeledContent("Payé en caisse", value: Format.euros(comparison.paidEUR))
+                LabeledContent("Payé en caisse", value: Format.money(comparison.paidEUR))
                 Text(Self.verdict(comparison))
                     .foregroundStyle(comparison.difference <= 0 ? Theme.success : Theme.tomatoInk)
             }
-            TextField(comparison == nil ? "Montant payé (€)" : "Corriger le montant (€)", text: $amount, axis: .vertical)
+            TextField(
+                comparison == nil ? "Montant payé (\(Format.currencySymbol))" : "Corriger le montant (\(Format.currencySymbol))",
+                text: $amount, axis: .vertical
+            )
                 .keyboardType(.decimalPad)
                 .focused($focused)
                 .padding(.horizontal, 12)
@@ -102,12 +109,13 @@ struct ReceiptSection: View {
         guard let parsed else { return }
         ShoppingReceipt.record(parsed, planID: plan.id, at: model.clock.now, in: context)
         try? context.save()
+        Prices.shared.refresh(in: context)
         amount = ""
         focused = false
     }
 
     static func verdict(_ comparison: ReceiptComparison) -> String {
-        let gap = Format.euros(abs(comparison.difference))
+        let gap = Format.money(abs(comparison.difference))
         if abs(comparison.difference) < 0.5 {
             return String(localized: "Pile l'estimation.")
         }

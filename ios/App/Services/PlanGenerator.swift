@@ -11,6 +11,9 @@ final class PlanGenerator {
     private let clock: any AppClock
     /// Correspondances ingrédient → Ciqual (spec 010).
     let matchCache: any FoodMatchCache
+    /// Euros France → devise locale (spec 024) : budget saisi en devise locale, divisé avant la génération
+    /// (coûts, contrôles et IA en euros France).
+    var priceFactor: () -> Double = { Prices.shared.level.factor }
 
     init(
         client: OpenAIClient, keyStore: any APIKeyStore, clock: any AppClock,
@@ -41,12 +44,14 @@ final class PlanGenerator {
     }
 
     /// `portions` : foyer (spec 017) ; l'IA prévoit une portion, avec la part du budget correspondante.
+    /// Budget divisé aussi par `priceFactor` : `portions` est la part de budget (voir `budgetShare`).
     private func context(profile: Profile, preferences: Preferences, portions: Double) throws(AIError) -> Context {
         guard let key = keyStore.read() else { throw .missingKey }
         guard let targets = profile.targets(clock: clock) else { throw .unexpected("Profil invalide") }
         var promptPreferences = preferences.promptPreferences
         promptPreferences.trainingSessionsPerWeek = profile.training?.sessionsPerWeek
-        promptPreferences.weeklyBudgetEur /= portions
+        // Arrondi au centime : 137 CHF ÷ 1,37 = 99,999… sinon (spec 024).
+        promptPreferences.weeklyBudgetEur = BudgetMath.cents(promptPreferences.weeklyBudgetEur / portions)
         promptPreferences.language = Self.outputLanguage
         var constraints = preferences.constraints(targets: targets.macros)
         constraints.weeklyBudgetEur /= portions
@@ -63,6 +68,11 @@ final class PlanGenerator {
     static var outputLanguage: String? {
         let code = Locale.current.language.languageCode?.identifier ?? "fr"
         return code == "fr" ? nil : code
+    }
+
+    /// Diviseur du budget saisi : portions du foyer × facteur de prix (budget local → euros France d'une portion).
+    private func budgetShare(in store: ModelContext) -> Double {
+        Household.portions(in: store) * priceFactor()
     }
 
     /// Budget d'une portion : budget du foyer ÷ portions.
@@ -85,7 +95,7 @@ final class PlanGenerator {
         if let kcal = profile.targets(clock: clock)?.targetKcal {
             Household.refreshPortions(in: store, mainKcal: kcal, clock: clock)
         }
-        let portions = Household.portions(in: store)
+        let portions = budgetShare(in: store)
         var ctx = try context(profile: profile, preferences: preferences, portions: portions)
         let dayCount = min(max(dayCount, 1), 7)
         ctx.preferences.weeklyBudgetEur *= Double(dayCount) / 7
@@ -226,7 +236,7 @@ final class PlanGenerator {
         _ day: DayPlan, profile: Profile, preferences: Preferences, pantry: [IngredientDTO] = [], in store: ModelContext
     ) async throws(AIError) -> [ValidationIssue] {
         guard let plan = day.plan else { throw .unexpected("Jour sans planning") }
-        let portions = Household.portions(in: store)
+        let portions = budgetShare(in: store)
         var ctx = try context(profile: profile, preferences: preferences, portions: portions)
         ctx = Context(
             apiKey: ctx.apiKey, targets: plan.targets ?? ctx.targets, goal: ctx.goal, preferences: ctx.preferences,
@@ -265,7 +275,7 @@ final class PlanGenerator {
         _ meal: Meal, profile: Profile, preferences: Preferences, in store: ModelContext
     ) async throws(AIError) -> [ValidationIssue] {
         guard let day = meal.day, let plan = day.plan else { throw .unexpected("Repas sans planning") }
-        let portions = Household.portions(in: store)
+        let portions = budgetShare(in: store)
         let base = try context(profile: profile, preferences: preferences, portions: portions)
         let targets = plan.targets ?? base.targets
         let others = day.sortedMeals.filter { $0.persistentModelID != meal.persistentModelID }.map(\.dto)

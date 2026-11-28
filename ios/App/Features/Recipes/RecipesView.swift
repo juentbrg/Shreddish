@@ -193,7 +193,7 @@ struct RecipeCard: View {
                     .foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
-                Text("\(Format.kcal(recipe.kcal)) · \(Format.euros(recipe.costEUR))")
+                Text("\(Format.kcal(recipe.kcal)) · \(Format.cost(recipe.costEUR))")
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
                 Text(macros)
@@ -272,7 +272,7 @@ struct SavedRecipeView: View {
             Text(recipe.name)
                 .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
                 .foregroundStyle(Theme.ink)
-            FlowPills(items: ["\(recipe.prepMinutes) min", Format.euros(recipe.costEUR), Format.kcal(recipe.kcal)])
+            FlowPills(items: ["\(recipe.prepMinutes) min", Format.cost(recipe.costEUR), Format.kcal(recipe.kcal)])
             Text(
                 """
                     Protéines \(Format.grams(recipe.proteinG)) · Glucides \(Format.grams(recipe.carbsG)) · Lipides \

@@ -154,6 +154,26 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "receipt-card")
     }
 
+    /// Spec 024 : iPhone en Suisse : courses en francs suisses, mention « estimation France », ticket en CHF.
+    func testSwissPrices() {
+        let app = launch(["-AppleLocale", "fr_CH"])
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        app.tab("Courses").tap()
+        let cost = app.descendants(matching: .any)["weekCost"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 5))
+        XCTAssertTrue(cost.label.contains("CHF"), cost.label)
+        XCTAssertTrue(app.descendants(matching: .any)["francePriceNote"].exists)
+        Self.saveScreenshot(app, name: "swiss-shopping")
+        let open = app.buttons["openReceipt"]
+        reveal(open, in: app)
+        open.tap()
+        XCTAssertTrue(app.textFields["Montant payé (CHF)"].waitForExistence(timeout: 5))
+    }
+
     /// Spec 017, FR-1704 : poids d'un membre modifié = pesée suivie, portion recalculée.
     func testMemberWeighIns() {
         let app = launch()

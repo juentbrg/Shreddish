@@ -18,25 +18,25 @@ struct ShoppingBudgetCard: View {
                 Spacer()
                 if let preferences { badge(cost: cost, preferences: preferences) }
             }
-            Text(Format.euros(summary.checkoutEur))
+            Text(Format.cost(summary.checkoutEur))
                 .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .accessibilityIdentifier("weekCost")
             FrancePriceNote()
             if let preferences {
-                BudgetBar(cost: cost, preferences: preferences, days: days).frame(height: 10)
+                BudgetBar(franceCost: cost, preferences: preferences, days: days).frame(height: 10)
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Budget \(Format.euros(preferences.budget(days: days))) · tolérance \(Format.percent(preferences.tolerance))")
+                    Text("Budget \(Format.money(preferences.budget(days: days))) · tolérance \(Format.percent(preferences.tolerance))")
                     Spacer(minLength: 8)
                     if summary.keptEur >= 0.5 {
-                        Text("\(Format.euros(summary.keptEur)) te resteront")
+                        Text("\(Format.cost(summary.keptEur)) te resteront")
                     }
                 }
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
             }
             if summary.wastedEur >= 0.5 {
-                Text("Dont \(Format.euros(summary.wastedEur)) de restes à finir vite (paquets entamés)")
+                Text("Dont \(Format.cost(summary.wastedEur)) de restes à finir vite (paquets entamés)")
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.tomatoInk)
             }
@@ -83,7 +83,7 @@ private struct ProgressSection: View {
                         .foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Text(Format.euros(progress.remaining))
+                Text(Format.cost(progress.remaining))
                     .font(Theme.display(24, .heavy, relativeTo: .title2))
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -105,18 +105,20 @@ private struct ProgressSection: View {
     }
 }
 
-/// Position du coût face au budget et à la tolérance.
+/// Position du coût face au budget et à la tolérance. `cost` : euros France (catalogue), budget : devise locale.
+@MainActor
 struct BudgetStatus {
     let inBudget: Bool
     let text: String
 
-    init(cost: Double, preferences: Preferences, days: Int) {
+    init(cost franceCost: Double, preferences: Preferences, days: Int) {
+        let cost = Prices.shared.level.local(franceCost)
         let gap = cost - preferences.budget(days: days)
         inBudget = gap <= 0.005
         text = if inBudget {
             String(localized: "Dans le budget")
         } else if cost > preferences.budgetCeiling(days: days) + 0.005 {
-            String(localized: "\(Format.euros(gap)) au-dessus du budget")
+            String(localized: "\(Format.money(gap)) au-dessus du budget")
         } else {
             String(localized: "Dans la tolérance")
         }
@@ -125,13 +127,14 @@ struct BudgetStatus {
     var ink: Color { inBudget ? Theme.success : Theme.tomatoInk }
 }
 
-/// Coût de la semaine sur le plafond (budget + tolérance), repère au budget.
+/// Coût de la semaine sur le plafond (budget + tolérance), repère au budget. `cost` : euros France.
 struct BudgetBar: View {
-    let cost: Double
+    let franceCost: Double
     let preferences: Preferences
     let days: Int
 
     var body: some View {
+        let cost = Prices.shared.level.local(franceCost)
         let budget = preferences.budget(days: days)
         let ceiling = max(preferences.budgetCeiling(days: days), 1)
         let over = cost > budget + 0.005
