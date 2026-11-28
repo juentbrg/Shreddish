@@ -225,12 +225,13 @@ struct LiveMealsTests {
     }
 
     @Test func mealsCarryTheirDayTypeAndKcal() {
-        let partial = #"{"prep_sessions":[],"days":[{"day_offset":0,"meals":[{"type":"breakfast","kcal":495,"name":"Porridge"},"#
+        let partial = #"{"prep_sessions":[],"days":[{"day_offset":0,"meals":["#
+            + #"{"type":"breakfast","kcal":495,"name":"Porridge","time":"08:00"},"#
             + #"{"name":"Poulet riz","ingredients":[{"name":"Riz","quantity":80}],"kcal":653.5,"type":"lunch"}]},"#
             + #"{"day_offset":1,"meals":[{"type":"dinner","name":"Dahl","kcal":4"#
         let meals = LiveMeals.meals(in: partial)
         #expect(meals == [
-            LiveMeal(day: 0, type: .breakfast, name: "Porridge", kcal: 495),
+            LiveMeal(day: 0, type: .breakfast, name: "Porridge", kcal: 495, time: "08:00"),
             LiveMeal(day: 0, type: .lunch, name: "Poulet riz", kcal: 653.5),
             LiveMeal(day: 1, type: .dinner, name: "Dahl", kcal: nil),
         ])

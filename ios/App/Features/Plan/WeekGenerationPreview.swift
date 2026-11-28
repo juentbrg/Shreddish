@@ -14,11 +14,13 @@ struct WeekGenerationPreview: View {
     var body: some View {
         WeekGenerationView(week: week, meals: meals, isReady: ready)
             .task {
-                let types: [MealType] = [.breakfast, .lunch, .snack, .dinner]
+                // Jeûne intermittent, plats reçus dans le désordre : déjeuner, collation, dîner, collation affichés à l'heure.
+                let slots: [(MealType, String)] = [(.dinner, "20:00"), (.lunch, "12:30"), (.snack, "22:00"), (.snack, "16:30")]
                 for index in 0..<28 {
                     try? await Task.sleep(for: .milliseconds(350))
-                    meals.append(LiveMeal(day: index / 4, type: types[index % 4], name: Self.names[index % Self.names.count],
-                                          kcal: [450, 650, 300, 600][index % 4]))
+                    let (type, time) = slots[index % 4]
+                    meals.append(LiveMeal(day: index / 4, type: type, name: Self.names[index % Self.names.count],
+                                          kcal: [650, 600, 300, 250][index % 4], time: time))
                 }
                 try? await Task.sleep(for: .milliseconds(300))
                 ready = true

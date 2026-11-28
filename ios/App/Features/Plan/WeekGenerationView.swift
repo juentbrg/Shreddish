@@ -162,7 +162,16 @@ private struct DayGrid: View {
     let isReady: Bool
 
     var body: some View {
-        let byDay = Dictionary(grouping: meals, by: \.day)
+        // Ordre de la journée par heure, comme le planning (jeûne intermittent : déjeuner d'abord).
+        let byDay = Dictionary(grouping: meals, by: \.day).mapValues { dayMeals in
+            var seen: [String: Int] = [:]
+            return dayMeals.sorted { $0.clockMinutes < $1.clockMinutes }.map { meal in
+                // Deux plats au même moment et à la même heure : rang ajouté pour garder des cases distinctes.
+                let count = seen[meal.slotID, default: 0]
+                seen[meal.slotID] = count + 1
+                return Slot(id: "\(meal.slotID)#\(count)", meal: meal)
+            }
+        }
         let rows = max(week.mealsPerDay, byDay.values.map(\.count).max() ?? 0)
         let writing = meals.last?.day
         HStack(alignment: .top, spacing: 6) {
@@ -174,13 +183,13 @@ private struct DayGrid: View {
                         .foregroundStyle(column == writing && !isReady ? Theme.accent : Theme.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    ForEach(0..<rows, id: \.self) { row in
-                        if row < dayMeals.count {
-                            GridTile(type: dayMeals[row].type ?? .lunch, column: column, isReady: isReady)
-                                .transition(.scale(scale: 0.2).combined(with: .opacity))
-                        } else {
-                            PlaceholderTile(active: column == (writing ?? 0) && !isReady)
-                        }
+                    // Case identifiée par son plat (moment et heure) : un repas inséré avant glisse les autres.
+                    ForEach(dayMeals, id: \.id) { slot in
+                        GridTile(type: slot.meal.type ?? .lunch, column: column, isReady: isReady)
+                            .transition(.scale(scale: 0.2).combined(with: .opacity))
+                    }
+                    ForEach(dayMeals.count..<max(rows, dayMeals.count), id: \.self) { _ in
+                        PlaceholderTile(active: column == (writing ?? 0) && !isReady)
                     }
                 }
                 .padding(.vertical, 8)
@@ -194,6 +203,17 @@ private struct DayGrid: View {
         .animation(.spring(duration: 0.5, bounce: 0.45), value: meals.count)
         .accessibilityHidden(true)
     }
+}
+
+/// Case de la grille : plat et identité stable.
+private struct Slot {
+    let id: String
+    let meal: LiveMeal
+}
+
+private extension LiveMeal {
+    /// Place d'un plat dans sa colonne, stable entre le flux et le planning enregistré.
+    var slotID: String { "\(clockMinutes)-\(type?.rawValue ?? "?")" }
 }
 
 /// Plat arrivé : saute en place avec un petit anneau, puis vague générale quand la semaine est prête.
