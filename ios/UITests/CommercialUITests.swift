@@ -127,6 +127,24 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
     }
 
+    /// Spec 026 : structure de la journée personnalisée, modèle « 1 repas, 1 collation ».
+    func testDayStructure() {
+        let app = launch()
+        onboard(app)
+        app.buttons["settings"].tap()
+        app.buttons["preferencesSettings"].tap()
+        let mode = app.segmentedControls["dayStructureMode"]
+        reveal(mode, in: app)
+        mode.buttons.element(boundBy: 1).tap()
+        let preset = app.buttons["1 repas, 1 collation"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 3))
+        preset.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["daySlot-3"].waitForExistence(timeout: 3))
+        Self.saveScreenshot(app, name: "day-structure")
+        // Retour à l'automatique : réglage de l'appareil vidé pour les autres tests.
+        mode.buttons.element(boundBy: 0).tap()
+    }
+
     /// Spec 025 : batch cooking activé, jour de session signalé, page de session tirée de la semaine.
     func testBatchCookingSession() {
         let app = launch()

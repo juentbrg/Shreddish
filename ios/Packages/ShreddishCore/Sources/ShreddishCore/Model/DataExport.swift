@@ -81,6 +81,7 @@ public enum DataExport {
             "supplements": prefs.supplementList, "trainingTime": opt(prefs.trainingTimeLabel),
             "eatingWindow": opt(prefs.eatingWindow?.label), "store": opt(prefs.customStoreName ?? prefs.storeRaw),
             "city": opt(prefs.city), "ingredientAvailability": prefs.availability.rawValue,
+            "dayStructure": opt(prefs.dayStructure?.map { ["type": $0.type.rawValue, "time": $0.time] }),
         ]
     }
 

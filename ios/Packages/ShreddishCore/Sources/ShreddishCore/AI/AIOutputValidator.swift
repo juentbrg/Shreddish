@@ -24,6 +24,8 @@ public struct GenerationConstraints: Sendable, Equatable {
     public var diets: [Diet] = []
     /// Jours demandés à une génération de période : 7 par défaut, moins pour finir avant une date choisie.
     public var dayCount = 7
+    /// Structure de la journée choisie (spec 026) : plats recalés sur ses cases (moment, heure).
+    public var dayStructure: [DaySlot]?
 
     public init(
         targets: MacroTotals, mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,
@@ -256,11 +258,9 @@ public enum AIOutputValidator {
             if mealResult.fatal.isEmpty, let sanitized = mealResult.sanitized { meals.append(sanitized) }
         }
 
-        if let window = constraints.eatingWindow {
-            let fitted = window.fit(meals)
-            if fitted != meals { result.corrected.append(.mealTimesFitted(dayOffset: expectedOffset)) }
-            meals = fitted
-        }
+        let timed = timed(meals, constraints: constraints)
+        if timed != meals { result.corrected.append(.mealTimesFitted(dayOffset: expectedOffset)) }
+        meals = timed
 
         let total = Totals.planned(meals)
         let deviation = Totals.deviation(total, targetKcal: constraints.targets.kcal)
@@ -274,6 +274,15 @@ public enum AIOutputValidator {
 
         result.sanitized = result.fatal.isEmpty ? DayPlanDTO(dayOffset: expectedOffset, meals: meals) : nil
         return result
+    }
+
+    /// Heures ramenées dans la fenêtre de jeûne (spec 015), puis recalées sur la structure de la journée choisie
+    /// (spec 026), qui prime : heures choisies par l'utilisateur.
+    static func timed(_ meals: [MealDTO], constraints: GenerationConstraints) -> [MealDTO] {
+        var meals = meals
+        if let window = constraints.eatingWindow { meals = window.fit(meals) }
+        if let slots = constraints.dayStructure { meals = DayStructure.apply(slots, to: meals) }
+        return meals
     }
 
     // MARK: Repas
