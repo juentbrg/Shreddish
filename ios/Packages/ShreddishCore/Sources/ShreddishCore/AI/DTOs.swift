@@ -152,15 +152,53 @@ public struct PrepSessionDTO: Codable, Sendable, Equatable {
     public var dayOffset: Int
     public var title: String
     public var durationMinutes: Int
+    /// Esquisse de l'appel semaine, avant l'ajustement des portions ; remplacée par `written` (spec 025).
     public var steps: [String]
+    /// Déroulé écrit avec les quantités finales des repas liés ; `nil` tant qu'il n'est pas écrit.
+    /// Facultatif : absent des sessions enregistrées avant la spec 025 et des réponses de l'appel semaine.
+    public var written: PrepSessionWriting?
 
-    public init(index: Int, dayOffset: Int, title: String, durationMinutes: Int, steps: [String]) {
+    public init(
+        index: Int, dayOffset: Int, title: String, durationMinutes: Int, steps: [String], written: PrepSessionWriting? = nil
+    ) {
         self.index = index
         self.dayOffset = dayOffset
         self.title = title
         self.durationMinutes = durationMinutes
         self.steps = steps
+        self.written = written
     }
+
+    /// Déroulé à afficher : écrit s'il l'est, sinon l'esquisse.
+    public var displaySteps: [String] { written?.steps ?? steps }
+    public var displayDuration: Int { written?.durationMinutes ?? durationMinutes }
+}
+
+/// Déroulé d'une session écrit après les portions finales (spec 025, FR-2505).
+public struct PrepSessionWriting: Codable, Sendable, Equatable {
+    public var durationMinutes: Int
+    public var steps: [String]
+    /// Empreinte des repas liés au moment de l'écriture : différente, le déroulé est réécrit.
+    public var signature: Int
+
+    public init(durationMinutes: Int, steps: [String], signature: Int) {
+        self.durationMinutes = durationMinutes
+        self.steps = steps
+        self.signature = signature
+    }
+}
+
+/// Réponse de la tâche `prep_session` : déroulé de la session et étapes du jour J de chaque repas lié.
+public struct PrepSessionResponse: Decodable, Sendable, Equatable {
+    public struct MealSteps: Decodable, Sendable, Equatable {
+        /// Position du repas dans `meals` de l'entrée.
+        public var index: Int
+        public var steps: [String]
+    }
+
+    public var durationMinutes: Int
+    public var steps: [String]
+    public var meals: [MealSteps]
 }
 
 public struct WeekPlanDTO: Codable, Sendable, Equatable {
@@ -251,6 +289,15 @@ public enum AIResponseDecoder {
         let steps = response.steps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         guard !steps.isEmpty else { throw .invalidOutput("Recette vide") }
         return steps
+    }
+
+    public static func decodePrepSession(_ data: Data) throws(AIError) -> PrepSessionResponse {
+        var response: PrepSessionResponse = try decode(data)
+        let clean = { (steps: [String]) in steps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
+        response.steps = clean(response.steps)
+        response.meals = response.meals.map { .init(index: $0.index, steps: clean($0.steps)) }
+        guard !response.steps.isEmpty else { throw .invalidOutput("Déroulé vide") }
+        return response
     }
 
     public static func decodeFoodChoices(_ data: Data) throws(AIError) -> [FoodChoice] {

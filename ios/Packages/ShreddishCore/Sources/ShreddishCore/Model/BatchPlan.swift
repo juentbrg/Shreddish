@@ -1,0 +1,116 @@
+import Foundation
+import SwiftData
+
+/// Batch cooking (spec 025) : liens repas ↔ session réparés, contenu de la page calculé depuis le planning.
+public enum BatchPlan {
+    /// Restes faits maison au réfrigérateur : « dans les 3 jours » (Santé publique France, Manger Bouger, 2022).
+    public static let fridgeDays = 3
+    /// Session gardée seulement si elle prépare au moins ce nombre de repas.
+    public static let minMeals = 2
+
+    // MARK: Réparation (FR-2503)
+
+    /// Liens impossibles retirés (session absente, repas avant la session ou plus de `fridgeDays` jours après),
+    /// sessions avec moins de `minMeals` repas retirées. Repas toujours gardés.
+    public static func repair(_ week: WeekPlanDTO) -> (week: WeekPlanDTO, corrections: [ValidationIssue]) {
+        var days = week.days
+        var corrections: [ValidationIssue] = []
+        let sessionDays = Dictionary(week.prepSessions.map { ($0.index, $0.dayOffset) }) { first, _ in first }
+        func unlink(_ isBroken: (MealDTO, Int) -> Bool) {
+            for dayIndex in days.indices {
+                for mealIndex in days[dayIndex].meals.indices {
+                    let meal = days[dayIndex].meals[mealIndex]
+                    guard meal.prepSessionRef != nil, isBroken(meal, days[dayIndex].dayOffset) else { continue }
+                    days[dayIndex].meals[mealIndex].prepSessionRef = nil
+                    corrections.append(.prepSessionRefCleared(meal: meal.name))
+                }
+            }
+        }
+        unlink { meal, offset in
+            guard let ref = meal.prepSessionRef, let sessionDay = sessionDays[ref] else { return true }
+            return offset < sessionDay || offset - sessionDay > fridgeDays
+        }
+        let counts = Dictionary(grouping: days.flatMap(\.meals).compactMap(\.prepSessionRef), by: { $0 }).mapValues(\.count)
+        let kept = week.prepSessions.filter { counts[$0.index, default: 0] >= minMeals }
+        let keptIndexes = Set(kept.map(\.index))
+        unlink { meal, _ in !keptIndexes.contains(meal.prepSessionRef ?? -1) }
+        return (WeekPlanDTO(prepSessions: kept, days: days), corrections)
+    }
+
+    /// Jours contenant un repas préparé en session : jamais régénérés après coup (FR-2504).
+    public static func hasBatchMeal(_ day: DayPlanDTO) -> Bool {
+        day.meals.contains { $0.prepSessionRef != nil }
+    }
+
+    // MARK: Page d'une session (FR-2506)
+
+    /// Contenu d'une session tiré du planning tel qu'il est (repas remplacés ou régénérés compris).
+    public struct Content {
+        public let session: PrepSessionDTO
+        public let day: LocalDay
+        /// Repas préparés, par jour puis heure.
+        public let meals: [Meal]
+        /// Ingrédients des repas préparés additionnés par produit, pour tout le foyer.
+        public let ingredients: [ShoppingLine]
+        /// Dernier jour où l'on mange un repas de la session.
+        public let lastDay: LocalDay?
+        /// Empreinte des repas liés et du foyer : déroulé à réécrire si elle change.
+        public let signature: Int
+
+        public var mealDays: [LocalDay] {
+            var seen: Set<Int> = []
+            return meals.compactMap(\.day?.day).filter { seen.insert($0.key).inserted }
+        }
+
+        /// Déroulé écrit pour les repas actuels.
+        public var isWritten: Bool { session.written?.signature == signature }
+    }
+
+    public static func content(of session: PrepSessionDTO, in plan: WeeklyPlan, portions: Double) -> Content {
+        let meals = plan.sortedDays.flatMap(\.sortedMeals).filter { $0.prepSessionRef == session.index }
+        let ingredients = Household.scaled(meals.flatMap(\.ingredients), portions: portions)
+        return Content(
+            session: session, day: plan.startDay.adding(days: session.dayOffset), meals: meals,
+            ingredients: ShoppingListBuilder.build(from: ingredients),
+            lastDay: meals.compactMap(\.day?.day).max(), signature: signature(of: meals, portions: portions)
+        )
+    }
+
+    /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer.
+    public static func signature(of meals: [Meal], portions: Double) -> Int {
+        var hasher = Hasher()
+        hasher.combine(portions)
+        for meal in meals {
+            hasher.combine(meal.day?.dayKey)
+            hasher.combine(meal.order)
+            hasher.combine(meal.name)
+            meal.ingredientsData.withUnsafeBytes { hasher.combine(bytes: $0) }
+        }
+        return hasher.finalize()
+    }
+
+    // MARK: Déroulé écrit (FR-2505)
+
+    /// Sessions des plannings actifs dont le déroulé manque ou ne correspond plus aux repas liés.
+    @MainActor
+    public static func sessionsToWrite(in context: ModelContext) -> [(plan: WeeklyPlan, content: Content)] {
+        let portions = Household.portions(in: context)
+        return PlanStore.activePlans(in: context).flatMap { plan in
+            plan.prepSessions.map { (plan, content(of: $0, in: plan, portions: portions)) }
+                .filter { !$0.1.isWritten && $0.1.meals.count >= minMeals }
+        }
+    }
+
+    /// Enregistre le déroulé écrit et les étapes du jour J des repas liés (dans l'ordre de `content.meals`).
+    public static func store(_ response: PrepSessionResponse, for content: Content, in plan: WeeklyPlan) {
+        var sessions = plan.prepSessions
+        guard let index = sessions.firstIndex(where: { $0.index == content.session.index }) else { return }
+        sessions[index].written = PrepSessionWriting(
+            durationMinutes: response.durationMinutes, steps: response.steps, signature: content.signature
+        )
+        plan.prepSessions = sessions
+        for item in response.meals where content.meals.indices.contains(item.index) && !item.steps.isEmpty {
+            content.meals[item.index].steps = item.steps
+        }
+    }
+}

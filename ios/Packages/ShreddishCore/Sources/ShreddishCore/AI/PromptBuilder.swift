@@ -327,8 +327,19 @@ public enum PromptBuilder {
         - Privilégie liked_foods. Avocat, banane, pomme, citron, poivron, oignon et autre fruit ou légume entamé : ½ pièce minimum.
         - task "week" : toujours day_count jours, day_offset 0 à day_count - 1 (0 = jour de génération), \
         weekly_budget_eur couvre ces jours. La période est fixe : jamais un motif d'infeasible.
-        - batch_cooking vrai : 1 ou 2 prep_sessions (index 0, 1), et les repas issus d'une session ont \
-        prep_session_ref = index de la session. batch_cooking faux : prep_sessions vide, prep_session_ref null.
+        - batch_cooking vrai : semaine pensée pour cuisiner en avance sans perte de qualité. \
+        prep_sessions : 1 session si day_count ≤ 4, 2 sinon (index 0 et 1, day_offset de la session = jour où \
+        l'on cuisine). Un repas préparé a prep_session_ref = index de sa session, se mange le jour de la \
+        session ou dans les 3 jours suivants (restes au réfrigérateur : 3 jours au plus), jamais avant. \
+        Plats préparés : ceux qui se gardent et se réchauffent bien (mijotés, currys, chilis, gratins, \
+        boulettes, poulet rôti, légumes rôtis, féculents et légumineuses cuits, soupes, sauces), avec des \
+        composants partagés entre repas d'une même session (une base cuite une fois, plusieurs plats \
+        différents). Hors session, préparés le jour même : ce qui se dégrade (crudités assaisonnées, salade \
+        verte, avocat, croustillant, œuf au plat, poisson poêlé) ; un repas préparé peut en recevoir au moment \
+        de servir. Surtout les déjeuners et dîners ; petit-déjeuner et collations seulement s'ils se gardent \
+        (overnight oats, œufs durs). title : ce que l'on prépare (ex. « Poulet rôti, riz et légumes du four »), \
+        steps : 3 à 6 grandes lignes sans quantités (le déroulé détaillé est écrit ensuite). \
+        batch_cooking faux : prep_sessions vide, prep_session_ref null.
         - task "day" : régénère uniquement le jour day_offset, différent de avoid_meal_names.
         - task "replace_meal" : propose un seul repas de type meal_type_to_replace, proche de remaining_targets, \
         différent de avoid_meal_names et de existing_day_meals, avec ses étapes. \(recipeRules)
@@ -411,6 +422,75 @@ public enum PromptBuilder {
         return encodeAny(RecipeInput(
             meal: payload, supplementDoses: supplementDoses, equipment: preferences.equipment,
             trainingTime: preferences.trainingTime, language: preferences.language
+        ))
+    }
+
+    // MARK: Batch cooking (spec 025)
+
+    public static func prepSessionInstructions() -> String {
+        """
+        Tu rédiges le déroulé d'une session de batch cooking et les étapes du jour J de chaque repas préparé. \
+        Tu reçois un JSON de contexte et tu réponds uniquement avec le JSON du schéma.
+        - steps : déroulé de la session dans l'ordre, 8 à 20 étapes concrètes. Mène les cuissons en parallèle \
+        (four, plaques, casserole en même temps) et regroupe les mêmes préparations (tout le riz en une fois). \
+        Quantités exactes en g, ml ou pièces, prises dans meals (déjà pour tout le foyer), crues et pesées \
+        avant cuisson. Finis par le refroidissement (jamais plus de 2 h à température ambiante, petites boîtes \
+        peu épaisses) et la mise au réfrigérateur, une boîte par repas, étiquetée avec son jour.
+        - Ne cuisine pas pendant la session ce qui se dégrade (crudités assaisonnées, salade verte, avocat, \
+        croustillant, œuf au plat, herbes fraîches) : garde-le pour le jour J.
+        - duration_minutes : durée réaliste de la session, cuissons en parallèle comprises.
+        - meals : pour chaque repas de meals, son index et 2 à 5 étapes du jour J : sortir la boîte, réchauffer \
+        (micro-ondes ou poêle, bien chaud à cœur), assembler et finir le frais, avec ses quantités.
+        - Équipement : plaques, casserole, poêle et four toujours disponibles, en plus de equipment.
+        - Textes en français, sauf language indiqué.
+        """
+    }
+
+    struct PrepSessionInput: Encodable {
+        struct Session: Encodable {
+            var dayOffset: Int
+            var title: String
+            var outline: [String]
+        }
+
+        struct MealPayload: Encodable {
+            var index: Int
+            /// Jours après la session (0 : le jour même).
+            var daysAfterSession: Int
+            var type: MealType
+            var name: String
+            var ingredients: [RecipeInput.Item]
+        }
+
+        var task = "prep_session"
+        var session: Session
+        var meals: [MealPayload]
+        var householdPortions: Double
+        var equipment: [String]
+        var language: String?
+    }
+
+    /// `meals` : repas liés, jour (décalage depuis le début du planning) et ingrédients déjà multipliés pour le
+    /// foyer.
+    public static func prepSessionInput(
+        session: PrepSessionDTO, meals: [(dayOffset: Int, meal: MealDTO)], householdPortions: Double,
+        preferences: PromptPreferences
+    ) -> String {
+        encodeAny(PrepSessionInput(
+            session: .init(dayOffset: session.dayOffset, title: session.title, outline: session.steps),
+            meals: meals.enumerated().map { index, item in
+                PrepSessionInput.MealPayload(
+                    index: index, daysAfterSession: item.dayOffset - session.dayOffset, type: item.meal.type,
+                    name: item.meal.name,
+                    ingredients: item.meal.ingredients.map {
+                        .init(
+                            name: $0.name, quantity: $0.quantity, unit: $0.unit, pieces: WholeProduce.pieces(of: $0),
+                            flavor: flavor(of: $0.name, in: preferences.ownedSupplements)
+                        )
+                    }
+                )
+            },
+            householdPortions: householdPortions, equipment: preferences.equipment, language: preferences.language
         ))
     }
 

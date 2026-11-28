@@ -83,20 +83,28 @@ struct AIOutputValidatorTests {
         #expect(result.fatal.contains(.prepSessionCount(0)))
     }
 
-    @Test func batchCookingOrphanReferenceIsFatal() throws {
+    /// Spec 025, FR-2503 : lien vers une session absente retiré, sans rejeter la semaine.
+    @Test func batchCookingOrphanReferenceIsCleared() throws {
         var week = try Fixture.week()
         week.prepSessions = [PrepSessionDTO(index: 0, dayOffset: 0, title: "Prep", durationMinutes: 60, steps: ["Cuire"])]
-        week.days[1].meals[1].prepSessionRef = 3
+        week.days[0].meals[1].prepSessionRef = 0
+        week.days[1].meals[1].prepSessionRef = 0
+        week.days[1].meals[2].prepSessionRef = 3
         let result = AIOutputValidator.validate(week: week, constraints: constraints(batchCooking: true))
-        #expect(result.fatal.contains(.orphanPrepSessionRef(meal: week.days[1].meals[1].name, ref: 3)))
+        #expect(result.fatal.isEmpty)
+        #expect(result.sanitized?.days[1].meals[2].prepSessionRef == nil)
+        #expect(result.sanitized?.days[1].meals[1].prepSessionRef == 0)
+        #expect(result.corrected.contains(.prepSessionRefCleared(meal: week.days[1].meals[2].name)))
     }
 
     @Test func batchCookingValidReferencePasses() throws {
         var week = try Fixture.week()
         week.prepSessions = [PrepSessionDTO(index: 0, dayOffset: 0, title: "Prep", durationMinutes: 60, steps: ["Cuire"])]
+        week.days[0].meals[1].prepSessionRef = 0
         week.days[1].meals[1].prepSessionRef = 0
         let result = AIOutputValidator.validate(week: week, constraints: constraints(batchCooking: true))
         #expect(result.fatal.isEmpty)
+        #expect(result.sanitized?.prepSessions.count == 1)
     }
 
     @Test func batchOffClearsReferencesAndSessions() throws {
