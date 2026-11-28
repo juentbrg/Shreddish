@@ -2395,62 +2395,6 @@
     "170": {},
     "180": {},
     "20 €": {},
-    "3 repas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 Mahlzeiten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 meals"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 comidas"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 pasti"
-          }
-        }
-      }
-    },
-    "3 repas et 1 collation": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 Mahlzeiten und 1 Snack"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 meals and 1 snack"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 comidas y 1 tentempié"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 pasti e 1 spuntino"
-          }
-        }
-      }
-    },
     "30 derniers jours": {
       "localizations": {
         "de": {
@@ -2532,34 +2476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da 5.000 a 7.500 passi."
-          }
-        }
-      }
-    },
-    "5 repas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 Mahlzeiten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 meals"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 comidas"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 pasti"
           }
         }
       }
@@ -3097,34 +3013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi un ingrediente"
-          }
-        }
-      }
-    },
-    "Ajouter un repas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mahlzeit hinzufügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a meal"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir una comida"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi un pasto"
           }
         }
       }
@@ -5194,6 +5082,34 @@
         }
       }
     },
+    "Calée sur ton nombre de repas et ton jeûne ; ajuste le moment ou l'heure de chaque repas.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgestimmt auf deine Mahlzeitenzahl und dein Fasten; passe Art und Uhrzeit jeder Mahlzeit an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on your number of meals and your fasting; adjust each meal's type or time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustada a tu número de comidas y a tu ayuno; ajusta el tipo o la hora de cada comida."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basata sul numero di pasti e sul digiuno; regola il tipo o l'orario di ogni pasto."
+          }
+        }
+      }
+    },
     "Casher": {
       "localizations": {
         "de": {
@@ -5275,34 +5191,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambia il peso qui sopra per registrare una pesata."
-          }
-        }
-      }
-    },
-    "Chaque jour suit ces repas, à ces heures, avant la fenêtre de jeûne. Prochains plannings.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeder Tag folgt diesen Mahlzeiten zu diesen Uhrzeiten, vor dem Fastenfenster. Nächste Pläne."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every day follows these meals at these times, ahead of the fasting window. Upcoming plans."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada día sigue estas comidas a estas horas, antes de la ventana de ayuno. Próximas planificaciones."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni giorno segue questi pasti a questi orari, prima della finestra di digiuno. Prossimi piani."
           }
         }
       }
@@ -9032,62 +8920,6 @@
         }
       }
     },
-    "Jeûne : 2 repas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fasten: 2 Mahlzeiten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fasting: 2 meals"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayuno: 2 comidas"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Digiuno: 2 pasti"
-          }
-        }
-      }
-    },
-    "Jeûne : 2 repas et 2 collations": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fasten: 2 Mahlzeiten und 2 Snacks"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fasting: 2 meals and 2 snacks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayuno: 2 comidas y 2 tentempiés"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Digiuno: 2 pasti e 2 spuntini"
-          }
-        }
-      }
-    },
     "Jeûne intermittent": {
       "localizations": {
         "de": {
@@ -9507,34 +9339,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al mattino, nello stesso punto, metro piatto. Una volta a settimana basta."
-          }
-        }
-      }
-    },
-    "Le nombre de repas par jour décide.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Anzahl der Mahlzeiten pro Tag entscheidet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The number of meals per day decides."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decide el número de comidas al día."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decide il numero di pasti al giorno."
           }
         }
       }
@@ -10265,6 +10069,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mangiato a metà"
+          }
+        }
+      }
+    },
+    "Manuel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuell"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuale"
           }
         }
       }
@@ -12182,62 +12014,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pagato alla cassa"
-          }
-        }
-      }
-    },
-    "Personnaliser": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anpassen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Customize"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personalizar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personalizza"
-          }
-        }
-      }
-    },
-    "Personnalisée": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eigene"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personalizada"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personalizzata"
           }
         }
       }
@@ -18247,34 +18023,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le tue preferenze: budget, allergie, regimi, alimenti preferiti o esclusi, attrezzatura, integratori, orari"
-          }
-        }
-      }
-    },
-    "Tes repas, dans ton ordre, à tes heures.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Mahlzeiten, in deiner Reihenfolge, zu deinen Uhrzeiten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your meals, in your order, at your times."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus comidas, en tu orden, a tus horas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I tuoi pasti, nel tuo ordine, ai tuoi orari."
           }
         }
       }

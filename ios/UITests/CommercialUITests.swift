@@ -127,31 +127,27 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
     }
 
-    /// Spec 026 : structure de la journée proposée (jeûne : 2 repas et 2 collations), puis personnalisée.
+    /// Spec 026 : structure manuelle, un repas par ligne (nombre de repas par jour), heure modifiable.
     func testDayStructure() {
         let app = launch()
         onboard(app)
         app.buttons["settings"].tap()
         app.buttons["preferencesSettings"].tap()
-        let fasting = app.buttons["dayStructure-fastingMealsSnacks"]
-        reveal(fasting, in: app)
-        fasting.tap()
-        XCTAssertTrue(fasting.isSelected)
+        let mode = app.segmentedControls["dayStructureMode"]
+        reveal(mode, in: app)
+        mode.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.datePickers.element(boundBy: 3).waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "day-structure")
-        let custom = app.buttons["dayStructure-custom"]
-        reveal(custom, in: app)
-        custom.tap()
-        // Personnaliser : repas de la structure choisie modifiables (un sélecteur d'heure par repas).
-        let addSlot = app.buttons["addDaySlot"]
-        reveal(addSlot, in: app)
-        XCTAssertTrue(addSlot.exists)
-        XCTAssertGreaterThanOrEqual(app.datePickers.count, 4)
-        Self.saveScreenshot(app, name: "day-structure-custom")
-        // Retour à l'automatique.
-        let automatic = app.buttons["dayStructure-auto"]
-        for _ in 0..<3 where !automatic.isHittable { app.swipeDown() }
-        automatic.tap()
-        XCTAssertTrue(automatic.isSelected)
+        // Heure de la collation (3e repas) : le sélecteur s'ouvre et se règle.
+        let snackTime = app.datePickers.element(boundBy: 2)
+        reveal(snackTime, in: app)
+        snackTime.tap()
+        let hour = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hour.waitForExistence(timeout: 3))
+        hour.adjust(toPickerWheelValue: "17")
+        Self.saveScreenshot(app, name: "day-structure-time")
+        app.tap()
+        mode.buttons.element(boundBy: 0).tap()
     }
 
     /// Spec 025 : batch cooking activé, jour de session signalé, page de session tirée de la semaine.
