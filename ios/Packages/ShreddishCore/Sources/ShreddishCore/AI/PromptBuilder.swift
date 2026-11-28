@@ -483,11 +483,22 @@ public enum PromptBuilder {
         var language: String?
     }
 
-    /// `meals` : repas liés, jour (décalage depuis le début du planning), nom lisible (« samedi midi ») et
+    /// Repas lié d'une session : jour (décalage depuis le début du planning), nom lisible (« samedi midi »),
     /// ingrédients déjà multipliés pour le foyer.
+    public struct PrepSessionMeal: Sendable {
+        public var dayOffset: Int
+        public var label: String
+        public var meal: MealDTO
+
+        public init(dayOffset: Int, label: String, meal: MealDTO) {
+            self.dayOffset = dayOffset
+            self.label = label
+            self.meal = meal
+        }
+    }
+
     public static func prepSessionInput(
-        session: PrepSessionDTO, meals: [(dayOffset: Int, label: String, meal: MealDTO)], householdPortions: Double,
-        preferences: PromptPreferences
+        session: PrepSessionDTO, meals: [PrepSessionMeal], householdPortions: Double, preferences: PromptPreferences
     ) -> String {
         encodeAny(PrepSessionInput(
             session: .init(dayOffset: session.dayOffset, title: session.title, outline: session.steps),

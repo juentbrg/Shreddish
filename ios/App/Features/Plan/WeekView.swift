@@ -201,6 +201,7 @@ struct WeekView: View {
             startDay: max(start, model.clock.today), dayCount: min(max(dayCount, 1), 7),
             mealsPerDay: preferences.mealsPerDay, targetKcal: profile.targets(clock: model.clock)?.targetKcal
         )
+        let model = model
         Task {
             let message = String(localized: "Préparation de ta semaine…")
             await model.run(message, recipesIn: context, liveWeek: liveWeek) { () async throws(AIError) -> [ValidationIssue] in
@@ -208,6 +209,13 @@ struct WeekView: View {
                     profile: profile, preferences: preferences, startDay: start, dayCount: dayCount, pantry: pantry,
                     recipes: recipes.map(\.dto), in: context, onText: live
                 )
+                // Écran « semaine prête » : tous les plats enregistrés, kcal après ajustement des portions (le flux
+                // lu par tranches peut manquer la fin de la réponse).
+                if let plan = PlanStore.activePlans(in: context).first(where: { $0.startDay == liveWeek.startDay }) {
+                    model.liveMeals = plan.sortedDays.flatMap { day in
+                        day.sortedMeals.map { LiveMeal(day: day.offset, type: $0.type, name: $0.name, kcal: $0.kcal) }
+                    }
+                }
                 // Recettes replacées : plus en attente.
                 for recipe in recipes { recipe.isQueued = false }
                 try? context.save()

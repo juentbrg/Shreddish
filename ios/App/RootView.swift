@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query var profiles: [Profile]
 
     private var profile: Profile? {
@@ -71,12 +72,20 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let week = model.liveWeek, model.busyMessage != nil {
-                WeekGenerationView(week: week, meals: model.liveMeals, isReady: model.weekReady)
-                    .transition(.opacity)
-            } else if let message = model.busyMessage {
-                BusyOverlay(message: message, liveMeals: model.liveMeals.map(\.name))
+            Group {
+                if let week = model.liveWeek, model.busyMessage != nil {
+                    WeekGenerationView(week: week, meals: model.liveMeals, isReady: model.weekReady)
+                        // Entrée : fondu et léger zoom avant ; sortie : fondu et léger zoom, la semaine apparaît dessous.
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .scale(scale: 0.96)),
+                            removal: .opacity.combined(with: .scale(scale: 1.04))
+                        ))
+                } else if let message = model.busyMessage {
+                    BusyOverlay(message: message, liveMeals: model.liveMeals.map(\.name))
+                        .transition(.opacity)
+                }
             }
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.1), value: model.busyMessage != nil)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if !model.network.isOnline {

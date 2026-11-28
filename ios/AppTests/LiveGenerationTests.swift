@@ -126,7 +126,8 @@ struct LiveGenerationTests {
         if preferences.batchCooking, let plan = PlanStore.currentPlan(in: context) {
             for session in plan.prepSessions {
                 let content = BatchPlan.content(of: session, in: plan, portions: 1)
-                print("LIVE SESSION \(session.index) jour \(session.dayOffset) « \(session.title) » \(session.displayDuration) min, écrit : \(content.isWritten)")
+                print("LIVE SESSION \(session.index) jour \(session.dayOffset) « \(session.title) »")
+                print("LIVE   \(session.displayDuration) min, écrit : \(content.isWritten)")
                 for meal in content.meals {
                     print("LIVE   J\(meal.day?.offset ?? -1) \(meal.type.rawValue) \(meal.name) → \(meal.steps.joined(separator: " | "))")
                 }
@@ -134,7 +135,10 @@ struct LiveGenerationTests {
                 for (index, step) in session.displaySteps.enumerated() { print("LIVE   \(index + 1). \(step)") }
             }
             for day in plan.sortedDays {
-                print("LIVE JOUR \(day.offset) : " + day.sortedMeals.map { "\($0.type.rawValue) \($0.name)\($0.prepSessionRef.map { " [S\($0)]" } ?? "")" }.joined(separator: " ; "))
+                let meals = day.sortedMeals.map { meal in
+                    "\(meal.type.rawValue) \(meal.name)" + (meal.prepSessionRef.map { " [S\($0)]" } ?? "")
+                }
+                print("LIVE JOUR \(day.offset) : " + meals.joined(separator: " ; "))
             }
         }
 
