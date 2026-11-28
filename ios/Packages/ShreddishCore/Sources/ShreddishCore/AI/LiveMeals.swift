@@ -30,8 +30,35 @@ public enum LiveMeals {
         return scanner.meals
     }
 
+    /// Lecteur incrémental du flux : seuls les caractères reçus depuis le dernier appel sont lus
+    /// (le texte cumulé grandit à chaque delta ; relire tout coûterait un passage complet à chaque fois).
+    public final class Reader: @unchecked Sendable {
+        private let lock = NSLock()
+        private var scanner = Scanner()
+        /// Octets UTF-8 déjà lus (toujours à une frontière de caractère).
+        private var consumed = 0
+
+        public init() {}
+
+        /// `text` : texte cumulé depuis le début du flux. Le dernier caractère attend le suivant (un caractère
+        /// composé peut arriver en deux deltas).
+        public func read(_ text: String) -> [LiveMeal] {
+            lock.withLock {
+                let utf8 = text.utf8
+                guard consumed < utf8.count,
+                      let start = utf8.index(utf8.startIndex, offsetBy: consumed, limitedBy: utf8.endIndex),
+                      let from = String.Index(start, within: text) else { return scanner.meals }
+                let fresh = text[from...]
+                guard let last = fresh.indices.last else { return scanner.meals }
+                for char in fresh[..<last] { scanner.consume(char) }
+                consumed = utf8.distance(from: utf8.startIndex, to: last.samePosition(in: utf8) ?? last)
+                return scanner.meals
+            }
+        }
+    }
+
     /// Lecture caractère par caractère : pile des conteneurs, dernière clé, chaîne en cours.
-    private struct Scanner {
+    fileprivate struct Scanner {
         enum Container: Equatable {
             case object
             case array(key: String?)
@@ -112,19 +139,23 @@ public enum LiveMeals {
             case "\"": string = ""
             case ":": expectingValue = true
             case ",": expectingValue = false
-            case "{":
-                if stack.last == .array(key: "days") { dayIndex += 1 }
-                push(.object)
-                if inMeal {
-                    draftType = nil
-                    draftKcal = nil
-                    currentMeal = nil
-                }
+            case "{": openObject()
             case "[": push(.array(key: lastKey))
             case "}", "]":
                 if !stack.isEmpty { stack.removeLast() }
                 expectingValue = false
             default: break
+            }
+        }
+
+        /// Nouvel objet : jour suivant dans « days », repas vierge dans « meals ».
+        private mutating func openObject() {
+            if stack.last == .array(key: "days") { dayIndex += 1 }
+            push(.object)
+            if inMeal {
+                draftType = nil
+                draftKcal = nil
+                currentMeal = nil
             }
         }
 

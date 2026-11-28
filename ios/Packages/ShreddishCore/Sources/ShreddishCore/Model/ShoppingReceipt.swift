@@ -61,9 +61,12 @@ public struct ReceiptComparison: Equatable, Sendable {
 
 public extension ReceiptSample {
     /// Tickets saisis dont le planning existe encore, avec le ticket estimé du planning (euros France).
+    /// Plannings lus seulement s'il y a des tickets.
     @MainActor
-    static func all(in context: ModelContext) -> [ReceiptSample] {
-        let receipts = (try? context.fetch(FetchDescriptor<ShoppingReceipt>())) ?? []
+    /// `since` : tickets saisis à partir de cette date (réinitialisation de la calibration).
+    static func all(in context: ModelContext, since: Date = .distantPast) -> [ReceiptSample] {
+        let receipts = (try? context.fetch(FetchDescriptor<ShoppingReceipt>(predicate: #Predicate { $0.recordedAt >= since }))) ?? []
+        guard !receipts.isEmpty else { return [] }
         let plans = Dictionary(((try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []).map { ($0.id, $0) }) { first, _ in first }
         return receipts.compactMap { receipt in
             plans[receipt.planID].map {

@@ -236,6 +236,19 @@ struct LiveMealsTests {
         ])
     }
 
+    @Test func incrementalReaderMatchesFullParse() throws {
+        let text = try #require(String(data: try Fixture.data("valid_week"), encoding: .utf8)) + " "
+        let reader = LiveMeals.Reader()
+        var cut = text.startIndex
+        var last: [LiveMeal] = []
+        while cut < text.endIndex {
+            cut = text.index(cut, offsetBy: 37, limitedBy: text.endIndex) ?? text.endIndex
+            last = reader.read(String(text[..<cut]))
+        }
+        #expect(last == LiveMeals.meals(in: text))
+        #expect(last.count == (try Fixture.week()).days.flatMap(\.meals).count)
+    }
+
     @Test func fullFixtureWeekIsRead() throws {
         let text = try #require(String(data: try Fixture.data("valid_week"), encoding: .utf8))
         let meals = LiveMeals.meals(in: text)

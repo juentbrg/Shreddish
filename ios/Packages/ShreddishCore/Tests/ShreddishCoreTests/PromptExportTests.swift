@@ -64,7 +64,10 @@ struct PromptExportTests {
                 feedback: feedback
             ),
             "RecipeResponse.json": PromptBuilder.recipeInput(
-                meal: meal(.snack, name: "Shaker banane", ingredients: [ingredient("Whey", 30), ingredient("Banane", 1, "piece")], time: "16:00"),
+                meal: meal(
+                    .snack, name: "Shaker banane", ingredients: [ingredient("Whey", 30), ingredient("Banane", 1, "piece")],
+                    time: "16:00"
+                ),
                 supplementDoses: ["Créatine : 5 g"], preferences: preferences
             ),
             "FoodMatchResponse.json": PromptBuilder.foodMatchInput([
