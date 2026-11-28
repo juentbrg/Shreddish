@@ -127,11 +127,11 @@ struct BusyOverlay: View {
                                 .font(Theme.text(.footnote))
                                 .foregroundStyle(Theme.ink)
                                 .lineLimit(1)
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .transition(Motion.riseIn)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .animation(.snappy, value: liveMeals)
+                    .motion(value: liveMeals)
                 }
             }
             .padding(24)

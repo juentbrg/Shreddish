@@ -93,6 +93,7 @@ struct MealDetailView: View {
             Text("Protéines \(Format.grams(meal.proteinG)) · Glucides \(Format.grams(meal.carbsG)) · Lipides \(Format.grams(meal.fatG))")
                 .font(Theme.text(.footnote))
                 .foregroundStyle(Theme.ink)
+            FrancePriceNote()
             if let ref = meal.prepSessionRef,
                let session = meal.day?.plan?.prepSessions.first(where: { $0.index == ref }) {
                 Label("Préparé pendant « \(session.title) »", systemImage: "frying.pan")
@@ -320,15 +321,15 @@ struct RecipeSteps: View {
             }
         }
         .padding(.horizontal, 20)
-        .animation(.snappy, value: step)
-        .animation(.snappy, value: showAllSteps)
+        .motion(value: step)
+        .motion(value: showAllSteps)
         .onChange(of: showAllSteps) { _, all in if !all { scrolledStep = step } }
     }
 
     /// Boutons : même défilement que le doigt.
     private func goToStep(_ target: Int, count: Int) {
         guard (0..<count).contains(target) else { return }
-        withAnimation(.snappy) { scrolledStep = target }
+        withAnimation(Motion.snappy) { scrolledStep = target }
     }
 }
 

@@ -6756,6 +6756,34 @@
         }
       }
     },
+    "Enceinte ou allaitante : ces cibles ne s'appliquent pas, demande l'avis de ton médecin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwanger oder stillend: Diese Ziele gelten nicht, frag deine Ärztin oder deinen Arzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregnant or breastfeeding: these targets don't apply, ask your doctor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embarazada o en lactancia: estos objetivos no se aplican, consulta a tu médico."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incinta o in allattamento: questi obiettivi non valgono, chiedi al tuo medico."
+          }
+        }
+      }
+    },
     "Enregistrer": {
       "localizations": {
         "de": {
@@ -7292,30 +7320,30 @@
         }
       }
     },
-    "Fichier JSON lisible : profil, préférences, plannings, journal, pesées, mensurations, recettes. Les photos restent sur ton iPhone.": {
+    "Fichier JSON lisible : profil, préférences, plannings (repas, ingrédients, macros), journal, pesées, mensurations, recettes, foyer. Les photos restent sur ton iPhone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lesbare JSON-Datei: Profil, Einstellungen, Pläne, Tagebuch, Messungen, Maße, Rezepte. Fotos bleiben auf deinem iPhone."
+            "value": "Lesbare JSON-Datei: Profil, Einstellungen, Pläne (Mahlzeiten, Zutaten, Makros), Tagebuch, Wiegungen, Maße, Rezepte, Haushalt. Fotos bleiben auf deinem iPhone."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Readable JSON file: profile, preferences, plans, log, weigh-ins, measurements, recipes. Photos stay on your iPhone."
+            "value": "Readable JSON file: profile, preferences, plans (meals, ingredients, macros), log, weigh-ins, measurements, recipes, household. Photos stay on your iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archivo JSON legible: perfil, preferencias, planes, diario, pesajes, medidas, recetas. Las fotos se quedan en tu iPhone."
+            "value": "Archivo JSON legible: perfil, preferencias, planes (comidas, ingredientes, macros), diario, pesajes, medidas, recetas, hogar. Las fotos se quedan en tu iPhone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "File JSON leggibile: profilo, preferenze, piani, diario, pesate, misure, ricette. Le foto restano sul tuo iPhone."
+            "value": "File JSON leggibile: profilo, preferenze, piani (pasti, ingredienti, macro), diario, pesate, misure, ricette, famiglia. Le foto restano sul tuo iPhone."
           }
         }
       }
@@ -12441,6 +12469,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Private: restano sul tuo iPhone, mai inviate all'IA. Stessa luce e stessa posa ogni volta."
+          }
+        }
+      }
+    },
+    "Prix : estimation France": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preise: Schätzung für Frankreich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prices: France estimate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precios: estimación de Francia"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi: stima per la Francia"
           }
         }
       }

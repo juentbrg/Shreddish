@@ -22,6 +22,7 @@ struct ShoppingBudgetCard: View {
                 .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .accessibilityIdentifier("weekCost")
+            FrancePriceNote()
             if let preferences {
                 BudgetBar(cost: cost, preferences: preferences, days: days).frame(height: 10)
                 HStack(alignment: .firstTextBaseline) {
@@ -86,7 +87,7 @@ private struct ProgressSection: View {
                     .font(Theme.display(24, .heavy, relativeTo: .title2))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .animation(.snappy, value: progress.remaining)
+                    .motion(value: progress.remaining)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("remainingCost")
@@ -95,7 +96,7 @@ private struct ProgressSection: View {
                     Capsule().fill(Theme.line)
                     Capsule().fill(Theme.ink)
                         .frame(width: proxy.size.width * CGFloat(progress.checked) / CGFloat(max(progress.total, 1)))
-                        .animation(.snappy, value: progress.checked)
+                        .motion(value: progress.checked)
                 }
             }
             .frame(height: 6)

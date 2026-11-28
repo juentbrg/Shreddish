@@ -76,15 +76,15 @@ struct PrivacySettingsView: View {
                     ShareLink("Partager l'export", item: exportURL)
                 } else {
                     Button("Exporter mes données", systemImage: "square.and.arrow.up") {
-                        exportURL = try? DataExport.write(from: context)
+                        exportURL = try? DataExportFile.write(from: context)
                     }
                     .accessibilityIdentifier("exportData")
                 }
             } footer: {
                 ListFooter {
                     Text("""
-                        Fichier JSON lisible : profil, préférences, plannings, journal, pesées, mensurations, \
-                        recettes. Les photos restent sur ton iPhone.
+                        Fichier JSON lisible : profil, préférences, plannings (repas, ingrédients, macros), journal, \
+                        pesées, mensurations, recettes, foyer. Les photos restent sur ton iPhone.
                         """)
                 }
             }
@@ -112,58 +112,12 @@ private struct LegalText: View {
     }
 }
 
-/// Export RGPD : toutes les données de l'utilisateur dans un fichier JSON.
-enum DataExport {
+/// Export RGPD : écrit le JSON de `DataExport` (ShreddishCore) dans un fichier partageable.
+enum DataExportFile {
     @MainActor
     static func write(from context: ModelContext) throws -> URL {
-        func fetch<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
-        let plans = fetch(WeeklyPlan.self).sorted { $0.startDayKey < $1.startDayKey }
-        let export: [String: Any] = [
-            "exportedAt": ISO8601DateFormatter().string(from: .now),
-            "profile": fetch(Profile.self).map { profile in
-                [
-                    "sex": profile.sexRaw, "birthDate": ISO8601DateFormatter().string(from: profile.birthDate),
-                    "heightCm": profile.heightCm, "weightKg": profile.weightKg, "goal": profile.goalRaw,
-                ] as [String: Any]
-            },
-            "preferences": fetch(Preferences.self).map { prefs in
-                [
-                    "mealsPerDay": prefs.mealsPerDay, "weeklyBudget": prefs.weeklyBudget, "allergies": prefs.allergyList,
-                    "dislikedFoods": prefs.excludedFoods, "likedFoods": prefs.likedFoods, "diets": prefs.diets.map(\.rawValue),
-                ] as [String: Any]
-            },
-            "plans": plans.map { plan in
-                [
-                    "startDay": plan.startDayKey,
-                    "days": plan.sortedDays.map { day in
-                        [
-                            "day": day.dayKey,
-                            "meals": day.sortedMeals.map { ["name": $0.name, "kcal": $0.kcal, "status": $0.statusRaw] },
-                            "extras": day.sortedExtras.map { ["name": $0.name, "kcal": $0.kcal] },
-                        ] as [String: Any]
-                    },
-                ] as [String: Any]
-            },
-            "weights": fetch(WeightEntry.self).map { ["day": $0.dayKey, "kg": $0.weightKg] },
-            "measurements": fetch(BodyMeasurement.self).map { entry in
-                ["day": entry.dayKey, "waistCm": entry.waistCm as Any, "hipsCm": entry.hipsCm as Any]
-            },
-            "recipes": fetch(SavedRecipe.self).map { ["name": $0.name, "steps": $0.steps] },
-            "household": fetch(HouseholdMember.self).map { member in
-                [
-                    "name": member.name, "portion": member.portion,
-                    "weights": fetch(MemberWeight.self).filter { $0.memberID == member.id }
-                        .map { ["day": $0.dayKey, "kg": $0.weightKg] },
-                ] as [String: Any]
-            },
-            "receipts": fetch(ShoppingReceipt.self).map { receipt in
-                ["startDay": plans.first { $0.id == receipt.planID }?.startDayKey as Any, "paidEUR": receipt.amountEUR]
-            },
-            "quickFoods": fetch(QuickFood.self).map { ["name": $0.name, "grams": $0.lastGrams] },
-        ]
-        let data = try JSONSerialization.data(withJSONObject: export, options: [.prettyPrinted, .sortedKeys])
         let url = FileManager.default.temporaryDirectory.appending(path: "shreddish-export.json")
-        try data.write(to: url)
+        try DataExport.data(in: context).write(to: url)
         return url
     }
 }

@@ -71,7 +71,7 @@ mention « option » ou « à décider ».
   ticket de courses estimé contre réel, progrès (courbe, avant / après avec photos si l'utilisateur le
   choisit). Sans donnée sensible par défaut, filigrane discret de l'app.
 
-## Statut au 2026-11-27 (audit spec ↔ code)
+## Statut au 2026-11-28 (audit spec ↔ code)
 Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n'y a pas de compte payant.
 
 - Non implémentés :
@@ -79,7 +79,6 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1706 partage par lien.
   - FR-1710 widgets.
   - FR-1711 complication Watch (reste de l'app Watch fait).
-  - FR-1712 mention « estimation France » hors France.
   - FR-1715 : offre de lancement, gestion de l'abonnement dans l'app, quota IA côté serveur.
 - Partiels :
   - FR-1702 : action IA en attente gardée en mémoire seulement, une seule à la fois, génération reprise de zéro.
@@ -87,11 +86,10 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1704 : pas de journal par personne ; cibles des membres réduites à une portion au prorata des kcal.
   - FR-1706 : report = restes non périssables des paquets entamés de la semaine d'avant (pas les articles cochés).
   - FR-1709 : dépense active lue et affichée, pas utilisée par la calibration.
-  - FR-1712 : quelques chaînes non traduites ; noms d'ingrédients toujours en français (voulu).
-  - FR-1713 : « Réduire les animations » ignoré ; quelques polices de taille fixe.
-  - FR-1714 :
-    - export RGPD incomplet (mensurations, ingrédients, macros) ;
-    - grossesse mentionnée seulement à l'accueil et dans les CGU.
+  - FR-1712 : noms d'ingrédients toujours en français (voulu, Ciqual).
+  - FR-1713 : icônes décoratives de taille fixe dans des cadres fixes (texte : Dynamic Type partout).
+  - FR-1714 : grossesse non détectable : rappel à l'accueil, dans les CGU et sur l'écran des cibles (profils
+    femme) ; export RGPD sans les images des photos de progrès (date et pose seulement).
   - FR-1715 :
     - accès gratuit consommé par la première action IA, quelle qu'elle soit, au lieu de l'offre
       d'introduction de 7 jours (non configurable sans compte payant ; testable en local avec un fichier
