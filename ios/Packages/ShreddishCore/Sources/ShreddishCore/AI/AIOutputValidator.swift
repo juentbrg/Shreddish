@@ -169,9 +169,9 @@ public enum AIOutputValidator {
 
         var days: [DayPlanDTO] = []
         for day in week.days.sorted(by: { $0.dayOffset < $1.dayOffset }) {
+            // Lien vers une session inconnue : retiré, jamais fatal (spec 025, FR-2503).
             let dayResult = validate(
-                day: day, constraints: constraints, expectedOffset: day.dayOffset,
-                prepSessionIndexes: sessionIndexes, strictPrepRefs: constraints.batchCooking
+                day: day, constraints: constraints, expectedOffset: day.dayOffset, prepSessionIndexes: sessionIndexes
             )
             merge(dayResult, into: &result)
             if let sanitized = dayResult.sanitized { days.append(sanitized) }
@@ -188,7 +188,11 @@ public enum AIOutputValidator {
                 result.warnings += budgetWarnings(cost: cost, constraints: constraints)
             }
         }
-        result.sanitized = result.fatal.isEmpty ? WeekPlanDTO(prepSessions: sessions, days: days) : nil
+        guard result.fatal.isEmpty else { return result }
+        let repaired = BatchPlan.repair(WeekPlanDTO(prepSessions: sessions, days: days))
+        result.corrected += repaired.corrections
+        if constraints.batchCooking, repaired.week.prepSessions.isEmpty { result.warnings.append(.batchCookingSkipped) }
+        result.sanitized = repaired.week
         return result
     }
 

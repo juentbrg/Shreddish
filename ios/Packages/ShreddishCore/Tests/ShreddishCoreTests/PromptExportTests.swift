@@ -18,6 +18,7 @@ struct PromptExportTests {
         "system.txt": PromptBuilder.systemInstructions(),
         "recipe.txt": PromptBuilder.recipeInstructions(),
         "food_match.txt": PromptBuilder.foodMatchInstructions(),
+        "prep_session.txt": PromptBuilder.prepSessionInstructions(),
     ]
 
     static let supplements: [OwnedSupplement] = [
@@ -69,6 +70,22 @@ struct PromptExportTests {
                     time: "16:00"
                 ),
                 supplementDoses: ["Créatine : 5 g"], preferences: preferences
+            ),
+            "PrepSessionResponse.json": PromptBuilder.prepSessionInput(
+                session: PrepSessionDTO(
+                    index: 0, dayOffset: 0, title: "Poulet rôti, riz et légumes du four", durationMinutes: 90,
+                    steps: ["Rôtir le poulet et les légumes", "Cuire le riz", "Refroidir et mettre en boîtes"]
+                ),
+                meals: [
+                    (dayOffset: 0, meal: meal(.lunch, name: "Poulet rôti, riz", ingredients: [
+                        ingredient("Cuisse de poulet", 300), ingredient("Riz basmati cru", 160),
+                        ingredient("Banane", 1, "piece"),
+                    ])),
+                    (dayOffset: 2, meal: meal(.dinner, name: "Bowl poulet légumes rôtis", ingredients: [
+                        ingredient("Whey", 30), ingredient("Courgette", 200),
+                    ])),
+                ],
+                householdPortions: 2, preferences: preferences
             ),
             "FoodMatchResponse.json": PromptBuilder.foodMatchInput([
                 FoodQuestion(index: 0, name: "Riz basmati", candidates: [.init(code: 9100, name: "Riz basmati, cru")]),

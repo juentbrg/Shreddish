@@ -9,6 +9,8 @@ public enum ResponseSchemas {
         case meal = "MealReplacementResponse"
         case recipe = "RecipeResponse"
         case foodMatch = "FoodMatchResponse"
+        /// Déroulé d'une session de batch cooking (spec 025).
+        case prepSession = "PrepSessionResponse"
     }
 
     /// Schéma prêt pour `JSONSerialization` (dictionnaire).
@@ -35,6 +37,13 @@ public enum ResponseSchemas {
             """
             {"type":"object","additionalProperties":false,"required":["steps"],
              "properties":{"steps":{"type":"array","items":{"type":"string"}}}}
+            """
+        case .prepSession:
+            """
+            {"type":"object","additionalProperties":false,"required":["duration_minutes","steps","meals"],
+             "properties":{"duration_minutes":{"type":"integer"},"steps":{"type":"array","items":{"type":"string"}},
+              "meals":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["index","steps"],
+               "properties":{"index":{"type":"integer"},"steps":{"type":"array","items":{"type":"string"}}}}}}}
             """
         case .foodMatch:
             """

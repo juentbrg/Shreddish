@@ -11,6 +11,7 @@ use crate::error::AppError;
 const SYSTEM: &str = include_str!("../prompts/system.txt");
 const RECIPE: &str = include_str!("../prompts/recipe.txt");
 const FOOD_MATCH: &str = include_str!("../prompts/food_match.txt");
+const PREP_SESSION: &str = include_str!("../prompts/prep_session.txt");
 /// Clés admises par tâche, tirées des entrées de l'app (`PromptExportTests`).
 const INPUT_KEYS: &str = include_str!("../prompts/input_keys.json");
 
@@ -32,6 +33,7 @@ pub fn instructions(schema: &str) -> Option<&'static str> {
         "WeekPlanResponse" | "DayPlanResponse" | "MealReplacementResponse" => Some(SYSTEM),
         "RecipeResponse" => Some(RECIPE),
         "FoodMatchResponse" => Some(FOOD_MATCH),
+        "PrepSessionResponse" => Some(PREP_SESSION),
         _ => None,
     }
 }
@@ -58,6 +60,9 @@ pub fn check_input(schema: &str, input: &str) -> Result<(), AppError> {
         "FoodMatchResponse" => task == Some("food_match"),
         "RecipeResponse" => {
             task == Some("recipe") && object.get("meal").is_some_and(Value::is_object)
+        }
+        "PrepSessionResponse" => {
+            task == Some("prep_session") && object.get("session").is_some_and(Value::is_object)
         }
         _ => false,
     };
@@ -129,7 +134,7 @@ mod tests {
             assert!(check_input(&schema, &input).is_ok(), "{schema} refusé");
             count += 1;
         }
-        assert_eq!(count, 5);
+        assert_eq!(count, 6);
     }
 
     #[test]

@@ -53,6 +53,26 @@
     "name",
     "task"
   ],
+  "prep_session" : [
+    "day_offset",
+    "days_after_session",
+    "equipment",
+    "flavor",
+    "household_portions",
+    "index",
+    "ingredients",
+    "language",
+    "meals",
+    "name",
+    "outline",
+    "pieces",
+    "quantity",
+    "session",
+    "task",
+    "title",
+    "type",
+    "unit"
+  ],
   "recipe" : [
     "equipment",
     "flavor",

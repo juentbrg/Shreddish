@@ -195,7 +195,8 @@ propose de recalculer les cibles avec le nouveau poids.
 - **FR-014**: Le système MUST proposer un réglage « batch cooking » (désactivé par défaut).
   Actif : l'IA mutualise des préparations sur plusieurs repas (ex. riz + poulet pour 3 repas)
   et le planning inclut 1 à 2 sessions de préparation avec étapes et durée. Inactif : chaque
-  repas est indépendant.
+  repas est indépendant. Précisé et remplacé pour la composition, la conservation et le déroulé par la
+  spec 025.
 
 **Courses**
 

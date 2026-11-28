@@ -24,7 +24,8 @@ pub fn allows(kind: Kind, schema: &str) -> bool {
         Kind::Week => &["WeekPlanResponse", "DayPlanResponse", "FoodMatchResponse"],
         Kind::Day => &["DayPlanResponse", "FoodMatchResponse"],
         Kind::Meal => &["MealReplacementResponse", "FoodMatchResponse"],
-        Kind::Recipe => &["RecipeResponse"],
+        // Déroulé de batch cooking : à la place des recettes des repas préparés (spec 025, FR-2505).
+        Kind::Recipe => &["RecipeResponse", "PrepSessionResponse"],
     };
     allowed.contains(&schema)
 }
