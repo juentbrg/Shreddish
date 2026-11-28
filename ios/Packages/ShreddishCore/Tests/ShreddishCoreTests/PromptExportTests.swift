@@ -37,6 +37,7 @@ struct PromptExportTests {
         preferences.eatingWindow = "12:00-20:00"
         preferences.diets = [Diet.allCases[0]]
         preferences.language = "fr"
+        preferences.dayStructure = DayStructure.mealSnack.map { PromptSlot(type: $0.type, time: $0.time) }
         return preferences
     }()
 

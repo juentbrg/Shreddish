@@ -288,6 +288,7 @@ final class PlanGenerator {
         let avoid = plan.days.flatMap(\.meals).map(\.name)
         let constraints = Self.perPortion(preferences.constraints(targets: targets.macros, costLimitEur: mealLimit), portions)
         let sessionIndexes = Set(plan.prepSessions.map(\.index))
+        let slotTime = meal.time
         let type = meal.type
         let dayOffset = day.offset
         let client = client
@@ -308,6 +309,8 @@ final class PlanGenerator {
             )
             guard var sanitized = result.sanitized else { throw AIError.invalidOutput(String(describing: result.fatal)) }
             if let ref = sanitized.prepSessionRef, !sessionIndexes.contains(ref) { sanitized.prepSessionRef = nil }
+            // Structure de la journée choisie (spec 026) : le remplaçant garde l'heure de sa case.
+            if constraints.dayStructure != nil { sanitized.time = slotTime }
             var checked = result
             checked.sanitized = sanitized
             return checked

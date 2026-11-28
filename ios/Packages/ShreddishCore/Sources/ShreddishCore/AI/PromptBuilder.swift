@@ -1,5 +1,17 @@
 import Foundation
 
+/// Repas imposé par la structure de la journée (spec 026).
+public struct PromptSlot: Codable, Sendable, Equatable {
+    public var type: MealType
+    /// « HH:mm ».
+    public var time: String
+
+    public init(type: MealType, time: String) {
+        self.type = type
+        self.time = time
+    }
+}
+
 /// Préférences transmises à l'IA. Seules données utilisateur envoyées avec les cibles (FR-021).
 public struct PromptPreferences: Codable, Sendable, Equatable {
     public var mealsPerDay: Int
@@ -24,13 +36,15 @@ public struct PromptPreferences: Codable, Sendable, Equatable {
     public var diets: [Diet]?
     /// Langue de l'appareil (code ISO, ex. « en ») ; nil = français (spec 017, FR-1712).
     public var language: String?
+    /// Structure de la journée choisie (spec 026) : repas dans l'ordre, moment et heure.
+    public var dayStructure: [PromptSlot]?
 
     public init(
         mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,
         allergies: [String], dislikedFoods: [String], likedFoods: [String], equipment: [String],
         batchCooking: Bool, ingredientAvailability: IngredientAvailability,
         ownedSupplements: [OwnedSupplement] = [], trainingTime: String? = nil, trainingSessionsPerWeek: Int? = nil,
-        eatingWindow: String? = nil, diets: [Diet]? = nil
+        eatingWindow: String? = nil, diets: [Diet]? = nil, dayStructure: [PromptSlot]? = nil
     ) {
         self.mealsPerDay = mealsPerDay
         self.maxPrepMinutes = maxPrepMinutes
@@ -46,6 +60,7 @@ public struct PromptPreferences: Codable, Sendable, Equatable {
         self.trainingTime = trainingTime
         self.trainingSessionsPerWeek = trainingSessionsPerWeek
         self.eatingWindow = eatingWindow
+        self.dayStructure = dayStructure
         self.diets = diets
     }
 }
@@ -278,7 +293,9 @@ public enum PromptBuilder {
         (ex. arachide → beurre de cacahuète, huile d'arachide ; lait → beurre, fromage, crème).
         - disliked_foods : jamais, sous aucune forme.
         \(dietRules)
-        - Exactement meals_per_day repas par jour, collations incluses (types : breakfast, lunch, dinner, snack).
+        - Exactement meals_per_day repas par jour, collations incluses (types : breakfast, lunch, dinner, snack). \
+        day_structure présent : chaque jour suit exactement ces repas, dans cet ordre, avec ce type et ce time ; \
+        il prime sur les heures conseillées et sur eating_window.
         - Macros par jour : kcal à ±5 % de targets.kcal, protéines ≥ targets.protein_g, glucides et lipides \
         à ±10 % de targets.carbs_g et targets.fat_g. Ne compense jamais un manque de protéines par des glucides.
         - Valeurs cohérentes : kcal ≈ 4 × protein_g + 4 × carbs_g + 9 × fat_g. L'application recalcule les \

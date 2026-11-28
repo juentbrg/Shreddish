@@ -177,6 +177,22 @@ struct PlanGeneratorTests {
 
     typealias Step = ScriptedTransport.Step
 
+    /// Spec 026 : structure de la journée choisie envoyée à l'IA, chaque jour recalé sur ses cases.
+    @Test func chosenDayStructureShapesEveryDay() async throws {
+        preferences.dayStructure = DayStructure.mealSnack
+        defer { DayStructure.store(nil) }
+        let transport = ScriptedTransport([.output(try weekText())])
+        try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
+        let body = try #require(try JSONSerialization.jsonObject(with: transport.requests[0].httpBody ?? Data()) as? [String: Any])
+        let input = try #require(body["input"] as? String)
+        #expect(input.contains("\"day_structure\""))
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        for day in plan.sortedDays {
+            #expect(day.sortedMeals.map { $0.time ?? "" } == ["12:30", "16:00", "19:30", "21:30"])
+            #expect(day.sortedMeals.map(\.type) == [.lunch, .snack, .dinner, .snack])
+        }
+    }
+
     /// Spec 025 : liens repas ↔ session gardés, un déroulé par session à la place des recettes des repas
     /// préparés (jamais plus d'appels qu'avant), étapes du jour J sur ces repas.
     @Test func batchCookingSessionsAreWrittenInsteadOfRecipes() async throws {

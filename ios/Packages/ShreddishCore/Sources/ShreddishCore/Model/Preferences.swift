@@ -146,6 +146,17 @@ public final class Preferences {
         }
     }
 
+    /// Structure de la journée choisie (spec 026) ; `nil` : automatique. Choisie : nombre de repas par jour aligné.
+    /// Gardée dans les réglages de l'appareil (UserDefaults) : un champ de plus dans ce modèle demanderait une
+    /// version de schéma figée (base de l'iPhone illisible sinon, vérifié sur une copie).
+    public var dayStructure: [DaySlot]? {
+        get { DayStructure.stored() }
+        set {
+            DayStructure.store(newValue)
+            if let slots = DayStructure.stored() { mealsPerDay = slots.count }
+        }
+    }
+
     public var diets: [Diet] {
         get { (dietsRaw ?? []).compactMap(Diet.init(rawValue:)) }
         set { dietsRaw = newValue.isEmpty ? nil : newValue.map(\.rawValue) }
@@ -162,7 +173,8 @@ public final class Preferences {
             budgetTolerance: tolerance, allergies: allergyList, dislikedFoods: excludedFoods, likedFoods: likedFoods,
             equipment: equipment, batchCooking: batchCooking, ingredientAvailability: availability,
             ownedSupplements: ownedSupplementDetails, trainingTime: trainingTimeLabel, eatingWindow: eatingWindow?.label,
-            diets: diets.isEmpty ? nil : diets
+            diets: diets.isEmpty ? nil : diets,
+            dayStructure: dayStructure?.map { PromptSlot(type: $0.type, time: $0.time) }
         )
     }
 
@@ -175,6 +187,7 @@ public final class Preferences {
         )
         constraints.eatingWindow = eatingWindow
         constraints.diets = diets
+        constraints.dayStructure = dayStructure
         return constraints
     }
 }

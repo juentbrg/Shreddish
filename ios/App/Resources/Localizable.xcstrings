@@ -2391,6 +2391,34 @@
         }
       }
     },
+    "1 repas, 1 collation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Mahlzeit, 1 Snack"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 meal, 1 snack"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 comida, 1 tentempié"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 pasto, 1 spuntino"
+          }
+        }
+      }
+    },
     "100": {},
     "170": {},
     "180": {},
@@ -3013,6 +3041,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi un ingrediente"
+          }
+        }
+      }
+    },
+    "Ajouter un repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeit hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a meal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una comida"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un pasto"
           }
         }
       }
@@ -5167,6 +5223,34 @@
         }
       }
     },
+    "Chaque jour suit ces repas dans cet ordre, à ces heures (avant la fenêtre de jeûne). S'applique aux prochains plannings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Tag folgt diesen Mahlzeiten in dieser Reihenfolge und zu diesen Uhrzeiten (vor dem Fastenfenster). Gilt für die nächsten Pläne."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every day follows these meals in this order, at these times (ahead of the fasting window). Applies to upcoming plans."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada día sigue estas comidas en este orden y a estas horas (antes de la ventana de ayuno). Se aplica a las próximas planificaciones."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni giorno segue questi pasti in quest'ordine, a questi orari (prima della finestra di digiuno). Si applica ai prossimi piani."
+          }
+        }
+      }
+    },
     "Chaque jour, sauf si tu t'es déjà pesé.": {
       "extractionState": "manual",
       "localizations": {
@@ -5484,6 +5568,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiaro"
+          }
+        }
+      }
+    },
+    "Classique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klassisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clásica"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classica"
           }
         }
       }
@@ -9061,6 +9173,34 @@
         }
       }
     },
+    "L'IA choisit les repas et leurs heures selon le nombre de repas par jour.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI wählt Mahlzeiten und Uhrzeiten nach der Anzahl der Mahlzeiten pro Tag."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI picks meals and times based on the number of meals per day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La IA elige las comidas y sus horas según el número de comidas al día."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'IA sceglie i pasti e gli orari in base al numero di pasti al giorno."
+          }
+        }
+      }
+    },
     "L'IA compose tes repas, ça prend jusqu'à une minute.": {
       "localizations": {
         "de": {
@@ -11958,6 +12098,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Personalizza"
+          }
+        }
+      }
+    },
+    "Personnalisée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizada"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizzata"
           }
         }
       }
@@ -17039,6 +17207,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sport intenso quotidiano o lavoro fisico"
+          }
+        }
+      }
+    },
+    "Structure de la journée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagesablauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day structure"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estructura del día"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Struttura della giornata"
           }
         }
       }
