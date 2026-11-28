@@ -20,6 +20,7 @@ struct ShoppingBudgetCard: View {
             }
             Text(Format.cost(summary.checkoutEur))
                 .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
+                .rollingNumber(summary.checkoutEur)
                 .monospacedDigit()
                 .accessibilityIdentifier("weekCost")
             FrancePriceNote()
@@ -141,7 +142,7 @@ struct BudgetBar: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
-                Capsule().fill(over ? Theme.tomato : Theme.success).frame(width: proxy.size.width * min(cost / ceiling, 1))
+                FillingBar(fraction: min(cost / ceiling, 1), fill: over ? Theme.tomato : Theme.success)
                 Rectangle().fill(Theme.ink)
                     .frame(width: 2, height: proxy.size.height + 8)
                     .offset(x: proxy.size.width * min(budget / ceiling, 1) - 1)

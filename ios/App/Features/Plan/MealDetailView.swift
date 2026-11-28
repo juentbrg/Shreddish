@@ -74,6 +74,8 @@ struct MealDetailView: View {
                     RecipeBook.toggle(meal.dto, at: model.clock.now, in: context)
                 }
                 .disabled(meal.needsRecipe)
+                .symbolEffect(.bounce, value: isSaved)
+                .sensoryFeedback(.success, trigger: isSaved) { _, saved in saved }
                 .accessibilityIdentifier("saveRecipe")
             }
         }

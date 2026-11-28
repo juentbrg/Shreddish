@@ -282,6 +282,8 @@ struct ShoppingRow: View {
     let item: ShoppingItem
     let toggle: () -> Void
     var ban: ((String) -> Void)?
+    /// Article coché : coche qui saute, petit anneau.
+    @State private var checkTick = 0
 
     var body: some View {
         Button(action: toggle) {
@@ -289,6 +291,9 @@ struct ShoppingRow: View {
                 Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(item.isChecked ? Theme.success : Theme.muted)
+                    .contentTransition(.symbolEffect(.replace))
+                    .actionPop(checkTick)
+                    .actionBurst(checkTick, color: Theme.success, radius: 12)
                 let packing = item.packing
                 VStack(alignment: .leading, spacing: 2) {
                     // Ligne 1 : produit et prix ; ligne 2 : paquets et reste, sur toute la largeur.
@@ -325,6 +330,8 @@ struct ShoppingRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onChange(of: item.isChecked) { _, checked in if checked { checkTick += 1 } }
+        .sensoryFeedback(.selection, trigger: item.isChecked)
         .contextMenu {
             if let ban {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(item.name) }

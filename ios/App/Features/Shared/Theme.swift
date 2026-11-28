@@ -202,6 +202,7 @@ struct InfoPill: View {
 struct PillButtonStyle: ButtonStyle {
     var prominent = true
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -212,6 +213,8 @@ struct PillButtonStyle: ButtonStyle {
             .background(prominent ? Theme.accent : Theme.card, in: Capsule())
             // Désactivé (génération en cours, première étape) : grisé.
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.35), value: configuration.isPressed)
     }
 }
 

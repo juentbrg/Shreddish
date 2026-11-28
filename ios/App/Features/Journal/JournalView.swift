@@ -73,6 +73,7 @@ struct JournalDayView: View {
     @Environment(\.requestReview) private var requestReview
     let day: DayPlan
     @State private var showAddExtra = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Prochain repas à cocher, mis en avant le jour même.
     private var nextMeal: Meal? {
@@ -84,20 +85,37 @@ struct JournalDayView: View {
         let meals = day.sortedMeals
         VStack(alignment: .leading, spacing: 18) {
             JournalHeroCard(day: day, isToday: day.day == model.clock.today)
+                .cascadeIn(0)
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(
                     title: "Repas du jour",
                     trailing: String(localized: "\(meals.filter { $0.status != .planned }.count) sur \(meals.count) cochés")
                 )
-                ForEach(meals) { meal in
-                    if meal === nextMeal {
-                        NextMealCard(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
-                    } else {
-                        MealStatusRow(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
+                    Group {
+                        if meal === nextMeal {
+                            NextMealCard(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        } else {
+                            MealStatusRow(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                .transition(.opacity)
+                        }
                     }
+                    .cascadeIn(index + 1)
                 }
             }
+            // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
+            .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
             extras
+                .cascadeIn(meals.count + 1)
+        }
+        // Retour haptique : repas mangé (succès), sauté (léger).
+        .sensoryFeedback(trigger: meals.map(\.statusRaw)) { old, new in
+            let eaten = MealStatus.eaten.rawValue
+            let skipped = MealStatus.skipped.rawValue
+            if new.filter({ $0 == eaten }).count > old.filter({ $0 == eaten }).count { return .success }
+            if new.filter({ $0 == skipped }).count > old.filter({ $0 == skipped }).count { return .impact(weight: .light) }
+            return nil
         }
         .sheet(isPresented: $showAddExtra) {
             QuickAddView(day: day)
@@ -179,6 +197,7 @@ struct JournalHeroCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Format.number(actual.kcal, digits: 0))
                     .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
+                    .rollingNumber(actual.kcal)
                 if target > 0 {
                     Text("/ \(Format.kcal(target))")
                         .font(Theme.text(.callout))
@@ -225,11 +244,9 @@ struct ProgressBar: View {
     var height: CGFloat = 6
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(track)
-                Capsule().fill(fill).frame(width: proxy.size.width * min(max(value, 0), 1))
-            }
+        ZStack(alignment: .leading) {
+            Capsule().fill(track)
+            FillingBar(fraction: min(max(value, 0), 1), fill: fill)
         }
         .frame(height: height)
         .accessibilityHidden(true)
@@ -248,6 +265,7 @@ struct MacroProgressTile: View {
             Text(LocalizedStringKey(title)).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Format.number(value, digits: 0)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                    .rollingNumber(value)
                 if let target {
                     Text("/ \(Format.grams(target))").font(Theme.text(.caption2)).foregroundStyle(Theme.muted)
                 }
@@ -317,13 +335,20 @@ struct NextMealCard: View {
 struct MealStatusRow: View {
     let meal: Meal
     let onSelect: (MealStatus, Double?) -> Void
+    /// Animations d'action : coche (anneau, saut) ou refus (secousse).
+    @State private var eatenTick = 0
+    @State private var skippedTick = 0
 
     var body: some View {
         HStack(spacing: 12) {
             Button {
                 onSelect(meal.status == .planned ? .eaten : .planned, nil)
             } label: {
-                statusCircle.frame(width: 44, height: 44)
+                statusCircle
+                    .actionPop(eatenTick)
+                    .actionShake(skippedTick)
+                    .actionBurst(eatenTick, color: Theme.success, radius: 17)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(meal.status == .planned ? "Mangé : \(meal.name)" : "Remettre à prévu : \(meal.name)")
@@ -338,6 +363,16 @@ struct MealStatusRow: View {
             if let label = statusLabel {
                 Text(label).font(Theme.text(.caption, .bold)).foregroundStyle(meal.status == .eaten ? Theme.success : Theme.muted)
             }
+        }
+        .onChange(of: meal.statusRaw) { _, new in
+            if new == MealStatus.eaten.rawValue { eatenTick += 1 }
+            if new == MealStatus.skipped.rawValue { skippedTick += 1 }
+        }
+        .task {
+            // Coché depuis la carte « prochain repas » : la ligne apparaît déjà cochée, animation rejouée.
+            guard let changed = meal.statusChangedAt, Date().timeIntervalSince(changed) < 1.5 else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            if meal.status == .eaten { eatenTick += 1 } else if meal.status == .skipped { skippedTick += 1 }
         }
         .padding(.vertical, 4)
         .padding(.leading, 2)
