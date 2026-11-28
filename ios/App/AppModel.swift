@@ -24,6 +24,15 @@ struct MealRef: Hashable {
 }
 
 /// Écran ouvert au toucher d'un rappel (spec 016).
+/// Semaine demandée : période et repères pour l'écran de génération (spec 017, FR-1717).
+struct LiveWeek: Equatable {
+    let startDay: LocalDay
+    let dayCount: Int
+    let mealsPerDay: Int
+    /// Cible du jour, pour situer les kcal reçues.
+    let targetKcal: Int?
+}
+
 enum DeepLink: Hashable {
     case meal(MealRef)
     case planNext
@@ -79,7 +88,11 @@ final class AppModel {
     /// Génération IA en cours : un seul appel à la fois.
     var busyMessage: String?
     /// Plats déjà reçus pendant la génération d'une semaine, affichés en direct (spec 017).
-    var liveMeals: [String] = []
+    var liveMeals: [LiveMeal] = []
+    /// Semaine en cours de génération : écran dédié (grille des jours, kcal), puis « semaine prête ».
+    var liveWeek: LiveWeek?
+    /// Semaine enregistrée : célébration avant de fermer l'écran de génération.
+    var weekReady = false
     var errorMessage: String?
     var warningMessage: String?
     /// Dernier repas remplacé à la main : on peut le remettre (appui involontaire, objet tombé sur l'écran).
@@ -130,8 +143,9 @@ final class AppModel {
 
     /// Lance une action IA avec indicateur de chargement et message d'erreur lisible ; ensuite, recettes
     /// manquantes rédigées en arrière-plan (spec 010).
+    /// `liveWeek` : génération d'une semaine, montrée sur l'écran dédié.
     func run(
-        _ message: String, recipesIn context: ModelContext? = nil,
+        _ message: String, recipesIn context: ModelContext? = nil, liveWeek: LiveWeek? = nil,
         _ action: @escaping () async throws(AIError) -> [ValidationIssue]
     ) async {
         guard !isBusy else { return }
@@ -148,15 +162,23 @@ final class AppModel {
             needsPaywall = true
             return
         }
+        self.liveWeek = liveWeek
         busyMessage = message
         errorMessage = nil
         warningMessage = nil
         defer {
             busyMessage = nil
             liveMeals = []
+            self.liveWeek = nil
+            weekReady = false
         }
         do {
             let warnings = try await action()
+            if liveWeek != nil, !isUITest {
+                // FR-1717 : la semaine pleine reste à l'écran un instant, « Ta semaine est prête ».
+                weekReady = true
+                try? await Task.sleep(for: .milliseconds(1700))
+            }
             subscriptions.freeWeekUsed = true
             warningMessage = Self.describe(warnings)
             if let context { recipes.fillMissing(in: context) }
@@ -195,10 +217,10 @@ final class AppModel {
         let progress = StreamProgress()
         return { [weak self] text in
             guard progress.shouldParse(length: text.utf8.count) else { return }
-            let names = LiveMeals.names(in: text)
+            let meals = LiveMeals.meals(in: text)
             Task { @MainActor in
-                guard let self, names.count != self.liveMeals.count else { return }
-                self.liveMeals = names
+                guard let self, meals != self.liveMeals else { return }
+                self.liveMeals = meals
             }
         }
     }
