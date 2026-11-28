@@ -15,7 +15,9 @@ habitudes), y compris en France.
   restent en euros France (aucun changement des entrées IA ni du backend) ; budget et montant payé en caisse
   dans la devise de l'utilisateur, tels que saisis. Conversion à l'affichage (coûts) et avant génération
   (budget ÷ facteur, arrondi au centime).
-- FR-2403 Calibration : facteur = médiane des rapports payé ÷ ticket estimé (euros France) des tickets saisis,
+- FR-2403 Calibration automatique et secondaire (app « sans prise de tête ») : aucune incitation à saisir un
+  ticket, saisie toujours facultative et repliée ; recalage silencieux quand des tickets existent.
+  Facteur = médiane des rapports payé ÷ ticket estimé (euros France) des tickets saisis,
   au moins 2 tickets, estimés d'au moins 10 € ; borné entre 0,6 et 1,6 fois la base de la région. Recalculé à
   chaque fois, jamais stocké. La comparaison d'un ticket exclut ce ticket du calcul.
 - FR-2404 Réglages → Préférences repas → Budget : origine des prix (moyennes France, niveau de la région, ou
