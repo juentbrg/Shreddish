@@ -105,6 +105,8 @@ struct LiveGenerationTests {
         )
         preferences.setSupplementInfo(SupplementInfo(doseAmount: 5, doseUnit: .g, dosesPerDay: 1), for: "Créatine")
         if let model = ProcessInfo.processInfo.environment["SHREDDISH_LIVE_MODEL"] { preferences.aiModel = model }
+        // `TEST_RUNNER_SHREDDISH_LIVE_BATCH=1` : batch cooking (spec 025), sessions et déroulés affichés.
+        preferences.batchCooking = ProcessInfo.processInfo.environment["SHREDDISH_LIVE_BATCH"] == "1"
         context.insert(profile)
         context.insert(preferences)
 
@@ -121,6 +123,20 @@ struct LiveGenerationTests {
         print("LIVE recettes \(Int(Date().timeIntervalSince(recipesStarted))) s")
         let weekUsage = transport.totalUsage
         print("LIVE COUT semaine + recettes : \(weekUsage.summary)")
+        if preferences.batchCooking, let plan = PlanStore.currentPlan(in: context) {
+            for session in plan.prepSessions {
+                let content = BatchPlan.content(of: session, in: plan, portions: 1)
+                print("LIVE SESSION \(session.index) jour \(session.dayOffset) « \(session.title) » \(session.displayDuration) min, écrit : \(content.isWritten)")
+                for meal in content.meals {
+                    print("LIVE   J\(meal.day?.offset ?? -1) \(meal.type.rawValue) \(meal.name) → \(meal.steps.joined(separator: " | "))")
+                }
+                for line in content.ingredients { print("LIVE   à préparer \(line.name) \(Int(line.totalQuantity)) \(line.unit.rawValue)") }
+                for (index, step) in session.displaySteps.enumerated() { print("LIVE   \(index + 1). \(step)") }
+            }
+            for day in plan.sortedDays {
+                print("LIVE JOUR \(day.offset) : " + day.sortedMeals.map { "\($0.type.rawValue) \($0.name)\($0.prepSessionRef.map { " [S\($0)]" } ?? "")" }.joined(separator: " ; "))
+            }
+        }
 
         // Actions ponctuelles : un repas remplacé, un jour régénéré (recettes comprises).
         let plan0 = try #require(PlanStore.currentPlan(in: context))

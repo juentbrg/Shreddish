@@ -436,16 +436,22 @@ public enum PromptBuilder {
         """
         Tu rédiges le déroulé d'une session de batch cooking et les étapes du jour J de chaque repas préparé. \
         Tu reçois un JSON de contexte et tu réponds uniquement avec le JSON du schéma.
-        - steps : déroulé de la session dans l'ordre, 8 à 20 étapes concrètes. Mène les cuissons en parallèle \
-        (four, plaques, casserole en même temps) et regroupe les mêmes préparations (tout le riz en une fois). \
-        Quantités exactes en g, ml ou pièces, prises dans meals (déjà pour tout le foyer), crues et pesées \
-        avant cuisson. Finis par le refroidissement (jamais plus de 2 h à température ambiante, petites boîtes \
-        peu épaisses) et la mise au réfrigérateur, une boîte par repas, étiquetée avec son jour.
+        - steps : déroulé de la session dans l'ordre, 8 à 16 étapes concrètes. Mène les cuissons en parallèle \
+        (four, plaques, casserole en même temps). Chaque base se cuit en une seule fois pour tous les repas \
+        (tout le riz dans une casserole, tout le poulet sur une plaque, un seul chili), avec la quantité totale \
+        additionnée depuis meals (déjà pour tout le foyer, crue et pesée avant cuisson) ; jamais une cuisson \
+        par repas. Répartis ensuite entre les boîtes en parts proportionnelles (ex. « un tiers du riz »), sans \
+        recompter de poids crus. Huile et matières grasses : pour la cuisson, jamais versées dans les boîtes. \
+        Finis par le refroidissement (jamais plus de 2 h à température ambiante, petites boîtes peu épaisses) \
+        et la mise au réfrigérateur, une boîte par repas, étiquetée avec son label.
+        - Désigne toujours un repas par son label (ex. « samedi midi »), jamais par un numéro ou un index.
         - Ne cuisine pas pendant la session ce qui se dégrade (crudités assaisonnées, salade verte, avocat, \
         croustillant, œuf au plat, herbes fraîches) : garde-le pour le jour J.
         - duration_minutes : durée réaliste de la session, cuissons en parallèle comprises.
-        - meals : pour chaque repas de meals, son index et 2 à 5 étapes du jour J : sortir la boîte, réchauffer \
-        (micro-ondes ou poêle, bien chaud à cœur), assembler et finir le frais, avec ses quantités.
+        - meals : pour chaque repas de meals, son index et 2 à 4 étapes du jour J : sortir la boîte, réchauffer \
+        (micro-ondes ou poêle, bien chaud à cœur), assembler et ajouter le frais. Quantités seulement pour ce \
+        qui n'a pas été préparé pendant la session (fromage blanc, crudités, fruit) ; rien sur les poids crus de \
+        ce qui est déjà cuit.
         - Équipement : plaques, casserole, poêle et four toujours disponibles, en plus de equipment.
         - Textes en français, sauf language indiqué.
         """
@@ -460,6 +466,8 @@ public enum PromptBuilder {
 
         struct MealPayload: Encodable {
             var index: Int
+            /// Nom lisible du repas pour l'utilisateur (« samedi midi ») : étiquette des boîtes.
+            var label: String
             /// Jours après la session (0 : le jour même).
             var daysAfterSession: Int
             var type: MealType
@@ -475,17 +483,17 @@ public enum PromptBuilder {
         var language: String?
     }
 
-    /// `meals` : repas liés, jour (décalage depuis le début du planning) et ingrédients déjà multipliés pour le
-    /// foyer.
+    /// `meals` : repas liés, jour (décalage depuis le début du planning), nom lisible (« samedi midi ») et
+    /// ingrédients déjà multipliés pour le foyer.
     public static func prepSessionInput(
-        session: PrepSessionDTO, meals: [(dayOffset: Int, meal: MealDTO)], householdPortions: Double,
+        session: PrepSessionDTO, meals: [(dayOffset: Int, label: String, meal: MealDTO)], householdPortions: Double,
         preferences: PromptPreferences
     ) -> String {
         encodeAny(PrepSessionInput(
             session: .init(dayOffset: session.dayOffset, title: session.title, outline: session.steps),
             meals: meals.enumerated().map { index, item in
                 PrepSessionInput.MealPayload(
-                    index: index, daysAfterSession: item.dayOffset - session.dayOffset, type: item.meal.type,
+                    index: index, label: item.label, daysAfterSession: item.dayOffset - session.dayOffset, type: item.meal.type,
                     name: item.meal.name,
                     ingredients: item.meal.ingredients.map {
                         .init(

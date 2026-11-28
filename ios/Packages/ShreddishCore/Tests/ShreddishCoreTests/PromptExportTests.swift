@@ -77,11 +77,11 @@ struct PromptExportTests {
                     steps: ["Rôtir le poulet et les légumes", "Cuire le riz", "Refroidir et mettre en boîtes"]
                 ),
                 meals: [
-                    (dayOffset: 0, meal: meal(.lunch, name: "Poulet rôti, riz", ingredients: [
+                    (dayOffset: 0, label: "samedi midi", meal: meal(.lunch, name: "Poulet rôti, riz", ingredients: [
                         ingredient("Cuisse de poulet", 300), ingredient("Riz basmati cru", 160),
                         ingredient("Banane", 1, "piece"),
                     ])),
-                    (dayOffset: 2, meal: meal(.dinner, name: "Bowl poulet légumes rôtis", ingredients: [
+                    (dayOffset: 2, label: "lundi soir", meal: meal(.dinner, name: "Bowl poulet légumes rôtis", ingredients: [
                         ingredient("Whey", 30), ingredient("Courgette", 200),
                     ])),
                 ],
