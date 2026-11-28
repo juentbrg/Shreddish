@@ -1,7 +1,8 @@
 import StoreKit
 import SwiftUI
 
-/// Abonnement (spec 017, FR-1715) : avantages, deux formules, essai de 7 jours, restauration.
+/// Abonnement (spec 017, FR-1715) : avantages, deux formules, essai de 7 jours si l'identifiant Apple y a
+/// encore droit, restauration, liens conditions et confidentialité (règle App Store 3.1.2).
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -20,7 +21,7 @@ struct PaywallView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Continue ta sèche avec Shreddish")
+                    Text("Continue avec Shreddish")
                         .font(Theme.display(28, .heavy, relativeTo: .title))
                         .foregroundStyle(Theme.ink)
                     ForEach(benefits, id: \.1) { icon, text in
@@ -41,7 +42,8 @@ struct PaywallView: View {
                             if store.isSubscribed { dismiss() }
                         }
                     } label: {
-                        Text(buying ? "…" : String(localized: "Essayer 7 jours gratuitement"))
+                        Text(buying ? "…" : store.isEligibleForTrial
+                            ? String(localized: "Essayer 7 jours gratuitement") : String(localized: "S'abonner"))
                     }
                     .buttonStyle(PillButtonStyle())
                     .disabled(store.products.isEmpty || buying)
@@ -49,18 +51,28 @@ struct PaywallView: View {
                     if let error = store.purchaseError {
                         Text(error).font(Theme.text(.footnote)).foregroundStyle(Theme.tomato)
                     }
-                    Text("""
-                        Sans engagement : résilie à tout moment dans les réglages de ton identifiant Apple, au moins \
-                        24 h avant la fin de l'essai pour ne rien payer.
-                        """)
+                    Text(store.isEligibleForTrial ? String(localized: """
+                        Renouvellement automatique à la fin de l'essai. Sans engagement : résilie à tout moment dans les \
+                        réglages de ton identifiant Apple, au moins 24 h avant la fin de l'essai pour ne rien payer.
+                        """) : String(localized: """
+                        Renouvellement automatique. Sans engagement : résilie à tout moment dans les réglages de ton \
+                        identifiant Apple, au moins 24 h avant la fin de la période en cours.
+                        """))
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)
+                    Button("Restaurer mes achats") { Task { await store.restore() } }
+                        .font(Theme.text(.footnote, .semibold))
                     HStack {
-                        Button("Restaurer mes achats") { Task { await store.restore() } }
+                        NavigationLink("Conditions d'utilisation") {
+                            LegalText(title: "Conditions", text: LegalTexts.terms)
+                        }
                         Spacer()
-                        NavigationLink("Conditions") { PrivacySettingsView() }
+                        NavigationLink("Confidentialité") {
+                            LegalText(title: "Confidentialité", text: LegalTexts.privacy)
+                        }
                     }
                     .font(Theme.text(.footnote, .semibold))
+                    .accessibilityIdentifier("paywallLegal")
                 }
                 .padding(20)
             }
@@ -73,6 +85,7 @@ struct PaywallView: View {
     }
 
     private func planCard(_ product: Product) -> some View {
+        let store = model.subscriptions
         let isSelected = selected == product.id
         let yearly = product.subscription?.subscriptionPeriod.unit == .year
         return Button {
@@ -81,15 +94,13 @@ struct PaywallView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(product.displayName).font(Theme.text(.headline, .semibold))
-                    Text(yearly
-                        ? String(localized: "\(product.displayPrice) par an · 7 jours offerts")
-                        : String(localized: "\(product.displayPrice) par mois · 7 jours offerts"))
+                    Text(Self.priceLine(product.displayPrice, yearly: yearly, trial: store.isEligibleForTrial))
                         .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                if yearly {
-                    Text("−40 %").font(Theme.text(.caption, .bold)).padding(6).background(Theme.wheat, in: Capsule())
+                if yearly, let savings = store.yearlySavingsPercent {
+                    Text(verbatim: "−\(savings) %").font(Theme.text(.caption, .bold)).padding(6).background(Theme.wheat, in: Capsule())
                 }
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Theme.accent : Theme.muted)
@@ -100,5 +111,14 @@ struct PaywallView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("plan-\(product.id)")
+    }
+
+    private static func priceLine(_ price: String, yearly: Bool, trial: Bool) -> String {
+        switch (yearly, trial) {
+        case (true, true): String(localized: "\(price) par an · 7 jours offerts")
+        case (false, true): String(localized: "\(price) par mois · 7 jours offerts")
+        case (true, false): String(localized: "\(price) par an")
+        case (false, false): String(localized: "\(price) par mois")
+        }
     }
 }

@@ -12,6 +12,11 @@ final class SubscriptionStore {
 
     private(set) var products: [Product] = []
     private(set) var isSubscribed = false
+    /// Abonnement en cours, affiché dans les réglages ; `nil` sans abonnement.
+    private(set) var active: ActiveSubscription?
+    /// Essai de 7 jours encore possible pour cet identifiant Apple (offre d'introduction, une seule fois).
+    /// Vrai tant que StoreKit n'a pas répondu : Apple n'applique de toute façon l'offre qu'aux éligibles.
+    private(set) var isEligibleForTrial = true
     private(set) var purchaseError: String?
     private let defaults: UserDefaults
     /// Paiement exigé (Release) ; en Debug et en test, l'app reste utilisable sans abonnement.
@@ -45,18 +50,54 @@ final class SubscriptionStore {
             products = ((try? await Product.products(for: Self.productIDs)) ?? [])
                 .sorted { Self.productIDs.firstIndex(of: $0.id) ?? 0 < Self.productIDs.firstIndex(of: $1.id) ?? 0 }
         }
+        if let subscription = products.first?.subscription {
+            isEligibleForTrial = await subscription.isEligibleForIntroOffer
+        }
         await refresh()
     }
 
     func refresh() async {
-        var active = false
+        var current: Transaction?
         for await entitlement in Transaction.currentEntitlements {
             if case let .verified(transaction) = entitlement, transaction.revocationDate == nil,
                Self.productIDs.contains(transaction.productID) {
-                active = true
+                current = transaction
             }
         }
-        isSubscribed = active
+        isSubscribed = current != nil
+        guard let current else {
+            active = nil
+            return
+        }
+        var willRenew = true
+        if let group = current.subscriptionGroupID,
+           let statuses = try? await Product.SubscriptionInfo.status(for: group),
+           let status = statuses.first(where: { status in
+               if case let .verified(info) = status.transaction { info.id == current.id } else { false }
+           }),
+           case let .verified(renewal) = status.renewalInfo {
+            willRenew = renewal.willAutoRenew
+        }
+        active = ActiveSubscription(
+            productID: current.productID, expiresAt: current.expirationDate,
+            isTrial: current.offer?.type == .introductory, willRenew: willRenew
+        )
+    }
+
+    /// Réduction de l'annuel face à douze mois du mensuel, en pourcentage entier ; `nil` si non significative.
+    var yearlySavingsPercent: Int? {
+        guard let yearly = products.first(where: { $0.subscription?.subscriptionPeriod.unit == .year }),
+              let monthly = products.first(where: { $0.subscription?.subscriptionPeriod.unit == .month }) else {
+            return nil
+        }
+        return Self.savingsPercent(yearly: yearly.price, monthly: monthly.price)
+    }
+
+    nonisolated static func savingsPercent(yearly: Decimal, monthly: Decimal) -> Int? {
+        let fullYear = (monthly * 12 as NSDecimalNumber).doubleValue
+        guard fullYear > 0 else { return nil }
+        let percent = Int(((1 - (yearly as NSDecimalNumber).doubleValue / fullYear) * 100).rounded(.down))
+        return percent >= 5 ? percent : nil
     }
 
     func purchase(_ product: Product) async {
@@ -82,4 +123,16 @@ final class SubscriptionStore {
         try? await AppStore.sync()
         await refresh()
     }
+}
+
+/// Abonnement en cours (réglages → Abonnement).
+struct ActiveSubscription: Equatable {
+    let productID: String
+    let expiresAt: Date?
+    /// Pendant l'essai gratuit de 7 jours.
+    let isTrial: Bool
+    /// Renouvellement automatique actif ; faux après résiliation (accès jusqu'à `expiresAt`).
+    let willRenew: Bool
+
+    var isYearly: Bool { productID == "app.shreddish.yearly" }
 }

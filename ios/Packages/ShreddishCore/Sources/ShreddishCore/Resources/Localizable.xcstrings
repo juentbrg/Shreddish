@@ -141,6 +141,34 @@
         }
       }
     },
+    "Bilan de ta semaine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wochenrückblick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week in review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen de tu semana"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il bilancio della tua settimana"
+          }
+        }
+      }
+    },
     "Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.": {
       "localizations": {
         "de": {
@@ -557,6 +585,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quota OpenAI raggiunta o troppe richieste. Riprova più tardi o controlla il credito."
+          }
+        }
+      }
+    },
+    "Repas suivis, poids, budget : vois comment s'est passée ta semaine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeiten, Gewicht, Budget: So lief deine Woche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals tracked, weight, budget: see how your week went."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas registradas, peso, presupuesto: mira cómo fue tu semana."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti seguiti, peso, budget: guarda com'è andata la tua settimana."
           }
         }
       }

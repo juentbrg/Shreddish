@@ -24,6 +24,7 @@ struct ShreddishApp: App {
                 .tint(Theme.accent)
                 .font(Theme.text())
                 .foregroundStyle(Theme.ink)
+                .preferredColorScheme(appearance.colorScheme)
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { _, new in new.apply() }
         }

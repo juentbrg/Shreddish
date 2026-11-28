@@ -417,6 +417,34 @@
         }
       }
     },
+    "%@ par an": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Jahr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per year"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al año"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ all'anno"
+          }
+        }
+      }
+    },
     "%@ par an · 7 jours offerts": {
       "localizations": {
         "de": {
@@ -509,6 +537,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ al giorno · %lld g di proteine"
+          }
+        }
+      }
+    },
+    "%@ par mois": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al mes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al mese"
           }
         }
       }
@@ -2427,6 +2483,34 @@
         }
       }
     },
+    "Abonnement actif": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo aktiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active subscription"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripción activa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbonamento attivo"
+          }
+        }
+      }
+    },
     "Accès à Rappels refusé. Autorise-le dans Réglages → Shreddish.": {
       "localizations": {
         "de": {
@@ -3271,6 +3355,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settimana passata"
+          }
+        }
+      }
+    },
+    "Annuelle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jährlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuale"
           }
         }
       }
@@ -4144,6 +4256,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benvenuto in Shreddish"
+          }
+        }
+      }
+    },
+    "Bilan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückblick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilancio"
           }
         }
       }
@@ -5461,30 +5601,30 @@
         }
       }
     },
-    "Continue ta sèche avec Shreddish": {
+    "Continue avec Shreddish": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mach deine Diät mit Shreddish weiter"
+            "value": "Weiter mit Shreddish"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep cutting with Shreddish"
+            "value": "Continue with Shreddish"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue tu definición con Shreddish"
+            "value": "Continúa con Shreddish"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continua la tua definizione con Shreddish"
+            "value": "Continua con Shreddish"
           }
         }
       }
@@ -7065,6 +7205,34 @@
         }
       }
     },
+    "Essai gratuit en cours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlose Testphase läuft"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free trial in progress"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba gratuita en curso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova gratuita in corso"
+          }
+        }
+      }
+    },
     "Essayer 7 jours gratuitement": {
       "localizations": {
         "de": {
@@ -7432,6 +7600,34 @@
         }
       }
     },
+    "Fin de l'accès": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff endet am"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin del acceso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine dell'accesso"
+          }
+        }
+      }
+    },
     "Formule": {
       "localizations": {
         "de": {
@@ -7793,6 +7989,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Genera"
+          }
+        }
+      }
+    },
+    "Gérer mon abonnement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo verwalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage my subscription"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar mi suscripción"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestisci il mio abbonamento"
           }
         }
       }
@@ -8671,6 +8895,34 @@
         }
       }
     },
+    "Le soir du dernier jour planifié.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Abend des letzten geplanten Tages."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the evening of the last planned day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La noche del último día planificado."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sera dell'ultimo giorno pianificato."
+          }
+        }
+      }
+    },
     "Les jours de session, si le batch cooking est activé.": {
       "extractionState": "manual",
       "localizations": {
@@ -9425,6 +9677,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mattina"
+          }
+        }
+      }
+    },
+    "Mensuelle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensile"
           }
         }
       }
@@ -12445,6 +12725,34 @@
         }
       }
     },
+    "Premier paiement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Zahlung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First payment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer pago"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo pagamento"
+          }
+        }
+      }
+    },
     "Premier repas": {
       "localizations": {
         "de": {
@@ -14175,6 +14483,90 @@
         }
       }
     },
+    "Renouvellement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängerung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renewal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renovación"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinnovo"
+          }
+        }
+      }
+    },
+    "Renouvellement automatique à la fin de l'essai. Sans engagement : résilie à tout moment dans les réglages de ton identifiant Apple, au moins 24 h avant la fin de l'essai pour ne rien payer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Verlängerung nach der Testphase. Ohne Bindung: Kündige jederzeit in den Einstellungen deiner Apple-ID, mindestens 24 Std. vor Ende der Testphase, um nichts zu zahlen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews automatically when the trial ends. No commitment: cancel anytime in your Apple ID settings, at least 24 hours before the trial ends to pay nothing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renovación automática al final de la prueba. Sin compromiso: cancela cuando quieras en los ajustes de tu ID de Apple, al menos 24 h antes del fin de la prueba para no pagar nada."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinnovo automatico alla fine della prova. Senza vincoli: disdici quando vuoi nelle impostazioni del tuo ID Apple, almeno 24 ore prima della fine della prova per non pagare nulla."
+          }
+        }
+      }
+    },
+    "Renouvellement automatique. Sans engagement : résilie à tout moment dans les réglages de ton identifiant Apple, au moins 24 h avant la fin de la période en cours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Verlängerung. Ohne Bindung: Kündige jederzeit in den Einstellungen deiner Apple-ID, mindestens 24 Std. vor Ende des laufenden Zeitraums."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews automatically. No commitment: cancel anytime in your Apple ID settings, at least 24 hours before the end of the current period."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renovación automática. Sin compromiso: cancela cuando quieras en los ajustes de tu ID de Apple, al menos 24 h antes del fin del periodo en curso."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinnovo automatico. Senza vincoli: disdici quando vuoi nelle impostazioni del tuo ID Apple, almeno 24 ore prima della fine del periodo in corso."
+          }
+        }
+      }
+    },
     "Repas": {
       "localizations": {
         "de": {
@@ -15109,6 +15501,34 @@
         }
       }
     },
+    "Résilié : accès complet jusqu'à la date de fin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekündigt: voller Zugriff bis zum Enddatum."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled: full access until the end date."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelada: acceso completo hasta la fecha de fin."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disdetto: accesso completo fino alla data di fine."
+          }
+        }
+      }
+    },
     "Résultat": {
       "extractionState": "manual",
       "localizations": {
@@ -15134,6 +15554,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risultato"
+          }
+        }
+      }
+    },
+    "S'abonner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscribirse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbonati"
           }
         }
       }
@@ -15218,34 +15666,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza consenso l'app funziona, tranne la generazione di menù e ricette. Revocabile in Impostazioni → Privacy."
-          }
-        }
-      }
-    },
-    "Sans engagement : résilie à tout moment dans les réglages de ton identifiant Apple, au moins 24 h avant la fin de l'essai pour ne rien payer.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Bindung: jederzeit in deinen Apple-Account-Einstellungen kündbar, mindestens 24 Std. vor Ende des Tests, um nichts zu zahlen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No commitment: cancel anytime in your Apple Account settings, at least 24 hours before the trial ends to pay nothing."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin permanencia: cancela cuando quieras en los ajustes de tu cuenta de Apple, al menos 24 h antes del fin de la prueba para no pagar nada."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senza vincoli: annulla quando vuoi nelle impostazioni del tuo Account Apple, almeno 24 ore prima della fine della prova per non pagare nulla."
           }
         }
       }
@@ -15698,30 +16118,30 @@
         }
       }
     },
-    "Shreddish garde tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.\n\nDonnées envoyées à OpenAI, seulement après ton accord : tes cibles nutritionnelles, ton objectif, tes préférences alimentaires et les ingrédients des repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos ni tes données de santé. OpenAI ne conserve pas ces requêtes (option store désactivée).\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone.\n\nTes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment.": {
+    "Shreddish garde tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.\n\nDonnées envoyées à OpenAI, seulement après ton accord : tes cibles nutritionnelles, ton objectif, tes préférences alimentaires et les ingrédients des repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, gardées 30 jours au plus pour la détection des abus, puis effacées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone.\n\nTes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shreddish speichert deine Daten auf deinem iPhone. Kein Konto, keine Werbung, kein Tracking.\n\nAn OpenAI gesendet, nur mit deiner Zustimmung: deine Nährwertziele, dein Ziel, deine Essensvorlieben und die Zutaten der zu schreibenden Gerichte. Nie dein Alter, Gewicht, deine Größe, dein Tagebuch, deine Fotos oder Gesundheitsdaten. OpenAI speichert diese Anfragen nicht (Option „store“ deaktiviert).\n\nBarcodes: Nur der gescannte Code wird an Open Food Facts gesendet, um das Produkt zu finden.\n\nApple Health: standardmäßig aus. Wenn aktiviert, bleiben die Daten zwischen Shreddish und Health auf deinem iPhone.\n\nDeine Rechte (DSGVO): Daten exportieren (Einstellungen → Datenschutz), löschen (Einstellungen → Alle meine Daten löschen), deine Zustimmung zum Senden an OpenAI jederzeit widerrufen."
+            "value": "Shreddish speichert deine Daten auf deinem iPhone. Kein Konto, keine Werbung, kein Tracking.\n\nAn OpenAI gesendet, nur mit deiner Zustimmung: deine Nährwertziele, dein Ziel, deine Essensvorlieben und die Zutaten der zu schreibenden Gerichte. Nie dein Alter, Gewicht, deine Größe, dein Tagebuch, deine Fotos oder Gesundheitsdaten. OpenAI (USA) handelt als Auftragsverarbeiter: Übermittlung auf Grundlage der Standardvertragsklauseln der EU-Kommission; Anfragen werden nie zum Training verwendet, höchstens 30 Tage zur Missbrauchserkennung aufbewahrt und dann gelöscht.\n\nBarcodes: Nur der gescannte Code wird an Open Food Facts gesendet, um das Produkt zu finden.\n\nApple Health: standardmäßig aus. Wenn aktiviert, bleiben die Daten zwischen Shreddish und Health auf deinem iPhone.\n\nDeine Rechte (DSGVO): Daten exportieren (Einstellungen → Datenschutz), löschen (Einstellungen → Alle meine Daten löschen), deine Zustimmung zum Senden an OpenAI jederzeit widerrufen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shreddish keeps your data on your iPhone. No account, no ads, no trackers.\n\nData sent to OpenAI, only after your consent: your nutrition targets, your goal, your food preferences and the ingredients of the meals to write up. Never your age, weight, height, log, photos or health data. OpenAI doesn't keep these requests (store option turned off).\n\nBarcodes: only the scanned code is sent to Open Food Facts to find the product.\n\nApple Health: off by default. Once on, data stays between Shreddish and Health, on your iPhone.\n\nYour rights (GDPR): export your data (Settings → Privacy), delete it (Settings → Delete all my data), withdraw your consent to sending data to OpenAI at any time."
+            "value": "Shreddish keeps your data on your iPhone. No account, no ads, no trackers.\n\nData sent to OpenAI, only after your consent: your nutrition targets, your goal, your food preferences and the ingredients of the meals to write up. Never your age, weight, height, log, photos or health data. OpenAI (United States) acts as a processor: transfers are covered by the European Commission's standard contractual clauses; requests are never used to train its models and are kept for at most 30 days for abuse monitoring, then deleted.\n\nBarcodes: only the scanned code is sent to Open Food Facts to find the product.\n\nApple Health: off by default. Once on, data stays between Shreddish and Health, on your iPhone.\n\nYour rights (GDPR): export your data (Settings → Privacy), delete it (Settings → Delete all my data), withdraw your consent to sending data to OpenAI at any time."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shreddish guarda tus datos en tu iPhone. Sin cuenta, sin publicidad, sin rastreadores.\n\nDatos enviados a OpenAI, solo con tu consentimiento: tus objetivos nutricionales, tu meta, tus preferencias alimentarias y los ingredientes de las comidas que redactar. Nunca tu edad, peso, altura, diario, fotos ni datos de salud. OpenAI no conserva estas solicitudes (opción store desactivada).\n\nCódigos de barras: solo se envía el código escaneado a Open Food Facts para encontrar el producto.\n\nSalud de Apple: desactivado por defecto. Una vez activado, los datos se quedan entre Shreddish y Salud, en tu iPhone.\n\nTus derechos (RGPD): exportar tus datos (Ajustes → Privacidad), borrarlos (Ajustes → Eliminar todos mis datos), retirar tu consentimiento al envío a OpenAI en cualquier momento."
+            "value": "Shreddish guarda tus datos en tu iPhone. Sin cuenta, sin publicidad, sin rastreadores.\n\nDatos enviados a OpenAI, solo con tu consentimiento: tus objetivos nutricionales, tu meta, tus preferencias alimentarias y los ingredientes de las comidas que redactar. Nunca tu edad, peso, altura, diario, fotos ni datos de salud. OpenAI (Estados Unidos) actúa como encargado del tratamiento: transferencia amparada por las cláusulas contractuales tipo de la Comisión Europea; las solicitudes nunca se usan para entrenar sus modelos y se conservan 30 días como máximo para detectar abusos, y luego se borran.\n\nCódigos de barras: solo se envía el código escaneado a Open Food Facts para encontrar el producto.\n\nSalud de Apple: desactivado por defecto. Una vez activado, los datos se quedan entre Shreddish y Salud, en tu iPhone.\n\nTus derechos (RGPD): exportar tus datos (Ajustes → Privacidad), borrarlos (Ajustes → Eliminar todos mis datos), retirar tu consentimiento al envío a OpenAI en cualquier momento."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shreddish conserva i tuoi dati sul tuo iPhone. Nessun account, nessuna pubblicità, nessun tracciamento.\n\nDati inviati a OpenAI, solo con il tuo consenso: i tuoi obiettivi nutrizionali, il tuo traguardo, le tue preferenze alimentari e gli ingredienti dei pasti da scrivere. Mai la tua età, peso, altezza, diario, foto o dati sanitari. OpenAI non conserva queste richieste (opzione store disattivata).\n\nCodici a barre: viene inviato a Open Food Facts solo il codice scansionato per trovare il prodotto.\n\nSalute di Apple: disattivato per impostazione predefinita. Una volta attivato, i dati restano tra Shreddish e Salute, sul tuo iPhone.\n\nI tuoi diritti (GDPR): esportare i dati (Impostazioni → Privacy), eliminarli (Impostazioni → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI."
+            "value": "Shreddish conserva i tuoi dati sul tuo iPhone. Nessun account, nessuna pubblicità, nessun tracciamento.\n\nDati inviati a OpenAI, solo con il tuo consenso: i tuoi obiettivi nutrizionali, il tuo traguardo, le tue preferenze alimentari e gli ingredienti dei pasti da scrivere. Mai la tua età, peso, altezza, diario, foto o dati sanitari. OpenAI (Stati Uniti) agisce come responsabile del trattamento: trasferimento coperto dalle clausole contrattuali tipo della Commissione europea; le richieste non sono mai usate per addestrare i suoi modelli e sono conservate al massimo 30 giorni per il rilevamento degli abusi, poi cancellate.\n\nCodici a barre: viene inviato a Open Food Facts solo il codice scansionato per trovare il prodotto.\n\nSalute di Apple: disattivato per impostazione predefinita. Una volta attivato, i dati restano tra Shreddish e Salute, sul tuo iPhone.\n\nI tuoi diritti (GDPR): esportare i dati (Impostazioni → Privacy), eliminarli (Impostazioni → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI."
           }
         }
       }
@@ -17415,6 +17835,34 @@
         }
       }
     },
+    "Un abonnement couvre tout le foyer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Abo gilt für den ganzen Haushalt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One subscription covers the whole household."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una suscripción cubre todo el hogar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un abbonamento copre tutta la famiglia."
+          }
+        }
+      }
+    },
     "Un ingrédient n'est pas reconnu : macros précédentes conservées. Choisis-le dans Ciqual.": {
       "localizations": {
         "de": {
@@ -18874,7 +19322,6 @@
     },
     "—": {},
     "€": {},
-    "−40 %": {},
     "≈ %@ par séance.": {
       "localizations": {
         "de": {

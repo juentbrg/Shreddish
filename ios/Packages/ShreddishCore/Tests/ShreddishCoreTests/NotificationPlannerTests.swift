@@ -85,6 +85,16 @@ struct NotificationPlannerTests {
         #expect(result.first { $0.kind == .planNext }?.date == at(today, 18))
     }
 
+    @Test func recapOnTheEveningOfTheLastPlannedDay() {
+        var settings = NotificationSettings()
+        settings.weighInEnabled = false
+        let result = reminders(settings, plans: [plan(start: today.adding(days: -2))], now: at(today, 9))
+        let recap = result.first { $0.kind == .recap }
+        #expect(recap?.id == "recap-20261123")
+        #expect(recap?.date == at(today.adding(days: 4), 20))
+        #expect(reminders(settings, plans: [plan(start: today.adding(days: -6))], now: at(today, 21)).allSatisfy { $0.kind != .recap })
+    }
+
     @Test func prepAndShoppingOnTheirDays() {
         var settings = NotificationSettings()
         settings.weighInEnabled = false
@@ -105,6 +115,7 @@ struct NotificationPlannerTests {
         settings.planNextEnabled = false
         settings.prepEnabled = false
         settings.shoppingEnabled = false
+        settings.recapEnabled = false
         #expect(!settings.anyEnabled)
         #expect(reminders(settings, meals: [slot(today, 1, "12:30")], plans: [plan(start: today, unchecked: 2)], now: at(today, 6))
             .isEmpty)

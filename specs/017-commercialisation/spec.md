@@ -79,7 +79,7 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1706 partage par lien.
   - FR-1710 widgets.
   - FR-1711 complication Watch (reste de l'app Watch fait).
-  - FR-1715 : offre de lancement, gestion de l'abonnement dans l'app, quota IA côté serveur.
+  - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée).
 - Partiels :
   - FR-1702 : action IA en attente gardée en mémoire seulement, une seule à la fois, génération reprise de zéro.
   - FR-1703 : casher « jamais viande et laitage dans le même repas » demandé à l'IA, pas vérifié localement.
@@ -97,9 +97,21 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     - drapeau en UserDefaults, gardé par « Supprimer toutes mes données » (pas de nouvel essai).
   - FR-1717 : seuls noms et nombre de plats en direct.
   - FR-1718 : carte progrès sans courbe ; delta de poids affiché par défaut.
+- Fait, hors exigences numérotées (préparation App Store, 2026-11-28) :
+  - manifestes de confidentialité (app et Watch) ;
+  - écran d'achat : essai affiché seulement si l'identifiant Apple y a droit, réduction annuelle calculée,
+    liens conditions et confidentialité ; réglages → abonnement : formule, essai, renouvellement, gestion Apple ;
+  - demande de note après 5 jours de repas suivis, au plus tous les 4 mois ;
+  - rappel « Bilan de ta semaine » le soir du dernier jour planifié ;
+  - confidentialité : OpenAI sous-traitant (États-Unis, clauses contractuelles types), conservation 30 jours.
 - Numérotation : pas de FR-1707.
 
 ## À décider
+- Modèle gratuit / payant : aujourd'hui première semaine offerte puis essai Apple de 7 jours (deux périodes
+  gratuites ; drapeau local contourné en réinstallant). Pistes : écran d'achat avec essai dès l'accueil, ou
+  semaine offerte contrôlée par le serveur sans essai Apple.
+- Prix du mensuel (9,99 € contre 3 à 5 € chez les concurrents) ; photos des plats (coût par image).
+- Support : adresse e-mail et site (mentions légales, confidentialité, conditions) avec le nom de domaine.
 - Coût IA mesuré (gpt-6-luna, 20/11/2026) : semaine + 28 recettes ≈ 0,013 $, repas remplacé
   ≈ 0,001 $, jour régénéré ≈ 0,002 $. Usage intensif ≈ 0,15 $ / mois ; plafond par quota (ex. 3 semaines
   et 30 remplacements par jour) ≈ 2 $ / mois au pire.

@@ -94,7 +94,7 @@ struct PrivacySettingsView: View {
     }
 }
 
-private struct LegalText: View {
+struct LegalText: View {
     let title: String
     let text: String
 
@@ -129,7 +129,9 @@ enum LegalTexts {
 
     Données envoyées à OpenAI, seulement après ton accord : tes cibles nutritionnelles, ton objectif, tes préférences \
     alimentaires et les ingrédients des repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos \
-    ni tes données de santé. OpenAI ne conserve pas ces requêtes (option store désactivée).
+    ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses \
+    contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, gardées \
+    30 jours au plus pour la détection des abus, puis effacées.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 

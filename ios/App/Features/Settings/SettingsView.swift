@@ -11,7 +11,7 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section {
-                NavigationLink("Abonnement") { PaywallView() }
+                NavigationLink("Abonnement") { SubscriptionSettingsView() }
                     .accessibilityIdentifier("subscriptionSettings")
             }
             Section {
