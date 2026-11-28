@@ -58,3 +58,22 @@ struct DayStructureTests {
         #expect(times == ["12:30", "16:00", "19:30", "21:30"])
     }
 }
+
+/// Mode manuel : départ calé sur le nombre de repas et la fenêtre de jeûne.
+struct SuggestedDayStructureTests {
+    @Test func withoutFastingUsesUsualTimes() {
+        let four = DayStructure.suggested(count: 4, window: nil)
+        #expect(four.map(\.type) == [.breakfast, .lunch, .snack, .dinner])
+        #expect(four.map(\.time) == ["08:00", "12:30", "16:30", "19:30"])
+        #expect(DayStructure.suggested(count: 2, window: nil).map(\.type) == [.lunch, .dinner])
+        #expect(DayStructure.suggested(count: 5, window: nil).count == 5)
+    }
+
+    @Test func withFastingStartsWithLunchInsideTheWindow() {
+        let window = EatingWindow(startMinutes: 12 * 60 + 30, endMinutes: 21 * 60 + 30)
+        let four = DayStructure.suggested(count: 4, window: window)
+        #expect(four.map(\.type) == [.lunch, .snack, .dinner, .snack])
+        #expect(four.map(\.time) == ["12:30", "15:30", "18:30", "21:30"])
+        #expect(DayStructure.suggested(count: 3, window: window).map(\.type) == [.lunch, .snack, .dinner])
+    }
+}

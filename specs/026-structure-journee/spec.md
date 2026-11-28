@@ -7,9 +7,10 @@ structure (jeûne intermittent, « un repas, une collation »).
 
 ## Exigences
 - FR-2601 Préférences repas → « Structure de la journée » : Automatique (défaut, comportement actuel) ou
-  Personnalisée : 2 à 5 repas, chacun avec son moment (petit-déjeuner, déjeuner, collation, dîner) et son
-  heure ; modèles « Classique » et « 1 repas, 1 collation » ; repas ajoutés, modifiés, supprimés.
-- FR-2602 Personnalisée : nombre de repas par jour égal au nombre de cases (réglage du nombre grisé).
+  Manuel. Manuel : une ligne par repas, autant que le nombre de repas par jour, moment et heure ajustables ;
+  départ calé sur le nombre de repas (sans jeûne : heures habituelles) et sur la fenêtre de jeûne (premier
+  repas = déjeuner, heures réparties dans la fenêtre) ; recalé quand l'un ou l'autre change.
+- FR-2602 Le nombre de repas par jour et le jeûne restent les réglages de référence (rien n'est grisé).
 - FR-2603 Envoyée à l'IA (`day_structure` : type et heure, dans l'ordre) : chaque jour suit ces repas.
 - FR-2604 Recalage sans appel de plus, pour chaque jour généré ou régénéré : le n-ième plat d'un moment
   (par heure annoncée) prend la n-ième case de ce moment ; plats restants sur les cases restantes dans

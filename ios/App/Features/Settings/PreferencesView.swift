@@ -30,17 +30,13 @@ struct PreferencesView: View {
 
 private struct MealsSection: View {
     @Bindable var preferences: Preferences
-    /// Structure de la journée enregistrée (observée) : nombre de repas fixé par ses cases.
-    @AppStorage(DayStructure.storageKey) private var structureData: Data?
 
     var body: some View {
         Section {
-            // Structure de la journée choisie : nombre de repas donné par ses cases (spec 026).
             Stepper(
                 "\(preferences.mealsPerDay) repas par jour", value: $preferences.mealsPerDay,
                 in: Preferences.mealsPerDayRange
             )
-            .disabled(structureData != nil)
             Stepper(
                 "\(preferences.maxPrepMinutes) min max par repas", value: $preferences.maxPrepMinutes,
                 in: Preferences.maxPrepMinutesRange, step: 5
