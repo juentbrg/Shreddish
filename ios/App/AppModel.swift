@@ -231,13 +231,13 @@ final class AppModel {
         overCeiling: (cost: Double, limit: Double)?, overBudget: (cost: Double, budget: Double)?
     ) -> String? {
         if let overCeiling {
-            let cost = Format.euros(overCeiling.cost)
-            let limit = Format.euros(overCeiling.limit)
+            let cost = Format.cost(overCeiling.cost)
+            let limit = Format.cost(overCeiling.limit)
             return String(localized: "courses estimées à \(cost), au-dessus du plafond de \(limit)")
         }
         if let overBudget {
-            let cost = Format.euros(overBudget.cost)
-            return String(localized: "courses estimées à \(cost) pour \(Format.euros(overBudget.budget)) de budget (dans la tolérance)")
+            let cost = Format.cost(overBudget.cost)
+            return String(localized: "courses estimées à \(cost) pour \(Format.cost(overBudget.budget)) de budget (dans la tolérance)")
         }
         return nil
     }

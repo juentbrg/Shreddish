@@ -58,3 +58,17 @@ public struct ReceiptComparison: Equatable, Sendable {
     public var relativeDifference: Double? { estimatedEUR > 0 ? difference / estimatedEUR : nil }
     public var withinBudget: Bool { budgetEUR <= 0 || paidEUR <= budgetEUR }
 }
+
+public extension ReceiptSample {
+    /// Tickets saisis dont le planning existe encore, avec le ticket estimé du planning (euros France).
+    @MainActor
+    static func all(in context: ModelContext) -> [ReceiptSample] {
+        let receipts = (try? context.fetch(FetchDescriptor<ShoppingReceipt>())) ?? []
+        let plans = Dictionary(((try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []).map { ($0.id, $0) }) { first, _ in first }
+        return receipts.compactMap { receipt in
+            plans[receipt.planID].map {
+                ReceiptSample(planID: receipt.planID, paid: receipt.amountEUR, estimatedFrance: $0.shoppingSummary.checkoutEur)
+            }
+        }
+    }
+}

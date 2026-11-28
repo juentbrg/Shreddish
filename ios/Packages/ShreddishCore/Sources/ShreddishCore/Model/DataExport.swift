@@ -5,12 +5,18 @@ import SwiftData
 /// Photos de progrès : date et pose seulement, les images restent sur l'iPhone.
 public enum DataExport {
     @MainActor
-    public static func payload(in context: ModelContext, now: Date = .now) -> [String: Any] {
+    /// `prices` : devise et facteur de l'appareil (spec 024) ; coûts des plannings en euros France.
+    public static func payload(in context: ModelContext, prices: PriceLevel = .france, now: Date = .now) -> [String: Any] {
         func fetch<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
         let plans = fetch(WeeklyPlan.self).sorted { $0.startDayKey < $1.startDayKey }
         let memberWeights = fetch(MemberWeight.self).sorted { $0.dayKey < $1.dayKey }
         return [
             "exportedAt": date(now),
+            "prices": [
+                "region": prices.region.code, "currency": prices.region.currency, "factor": prices.factor,
+                "calibratedOnReceipts": prices.receiptCount,
+                "note": "Plan costs: euros at French prices; multiply by factor for local currency. Budget and receipts: local currency.",
+            ] as [String: Any],
             "profile": fetch(Profile.self).map(profile),
             "preferences": fetch(Preferences.self).map(preferences),
             "plans": plans.map(plan),
@@ -32,7 +38,7 @@ public enum DataExport {
             "receipts": fetch(ShoppingReceipt.self).sorted { $0.recordedAt < $1.recordedAt }.map { receipt in
                 [
                     "weekStart": opt(plans.first { $0.id == receipt.planID }.map { day($0.startDayKey) }),
-                    "paidEUR": receipt.amountEUR, "recordedAt": date(receipt.recordedAt),
+                    "paid": receipt.amountEUR, "recordedAt": date(receipt.recordedAt),
                 ] as [String: Any]
             },
             "quickFoods": fetch(QuickFood.self).sorted { $0.name < $1.name }.map { food in
@@ -45,8 +51,10 @@ public enum DataExport {
     }
 
     @MainActor
-    public static func data(in context: ModelContext, now: Date = .now) throws -> Data {
-        try JSONSerialization.data(withJSONObject: payload(in: context, now: now), options: [.prettyPrinted, .sortedKeys])
+    public static func data(in context: ModelContext, prices: PriceLevel = .france, now: Date = .now) throws -> Data {
+        try JSONSerialization.data(
+            withJSONObject: payload(in: context, prices: prices, now: now), options: [.prettyPrinted, .sortedKeys]
+        )
     }
 
     // MARK: - Entités
@@ -67,7 +75,7 @@ public enum DataExport {
     private static func preferences(_ prefs: Preferences) -> [String: Any] {
         [
             "mealsPerDay": prefs.mealsPerDay, "maxPrepMinutes": prefs.maxPrepMinutes,
-            "weeklyBudgetEUR": prefs.weeklyBudget, "budgetTolerance": prefs.tolerance,
+            "weeklyBudget": prefs.weeklyBudget, "budgetTolerance": prefs.tolerance,
             "allergies": prefs.allergyList, "dislikedFoods": prefs.excludedFoods, "likedFoods": prefs.likedFoods,
             "diets": prefs.diets.map(\.rawValue), "equipment": prefs.equipment, "batchCooking": prefs.batchCooking,
             "supplements": prefs.supplementList, "trainingTime": opt(prefs.trainingTimeLabel),

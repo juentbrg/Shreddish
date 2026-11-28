@@ -117,7 +117,7 @@ struct MealEditView: View {
             LabeledContent("Calories", value: Format.kcal(meal.kcal))
                 .accessibilityIdentifier("editMealKcal")
             MacroLine(macros: meal.macros)
-            LabeledContent("Coût", value: Format.euros(meal.costEur))
+            LabeledContent("Coût", value: Format.cost(meal.costEur))
         } header: {
             ListHeader {
                 Text("Total recalculé")

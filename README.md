@@ -102,6 +102,9 @@ python3 tools/prices/build_prices.py prices.parquet \
   tools/prices/foods.json ios/Packages/ShreddishCore/Sources/ShreddishCore/Resources/prices.json
 ```
 
+Régions (spec 024) : prix France convertis à l'affichage pour la Belgique, le Luxembourg, Monaco et la Suisse
+(CHF), facteur Eurostat recalé sur les tickets de caisse saisis ; coûts stockés et entrées IA en euros France.
+
 `tools/prices/foods.json` : un produit acheté par entrée. Correspondance aliments Ciqual ↔ catégories Open Prices,
 libellé, rayon, formats vendus (`packs`), prix de repli (`price`), part comestible (`yield`), rapport cru / cuit
 (`cooked`), périssabilité (`perishable`), unité (`unit`), poids à la pièce (`piece`).

@@ -31,8 +31,8 @@ struct DayContent: View {
                 SectionTitle(
                     title: "Au menu",
                     trailing: members.isEmpty
-                        ? String(localized: "\(Format.euros(day.plannedCostEUR)) la journée")
-                        : String(localized: "\(Format.euros(day.plannedCostEUR * Household.portions(members))) pour le foyer")
+                        ? String(localized: "\(Format.cost(day.plannedCostEUR)) la journée")
+                        : String(localized: "\(Format.cost(day.plannedCostEUR * Household.portions(members))) pour le foyer")
                 )
                 ForEach(day.sortedMeals) { meal in
                     NavigationLink {
@@ -207,7 +207,7 @@ struct MealCard: View {
                     .foregroundStyle(meal.status == .skipped ? Theme.muted : Theme.ink)
                     .strikethrough(meal.status == .skipped)
                     .multilineTextAlignment(.leading)
-                Text("\(Format.kcal(meal.kcal)) · \(meal.prepMinutes) min · \(Format.euros(meal.costEUR))")
+                Text("\(Format.kcal(meal.kcal)) · \(meal.prepMinutes) min · \(Format.cost(meal.costEUR))")
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
             }

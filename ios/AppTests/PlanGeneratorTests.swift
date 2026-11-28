@@ -97,8 +97,11 @@ struct PlanGeneratorTests {
         ])
     }
 
-    func generator(_ transport: ScriptedTransport, key: String? = "sk-test") -> PlanGenerator {
-        PlanGenerator(client: OpenAIClient(transport: transport), keyStore: InMemoryKeyStore(key: key), clock: clock)
+    /// Prix France (facteur 1) quelle que soit la région du simulateur.
+    func generator(_ transport: ScriptedTransport, key: String? = "sk-test", priceFactor: Double = 1) -> PlanGenerator {
+        let generator = PlanGenerator(client: OpenAIClient(transport: transport), keyStore: InMemoryKeyStore(key: key), clock: clock)
+        generator.priceFactor = { priceFactor }
+        return generator
     }
 
     @Test func weekIsSavedFromToday() async throws {
@@ -311,6 +314,16 @@ struct PlanGeneratorTests {
         let plan = try #require(PlanStore.currentPlan(in: context))
         let perPortion = plan.days.flatMap(\.meals).reduce(0) { $0 + $1.costEUR }
         #expect(plan.shoppingSummary.checkoutEur > perPortion * 1.5)
+    }
+
+    /// Spec 024 : budget saisi en francs suisses, envoyé à l'IA et contrôlé en euros France.
+    @Test func localBudgetIsConvertedToFrancePrices() async throws {
+        preferences.weeklyBudgetEUR = 137
+        let transport = ScriptedTransport([.output(try weekText())])
+        try await generator(transport, priceFactor: 1.37).generateWeek(profile: profile, preferences: preferences, in: context)
+        let body = try #require(try JSONSerialization.jsonObject(with: transport.requests[0].httpBody ?? Data()) as? [String: Any])
+        let input = try #require(body["input"] as? String)
+        #expect(input.contains("\"weekly_budget_eur\":100"))
     }
 
     @Test func missingKeyThrowsWithoutNetwork() async throws {

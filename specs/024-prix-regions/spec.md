@@ -1,0 +1,33 @@
+# Spec 024 : prix par région et calibration sur les tickets
+
+## Contexte
+Prix et budgets en euros France seulement (Open Prices, spec 011 ; spec 017 « Prix hors France » hors champ).
+Ouverture à la Belgique, au Luxembourg, à Monaco et à la Suisse, où Ciqual reste valable ; prix France
+transposés par un facteur de région, puis recalés sur les tickets de caisse de chaque utilisateur (magasin,
+habitudes), y compris en France.
+
+## Exigences
+- FR-2401 Région de prix d'après la région de l'appareil : FR et MC (facteur 1), BE (0,96), LU (1,13) en euros ;
+  CH (1,37) en francs suisses. Facteurs : niveaux de prix alimentation et boissons non alcoolisées 2024
+  (Eurostat `prc_ppp_ind`, A0101 : FR 110,1, BE 105,3, LU 124,8, CH 158,5), taux moyen 2024 1 € = 0,9526 CHF
+  (`ert_bil_eur_a`). Autres pays : prix France en euros, mention « estimation France » (FR-1712).
+- FR-2402 Unités : coûts du catalogue, des repas, des courses, contrôles de budget et données envoyées à l'IA
+  restent en euros France (aucun changement des entrées IA ni du backend) ; budget et montant payé en caisse
+  dans la devise de l'utilisateur, tels que saisis. Conversion à l'affichage (coûts) et avant génération
+  (budget ÷ facteur, arrondi au centime).
+- FR-2403 Calibration : facteur = médiane des rapports payé ÷ ticket estimé (euros France) des tickets saisis,
+  au moins 2 tickets, estimés d'au moins 10 € ; borné entre 0,6 et 1,6 fois la base de la région. Recalculé à
+  chaque fois, jamais stocké. La comparaison d'un ticket exclut ce ticket du calcul.
+- FR-2404 Réglages → Préférences repas → Budget : origine des prix (moyennes France, niveau de la région, ou
+  « ajustés à tes N derniers tickets : ±x % ») ; « Revenir aux prix moyens » ignore les tickets antérieurs.
+- FR-2405 Budget par défaut, bornes et raccourcis convertis par la base de la région (56 € → 75 CHF), arrondis
+  à 5.
+- FR-2406 Export RGPD : région, devise, facteur ; budget et montants payés sans suffixe EUR.
+
+## Hors champ
+- Allemagne (BLS 4.0 gratuit depuis décembre 2025, relevés Open Prices partiels), États-Unis (USDA FoodData
+  Central) : nouvelles tables de composition et noms d'ingrédients localisés, plus tard.
+- Conversion des plannings existants : facteur appliqué à l'affichage, plannings passés compris.
+
+## Statut au 2026-11-28
+Implémenté : `PriceRegion`, `PriceLevel`, `ReceiptSample` (ShreddishCore, testés), `Prices` (app).

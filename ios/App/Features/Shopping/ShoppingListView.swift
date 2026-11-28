@@ -298,7 +298,7 @@ struct ShoppingRow: View {
                             .strikethrough(item.isChecked)
                             .foregroundStyle(item.isChecked ? Theme.muted : Theme.ink)
                         Spacer(minLength: 8)
-                        Text(item.totalQuantity > 0 ? Format.euros(item.costEUR) : String(localized: "Déjà chez toi"))
+                        Text(item.totalQuantity > 0 ? Format.cost(item.costEUR) : String(localized: "Déjà chez toi"))
                             .font(Theme.text(.subheadline, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(item.isChecked ? Theme.muted : Theme.ink)

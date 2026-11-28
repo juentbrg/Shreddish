@@ -19,6 +19,7 @@ struct RootView: View {
             tabs
                 .task {
                     PlanStore.cleanUpStoredData(in: context, today: model.clock.today)
+                    Prices.shared.refresh(in: context)
                     // Une fois : recettes écrites avant l'ajustement des portions, réécrites aux bonnes quantités.
                     if !UserDefaults.standard.bool(forKey: "staleRecipesCleared") {
                         PlanStore.clearStaleRecipes(from: model.clock.today, in: context)
@@ -32,6 +33,7 @@ struct RootView: View {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        Prices.shared.refresh(in: context)
                         model.calibrateIfDue(context: context)
                         Task { await model.health.sync(container: context.container, clock: model.clock) }
                     }

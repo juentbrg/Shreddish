@@ -15,12 +15,34 @@ enum Format {
         "\(Int(value.rounded())) g"
     }
 
-    static func euros(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR").locale(locale))
+    /// Coût calculé par l'app (euros France, table Open Prices), converti dans la devise de l'utilisateur
+    /// et recalé sur ses tickets (spec 024).
+    @MainActor
+    static func cost(_ franceAmount: Double) -> String {
+        money(Prices.shared.level.local(franceAmount))
     }
 
-    /// Prix relevés en France (Open Prices) : à signaler hors France (spec 017, FR-1712).
-    static var pricesAreForeign: Bool { locale.region != .france }
+    /// Montant déjà dans la devise de l'utilisateur : budget, ticket payé, comparaison de tickets.
+    /// `whole` : sans centimes (raccourcis et bornes du budget).
+    @MainActor
+    static func money(_ localAmount: Double, whole: Bool = false) -> String {
+        let style = FloatingPointFormatStyle<Double>.Currency(code: Prices.shared.level.region.currency).locale(locale)
+        return whole ? localAmount.formatted(style.precision(.fractionLength(0))) : localAmount.formatted(style)
+    }
+
+    /// Symbole de la devise de l'utilisateur (€, CHF).
+    @MainActor
+    static var currencySymbol: String {
+        let code = Prices.shared.level.region.currency
+        return code == "EUR" ? "€" : code
+    }
+
+    /// Prix France pas encore recalés hors de France : mention « estimation France » (spec 017, FR-1712).
+    @MainActor
+    static var pricesAreForeign: Bool {
+        let level = Prices.shared.level
+        return level.region.code != "FR" && level.region.code != "MC" && !level.isCalibrated
+    }
 
     static func percent(_ value: Double, signed: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Percent.percent.locale(locale).precision(.fractionLength(0))

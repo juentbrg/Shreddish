@@ -117,7 +117,7 @@ enum DataExportFile {
     @MainActor
     static func write(from context: ModelContext) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appending(path: "shreddish-export.json")
-        try DataExport.data(in: context).write(to: url)
+        try DataExport.data(in: context, prices: Prices.shared.level).write(to: url)
         return url
     }
 }

@@ -22,7 +22,7 @@ struct PreferencesView: View {
         .navigationTitle("Préférences repas")
         .keyboardDoneButton()
         .onAppear {
-            if allPreferences.isEmpty { context.insert(Preferences()) }
+            if allPreferences.isEmpty { context.insert(Prices.shared.newPreferences()) }
         }
     }
 }
@@ -136,13 +136,15 @@ private struct FastingSection: View {
 
 /// Budget courses de la semaine et dépassement toléré (FR-201, FR-202).
 private struct BudgetSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
 
     var body: some View {
         let budget = Binding(
             get: { preferences.weeklyBudget },
             set: { value in
-                let range = Preferences.weeklyBudgetRange
+                let range = Prices.shared.budgetRange
                 preferences.weeklyBudget = min(max(value, range.lowerBound), range.upperBound)
             }
         )
@@ -156,20 +158,20 @@ private struct BudgetSection: View {
                     .frame(maxWidth: 90)
                     .font(Theme.display(20, .bold, relativeTo: .title3).monospacedDigit())
                     .accessibilityIdentifier("weeklyBudget")
-                Text("€")
+                Text(Format.currencySymbol)
             }
-            Slider(value: budget, in: Preferences.weeklyBudgetRange, step: 1) {
+            Slider(value: budget, in: Prices.shared.budgetRange, step: 1) {
                 Text("Budget")
             } minimumValueLabel: {
-                Text("20 €").font(Theme.text(.caption))
+                Text(Format.money(Prices.shared.budgetRange.lowerBound, whole: true)).font(Theme.text(.caption))
             } maximumValueLabel: {
-                Text("300 €").font(Theme.text(.caption))
+                Text(Format.money(Prices.shared.budgetRange.upperBound, whole: true)).font(Theme.text(.caption))
             }
-            .accessibilityValue(Format.euros(preferences.weeklyBudget))
+            .accessibilityValue(Format.money(preferences.weeklyBudget))
             HStack(spacing: 6) {
-                ForEach([40.0, 50, 60, 80, 100], id: \.self) { preset in
+                ForEach(Prices.shared.budgetPresets, id: \.self) { preset in
                     let isSelected = preferences.weeklyBudget == preset
-                    Button("\(Int(preset)) €") { budget.wrappedValue = preset }
+                    Button(Format.money(preset, whole: true)) { budget.wrappedValue = preset }
                         .font(Theme.text(.subheadline, .semibold))
                         .foregroundStyle(isSelected ? Theme.onAccent : Theme.ink)
                         .frame(maxWidth: .infinity, minHeight: 40)
@@ -190,11 +192,36 @@ private struct BudgetSection: View {
             }
         } footer: {
             ListFooter {
-                Text(
-                    "Plafond \(Format.euros(preferences.budgetCeiling)). Prix moyens relevés en France (Open Prices)."
-                )
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Plafond \(Format.money(preferences.budgetCeiling)).")
+                    Text(Self.priceNote(Prices.shared.level))
+                    if Prices.shared.level.isCalibrated {
+                        Button("Revenir aux prix moyens") {
+                            Prices.shared.resetCalibration(at: model.clock.now, in: context)
+                        }
+                        .font(Theme.text(.footnote, .semibold))
+                        .accessibilityIdentifier("resetPriceCalibration")
+                    }
+                }
             }
         }
+    }
+
+    /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets.
+    private static func priceNote(_ level: PriceLevel) -> String {
+        if level.isCalibrated {
+            let percent = Format.percent(Double(level.adjustmentPercent) / 100, signed: true)
+            return String(localized: "Prix ajustés à tes \(level.receiptCount) derniers tickets de caisse : \(percent).")
+        }
+        if level.region.baseFactor != 1 {
+            return String(localized: """
+                Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région. Saisis tes tickets de \
+                caisse pour les caler sur ton magasin.
+                """)
+        }
+        return String(localized: """
+            Prix moyens relevés en France (Open Prices). Saisis tes tickets de caisse pour les caler sur ton magasin.
+            """)
     }
 }
 

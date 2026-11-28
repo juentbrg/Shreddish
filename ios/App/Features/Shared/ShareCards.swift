@@ -10,9 +10,9 @@ enum ShareCardSize {
 /// « Ma semaine » : 7 jours de plats, kcal par jour, coût face au budget.
 struct WeekShareCard: View {
     let plan: WeeklyPlan
-    /// Coût de la semaine, tous les repas (spec 019, FR-1904).
+    /// Coût de la semaine, tous les repas (spec 019, FR-1904), en euros France (converti à l'affichage, spec 024).
     let cost: Double
-    /// Budget de la période (spec 021, FR-2101).
+    /// Budget de la période (spec 021, FR-2101), devise locale.
     let budget: Double
 
     var body: some View {
@@ -41,7 +41,7 @@ struct WeekShareCard: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            Text("\(Format.euros(cost)) de courses pour la semaine\(cost <= budget ? String(localized: ", dans le budget") : "")")
+            Text("\(Format.cost(cost)) de courses pour la semaine\(Prices.shared.level.local(cost) <= budget ? String(localized: ", dans le budget") : "")")
                 .font(Theme.text(.subheadline, .semibold))
                 .foregroundStyle(Theme.onAccent)
             Spacer(minLength: 0)
@@ -122,16 +122,16 @@ struct ReceiptShareCard: View {
                 .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
                 .foregroundStyle(Theme.onAccent)
             VStack(alignment: .leading, spacing: 12) {
-                row("Estimé par l'app", Format.euros(comparison.estimatedEUR), muted: true)
-                row("Payé en caisse", Format.euros(comparison.paidEUR), muted: false)
+                row("Estimé par l'app", Format.money(comparison.estimatedEUR), muted: true)
+                row("Payé en caisse", Format.money(comparison.paidEUR), muted: false)
                 Divider().overlay(Theme.line)
                 Text(ReceiptSection.verdict(comparison))
                     .font(Theme.text(.headline, .bold))
                     .foregroundStyle(comparison.difference <= 0 ? Theme.accent : Theme.tomatoInk)
                 if comparison.budgetEUR > 0 {
                     Text(comparison.withinBudget
-                        ? String(localized: "Dans le budget de \(Format.euros(comparison.budgetEUR)).")
-                        : String(localized: "Budget prévu : \(Format.euros(comparison.budgetEUR))."))
+                        ? String(localized: "Dans le budget de \(Format.money(comparison.budgetEUR)).")
+                        : String(localized: "Budget prévu : \(Format.money(comparison.budgetEUR))."))
                         .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.muted)
                 }
@@ -142,7 +142,7 @@ struct ReceiptShareCard: View {
             if meals > 0 {
                 let perMeal = comparison.paidEUR / (Double(meals) * max(portions, 1))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Format.euros(perMeal))
+                    Text(Format.money(perMeal))
                         .font(Theme.display(56, .heavy, relativeTo: .largeTitle))
                         .foregroundStyle(Theme.onAccent)
                     Text("par repas, \(meals) repas planifiés")
