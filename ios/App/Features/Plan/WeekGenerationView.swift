@@ -241,7 +241,7 @@ private struct GenerationBackdrop: View {
     let animated: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !animated)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animated)) { timeline in
             let time = animated ? timeline.date.timeIntervalSinceReferenceDate : 0
             let drift = { (speed: Double, phase: Double) -> Float in Float(0.5 + 0.18 * sin(time * speed + phase)) }
             MeshGradient(

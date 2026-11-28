@@ -22,10 +22,7 @@ final class Prices {
 
     /// Tickets pris en compte : saisis après la dernière réinitialisation.
     func samples(in context: ModelContext) -> [ReceiptSample] {
-        let start = calibrationStart ?? .distantPast
-        let recent = Set(((try? context.fetch(FetchDescriptor<ShoppingReceipt>())) ?? [])
-            .filter { $0.recordedAt >= start }.map(\.planID))
-        return ReceiptSample.all(in: context).filter { recent.contains($0.planID) }
+        ReceiptSample.all(in: context, since: calibrationStart ?? .distantPast)
     }
 
     func refresh(in context: ModelContext) {

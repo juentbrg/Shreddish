@@ -15,6 +15,11 @@ struct ShreddishApp: App {
         model.notifications.attach(model: model, container: container)
         model.watch.attach(model: model, container: container)
         Theme.applyAppearance()
+        // Catalogues Ciqual et prix chargés hors du fil principal (≈ 0,1 s), avant le premier calcul.
+        Task.detached(priority: .utility) {
+            _ = FoodCatalog.shared
+            _ = PriceCatalog.shared
+        }
     }
 
     var body: some Scene {

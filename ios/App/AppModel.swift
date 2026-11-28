@@ -23,7 +23,6 @@ struct MealRef: Hashable {
     let order: Int
 }
 
-/// Écran ouvert au toucher d'un rappel (spec 016).
 /// Semaine demandée : période et repères pour l'écran de génération (spec 017, FR-1717).
 struct LiveWeek: Equatable {
     let startDay: LocalDay
@@ -33,6 +32,7 @@ struct LiveWeek: Equatable {
     let targetKcal: Int?
 }
 
+/// Écran ouvert au toucher d'un rappel (spec 016).
 enum DeepLink: Hashable {
     case meal(MealRef)
     case planNext
@@ -213,11 +213,12 @@ final class AppModel {
 
     /// Rappel pour le flux de la semaine : plats reçus publiés sur l'acteur principal.
     var liveMealsHandler: @Sendable (String) -> Void {
-        // Relecture tous les ~400 caractères : des milliers de deltas par semaine.
+        // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.
         let progress = StreamProgress()
+        let reader = LiveMeals.Reader()
         return { [weak self] text in
             guard progress.shouldParse(length: text.utf8.count) else { return }
-            let meals = LiveMeals.meals(in: text)
+            let meals = reader.read(text)
             Task { @MainActor in
                 guard let self, meals != self.liveMeals else { return }
                 self.liveMeals = meals

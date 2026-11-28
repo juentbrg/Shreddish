@@ -354,11 +354,14 @@ struct WeekPlanList: View {
     }
 
     private var weekCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // Décodés une fois (JSON stocké) : cibles et sessions de batch cooking.
+        let targets = plan.targets
+        let prepSessions = plan.prepSessions
+        return VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "La semaine", trailing: Format.range(plan, calendar: model.clock.calendar))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
-                    if let targets = plan.targets {
+                    if let targets {
                         WeekStat(title: "Cible par jour", value: Format.kcal(Double(targets.targetKcal))) {
                             Text("P \(targets.proteinG) · G \(targets.carbsG) · L \(targets.fatG)")
                                 .font(Theme.text(.caption))
@@ -376,16 +379,16 @@ struct WeekPlanList: View {
                                 .padding(.vertical, 6)
                             Text(status.text).font(Theme.text(.caption, .bold)).foregroundStyle(status.ink)
                         }
-                        .padding(.leading, plan.targets == nil ? 0 : 14)
+                        .padding(.leading, targets == nil ? 0 : 14)
                         .overlay(alignment: .leading) {
-                            if plan.targets != nil { Rectangle().fill(Theme.line).frame(width: 1) }
+                            if targets != nil { Rectangle().fill(Theme.line).frame(width: 1) }
                         }
                     }
                 }
-                if !plan.prepSessions.isEmpty {
+                if !prepSessions.isEmpty {
                     Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 12)
                     NavigationLink {
-                        PrepSessionView(sessions: plan.prepSessions, startDay: plan.startDay)
+                        PrepSessionView(sessions: prepSessions, startDay: plan.startDay)
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "frying.pan")
@@ -394,7 +397,7 @@ struct WeekPlanList: View {
                                 .frame(width: 32, height: 32)
                                 .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .accessibilityHidden(true)
-                            Text("\(plan.prepSessions.count) session(s) de batch cooking")
+                            Text("\(prepSessions.count) session(s) de batch cooking")
                                 .font(Theme.text(.subheadline, .semibold))
                             Spacer()
                             Image(systemName: "chevron.right")

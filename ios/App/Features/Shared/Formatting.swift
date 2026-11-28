@@ -337,8 +337,9 @@ struct TargetGauge: View {
                     .font(Theme.text(.subheadline).monospacedDigit())
                     .foregroundStyle(Theme.muted)
             }
+            let over = target > 0 && abs(value - target) / target > Totals.offTargetThreshold && value > target
             ProgressView(value: min(value, target * 1.5), total: max(target, 1))
-                .tint(target > 0 && abs(value - target) / target > Totals.offTargetThreshold && value > target ? Theme.tomato : Theme.success)
+                .tint(over ? Theme.tomato : Theme.success)
         }
         .accessibilityElement(children: .combine)
     }
