@@ -213,7 +213,7 @@ struct WeekView: View {
                 // lu par tranches peut manquer la fin de la réponse).
                 if let plan = PlanStore.activePlans(in: context).first(where: { $0.startDay == liveWeek.startDay }) {
                     model.liveMeals = plan.sortedDays.flatMap { day in
-                        day.sortedMeals.map { LiveMeal(day: day.offset, type: $0.type, name: $0.name, kcal: $0.kcal) }
+                        day.sortedMeals.map { LiveMeal(day: day.offset, type: $0.type, name: $0.name, kcal: $0.kcal, time: $0.time) }
                     }
                 }
                 // Recettes replacées : plus en attente.

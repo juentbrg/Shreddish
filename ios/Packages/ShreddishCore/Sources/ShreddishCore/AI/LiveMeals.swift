@@ -7,12 +7,20 @@ public struct LiveMeal: Equatable, Sendable {
     public var type: MealType?
     public var name: String
     public var kcal: Double?
+    /// Heure « HH:mm » annoncée : ordre de la journée (jeûne intermittent : déjeuner d'abord).
+    public var time: String?
 
-    public init(day: Int, type: MealType?, name: String, kcal: Double?) {
+    public init(day: Int, type: MealType?, name: String, kcal: Double?, time: String? = nil) {
         self.day = day
         self.type = type
         self.name = name
         self.kcal = kcal
+        self.time = time
+    }
+
+    /// Minutes depuis minuit, comme `Meal.clockMinutes` : heure annoncée, sinon heure type du moment.
+    public var clockMinutes: Int {
+        SupplementPlacement.minutes(time) ?? (type ?? .lunch).typicalMinutes
     }
 }
 
@@ -71,6 +79,7 @@ public enum LiveMeals {
         /// Repas en cours : champs lus avant son nom, puis rang dans `meals` une fois nommé.
         private var draftType: MealType?
         private var draftKcal: Double?
+        private var draftTime: String?
         private var currentMeal: Int?
         private var number: String?
         private var lastKey: String?
@@ -109,8 +118,10 @@ public enum LiveMeals {
             if inMeal {
                 switch lastKey {
                 case "name":
-                    meals.append(LiveMeal(day: max(dayIndex, 0), type: draftType, name: value, kcal: draftKcal))
+                    meals.append(LiveMeal(day: max(dayIndex, 0), type: draftType, name: value, kcal: draftKcal, time: draftTime))
                     currentMeal = meals.count - 1
+                case "time":
+                    if let currentMeal { meals[currentMeal].time = value } else { draftTime = value }
                 case "type":
                     let type = MealType(rawValue: value)
                     if let currentMeal { meals[currentMeal].type = type } else { draftType = type }
@@ -155,6 +166,7 @@ public enum LiveMeals {
             if inMeal {
                 draftType = nil
                 draftKcal = nil
+                draftTime = nil
                 currentMeal = nil
             }
         }
