@@ -2391,38 +2391,66 @@
         }
       }
     },
-    "1 repas, 1 collation": {
+    "100": {},
+    "170": {},
+    "180": {},
+    "20 €": {},
+    "3 repas": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Mahlzeit, 1 Snack"
+            "value": "3 Mahlzeiten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 meal, 1 snack"
+            "value": "3 meals"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 comida, 1 tentempié"
+            "value": "3 comidas"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 pasto, 1 spuntino"
+            "value": "3 pasti"
           }
         }
       }
     },
-    "100": {},
-    "170": {},
-    "180": {},
-    "20 €": {},
+    "3 repas et 1 collation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Mahlzeiten und 1 Snack"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 meals and 1 snack"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 comidas y 1 tentempié"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 pasti e 1 spuntino"
+          }
+        }
+      }
+    },
     "30 derniers jours": {
       "localizations": {
         "de": {
@@ -2504,6 +2532,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da 5.000 a 7.500 passi."
+          }
+        }
+      }
+    },
+    "5 repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 meals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 comidas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 pasti"
           }
         }
       }
@@ -5223,30 +5279,30 @@
         }
       }
     },
-    "Chaque jour suit ces repas dans cet ordre, à ces heures (avant la fenêtre de jeûne). S'applique aux prochains plannings.": {
+    "Chaque jour suit ces repas, à ces heures, avant la fenêtre de jeûne. Prochains plannings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder Tag folgt diesen Mahlzeiten in dieser Reihenfolge und zu diesen Uhrzeiten (vor dem Fastenfenster). Gilt für die nächsten Pläne."
+            "value": "Jeder Tag folgt diesen Mahlzeiten zu diesen Uhrzeiten, vor dem Fastenfenster. Nächste Pläne."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every day follows these meals in this order, at these times (ahead of the fasting window). Applies to upcoming plans."
+            "value": "Every day follows these meals at these times, ahead of the fasting window. Upcoming plans."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada día sigue estas comidas en este orden y a estas horas (antes de la ventana de ayuno). Se aplica a las próximas planificaciones."
+            "value": "Cada día sigue estas comidas a estas horas, antes de la ventana de ayuno. Próximas planificaciones."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni giorno segue questi pasti in quest'ordine, a questi orari (prima della finestra di digiuno). Si applica ai prossimi piani."
+            "value": "Ogni giorno segue questi pasti a questi orari, prima della finestra di digiuno. Prossimi piani."
           }
         }
       }
@@ -5568,34 +5624,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiaro"
-          }
-        }
-      }
-    },
-    "Classique": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klassisch"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classic"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clásica"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classica"
           }
         }
       }
@@ -9004,6 +9032,62 @@
         }
       }
     },
+    "Jeûne : 2 repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasten: 2 Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting: 2 meals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuno: 2 comidas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digiuno: 2 pasti"
+          }
+        }
+      }
+    },
+    "Jeûne : 2 repas et 2 collations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasten: 2 Mahlzeiten und 2 Snacks"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting: 2 meals and 2 snacks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuno: 2 comidas y 2 tentempiés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digiuno: 2 pasti e 2 spuntini"
+          }
+        }
+      }
+    },
     "Jeûne intermittent": {
       "localizations": {
         "de": {
@@ -9173,30 +9257,30 @@
         }
       }
     },
-    "L'IA choisit les repas et leurs heures selon le nombre de repas par jour.": {
+    "L'IA choisit les repas et leurs heures.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die KI wählt Mahlzeiten und Uhrzeiten nach der Anzahl der Mahlzeiten pro Tag."
+            "value": "Die KI wählt Mahlzeiten und Uhrzeiten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The AI picks meals and times based on the number of meals per day."
+            "value": "The AI picks the meals and their times."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La IA elige las comidas y sus horas según el número de comidas al día."
+            "value": "La IA elige las comidas y sus horas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'IA sceglie i pasti e gli orari in base al numero di pasti al giorno."
+            "value": "L'IA sceglie i pasti e gli orari."
           }
         }
       }
@@ -9423,6 +9507,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al mattino, nello stesso punto, metro piatto. Una volta a settimana basta."
+          }
+        }
+      }
+    },
+    "Le nombre de repas par jour décide.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anzahl der Mahlzeiten pro Tag entscheidet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The number of meals per day decides."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide el número de comidas al día."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide il numero di pasti al giorno."
           }
         }
       }
@@ -18135,6 +18247,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le tue preferenze: budget, allergie, regimi, alimenti preferiti o esclusi, attrezzatura, integratori, orari"
+          }
+        }
+      }
+    },
+    "Tes repas, dans ton ordre, à tes heures.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Mahlzeiten, in deiner Reihenfolge, zu deinen Uhrzeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meals, in your order, at your times."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus comidas, en tu orden, a tus horas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi pasti, nel tuo ordine, ai tuoi orari."
           }
         }
       }

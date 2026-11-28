@@ -27,24 +27,50 @@ public enum DayStructure {
             .flatMap { $0.isEmpty ? nil : sorted($0) }
     }
 
+    /// Enregistre dans l'ordre donné (édition en cours : lignes qui ne bougent pas) ; lue triée par heure.
     public static func store(_ slots: [DaySlot]?, in defaults: UserDefaults = .standard) {
         guard let slots, !slots.isEmpty else {
             defaults.removeObject(forKey: storageKey)
             return
         }
-        defaults.set(try? JSONEncoder().encode(sorted(slots)), forKey: storageKey)
+        defaults.set(try? JSONEncoder().encode(slots), forKey: storageKey)
     }
 
-    /// Petit-déjeuner, déjeuner, collation, dîner.
-    public static let classic = [
-        DaySlot(type: .breakfast, minutes: 8 * 60), DaySlot(type: .lunch, minutes: 12 * 60 + 30),
-        DaySlot(type: .snack, minutes: 16 * 60 + 30), DaySlot(type: .dinner, minutes: 19 * 60 + 30),
-    ]
-    /// Jeûne intermittent, un repas une collation : déjeuner, collation, dîner, collation.
-    public static let mealSnack = [
-        DaySlot(type: .lunch, minutes: 12 * 60 + 30), DaySlot(type: .snack, minutes: 16 * 60),
-        DaySlot(type: .dinner, minutes: 19 * 60 + 30), DaySlot(type: .snack, minutes: 21 * 60 + 30),
-    ]
+    /// Structures proposées (libellés dans l'app), de la plus courante à la plus spécifique.
+    public enum Preset: String, CaseIterable, Sendable {
+        /// Petit-déjeuner, déjeuner, dîner.
+        case threeMeals
+        /// Petit-déjeuner, déjeuner, collation, dîner.
+        case threeMealsSnack
+        /// Petit-déjeuner, collation, déjeuner, collation, dîner (prise de masse).
+        case fiveMeals
+        /// Jeûne intermittent : déjeuner, dîner.
+        case fastingTwoMeals
+        /// Jeûne intermittent : déjeuner, collation, dîner, collation.
+        case fastingMealsSnacks
+
+        public var slots: [DaySlot] {
+            func slot(_ type: MealType, _ hour: Int, _ minute: Int = 0) -> DaySlot {
+                DaySlot(type: type, minutes: hour * 60 + minute)
+            }
+            return switch self {
+            case .threeMeals: [slot(.breakfast, 8), slot(.lunch, 12, 30), slot(.dinner, 19, 30)]
+            case .threeMealsSnack: [slot(.breakfast, 8), slot(.lunch, 12, 30), slot(.snack, 16, 30), slot(.dinner, 19, 30)]
+            case .fiveMeals:
+                [slot(.breakfast, 7, 30), slot(.snack, 10, 30), slot(.lunch, 12, 30), slot(.snack, 16, 30), slot(.dinner, 19, 30)]
+            case .fastingTwoMeals: [slot(.lunch, 12), slot(.dinner, 19, 30)]
+            case .fastingMealsSnacks: [slot(.lunch, 12, 30), slot(.snack, 16), slot(.dinner, 19, 30), slot(.snack, 21, 30)]
+            }
+        }
+
+        /// Structure proposée identique à `slots` (ordre des heures), sinon `nil` : personnalisée.
+        public static func matching(_ slots: [DaySlot]) -> Preset? {
+            allCases.first { $0.slots == DayStructure.sorted(slots) }
+        }
+    }
+
+    public static let classic = Preset.threeMealsSnack.slots
+    public static let mealSnack = Preset.fastingMealsSnacks.slots
 
     /// Cases triées par heure.
     public static func sorted(_ slots: [DaySlot]) -> [DaySlot] { slots.sorted { $0.minutes < $1.minutes } }
