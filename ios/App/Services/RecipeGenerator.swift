@@ -107,7 +107,7 @@ final class RecipeGenerator {
                 var dto = meal.dto
                 dto.ingredients = Household.scaled(dto.ingredients, portions: portions)
                 let label = meal.day.map { "\(Format.weekdayName($0.day)) \(Self.mealPart(meal.type))" } ?? meal.type.label
-                return (dayOffset: meal.day?.offset ?? content.session.dayOffset, label: label, meal: dto)
+                return PromptBuilder.PrepSessionMeal(dayOffset: meal.day?.offset ?? content.session.dayOffset, label: label, meal: dto)
             }
             let input = PromptBuilder.prepSessionInput(
                 session: content.session, meals: meals, householdPortions: portions, preferences: prompt
