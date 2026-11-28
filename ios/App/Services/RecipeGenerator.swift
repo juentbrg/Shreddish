@@ -83,6 +83,16 @@ final class RecipeGenerator {
         }
     }
 
+    /// Moment du repas dans l'étiquette d'une boîte : « samedi midi ».
+    private static func mealPart(_ type: MealType) -> String {
+        switch type {
+        case .breakfast: String(localized: "matin")
+        case .lunch: String(localized: "midi")
+        case .snack: String(localized: "collation")
+        case .dinner: String(localized: "soir")
+        }
+    }
+
     /// Déroulés manquants ou périmés (repas liés changés) écrits, un appel par session.
     private func writeSessions(in context: ModelContext) {
         guard AIConsent.isGranted, let apiKey = keyStore.read(),
@@ -96,7 +106,8 @@ final class RecipeGenerator {
             let meals = content.meals.map { meal in
                 var dto = meal.dto
                 dto.ingredients = Household.scaled(dto.ingredients, portions: portions)
-                return (dayOffset: meal.day?.offset ?? content.session.dayOffset, meal: dto)
+                let label = meal.day.map { "\(Format.weekdayName($0.day)) \(Self.mealPart(meal.type))" } ?? meal.type.label
+                return (dayOffset: meal.day?.offset ?? content.session.dayOffset, label: label, meal: dto)
             }
             let input = PromptBuilder.prepSessionInput(
                 session: content.session, meals: meals, householdPortions: portions, preferences: prompt
