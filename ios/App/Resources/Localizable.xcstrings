@@ -12949,58 +12949,58 @@
         }
       }
     },
-    "Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région. Saisis tes tickets de caisse pour les caler sur ton magasin.": {
+    "Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices), an das Preisniveau deiner Region angepasst. Gib deine Kassenbons ein, um sie an deinen Laden anzupassen."
+            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices), an das Preisniveau deiner Region angepasst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Average prices recorded in France (Open Prices), adjusted to your region's price level. Enter your receipts to match them to your store."
+            "value": "Average prices recorded in France (Open Prices), adjusted to your region's price level."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Precios medios registrados en Francia (Open Prices), ajustados al nivel de tu región. Introduce tus tickets de compra para ajustarlos a tu tienda."
+            "value": "Precios medios registrados en Francia (Open Prices), ajustados al nivel de tu región."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prezzi medi rilevati in Francia (Open Prices), adattati al livello della tua regione. Inserisci i tuoi scontrini per allinearli al tuo negozio."
+            "value": "Prezzi medi rilevati in Francia (Open Prices), adattati al livello della tua regione."
           }
         }
       }
     },
-    "Prix moyens relevés en France (Open Prices). Saisis tes tickets de caisse pour les caler sur ton magasin.": {
+    "Prix moyens relevés en France (Open Prices).": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices). Gib deine Kassenbons ein, um sie an deinen Laden anzupassen."
+            "value": "In Frankreich erhobene Durchschnittspreise (Open Prices)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Average prices recorded in France (Open Prices). Enter your receipts to match them to your store."
+            "value": "Average prices recorded in France (Open Prices)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Precios medios registrados en Francia (Open Prices). Introduce tus tickets de compra para ajustarlos a tu tienda."
+            "value": "Precios medios registrados en Francia (Open Prices)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prezzi medi rilevati in Francia (Open Prices). Inserisci i tuoi scontrini per allinearli al tuo negozio."
+            "value": "Prezzi medi rilevati in Francia (Open Prices)."
           }
         }
       }

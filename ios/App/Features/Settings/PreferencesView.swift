@@ -207,21 +207,18 @@ private struct BudgetSection: View {
         }
     }
 
-    /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets.
+    /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets
+    /// (automatique, discret).
     private static func priceNote(_ level: PriceLevel) -> String {
         if level.isCalibrated {
             let percent = Format.percent(Double(level.adjustmentPercent) / 100, signed: true)
             return String(localized: "Prix ajustés à tes \(level.receiptCount) derniers tickets de caisse : \(percent).")
         }
+        // Aucune incitation à saisir des tickets : recalage silencieux, seulement s'ils ont été saisis.
         if level.region.baseFactor != 1 {
-            return String(localized: """
-                Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région. Saisis tes tickets de \
-                caisse pour les caler sur ton magasin.
-                """)
+            return String(localized: "Prix moyens relevés en France (Open Prices), ajustés au niveau de ta région.")
         }
-        return String(localized: """
-            Prix moyens relevés en France (Open Prices). Saisis tes tickets de caisse pour les caler sur ton magasin.
-            """)
+        return String(localized: "Prix moyens relevés en France (Open Prices).")
     }
 }
 
