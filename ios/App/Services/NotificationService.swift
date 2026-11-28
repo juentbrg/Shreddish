@@ -127,7 +127,12 @@ final class NotificationService: NSObject {
             await reschedule()
             return
         }
-        switch kind.flatMap(ReminderKind.init(rawValue:)) {
+        open(kind.flatMap(ReminderKind.init(rawValue:)), dayKey: dayKey, order: order, model: model)
+    }
+
+    /// Toucher d'un rappel : onglet et écran concernés.
+    private func open(_ kind: ReminderKind?, dayKey: Int?, order: Int?, model: AppModel) {
+        switch kind {
         case .meal:
             model.selectedTab = .week
             if let dayKey, let order { model.deepLink = .meal(MealRef(dayKey: dayKey, order: order)) }

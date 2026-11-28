@@ -18,6 +18,8 @@ struct ShoppingListView: View {
     @State private var remindersMessage: String?
     @Environment(AppModel.self) private var model
     @State private var showHelp = false
+    /// Liste du planning suivant recalculée après les coches, une fois l'animation passée (coches en rafale).
+    @State private var followingRebuild: Task<Void, Never>?
 
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
 
@@ -99,6 +101,18 @@ struct ShoppingListView: View {
         }
     }
 
+    /// Restes déjà achetés reportés sur le planning suivant (spec 017, FR-1706) : recalcul différé de 0,6 s,
+    /// une seule fois pour une série de coches, sans bloquer l'animation de la coche.
+    private func scheduleFollowingRebuild(after plan: WeeklyPlan) {
+        followingRebuild?.cancel()
+        followingRebuild = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            PlanStore.rebuildFollowingShoppingList(after: plan, in: context)
+            try? context.save()
+        }
+    }
+
     private func ban(_ food: String) {
         guard let preferences = allPreferences.first else { return }
         preferences.ban(food)
@@ -130,8 +144,8 @@ struct ShoppingListView: View {
                 ForEach(aisles, id: \.self) { aisle in
                     AisleCard(aisle: aisle, items: grouped[aisle] ?? [], toggle: { item in
                         item.isChecked.toggle()
-                        PlanStore.rebuildFollowingShoppingList(after: plan, in: context)
                         try? context.save()
+                        scheduleFollowingRebuild(after: plan)
                     }, ban: ban)
                 }
                 // Tout coché : valider les courses, liste figée ensuite (spec 019).
@@ -145,8 +159,8 @@ struct ShoppingListView: View {
                 if checked > 0, validation == nil {
                     Button("Tout décocher") {
                         for item in items { item.isChecked = false }
-                        PlanStore.rebuildFollowingShoppingList(after: plan, in: context)
                         try? context.save()
+                        scheduleFollowingRebuild(after: plan)
                     }
                     .buttonStyle(PillButtonStyle(prominent: false))
                 }

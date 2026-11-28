@@ -24,7 +24,7 @@ struct ReceiptSection: View {
     }
 
     /// Montants dans la devise locale ; estimation recalée sur les autres tickets seulement (spec 024).
-    private var comparison: ReceiptComparison? {
+    private func makeComparison() -> ReceiptComparison? {
         receipts.first.map {
             let level = Prices.shared.level(excluding: plan.id, in: context)
             return ReceiptComparison(
@@ -34,6 +34,8 @@ struct ReceiptSection: View {
     }
 
     var body: some View {
+        // Une seule lecture par affichage : la comparaison relit tickets et plannings.
+        let comparison = makeComparison()
         if comparison == nil && !expanded {
             Button {
                 expanded = true
@@ -53,11 +55,11 @@ struct ReceiptSection: View {
             .card(padding: 12)
             .accessibilityIdentifier("openReceipt")
         } else {
-            form
+            form(comparison)
         }
     }
 
-    private var form: some View {
+    private func form(_ comparison: ReceiptComparison?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Ticket réel")
                 .font(Theme.text(.headline, .bold))

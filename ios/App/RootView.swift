@@ -18,7 +18,7 @@ struct RootView: View {
         } else {
             tabs
                 .task {
-                    PlanStore.cleanUpStoredData(in: context, today: model.clock.today)
+                    Self.cleanUpStoredData(in: context, today: model.clock.today)
                     Prices.shared.refresh(in: context)
                     // Une fois : recettes écrites avant l'ajustement des portions, réécrites aux bonnes quantités.
                     if !UserDefaults.standard.bool(forKey: "staleRecipesCleared") {
@@ -98,6 +98,23 @@ struct RootView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+extension RootView {
+    /// Nettoyage complet des données (textes, prix, listes d'anciennes versions) une fois par installation de
+    /// l'app : il parcourt tout l'historique. Courses passées validées à chaque lancement (dépend du jour).
+    static func cleanUpStoredData(in context: ModelContext, today: LocalDay) {
+        let key = "storedDataCleanedFor"
+        let build = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate.map { String($0.timeIntervalSince1970) } ?? "?"
+        if UserDefaults.standard.string(forKey: key) == build {
+            PlanStore.validatePastShopping(today: today, in: context)
+            if context.hasChanges { try? context.save() }
+        } else {
+            PlanStore.cleanUpStoredData(in: context, today: today)
+            UserDefaults.standard.set(build, forKey: key)
         }
     }
 }

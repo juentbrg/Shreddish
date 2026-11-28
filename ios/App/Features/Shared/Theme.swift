@@ -55,10 +55,11 @@ enum Theme {
     /// Taille de base du style à la taille de texte standard : `relativeTo` l'agrandit ensuite une seule fois
     /// selon le réglage de l'utilisateur (Dynamic Type, spec 017, FR-1713).
     static func text(_ style: Font.TextStyle = .body, _ weight: Font.Weight = .regular) -> Font {
-        let standard = UITraitCollection(preferredContentSizeCategory: .large)
-        let size = UIFont.preferredFont(forTextStyle: style.uiKit, compatibleWith: standard).pointSize
-        return .custom("DM Sans", size: size, relativeTo: style).weight(weight)
+        .custom("DM Sans", size: baseSizes.size(for: style), relativeTo: style).weight(weight)
     }
+
+    /// Tailles de base des styles, lues une fois (appelé des centaines de fois par affichage).
+    private static let baseSizes = TextStyleSizes()
 
     /// Navigation et barre d'onglets aux couleurs et polices du thème.
     @MainActor
@@ -389,5 +390,21 @@ extension View {
     /// `.animation(_:value:)` désactivée quand « Réduire les animations » est actif.
     func motion(_ animation: Animation = .snappy, value: some Equatable) -> some View {
         modifier(MotionAnimation(animation: animation, value: value))
+    }
+}
+
+/// Taille de chaque style de texte à la taille standard, mémorisée (sûr entre fils).
+private final class TextStyleSizes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var sizes: [Font.TextStyle: CGFloat] = [:]
+    private let standard = UITraitCollection(preferredContentSizeCategory: .large)
+
+    func size(for style: Font.TextStyle) -> CGFloat {
+        lock.withLock {
+            if let size = sizes[style] { return size }
+            let size = UIFont.preferredFont(forTextStyle: style.uiKit, compatibleWith: standard).pointSize
+            sizes[style] = size
+            return size
+        }
     }
 }

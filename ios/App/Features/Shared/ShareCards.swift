@@ -41,7 +41,8 @@ struct WeekShareCard: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            Text("\(Format.cost(cost)) de courses pour la semaine\(Prices.shared.level.local(cost) <= budget ? String(localized: ", dans le budget") : "")")
+            let inBudget = Prices.shared.level.local(cost) <= budget
+            Text("\(Format.cost(cost)) de courses pour la semaine\(inBudget ? String(localized: ", dans le budget") : "")")
                 .font(Theme.text(.subheadline, .semibold))
                 .foregroundStyle(Theme.onAccent)
             Spacer(minLength: 0)

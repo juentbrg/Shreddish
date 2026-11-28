@@ -87,13 +87,8 @@ struct WeightEntrySection: View {
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier("weightInput")
                 if savedTick > 0 && input.isEmpty {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(Theme.success)
-                        .actionPop(savedTick)
-                        .actionBurst(savedTick, color: Theme.success, radius: 12)
+                    SavedCheckmark(trigger: savedTick)
                         .transition(.scale.combined(with: .opacity))
-                        .accessibilityLabel("Pesée enregistrée")
                 }
                 Button("Enregistrer", action: save)
                     .buttonStyle(CompactButtonStyle())
@@ -211,5 +206,22 @@ struct WeightTrendSection: View {
                 }
             }
         }
+    }
+}
+
+/// Coche « pesée enregistrée » : saute avec un anneau à l'apparition, puis à chaque nouvelle pesée.
+private struct SavedCheckmark: View {
+    let trigger: Int
+    @State private var tick = 0
+
+    var body: some View {
+        Image(systemName: "checkmark.circle.fill")
+            .font(.title3)
+            .foregroundStyle(Theme.success)
+            .actionPop(tick)
+            .actionBurst(tick, color: Theme.success, radius: 12)
+            .onAppear { tick += 1 }
+            .onChange(of: trigger) { tick += 1 }
+            .accessibilityLabel("Pesée enregistrée")
     }
 }
