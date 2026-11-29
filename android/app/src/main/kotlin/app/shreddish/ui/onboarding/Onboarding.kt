@@ -1,0 +1,266 @@
+package app.shreddish.ui.onboarding
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.DailyActivity
+import app.shreddish.core.Goal
+import app.shreddish.core.NutritionCalculator
+import app.shreddish.core.ProfileInput
+import app.shreddish.core.ProfileValidationError
+import app.shreddish.core.Sex
+import app.shreddish.core.TrainingIntensity
+import app.shreddish.core.TrainingLoad
+import app.shreddish.ui.Card
+import app.shreddish.ui.Format
+import app.shreddish.ui.PillButton
+import app.shreddish.ui.SectionHeader
+import app.shreddish.ui.theme.Theme
+import java.time.LocalDate
+
+/** Premier lancement : avertissement puis profil (US1, FR-005), comme l'app iOS. */
+@Composable
+fun OnboardingScreen(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
+    var accepted by rememberSaveable { mutableStateOf(false) }
+    if (!accepted) Disclaimer { accepted = true } else ProfileStep(today, onSave)
+}
+
+@Composable
+private fun Disclaimer(onAccept: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Icon(Icons.Filled.Restaurant, null, tint = Theme.palette.accent, modifier = Modifier.size(64.dp))
+        Text(stringResource(R.string.bienvenue_sur_shreddish), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
+        Text(stringResource(R.string.repas_simples_pas_chers_et_rapides_cales), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Point(Icons.Outlined.MedicalServices, stringResource(R.string.pas_un_avis_medical))
+            Point(Icons.Outlined.Calculate, stringResource(R.string.cibles_valeurs_et_prix_des_estimations))
+            Point(Icons.Outlined.HealthAndSafety, stringResource(R.string.pathologie_grossesse_doute_vois_un_professionnel_de))
+        }
+        PillButton(stringResource(R.string.j_ai_compris_continuer), Modifier.testTag("acceptDisclaimer"), onClick = onAccept)
+    }
+}
+
+@Composable
+private fun Point(icon: ImageVector, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Theme.palette.accent)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+    }
+}
+
+/** Saisie du profil (`ProfileDraft` iOS). */
+data class ProfileDraft(
+    val sex: Sex = Sex.MALE,
+    val birthEpochDay: Long,
+    val height: String = "",
+    val weight: String = "",
+    val dailyActivity: DailyActivity = DailyActivity.SEDENTARY,
+    val training: TrainingLoad = TrainingLoad.DEFAULT,
+    val goal: Goal = Goal.CUT,
+) {
+    val birthDate: LocalDate get() = LocalDate.ofEpochDay(birthEpochDay)
+
+    fun input(today: LocalDate): ProfileInput? {
+        val h = Format.parse(height) ?: return null
+        val w = Format.parse(weight) ?: return null
+        return ProfileInput(
+            sex = sex, age = java.time.Period.between(birthDate, today).years, heightCm = h, weightKg = w,
+            activity = app.shreddish.core.ActivityLevel.MODERATE, goal = goal, dailyActivity = dailyActivity, training = training,
+        )
+    }
+}
+
+@Composable
+private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
+    val input = draft.input(today)
+        ?: return if (draft.height.isEmpty() || draft.weight.isEmpty()) null else stringResource(R.string.android_height_weight_numbers)
+    return when (runCatching { NutritionCalculator.validate(input) }.exceptionOrNull()) {
+        null -> null
+        ProfileValidationError.AgeOutOfRange -> stringResource(R.string.age_accepte_de_18_a_90_ans)
+        ProfileValidationError.HeightOutOfRange -> stringResource(R.string.taille_acceptee_de_120_a_230_cm)
+        ProfileValidationError.WeightOutOfRange -> stringResource(R.string.poids_accepte_de_35_a_250_kg)
+        else -> stringResource(R.string.entrainement_de_0_a_14_seances_de)
+    }
+}
+
+@Composable
+private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
+    var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
+    val message = validationMessage(draft, today)
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(stringResource(R.string.ton_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
+        SectionHeader(stringResource(R.string.toi))
+        Card {
+            Choice(listOf(Sex.MALE to stringResource(R.string.homme), Sex.FEMALE to stringResource(R.string.femme)), draft.sex) {
+                draft = draft.copy(sex = it)
+            }
+            BirthDateField(draft.birthDate, today) { draft = draft.copy(birthEpochDay = it.toEpochDay()) }
+            Field(stringResource(R.string.taille_cm), draft.height, "180", "height") { draft = draft.copy(height = it) }
+            Field(stringResource(R.string.poids_kg), draft.weight, "80", "weight") { draft = draft.copy(weight = it) }
+        }
+        SectionHeader(stringResource(R.string.activite_hors_sport))
+        Card {
+            val labels = mapOf(
+                DailyActivity.SEDENTARY to (R.string.sedentaire to R.string.bureau_moins_de_5_000_pas),
+                DailyActivity.LIGHT to (R.string.peu_actif to R.string.t_5_000_a_7_500_pas),
+                DailyActivity.ACTIVE to (R.string.actif to R.string.t_7_500_a_10_000_pas_ou),
+                DailyActivity.VERY_ACTIVE to (R.string.tres_actif to R.string.plus_de_10_000_pas_ou_metier),
+            )
+            for ((level, texts) in labels) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(selected = draft.dailyActivity == level, onClick = { draft = draft.copy(dailyActivity = level) },
+                        label = { Text(stringResource(texts.first)) }, colors = app.shreddish.ui.chipColors())
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(texts.second), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                }
+            }
+        }
+        SectionHeader(stringResource(R.string.entrainement))
+        Card {
+            val t = draft.training
+            val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine, t.sessionsPerWeek)
+            else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
+            Stepper(sessions, onMinus = { if (t.sessionsPerWeek > 0) draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) },
+                onPlus = { if (t.sessionsPerWeek < 14) draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })
+            if (t.sessionsPerWeek > 0) {
+                Stepper(stringResource(R.string.min_par_seance, t.minutesPerSession),
+                    onMinus = { if (t.minutesPerSession > 15) draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession - 15)) },
+                    onPlus = { if (t.minutesPerSession < 240) draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession + 15)) })
+                Choice(listOf(TrainingIntensity.LIGHT to stringResource(R.string.legere),
+                    TrainingIntensity.MODERATE to stringResource(R.string.moderee), TrainingIntensity.INTENSE to stringResource(R.string.intense)),
+                    t.intensity) { draft = draft.copy(training = t.copy(intensity = it)) }
+                val detail = when (t.intensity) {
+                    TrainingIntensity.LIGHT -> R.string.yoga_mobilite_muscu_legere
+                    TrainingIntensity.MODERATE -> R.string.muscu_classique_velo_course_tranquille
+                    TrainingIntensity.INTENSE -> R.string.muscu_a_l_echec_escalade_hiit_combat
+                }
+                Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                Format.parse(draft.weight)?.let {
+                    Text(stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                }
+            }
+        }
+        SectionHeader(stringResource(R.string.objectif))
+        Card {
+            Choice(listOf(Goal.CUT to stringResource(R.string.seche), Goal.BULK to stringResource(R.string.prise_de_masse),
+                Goal.RECOMP to stringResource(R.string.recomposition)), draft.goal) { draft = draft.copy(goal = it) }
+        }
+        if (message != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("validationError")) {
+                Icon(Icons.Outlined.ErrorOutline, null, tint = Theme.palette.tomato)
+                Text(message, color = Theme.palette.tomato, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.testTag("computeTargets"),
+            enabled = draft.input(today) != null && message == null) { onSave(draft) }
+    }
+}
+
+/** Date de naissance : sélecteur de date Material, jamais dans le futur. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun BirthDateField(value: LocalDate, today: LocalDate, onChange: (LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val shown = value.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.date_de_naissance), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+        TextButton(onClick = { open = true }, modifier = Modifier.testTag("birthDate")) { Text(shown) }
+    }
+    if (!open) return
+    val utc = java.time.ZoneOffset.UTC
+    val state = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = value.atStartOfDay(utc).toInstant().toEpochMilli(),
+        yearRange = (today.year - 100)..today.year,
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.atStartOfDay(utc).toInstant().toEpochMilli()
+        },
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onChange(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) }
+                open = false
+            }) { Text(stringResource(android.R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.cancel)) } },
+    ) { androidx.compose.material3.DatePicker(state) }
+}
+
+@Composable
+private fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, label) in options) {
+            FilterChip(selected = value == selected, onClick = { onSelect(value) }, label = { Text(label) }, colors = app.shreddish.ui.chipColors())
+        }
+    }
+}
+
+@Composable
+private fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+        TextButton(onClick = onMinus) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        TextButton(onClick = onPlus) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, placeholder: String, tag: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, placeholder = { Text(placeholder) },
+        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
+}
+
+private val draftSaver = androidx.compose.runtime.saveable.listSaver<ProfileDraft, Any>(
+    save = { listOf(it.sex.name, it.birthEpochDay, it.height, it.weight, it.dailyActivity.name, it.training.sessionsPerWeek,
+        it.training.minutesPerSession, it.training.intensity.name, it.goal.name) },
+    restore = {
+        ProfileDraft(Sex.valueOf(it[0] as String), it[1] as Long, it[2] as String, it[3] as String, DailyActivity.valueOf(it[4] as String),
+            TrainingLoad(it[5] as Int, it[6] as Int, TrainingIntensity.valueOf(it[7] as String)), Goal.valueOf(it[8] as String))
+    },
+)

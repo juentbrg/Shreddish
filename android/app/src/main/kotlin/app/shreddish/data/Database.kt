@@ -1,0 +1,110 @@
+package app.shreddish.data
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import app.shreddish.core.ActivityLevel
+import app.shreddish.core.DailyActivity
+import app.shreddish.core.Goal
+import app.shreddish.core.NutritionCalculator
+import app.shreddish.core.NutritionTargets
+import app.shreddish.core.ProfileInput
+import app.shreddish.core.Sex
+import app.shreddish.core.TrainingIntensity
+import app.shreddish.core.TrainingLoad
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.Period
+
+/** Profil de l'utilisateur, une seule ligne (forme de `Profile` iOS, SchemaV15). */
+@Entity(tableName = "profile")
+data class ProfileEntity(
+    @PrimaryKey val id: Int = 1,
+    val sexRaw: String,
+    val birthDateEpochDay: Long,
+    val heightCm: Double,
+    val weightKg: Double,
+    /** Ancien niveau unique (profils d'avant l'activité détaillée). */
+    val activityRaw: String = ActivityLevel.MODERATE.raw,
+    val goalRaw: String,
+    val proteinPerKg: Double? = null,
+    val fatPerKg: Double? = null,
+    val calorieAdjustment: Double? = null,
+    val disclaimerAcceptedAtMillis: Long? = null,
+    val dailyActivityRaw: String? = null,
+    val trainingSessionsPerWeek: Int? = null,
+    val trainingMinutes: Int? = null,
+    val trainingIntensityRaw: String? = null,
+    val tdeeAdjustmentKcal: Double? = null,
+    val lastCalibrationAtMillis: Long? = null,
+    val autoCalibrate: Boolean? = null,
+) {
+    val sex get() = if (sexRaw == "female") Sex.FEMALE else Sex.MALE
+    val goal get() = Goal.of(goalRaw) ?: Goal.CUT
+    val dailyActivity get() = dailyActivityRaw?.let(DailyActivity::of)
+    val training: TrainingLoad?
+        get() {
+            val sessions = trainingSessionsPerWeek ?: return null
+            return TrainingLoad(sessions, trainingMinutes ?: 60, trainingIntensityRaw?.let(TrainingIntensity::of) ?: TrainingIntensity.MODERATE)
+        }
+
+    fun age(today: LocalDate): Int = Period.between(LocalDate.ofEpochDay(birthDateEpochDay), today).years
+
+    fun input(today: LocalDate) = ProfileInput(
+        sex = sex, age = age(today), heightCm = heightCm, weightKg = weightKg,
+        activity = ActivityLevel.of(activityRaw) ?: ActivityLevel.MODERATE, goal = goal,
+        proteinPerKg = proteinPerKg, fatPerKg = fatPerKg, calorieAdjustment = calorieAdjustment,
+        dailyActivity = dailyActivity, training = training, tdeeAdjustmentKcal = tdeeAdjustmentKcal ?: 0.0,
+    )
+
+    fun targets(today: LocalDate): NutritionTargets? = runCatching { NutritionCalculator.targets(input(today)) }.getOrNull()
+}
+
+/** Pesée, une par jour (`WeightEntry` iOS). */
+@Entity(tableName = "weight_entry")
+data class WeightEntryEntity(
+    /** Jour au format AAAAMMJJ, comme `LocalDay.key` iOS. */
+    @PrimaryKey val dayKey: Int,
+    val weightKg: Double,
+    val recordedAtMillis: Long,
+)
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM profile WHERE id = 1")
+    fun observe(): Flow<ProfileEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(profile: ProfileEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveWeight(entry: WeightEntryEntity)
+
+    @Query("SELECT * FROM weight_entry ORDER BY dayKey")
+    fun weights(): Flow<List<WeightEntryEntity>>
+}
+
+/**
+ * Base locale (équivalent de SwiftData). Version 1 tant qu'aucune version n'est publiée ; ensuite, chaque
+ * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
+ */
+@Database(entities = [ProfileEntity::class, WeightEntryEntity::class], version = 1, exportSchema = true)
+abstract class ShreddishDatabase : RoomDatabase() {
+    abstract fun profiles(): ProfileDao
+
+    companion object {
+        fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
+            if (inMemory) Room.inMemoryDatabaseBuilder(context, ShreddishDatabase::class.java).build()
+            else Room.databaseBuilder(context, ShreddishDatabase::class.java, "shreddish.db").build()
+    }
+}
+
+/** Jour local → clé AAAAMMJJ. */
+val LocalDate.key get() = year * 10_000 + monthValue * 100 + dayOfMonth

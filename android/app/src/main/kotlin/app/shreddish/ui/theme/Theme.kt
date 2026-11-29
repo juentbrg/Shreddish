@@ -1,0 +1,91 @@
+package app.shreddish.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.shreddish.R
+
+/** Direction « Marché » de l'app iOS (Theme.swift) : papier crème, vert sapin, tomate, une teinte par macro. */
+@Immutable
+data class Palette(
+    val paper: Color, val card: Color, val ink: Color, val muted: Color, val line: Color,
+    val tomato: Color, val tomatoSoft: Color, val tomatoInk: Color, val wheat: Color, val wheatInk: Color,
+    val accent: Color, val onAccent: Color, val success: Color, val successSoft: Color,
+    val proteinSoft: Color, val proteinInk: Color, val proteinBar: Color,
+    val carbsSoft: Color, val carbsInk: Color, val carbsBar: Color,
+    val fatSoft: Color, val fatInk: Color, val fatBar: Color,
+)
+
+private fun c(hex: Long) = Color(0xFF000000 or hex)
+
+val LightPalette = Palette(
+    c(0xF5F1E8), c(0xFFFFFF), c(0x1E2A22), c(0x4F5B53), c(0xEFEAE0), c(0xC8461F), c(0xF7DCD2), c(0x9A3214),
+    c(0xF3E3C3), c(0x8A5A12), c(0xB9471F), c(0xFFF8F0), c(0x1D5536), c(0xDDEFE2),
+    c(0xFBE3D9), c(0x8E2E12), c(0xD9532B), c(0xFCEFCF), c(0x7A5205), c(0xE0A021), c(0xDEE8F5), c(0x234C7E), c(0x4A7FC1),
+)
+val DarkPalette = Palette(
+    c(0x131514), c(0x1F2220), c(0xEFEEEA), c(0xAEB2AE), c(0x2C2F2D), c(0xF08A63), c(0x45281E), c(0xF7B094),
+    c(0x40341C), c(0xE9C27A), c(0xF08A63), c(0x1E0F08), c(0x8ED1A8), c(0x22382A),
+    c(0x3A2420), c(0xF7B094), c(0xF08A63), c(0x3A3020), c(0xE9C27A), c(0xE9C27A), c(0x1F2E3D), c(0xA9C9F2), c(0x8FB8EC),
+)
+
+val LocalPalette = staticCompositionLocalOf { LightPalette }
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun display(weight: Int) = Font(
+    R.font.bricolage_grotesque, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun text(weight: Int) = Font(
+    R.font.dm_sans, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+/** Bricolage Grotesque pour les titres, DM Sans pour le texte (polices variables de l'app iOS). */
+val Display = FontFamily(display(400), display(600), display(700), display(800))
+val Text = FontFamily(text(400), text(500), text(600), text(700))
+
+private val typography = Typography(
+    displaySmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 38.sp),
+    headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 32.sp),
+    titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontFamily = Text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontFamily = Text, fontSize = 17.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = Text, fontSize = 15.sp, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontFamily = Text, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = Text, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+    labelMedium = TextStyle(fontFamily = Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+    labelSmall = TextStyle(fontFamily = Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+)
+
+@Composable
+fun ShreddishTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val p = if (dark) DarkPalette else LightPalette
+    val scheme = if (dark) {
+        darkColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
+            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato)
+    } else {
+        lightColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
+            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato)
+    }
+    CompositionLocalProvider(LocalPalette provides p) {
+        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    }
+}
+
+object Theme {
+    val palette: Palette @Composable get() = LocalPalette.current
+}

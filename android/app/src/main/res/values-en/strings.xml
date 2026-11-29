@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes propres à l'app Android (absents du catalogue iOS). -->
+<resources>
+    <string name="android_height_weight_numbers">Height and weight must be numbers.</string>
+</resources>

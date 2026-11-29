@@ -1,0 +1,168 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "466c01b105f40bc936ddf0aabb55a0d1",
+    "entities": [
+      {
+        "tableName": "profile",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `sexRaw` TEXT NOT NULL, `birthDateEpochDay` INTEGER NOT NULL, `heightCm` REAL NOT NULL, `weightKg` REAL NOT NULL, `activityRaw` TEXT NOT NULL, `goalRaw` TEXT NOT NULL, `proteinPerKg` REAL, `fatPerKg` REAL, `calorieAdjustment` REAL, `disclaimerAcceptedAtMillis` INTEGER, `dailyActivityRaw` TEXT, `trainingSessionsPerWeek` INTEGER, `trainingMinutes` INTEGER, `trainingIntensityRaw` TEXT, `tdeeAdjustmentKcal` REAL, `lastCalibrationAtMillis` INTEGER, `autoCalibrate` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sexRaw",
+            "columnName": "sexRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "birthDateEpochDay",
+            "columnName": "birthDateEpochDay",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "heightCm",
+            "columnName": "heightCm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weightKg",
+            "columnName": "weightKg",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activityRaw",
+            "columnName": "activityRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goalRaw",
+            "columnName": "goalRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "proteinPerKg",
+            "columnName": "proteinPerKg",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "fatPerKg",
+            "columnName": "fatPerKg",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "calorieAdjustment",
+            "columnName": "calorieAdjustment",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "disclaimerAcceptedAtMillis",
+            "columnName": "disclaimerAcceptedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dailyActivityRaw",
+            "columnName": "dailyActivityRaw",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "trainingSessionsPerWeek",
+            "columnName": "trainingSessionsPerWeek",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "trainingMinutes",
+            "columnName": "trainingMinutes",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "trainingIntensityRaw",
+            "columnName": "trainingIntensityRaw",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tdeeAdjustmentKcal",
+            "columnName": "tdeeAdjustmentKcal",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lastCalibrationAtMillis",
+            "columnName": "lastCalibrationAtMillis",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "autoCalibrate",
+            "columnName": "autoCalibrate",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "weight_entry",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`dayKey` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `recordedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`dayKey`))",
+        "fields": [
+          {
+            "fieldPath": "dayKey",
+            "columnName": "dayKey",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weightKg",
+            "columnName": "weightKg",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtMillis",
+            "columnName": "recordedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "dayKey"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '466c01b105f40bc936ddf0aabb55a0d1')"
+    ]
+  }
+}
