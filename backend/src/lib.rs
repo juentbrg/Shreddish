@@ -9,6 +9,7 @@ pub mod error;
 pub mod migration;
 pub mod prompts;
 pub mod quota;
+pub mod retention;
 mod routes;
 pub mod security;
 pub mod site;

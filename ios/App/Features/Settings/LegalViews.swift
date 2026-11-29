@@ -12,9 +12,9 @@ struct AIConsentView: View {
             List {
                 Section {
                     Text("""
-                        Pour composer tes menus et rédiger les recettes, Shreddish envoie une partie de tes données à \
-                        OpenAI. OpenAI ne les conserve pas au-delà de la réponse et ne s'en sert pas pour entraîner \
-                        ses modèles.
+                        Pour composer tes menus et rédiger les recettes, Shreddish envoie une partie de tes \
+                        données à OpenAI. OpenAI ne s'en sert pas pour entraîner ses modèles et les efface au bout \
+                        de 30 jours au plus.
                         """)
                 }
                 ThemedSection("Envoyé") {
@@ -137,31 +137,63 @@ enum LegalTexts {
     static let privacy = String(localized: """
     Shreddish garde tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.
 
-    Données envoyées à OpenAI, seulement après ton accord : tes cibles nutritionnelles, ton objectif, tes préférences \
-    alimentaires et les ingrédients des repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos \
-    ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses \
-    contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, gardées \
-    30 jours au plus pour la détection des abus, puis effacées.
+    Sur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton \
+    journal, tes pesées, tes mensurations et tes photos de progrès restent sur ton appareil. Nous n'y avons pas \
+    accès.
+
+    Menus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles, ton \
+    objectif, tes préférences alimentaires (goûts, allergies, budget, temps de cuisine) et les ingrédients des \
+    repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos ni tes données de santé. OpenAI \
+    (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la \
+    Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour \
+    la détection des abus, puis effacées.
+
+    Abonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes \
+    coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de \
+    transaction (identifiants, formule, dates, prix, pays de la boutique), rattachées à un identifiant \
+    d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la \
+    comptabilité et le suivi des remboursements.
+
+    Notre serveur : les échanges sont chiffrés. Ton adresse IP sert uniquement à limiter les abus ; elle est \
+    gardée en mémoire une heure au plus et jamais enregistrée.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
-    Apple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone.
+    Apple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton \
+    iPhone ; rien n'est envoyé à OpenAI ni à notre serveur.
 
-    Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes \
-    mes données), retirer ton accord à l'envoi à OpenAI à tout moment.
+    Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer \
+    toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL \
+    (cnil.fr). Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.
     """)
 
     static let terms = String(localized: """
-    Shreddish aide à planifier des repas selon des cibles calculées par des formules reconnues (Mifflin-St Jeor). \
-    Ce n'est ni un dispositif médical ni un avis médical.
+    Shreddish aide à planifier des repas selon des cibles nutritionnelles calculées par des formules reconnues \
+    (Mifflin-St Jeor), à rédiger les recettes et à préparer la liste de courses. Utiliser l'app vaut acceptation \
+    de ces conditions et de la politique de confidentialité.
 
-    Ne l'utilise pas si tu es mineur, enceinte ou allaitante, ou en cas de trouble du comportement alimentaire, \
-    de diabète, de maladie rénale ou de tout traitement qui dépend de ton alimentation, sans l'accord de ton médecin.
+    Pas un avis médical : Shreddish n'est ni un dispositif médical ni un avis médical ; les cibles, les menus et \
+    les valeurs affichées sont des estimations. Ne l'utilise pas sans l'accord de ton médecin si tu es mineur, \
+    enceinte ou allaitante, ou en cas de trouble du comportement alimentaire, de diabète, de maladie rénale ou de \
+    tout traitement qui dépend de ton alimentation.
 
-    Les valeurs nutritionnelles (table Ciqual, Open Food Facts) et les prix sont des estimations. Vérifie les \
-    étiquettes en cas d'allergie : l'IA peut se tromper malgré les contrôles.
+    Contenus générés : les menus et les recettes sont composés par une intelligence artificielle, puis contrôlés \
+    par l'app ; une erreur reste possible. Vérifie toujours les étiquettes en cas d'allergie ou d'intolérance. Les \
+    valeurs nutritionnelles (table Ciqual de l'ANSES, Open Food Facts) et les prix sont des estimations.
 
-    L'abonnement se gère dans les réglages de ton identifiant Apple ; l'essai gratuit se convertit sauf résiliation \
-    au moins 24 heures avant sa fin.
+    Abonnement : mensuel ou annuel, au prix affiché avant tout achat. L'essai gratuit de 7 jours est proposé une \
+    seule fois par identifiant Apple ; il se convertit en abonnement payant, qui se renouvelle ensuite pour la \
+    même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours. Paiement, résiliation et \
+    remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
+    géré dans l'app ; le partage familial d'Apple est accepté.
+
+    Usage : l'app est destinée à un usage personnel. Il est interdit d'en contourner les limites, d'accéder sans \
+    autorisation à nos serveurs ou d'en perturber le fonctionnement. Des limites d'usage raisonnables s'appliquent \
+    à l'intelligence artificielle pour garantir le service à tous.
+
+    Responsabilité et droit applicable : nous faisons notre possible pour que le service soit disponible et \
+    fiable, sans pouvoir le garantir en permanence. Ces conditions sont soumises au droit français. En cas de \
+    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement à un \
+    médiateur de la consommation ou saisir les tribunaux compétents.
     """)
 }

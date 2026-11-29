@@ -24,6 +24,6 @@ Autres langues (en, es, de, it) ; badge officiel App Store (fichier Apple à té
 
 ## À vérifier avant publication
 - Textes de confidentialité et conditions relus par un juriste.
-- Confidentialité : durée de conservation des transactions (25 mois après la fin) non encore appliquée par
-  le serveur (purge à écrire) ; journaux du proxy (nginx) sans adresse IP ou conservation courte.
-- Politique de l'app (`LegalTexts`) à aligner : serveur et abonnement non mentionnés.
+- Conservation des transactions (25 mois après la fin) : purge quotidienne (spec 028 FR-2815) ; journaux du
+  proxy (Caddy) sans adresse IP.
+- Politique de l'app (`LegalTexts`) alignée sur le site (serveur, abonnement, adresse IP, réclamation CNIL).
