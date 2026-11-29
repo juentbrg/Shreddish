@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Shreddish{% endblock %} · Back-office</title>
-  <link rel="stylesheet" href="/admin/static/admin.css?v=3">
+  <link rel="stylesheet" href="/admin/static/admin.css?v=5">
   <link rel="icon" type="image/png" href="/admin/static/icon-32.png">
   <link rel="apple-touch-icon" href="/admin/static/icon-192.png">
   <script src="/admin/static/htmx.min.js" defer></script>
@@ -17,6 +17,7 @@
       <a class="brand" href="/admin/dashboard"><img src="/admin/static/icon-192.png" alt=""><span><b>Shreddish</b><small>Back-office</small></span></a>
       <nav>
         <a href="/admin/dashboard">{% call icons::icon("dashboard") %}<span>Tableau de bord</span></a>
+        <a href="/admin/stats">{% call icons::icon("chart") %}<span>Statistiques</span></a>
         <a href="/admin/subscribers">{% call icons::icon("users") %}<span>Abonnés</span></a>
         <a href="/admin/grants">{% call icons::icon("gift") %}<span>Accès offerts</span></a>
         <a href="/admin/partners">{% call icons::icon("partners") %}<span>Partenaires</span></a>

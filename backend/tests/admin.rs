@@ -416,3 +416,22 @@ async fn same_month_refund_nets_to_zero() {
     assert!(row.contains("0.00 EUR"), "{row}");
     assert!(!row.contains("-4.99"), "{row}");
 }
+
+/// Page Statistiques : chiffres clés et graphiques SVG rendus par le serveur.
+#[tokio::test]
+async fn statistics_page_renders_charts() {
+    let (app, _) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let page = get(&app, "/admin/stats", Some(&session.cookie)).await;
+    assert_eq!(page.status, StatusCode::OK);
+    for expected in [
+        "MRR",
+        "ARR",
+        "Churn mensuel",
+        "Conversion des essais",
+        "<svg class=\"chart\"",
+    ] {
+        assert!(page.body.contains(expected), "{expected}");
+    }
+    assert_eq!(page.body.matches("<svg class=\"chart\"").count(), 4);
+}
