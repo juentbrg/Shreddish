@@ -294,8 +294,10 @@ extension OnboardingUITests {
         app.buttons["member-Léa"].tap()
         let edited = app.textFields["65"]
         XCTAssertTrue(edited.waitForExistence(timeout: 3))
-        reveal(app.staticTexts["Pesées"], in: app)
-        XCTAssertTrue(app.staticTexts["Pesées"].exists)
+        // Titres de section en capitales : comparaison sans casse.
+        let weighIns = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Pesées'")).firstMatch
+        reveal(weighIns, in: app)
+        XCTAssertTrue(weighIns.exists)
         Self.saveScreenshot(app, name: "member-weights")
     }
 

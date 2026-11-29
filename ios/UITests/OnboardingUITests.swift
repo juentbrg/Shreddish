@@ -360,6 +360,8 @@ final class OnboardingUITests: XCTestCase {
         let toggle = app.switches["fastingToggle"]
         reveal(toggle, in: app)
         toggle.switches.firstMatch.tap()
+        // Note de la fenêtre sous la section (carte d'en-tête au-dessus) : amenée à l'écran.
+        app.swipeUp()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '16 h 30 de jeûne'")).firstMatch
             .waitForExistence(timeout: 3))
 
