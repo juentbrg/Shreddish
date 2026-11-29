@@ -746,11 +746,27 @@ async fn report(
     }))
 }
 
-async fn audit_page(State(state): State<AppState>, session: AdminSession) -> PageResult {
+#[derive(Deserialize)]
+struct AuditQuery {
+    vue: Option<String>,
+}
+
+/// Journal (FR-2809) : actions d'un côté, échecs de connexion de l'autre (un afflux d'échecs ne cache rien).
+async fn audit_page(
+    State(state): State<AppState>,
+    session: AdminSession,
+    Query(query): Query<AuditQuery>,
+) -> PageResult {
+    let failures = query.vue.as_deref() == Some("echecs");
     let rows = state
         .db
         .query_all(sql(
-            "SELECT at, action, target, client FROM admin_audit ORDER BY at DESC LIMIT 200",
+            &format!(
+                "SELECT at, action, target, client FROM admin_audit
+                 WHERE {}(action LIKE 'connexion refusée%' OR action LIKE 'connexion bloquée%')
+                 ORDER BY at DESC LIMIT 200",
+                if failures { "" } else { "NOT " }
+            ),
             vec![],
         ))
         .await?
@@ -767,5 +783,6 @@ async fn audit_page(State(state): State<AppState>, session: AdminSession) -> Pag
     Ok(render(&Audit {
         csrf: session.csrf,
         rows,
+        failures,
     }))
 }

@@ -318,3 +318,66 @@ async fn oversized_admin_requests_are_refused() {
         StatusCode::PAYLOAD_TOO_LARGE
     );
 }
+
+/// Hors proxy de confiance, un `X-Real-IP` forgé ne contourne pas les limites.
+#[tokio::test]
+async fn forged_client_address_is_ignored_without_trusted_proxy() {
+    let mut limits = common::relaxed_limits();
+    limits.installs = Rate::per_hour(1);
+    let (app, _) = common::setup_untrusted(limits).await;
+    let from = |client: &str| {
+        Request::post("/v1/installs")
+            .header("x-real-ip", client)
+            .body(Body::empty())
+            .unwrap()
+    };
+    assert_eq!(
+        send(&app, from("198.51.100.1")).await.status,
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        send(&app, from("198.51.100.2")).await.status,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
+/// Afflux de connexions bloquées : journal borné, une ligne par adresse, 20 au plus.
+#[tokio::test]
+async fn blocked_logins_cannot_flood_the_journal() {
+    let mut limits = common::relaxed_limits();
+    limits.login_global = Rate::per_minute(1);
+    let (app, db) = common::setup_limits(limits, Some(config(Some(SECRET), &[]))).await;
+    let tag = Uuid::new_v4().as_u128() as u8;
+    for i in 0..40u8 {
+        let client = format!("172.31.{tag}.{i}");
+        let _ = login(&app, &client, "000000", None).await;
+        let _ = login(&app, &client, "000000", None).await;
+    }
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT count(*) AS n FROM admin_audit WHERE action LIKE 'connexion bloquée%' AND client LIKE $1",
+            [format!("172.31.{tag}.%").into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    let blocked = row.try_get::<i64>("", "n").unwrap();
+    assert!((1..=20).contains(&blocked), "{blocked}");
+}
+
+/// Plafond global de connexion : les réseaux autorisés n'y sont pas soumis.
+#[tokio::test]
+async fn allowed_networks_escape_the_global_login_cap() {
+    let mut limits = common::relaxed_limits();
+    limits.login_global = Rate::per_minute(1);
+    let (app, _) =
+        common::setup_limits(limits, Some(config(Some(SECRET), &["192.168.7.0/24"]))).await;
+    // Autre réseau : refusé dès l'accès (404). Réseau autorisé : jamais bloqué par le plafond global.
+    for i in 1..4u8 {
+        let status = login(&app, &format!("192.168.7.{i}"), "000000", None)
+            .await
+            .status;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+}

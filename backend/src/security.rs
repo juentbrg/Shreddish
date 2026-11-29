@@ -71,10 +71,43 @@ impl Default for RateLimits {
                 max: 30,
                 window: Duration::from_secs(15 * 60),
             },
-            installs: Rate::per_hour(10),
+            // Assez large pour les abonnés derrière le NAT d'un opérateur mobile.
+            installs: Rate::per_hour(30),
             notifications: Rate::per_minute(120),
             api: Rate::per_minute(600),
         }
+    }
+}
+
+impl RateLimits {
+    /// Valeurs par défaut, remplacées par `RATE_ADMIN_PER_MINUTE`, `RATE_INSTALLS_PER_HOUR`,
+    /// `RATE_NOTIFICATIONS_PER_MINUTE`, `RATE_API_PER_MINUTE`, `RATE_LOGIN_GLOBAL_PER_15MIN`.
+    pub fn from_env() -> Result<Self, String> {
+        let read = |name: &str, default: u32| -> Result<u32, String> {
+            match std::env::var(name) {
+                Err(_) => Ok(default),
+                Ok(value) => value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|v| *v > 0)
+                    .ok_or(format!("{name} invalide")),
+            }
+        };
+        let defaults = Self::default();
+        Ok(Self {
+            admin: Rate::per_minute(read("RATE_ADMIN_PER_MINUTE", defaults.admin.max)?),
+            installs: Rate::per_hour(read("RATE_INSTALLS_PER_HOUR", defaults.installs.max)?),
+            notifications: Rate::per_minute(read(
+                "RATE_NOTIFICATIONS_PER_MINUTE",
+                defaults.notifications.max,
+            )?),
+            api: Rate::per_minute(read("RATE_API_PER_MINUTE", defaults.api.max)?),
+            login_global: Rate {
+                max: read("RATE_LOGIN_GLOBAL_PER_15MIN", defaults.login_global.max)?,
+                window: Duration::from_secs(15 * 60),
+            },
+            ..defaults
+        })
     }
 }
 
@@ -169,6 +202,27 @@ impl Network {
     }
 }
 
+/// Réseau d'Apple (notifications App Store Server).
+const APPLE_NETWORK: Network = Network {
+    address: IpAddr::V4(std::net::Ipv4Addr::new(17, 0, 0, 0)),
+    prefix: 8,
+};
+
+/// Clé de débit d'une adresse : IPv6 regroupée par /64 (un abonné en a souvent des milliers).
+pub fn bucket(ip: Option<IpAddr>) -> String {
+    match ip {
+        None => "local".into(),
+        Some(IpAddr::V4(v4)) => v4.to_string(),
+        Some(IpAddr::V6(v6)) => match v6.to_ipv4_mapped() {
+            Some(v4) => v4.to_string(),
+            None => {
+                let s = v6.segments();
+                format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+            }
+        },
+    }
+}
+
 fn too_many(retry: Duration) -> Response {
     let mut response = AppError::RateLimited.into_response();
     if let Ok(value) = HeaderValue::from_str(&retry.as_secs().max(1).to_string()) {
@@ -202,10 +256,11 @@ pub async fn rate_limit(
         request.headers(),
         connect.map(|Extension(ConnectInfo(addr))| addr),
     );
-    let key = format!(
-        "{rule}:{}",
-        ip.map_or_else(|| "local".into(), |ip| ip.to_string())
-    );
+    // Notifications d'Apple : envoyées depuis son réseau 17.0.0.0/8, jamais freinées.
+    if rule == "notifications" && ip.is_some_and(|ip| APPLE_NETWORK.contains(ip)) {
+        return next.run(request).await;
+    }
+    let key = format!("{rule}:{}", bucket(ip));
     if let Err(retry) = state.limiter.check(&key, rate) {
         tracing::warn!(rule, "limite de débit atteinte");
         return too_many(retry);

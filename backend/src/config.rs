@@ -239,14 +239,19 @@ impl Config {
                 },
             }),
         };
-        if let Some(admin) = &admin
-            && admin.totp_secret.is_none()
-            && var_or("APP_ENV", "development") == "production"
-        {
-            return Err(
-                "ADMIN_TOTP_SECRET exigé en production (double authentification du back-office)"
-                    .into(),
-            );
+        if let Some(admin) = &admin {
+            // Empreinte invalide (souvent les `$` substitués dans un .env sans apostrophes) : refus au démarrage.
+            argon2::PasswordHash::new(&admin.password_hash).map_err(|_| {
+                "ADMIN_PASSWORD_HASH invalide (empreinte argon2 ; dans un .env, entre apostrophes)".to_string()
+            })?;
+            // Double authentification obligatoire, sauf dérogation explicite en développement.
+            let allow_no_totp = var_or("ADMIN_ALLOW_NO_TOTP", "false") == "true"
+                && var_or("APP_ENV", "development") != "production";
+            if admin.totp_secret.is_none() && !allow_no_totp {
+                return Err("ADMIN_TOTP_SECRET exigé (double authentification du back-office) ; en développement \
+                     seulement : ADMIN_ALLOW_NO_TOTP=true"
+                    .into());
+            }
         }
         let trust_proxy = var_or("TRUST_PROXY", &var_or("ADMIN_TRUST_PROXY", "false")) == "true";
         Ok(Self {

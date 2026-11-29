@@ -82,7 +82,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .admin
             .clone()
             .map(|admin| Arc::new(Admin::new(admin))),
-        rate_limits: shreddish_api::security::RateLimits::default(),
+        rate_limits: shreddish_api::security::RateLimits::from_env()?,
         limiter: Arc::default(),
         trust_proxy: config.trust_proxy,
     };
