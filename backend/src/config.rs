@@ -112,6 +112,8 @@ pub struct AdminConfig {
     pub apple_commission: f64,
     /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS), pour la limite de connexion.
     pub trust_proxy: bool,
+    /// Environnement des abonnés affichés : `production` ou `sandbox` (`APPSTORE_ENVIRONMENT`).
+    pub environment: String,
 }
 
 pub struct Config {
@@ -211,6 +213,10 @@ impl Config {
                     .filter(|rate| (0.0..1.0).contains(rate))
                     .ok_or("APPLE_COMMISSION invalide (0 à 1)")?,
                 trust_proxy: var_or("ADMIN_TRUST_PROXY", "false") == "true",
+                environment: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
+                    "production" => "production".into(),
+                    _ => "sandbox".into(),
+                },
             }),
         };
         Ok(Self {

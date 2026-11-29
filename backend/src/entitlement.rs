@@ -142,10 +142,11 @@ impl Verifier for NoVerifier {
 }
 
 /// Transactions et notifications signées par Apple (spec 028 FR-2801) : chaîne `x5c` jusqu'aux racines
-/// configurées, OID Apple, bundle, environnement ; bibliothèque `app-store-server-library`.
+/// configurées, OID Apple, bundle, environnement ; bibliothèque `app-store-server-library`. En production, repli
+/// sur le bac à sable : les achats de la revue App Store y sont faits.
 pub struct AppStoreVerifier {
-    inner: SignedDataVerifier,
-    environment: &'static str,
+    /// Vérificateurs essayés dans l'ordre, avec leur environnement.
+    verifiers: Vec<(SignedDataVerifier, &'static str)>,
 }
 
 impl AppStoreVerifier {
@@ -156,21 +157,26 @@ impl AppStoreVerifier {
         bundle_id: String,
         app_apple_id: Option<i64>,
     ) -> Result<Self, String> {
-        let environment = if production {
-            Environment::Production
-        } else {
-            Environment::Sandbox
+        let build = |environment| {
+            SignedDataVerifier::new(
+                roots.clone(),
+                environment,
+                bundle_id.clone(),
+                app_apple_id,
+                false,
+            )
+            .map_err(|error| format!("vérificateur App Store : {error}"))
         };
-        let inner = SignedDataVerifier::new(roots, environment, bundle_id, app_apple_id, false)
-            .map_err(|error| format!("vérificateur App Store : {error}"))?;
-        Ok(Self {
-            inner,
-            environment: if production { "production" } else { "sandbox" },
-        })
+        let mut verifiers = vec![];
+        if production {
+            verifiers.push((build(Environment::Production)?, "production"));
+        }
+        verifiers.push((build(Environment::Sandbox)?, "sandbox"));
+        Ok(Self { verifiers })
     }
 
     fn transaction(
-        &self,
+        environment: &str,
         payload: JWSTransactionDecodedPayload,
     ) -> Result<VerifiedTransaction, AppError> {
         let invalid = || AppError::InvalidRequest("Transaction incomplète.".into());
@@ -178,7 +184,7 @@ impl AppStoreVerifier {
             original_transaction_id: payload.original_transaction_id.ok_or_else(invalid)?,
             transaction_id: payload.transaction_id.ok_or_else(invalid)?,
             product_id: payload.product_id.ok_or_else(invalid)?,
-            environment: self.environment.into(),
+            environment: environment.into(),
             first_purchase_at: payload.original_purchase_date,
             purchase_at: payload.purchase_date,
             expires_at: payload.expires_date,
@@ -221,34 +227,51 @@ impl Verifier for AppStoreVerifier {
         proof: &str,
         _now: DateTime<Utc>,
     ) -> Result<VerifiedTransaction, AppError> {
-        let payload = self
-            .inner
-            .verify_and_decode_signed_transaction(proof)
-            .map_err(rejected)?;
-        self.transaction(payload)
+        let mut last = None;
+        for (verifier, environment) in &self.verifiers {
+            match verifier.verify_and_decode_signed_transaction(proof) {
+                Ok(payload) => return Self::transaction(environment, payload),
+                Err(error) => last = Some(error),
+            }
+        }
+        Err(last
+            .map(rejected)
+            .unwrap_or_else(|| rejected("aucun vérificateur")))
     }
 
     async fn verify_notification(&self, payload: &str) -> Result<VerifiedNotification, AppError> {
-        let decoded = self
-            .inner
-            .verify_and_decode_notification(payload)
-            .map_err(rejected)?;
+        let mut found = None;
+        let mut last = None;
+        for (verifier, environment) in &self.verifiers {
+            match verifier.verify_and_decode_notification(payload) {
+                Ok(decoded) => {
+                    found = Some((verifier, *environment, decoded));
+                    break;
+                }
+                Err(error) => last = Some(error),
+            }
+        }
+        let Some((verifier, environment, decoded)) = found else {
+            return Err(last
+                .map(rejected)
+                .unwrap_or_else(|| rejected("aucun vérificateur")));
+        };
         let invalid = || AppError::InvalidRequest("Notification incomplète.".into());
         let data = decoded.data.as_ref();
         let transaction = data
             .and_then(|data| data.signed_transaction_info.as_deref())
             .map(|signed| {
-                self.inner
+                verifier
                     .verify_and_decode_signed_transaction(signed)
                     .map_err(rejected)
             })
             .transpose()?
-            .map(|payload| self.transaction(payload))
+            .map(|payload| Self::transaction(environment, payload))
             .transpose()?;
         let renewal = data
             .and_then(|data| data.signed_renewal_info.as_deref())
             .map(|signed| {
-                self.inner
+                verifier
                     .verify_and_decode_renewal_info(signed)
                     .map_err(rejected)
             })

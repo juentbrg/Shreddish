@@ -30,6 +30,7 @@ pub struct EventRow {
 #[template(path = "admin/dashboard.html")]
 pub struct Dashboard {
     pub csrf: String,
+    pub environment: String,
     pub active: i64,
     pub trial: i64,
     pub grace: i64,

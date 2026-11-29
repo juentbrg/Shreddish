@@ -47,6 +47,18 @@ pub fn router() -> Router<AppState> {
 
 type PageResult = Result<Response, AppError>;
 
+/// Environnement affiché (FR-2805) : celui de `APPSTORE_ENVIRONMENT`, valeur contrôlée (jamais saisie).
+fn environment(state: &AppState) -> &'static str {
+    match state
+        .admin
+        .as_ref()
+        .map(|admin| admin.config.environment.as_str())
+    {
+        Some("production") => "production",
+        _ => "sandbox",
+    }
+}
+
 fn date(value: Option<DateTime<Utc>>) -> String {
     value
         .map(|d| d.format("%d/%m/%Y %H:%M").to_string())
@@ -94,10 +106,10 @@ fn col<T: sea_orm::TryGetable>(row: &QueryResult, column: &str) -> Result<T, App
     row.try_get("", column).map_err(AppError::from)
 }
 
-async fn count(db: &impl ConnectionTrait, condition: &str) -> Result<i64, AppError> {
+async fn count(db: &impl ConnectionTrait, env: &str, condition: &str) -> Result<i64, AppError> {
     let row = db
         .query_one(sql(
-            &format!("SELECT count(*) AS n FROM subscriptions s WHERE s.environment <> 'dev' AND {condition}"),
+            &format!("SELECT count(*) AS n FROM subscriptions s WHERE s.environment = '{env}' AND {condition}"),
             vec![],
         ))
         .await?
@@ -137,6 +149,7 @@ enum Scope<'a> {
 /// transaction, moins les remboursements ; net de commission Apple, commission partenaire sur le net.
 async fn revenue(
     db: &impl ConnectionTrait,
+    env: &str,
     start: DateTime<Utc>,
     end: DateTime<Utc>,
     scope: Scope<'_>,
@@ -150,25 +163,34 @@ async fn revenue(
     };
     let rows = db
         .query_all(sql(
-            "WITH charges AS (
-                SELECT DISTINCT ON (e.transaction_id) e.transaction_id, e.original_transaction_id, e.price_milli,
-                    e.currency, e.notification_type
+            &format!("WITH charges AS (
+                -- Paiements et remboursements dédoublonnés séparément : un paiement remboursé le même mois fait 0.
+                (SELECT DISTINCT ON (e.transaction_id) e.transaction_id, e.original_transaction_id, e.price_milli,
+                    e.currency, 'CHARGE' AS notification_type
                 FROM subscription_events e
-                WHERE e.notification_type IN ('SUBSCRIBED', 'DID_RENEW', 'OFFER_REDEEMED', 'REFUND')
+                WHERE e.notification_type IN ('SUBSCRIBED', 'DID_RENEW', 'OFFER_REDEEMED')
                   AND e.price_milli IS NOT NULL AND e.currency IS NOT NULL AND e.transaction_id IS NOT NULL
                   AND e.signed_at >= $1 AND e.signed_at < $2
-                ORDER BY e.transaction_id, (e.notification_type = 'REFUND') DESC, e.signed_at
+                ORDER BY e.transaction_id, e.signed_at)
+                UNION ALL
+                (SELECT DISTINCT ON (e.transaction_id) e.transaction_id, e.original_transaction_id, e.price_milli,
+                    e.currency, 'REFUND' AS notification_type
+                FROM subscription_events e
+                WHERE e.notification_type = 'REFUND'
+                  AND e.price_milli IS NOT NULL AND e.currency IS NOT NULL AND e.transaction_id IS NOT NULL
+                  AND e.signed_at >= $1 AND e.signed_at < $2
+                ORDER BY e.transaction_id, e.signed_at)
              )
              SELECT c.currency,
                 sum(CASE WHEN c.notification_type = 'REFUND' THEN -c.price_milli ELSE c.price_milli END)::bigint AS milli,
                 count(*) FILTER (WHERE c.notification_type <> 'REFUND' AND c.price_milli > 0) AS charges
              FROM charges c
-             LEFT JOIN subscriptions s ON s.original_transaction_id = c.original_transaction_id
-             WHERE CASE $3
+             JOIN subscriptions s ON s.original_transaction_id = c.original_transaction_id
+             WHERE s.environment = '{env}' AND CASE $3
                 WHEN 0 THEN true
                 WHEN 1 THEN s.acquisition_offer = ANY($4)
                 ELSE s.acquisition_offer IS NULL OR NOT (s.acquisition_offer = ANY($4)) END
-             GROUP BY c.currency ORDER BY c.currency",
+             GROUP BY c.currency ORDER BY c.currency"),
             vec![start.into(), end.into(), mode.into(), ids.into()],
         ))
         .await?;
@@ -206,6 +228,7 @@ fn event_row(row: &QueryResult) -> Result<EventRow, AppError> {
 
 async fn dashboard(State(state): State<AppState>, session: AdminSession) -> PageResult {
     let db = &state.db;
+    let env = environment(&state);
     let commission = state
         .admin
         .as_ref()
@@ -222,19 +245,19 @@ async fn dashboard(State(state): State<AppState>, session: AdminSession) -> Page
         .collect::<Result<_, _>>()?;
     Ok(render(&Dashboard {
         csrf: session.csrf,
-        active: count(db, ACTIVE).await?,
-        trial: count(db, &format!("{ACTIVE} AND s.offer_type = 1 AND s.expires_at > now()")).await?,
-        grace: count(db, &format!("{ACTIVE} AND (s.expires_at <= now() OR s.billing_retry)")).await?,
-        auto_renew_off: count(db, &format!("{ACTIVE} AND NOT s.auto_renew")).await?,
-        new_30d: count(db, "s.first_purchase_at > now() - interval '30 days'").await?,
-        lost_30d: count(
-            db,
+        environment: if env == "production" { "Production".into() } else { "Bac à sable".into() },
+        active: count(db, env, ACTIVE).await?,
+        trial: count(db, env, &format!("{ACTIVE} AND s.offer_type = 1 AND s.expires_at > now()")).await?,
+        grace: count(db, env, &format!("{ACTIVE} AND (s.expires_at <= now() OR s.billing_retry)")).await?,
+        auto_renew_off: count(db, env, &format!("{ACTIVE} AND NOT s.auto_renew")).await?,
+        new_30d: count(db, env, "s.first_purchase_at > now() - interval '30 days'").await?,
+        lost_30d: count(db, env,
             "(s.revoked_at > now() - interval '30 days') OR (s.revoked_at IS NULL
                 AND GREATEST(s.expires_at, s.grace_expires_at) BETWEEN now() - interval '30 days' AND now())",
         )
         .await?,
         month,
-        revenue: revenue(db, start, end, Scope::All, commission, 0.0).await?,
+        revenue: revenue(db, env, start, end, Scope::All, commission, 0.0).await?,
         commission_rate: percent(commission),
         events,
     }))
@@ -275,6 +298,7 @@ async fn subscribers(
     headers: HeaderMap,
     Query(filter): Query<SubscriberFilter>,
 ) -> PageResult {
+    let env = environment(&state);
     let condition = match filter.status.as_str() {
         "active" => ACTIVE.to_string(),
         "trial" => format!("{ACTIVE} AND s.offer_type = 1 AND s.expires_at > now()"),
@@ -292,7 +316,7 @@ async fn subscribers(
         .query_all(sql(
             &format!(
                 "SELECT {SUBSCRIBER_COLUMNS}, {STATUS} AS status FROM subscriptions s
-                 WHERE s.environment <> 'dev' AND ({condition}) AND ($1 = '' OR s.original_transaction_id ILIKE '%' || $1 || '%')
+                 WHERE s.environment = '{env}' AND ({condition}) AND ($1 = '' OR s.original_transaction_id ILIKE '%' || $1 || '%')
                  ORDER BY s.updated_at DESC LIMIT $2 OFFSET $3"
             ),
             vec![filter.q.trim().into(), (PAGE_SIZE + 1).into(), (page * PAGE_SIZE).into()],
@@ -636,6 +660,7 @@ async fn report(
     Query(query): Query<MonthQuery>,
 ) -> PageResult {
     let db = &state.db;
+    let env = environment(&state);
     let commission = state
         .admin
         .as_ref()
@@ -647,8 +672,10 @@ async fn report(
     for partner in &partners {
         let redemptions = db
             .query_one(sql(
-                "SELECT count(DISTINCT original_transaction_id) AS n FROM subscription_events
-                 WHERE offer_type = 3 AND offer_identifier = ANY($1) AND signed_at >= $2 AND signed_at < $3",
+                &format!("SELECT count(DISTINCT e.original_transaction_id) AS n FROM subscription_events e
+                 JOIN subscriptions s ON s.original_transaction_id = e.original_transaction_id
+                 WHERE s.environment = '{env}' AND e.notification_type IN ('SUBSCRIBED', 'OFFER_REDEEMED')
+                   AND e.offer_type = 3 AND e.offer_identifier = ANY($1) AND e.signed_at >= $2 AND e.signed_at < $3"),
                 vec![partner.offers.clone().into(), start.into(), end.into()],
             ))
             .await?
@@ -657,7 +684,7 @@ async fn report(
             .unwrap_or(0);
         let active = db
             .query_one(sql(
-                &format!("SELECT count(*) AS n FROM subscriptions s WHERE s.acquisition_offer = ANY($1) AND {ACTIVE}"),
+                &format!("SELECT count(*) AS n FROM subscriptions s WHERE s.environment = '{env}' AND s.acquisition_offer = ANY($1) AND {ACTIVE}"),
                 vec![partner.offers.clone().into()],
             ))
             .await?
@@ -672,6 +699,7 @@ async fn report(
             active,
             money: revenue(
                 db,
+                env,
                 start,
                 end,
                 Scope::Partner(&partner.offers),
@@ -684,7 +712,7 @@ async fn report(
     let direct_active = db
         .query_one(sql(
             &format!(
-                "SELECT count(*) AS n FROM subscriptions s WHERE s.environment <> 'dev'
+                "SELECT count(*) AS n FROM subscriptions s WHERE s.environment = '{env}'
                  AND (s.acquisition_offer IS NULL OR NOT (s.acquisition_offer = ANY($1))) AND {ACTIVE}"
             ),
             vec![all_offers.clone().into()],
@@ -699,7 +727,16 @@ async fn report(
         rate: "–".into(),
         redemptions: 0,
         active: direct_active,
-        money: revenue(db, start, end, Scope::Direct(&all_offers), commission, 0.0).await?,
+        money: revenue(
+            db,
+            env,
+            start,
+            end,
+            Scope::Direct(&all_offers),
+            commission,
+            0.0,
+        )
+        .await?,
     });
     Ok(render(&Report {
         csrf: session.csrf,
