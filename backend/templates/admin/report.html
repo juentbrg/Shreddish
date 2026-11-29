@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Rapport{% endblock %}
 {% block content %}
-<h1>Rapport partenaires</h1>
+<header class="page-hero"><div class="tile">🧾</div><div><p class="eyebrow">Commissions</p><h1>Rapport partenaires</h1></div></header>
 <form class="filters" method="get" action="/admin/report">
   <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
 </form>
