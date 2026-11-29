@@ -9,7 +9,17 @@ struct NotificationSettingsView: View {
 
     var body: some View {
         @Bindable var notifications = model.notifications
+        let settings = notifications.settings
+        let active = [settings.mealsEnabled, settings.weighInEnabled, settings.planNextEnabled, settings.prepEnabled,
+                      settings.shoppingEnabled, settings.recapEnabled].filter(\.self).count
         List {
+            Section {
+                PageHero(
+                    symbol: "bell.badge.fill", tint: Theme.tomatoInk,
+                    title: active == 0 ? String(localized: "Aucun rappel") : String(localized: "\(active) rappels sur 6 actifs"),
+                    message: String(localized: "Repas, pesée, suite du planning, batch cooking, courses et bilan : garde ce qui t'aide.")
+                )
+            }
             if notifications.authorization == .denied {
                 Section {
                     Button("Autoriser dans Réglages iOS") {

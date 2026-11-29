@@ -501,6 +501,34 @@
         }
       }
     },
+    "%@ par jour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al día"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al giorno"
+          }
+        }
+      }
+    },
     "%@ par jour : %@.": {
       "localizations": {
         "de": {
@@ -1827,6 +1855,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld dose/i al giorno"
+          }
+        }
+      }
+    },
+    "%lld rappels sur 6 actifs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von 6 Erinnerungen aktiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 6 reminders on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 6 recordatorios activos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld promemoria su 6 attivi"
           }
         }
       }
@@ -4230,6 +4286,34 @@
         }
       }
     },
+    "Aucun rappel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Erinnerungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reminders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún recordatorio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun promemoria"
+          }
+        }
+      }
+    },
     "Aucune calorie, prise placée dans un repas.": {
       "localizations": {
         "de": {
@@ -5047,6 +5131,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Budget previsto: %@."
+          }
+        }
+      }
+    },
+    "Budget, régimes, allergies, structure : l'IA les respecte à chaque génération.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, Ernährungsweisen, Allergien, Ablauf: Die KI hält sich bei jeder Erstellung daran."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, diets, allergies, structure: the AI follows them every time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presupuesto, dietas, alergias, estructura: la IA los respeta en cada generación."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, diete, allergie, struttura: l'IA li rispetta a ogni generazione."
           }
         }
       }
@@ -10717,6 +10829,34 @@
         }
       }
     },
+    "Menus de la semaine, recettes, courses au prix réel, suivi : un abonnement pour tout le foyer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochenmenüs, Rezepte, Einkauf zu echten Preisen, Verlauf: ein Abo für den ganzen Haushalt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly menus, recipes, real-price groceries, tracking: one subscription for the whole household."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menús de la semana, recetas, compra a precio real, seguimiento: una suscripción para todo el hogar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menù della settimana, ricette, spesa a prezzi reali, monitoraggio: un abbonamento per tutta la famiglia."
+          }
+        }
+      }
+    },
     "Mes courses de sèche": {
       "localizations": {
         "de": {
@@ -11333,6 +11473,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metabolismo basale"
+          }
+        }
+      }
+    },
+    "Mêmes plats pour tout le monde : quantités, courses et budget pour tout le foyer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleiche Gerichte für alle: Mengen, Einkauf und Budget für den ganzen Haushalt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same dishes for everyone: quantities, groceries and budget for the whole household."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mismos platos para todos: cantidades, compra y presupuesto para todo el hogar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stessi piatti per tutti: quantità, spesa e budget per tutta la famiglia."
           }
         }
       }
@@ -12802,6 +12970,34 @@
         }
       }
     },
+    "Pesées, mensurations et profil : tes cibles se recalculent à chaque changement.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiegungen, Maße und Profil: Deine Ziele werden bei jeder Änderung neu berechnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weigh-ins, measurements and profile: your targets update with every change."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesajes, medidas y perfil: tus objetivos se recalculan con cada cambio."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesate, misure e profilo: i tuoi obiettivi si ricalcolano a ogni modifica."
+          }
+        }
+      }
+    },
     "Pesées, photos, mesures": {
       "localizations": {
         "de": {
@@ -13643,6 +13839,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Peso di oggi (kg)"
+          }
+        }
+      }
+    },
+    "Poids et dépense active lus, apports du journal écrits. Les échanges restent sur ton iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht und aktiver Verbrauch werden gelesen, Tagebuch-Einträge geschrieben. Alles bleibt auf deinem iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight and active energy read, log intake written. Everything stays on your iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso y gasto activo leídos, aportes del diario escritos. Todo se queda en tu iPhone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso e dispendio attivo letti, apporti del diario scritti. Tutto resta sul tuo iPhone."
           }
         }
       }
@@ -16058,6 +16282,34 @@
         }
       }
     },
+    "Repas, pesée, suite du planning, batch cooking, courses et bilan : garde ce qui t'aide.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeiten, Wiegen, nächster Plan, Batch Cooking, Einkauf und Rückblick: Behalte, was dir hilft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals, weigh-in, next plan, batch cooking, groceries and review: keep what helps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas, pesaje, siguiente plan, batch cooking, compra y resumen: quédate con lo que te ayuda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti, pesata, piano successivo, batch cooking, spesa e bilancio: tieni ciò che ti aiuta."
+          }
+        }
+      }
+    },
     "Repères Santé publique France (Manger Bouger).": {
       "localizations": {
         "de": {
@@ -17378,6 +17630,34 @@
         }
       }
     },
+    "Seules tes cibles et préférences partent à OpenAI, avec ton accord. Aucun compte, aucun traceur.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur deine Ziele und Vorlieben gehen an OpenAI, mit deiner Zustimmung. Kein Konto, kein Tracking."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only your targets and preferences go to OpenAI, with your consent. No account, no trackers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tus objetivos y preferencias van a OpenAI, con tu consentimiento. Sin cuenta, sin rastreadores."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo i tuoi obiettivi e preferenze vanno a OpenAI, con il tuo consenso. Nessun account, nessun tracciamento."
+          }
+        }
+      }
+    },
     "Shreddish": {
       "localizations": {
         "de": {
@@ -17430,6 +17710,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shreddish aiuta a pianificare i pasti secondo obiettivi calcolati con formule riconosciute (Mifflin-St Jeor). Non è un dispositivo medico né un parere medico.\n\nNon usarlo se sei minorenne, in gravidanza o allattamento, o in caso di disturbi del comportamento alimentare, diabete, malattie renali o qualsiasi terapia che dipenda dall'alimentazione, senza l'approvazione del tuo medico.\n\nI valori nutrizionali (tabella Ciqual, Open Food Facts) e i prezzi sono stime. Controlla le etichette in caso di allergie: l'IA può sbagliare nonostante i controlli.\n\nL'abbonamento si gestisce nelle impostazioni del tuo Account Apple; la prova gratuita si rinnova salvo disdetta almeno 24 ore prima della fine."
+          }
+        }
+      }
+    },
+    "Shreddish complet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish komplett"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Shreddish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish completo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish completo"
           }
         }
       }
@@ -18024,6 +18332,62 @@
         }
       }
     },
+    "Synchronisation activée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation aktiviert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización activada"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione attiva"
+          }
+        }
+      }
+    },
+    "Synchronisation désactivée": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation deaktiviert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización desactivada"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione disattivata"
+          }
+        }
+      }
+    },
     "Synchroniser avec Santé": {
       "localizations": {
         "de": {
@@ -18527,6 +18891,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "I tuoi dati e l'IA"
+          }
+        }
+      }
+    },
+    "Tes données restent sur ton iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten bleiben auf deinem iPhone"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data stays on your iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos se quedan en tu iPhone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi dati restano sul tuo iPhone"
           }
         }
       }
@@ -20874,6 +21266,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "cena"
+          }
+        }
+      }
+    },
+    "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardwerte für dein Ziel, bei Bedarf anpassbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "defaults calculated for your goal, adjust if needed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valores por defecto calculados para tu objetivo, personalizables."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valori predefiniti calcolati per il tuo obiettivo, personalizzabili."
           }
         }
       }

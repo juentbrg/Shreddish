@@ -10,6 +10,13 @@ struct PreferencesView: View {
     var body: some View {
         Form {
             if let preferences = allPreferences.first {
+                Section {
+                    PageHero(
+                        symbol: "fork.knife", tint: Theme.accent,
+                        title: String(localized: "\(preferences.mealsPerDay) repas par jour"),
+                        message: String(localized: "Budget, régimes, allergies, structure : l'IA les respecte à chaque génération.")
+                    )
+                }
                 MealsSection(preferences: preferences)
                 DayStructureSection(preferences: preferences)
                 FastingSection(preferences: preferences)

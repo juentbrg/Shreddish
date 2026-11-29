@@ -16,6 +16,13 @@ struct HouseholdView: View {
     var body: some View {
         List {
             Section {
+                PageHero(
+                    symbol: "person.2.fill", tint: Theme.carbs.ink,
+                    title: members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes"),
+                    message: String(localized: "Mêmes plats pour tout le monde : quantités, courses et budget pour tout le foyer.")
+                )
+            }
+            Section {
                 LabeledContent("Toi", value: "1 portion")
                 ForEach(members) { member in
                     Button {

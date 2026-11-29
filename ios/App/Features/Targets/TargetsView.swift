@@ -155,6 +155,12 @@ struct ProfileEditView: View {
         Form {
             if let profile = profiles.first {
                 let binding = Binding(get: { draft ?? ProfileDraft(profile: profile) }, set: { draft = $0 })
+                Section {
+                    PageHero(
+                        symbol: "figure.strengthtraining.traditional", tint: Theme.accent, title: profile.goal.label,
+                        message: String(localized: "Pesées, mensurations et profil : tes cibles se recalculent à chaque changement.")
+                    )
+                }
                 WeightEntrySection()
                 WeightTrendSection(entries: entries, goal: profile.goal)
                 Section {

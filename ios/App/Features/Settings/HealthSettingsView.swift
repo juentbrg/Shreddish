@@ -11,6 +11,18 @@ struct HealthSettingsView: View {
         let health = model.health
         List {
             Section {
+                PageHero(
+                    symbol: "heart.fill", tint: Theme.tomato,
+                    title: health.isEnabled
+                        ? String(localized: "Synchronisation activée")
+                        : String(localized: "Synchronisation désactivée"),
+                    message: String(localized: """
+                        Poids et dépense active lus, apports du journal \
+                        écrits. Les échanges restent sur ton iPhone.
+                        """)
+                )
+            }
+            Section {
                 Toggle("Synchroniser avec Santé", isOn: Binding(
                     get: { health.isEnabled },
                     set: { on in
