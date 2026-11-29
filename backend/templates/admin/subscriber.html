@@ -2,7 +2,7 @@
 {% block title %}Abonné{% endblock %}
 {% block content %}
 <p><a href="/admin/subscribers">← Abonnés</a></p>
-<h1><code>{{ row.id }}</code> <span class="badge {{ row.status_class }}">{{ row.status }}</span></h1>
+<header class="page-hero"><div class="tile">👤</div><div><p class="eyebrow">Abonné</p><h1><code>{{ row.id }}</code></h1><p class="sub"><span class="badge {{ row.status_class }}">{{ row.status }}</span></p></div></header>
 <section class="card grid">
   <div><span class="muted">Produit</span><b>{{ row.product }}</b></div>
   <div><span class="muted">Environnement</span><b>{{ environment }}</b></div>

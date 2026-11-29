@@ -1,8 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Partenaires{% endblock %}
 {% block content %}
-<h1>Partenaires</h1>
-<p class="muted">Un partenaire = une ou plusieurs offres Apple (codes d'offre créés dans App Store Connect). Ses abonnés sont ceux acquis par ces offres ; commission calculée sur le revenu net.</p>
+<header class="page-hero"><div class="tile">🤝</div><div><p class="eyebrow">Codes promo et affiliation</p><h1>Partenaires</h1><p class="sub">Un partenaire = une ou plusieurs offres Apple (codes d'offre créés dans App Store Connect). Ses abonnés sont ceux acquis par ces offres ; commission calculée sur le revenu net.</p></div></header>
 <form class="card inline" hx-post="/admin/partners" hx-target="#partners" hx-on::after-request="if(event.detail.successful) this.reset()">
   <input type="hidden" name="id">
   <label>Nom <input name="name" placeholder="Léa" required></label>

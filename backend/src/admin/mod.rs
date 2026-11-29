@@ -78,8 +78,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin", get(|| async { redirect("/admin/dashboard") }))
         .route("/admin/login", get(login_page).post(login))
         .route("/admin/logout", post(logout))
-        .route("/admin/static/htmx.min.js", get(htmx))
-        .route("/admin/static/admin.css", get(css))
+        .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
 }
 
@@ -286,24 +285,47 @@ async fn logout(
     response
 }
 
-async fn htmx() -> Response {
-    (
-        [
-            (CONTENT_TYPE, "text/javascript; charset=utf-8"),
-            (CACHE_CONTROL, "public, max-age=86400"),
-        ],
-        include_str!("../../static/htmx.min.js"),
-    )
-        .into_response()
-}
-
-async fn css() -> Response {
-    (
-        [
-            (CONTENT_TYPE, "text/css; charset=utf-8"),
-            (CACHE_CONTROL, "public, max-age=3600"),
-        ],
-        include_str!("../../static/admin.css"),
-    )
-        .into_response()
+/// Fichiers du back-office, embarqués dans le binaire (aucun CDN) : htmx, CSS, polices de l'app (OFL), icône.
+async fn asset(axum::extract::Path(file): axum::extract::Path<String>) -> Response {
+    let (content_type, body, max_age): (&str, &'static [u8], u32) = match file.as_str() {
+        "htmx.min.js" => (
+            "text/javascript; charset=utf-8",
+            include_bytes!("../../static/htmx.min.js"),
+            86_400,
+        ),
+        "admin.css" => (
+            "text/css; charset=utf-8",
+            include_bytes!("../../static/admin.css"),
+            3_600,
+        ),
+        "DMSans.ttf" => (
+            "font/ttf",
+            include_bytes!("../../static/fonts/DMSans.ttf"),
+            604_800,
+        ),
+        "BricolageGrotesque.ttf" => (
+            "font/ttf",
+            include_bytes!("../../static/fonts/BricolageGrotesque.ttf"),
+            604_800,
+        ),
+        "icon-192.png" => (
+            "image/png",
+            include_bytes!("../../static/icon-192.png"),
+            604_800,
+        ),
+        "icon-32.png" => (
+            "image/png",
+            include_bytes!("../../static/icon-32.png"),
+            604_800,
+        ),
+        _ => return AppError::NotFound.into_response(),
+    };
+    let cache = format!("public, max-age={max_age}");
+    let mut response = (StatusCode::OK, body).into_response();
+    let headers = response.headers_mut();
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static(content_type));
+    if let Ok(value) = HeaderValue::from_str(&cache) {
+        headers.insert(CACHE_CONTROL, value);
+    }
+    response
 }
