@@ -17,6 +17,10 @@ struct DayContent: View {
     @Namespace private var mealZoom
 
     private var isEditable: Bool { day.plan?.isCurrent == true }
+    /// Allergies du foyer (dépend aussi de `members` : une allergie de membre ajoutée redessine la journée).
+    private var allergies: [String] {
+        Household.allergies(user: allPreferences.first?.allergyList ?? [], members: members)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -48,7 +52,7 @@ struct DayContent: View {
                         MealDetailView(meal: meal)
                             .navigationTransition(.zoom(sourceID: meal.id, in: mealZoom))
                     } label: {
-                        MealCard(meal: meal)
+                        MealCard(meal: meal, allergies: allergies)
                             .matchedTransitionSource(id: meal.id, in: mealZoom)
                     }
                     .buttonStyle(PressableStyle())
@@ -96,7 +100,8 @@ struct DayContent: View {
         let day = day
         Task {
             let message = String(localized: "Nouvelle journée en préparation…")
-            await model.run(message, recipesIn: context) { () async throws(AIError) -> [ValidationIssue] in
+            let queued = day.plan.map { PendingAIAction.regenerateDay(planID: $0.id, dayKey: day.dayKey, pantry: pantry) }
+            await model.run(message, recipesIn: context, queued: queued) { () async throws(AIError) -> [ValidationIssue] in
                 try await generator.regenerateDay(day, profile: profile, preferences: preferences, pantry: pantry, in: context)
             }
         }
@@ -249,6 +254,8 @@ struct PrepSessionBanner: View {
 /// Carte d'un repas : icône, heure, nom, kcal, durée, coût.
 struct MealCard: View {
     let meal: Meal
+    /// Allergies du foyer : plat en conflit signalé (allergie ajoutée après la génération, plat modifié).
+    var allergies: [String] = []
 
     var body: some View {
         HStack(spacing: 12) {
@@ -267,6 +274,11 @@ struct MealCard: View {
                     .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 0)
+            if AllergyGuard.conflict(in: meal.dto, allergies: allergies) != nil {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.tomato)
+                    .accessibilityLabel("Allergène possible")
+            }
             switch meal.status {
             case .eaten:
                 Image(systemName: "checkmark.circle.fill")
@@ -298,10 +310,11 @@ enum MealReplacement {
             dayID: day.persistentModelID, previous: meal.dto, status: meal.status, eatenFraction: meal.eatenFraction,
             statusChangedAt: meal.statusChangedAt
         )
+        let queued = day.plan.map { PendingAIAction.replaceMeal(planID: $0.id, dayKey: day.dayKey, order: order, name: meal.name) }
         Task {
             var replaced = false
             let message = String(localized: "Recherche d'une alternative…")
-            await model.run(message, recipesIn: context) { () async throws(AIError) -> [ValidationIssue] in
+            await model.run(message, recipesIn: context, queued: queued) { () async throws(AIError) -> [ValidationIssue] in
                 let warnings = try await generator.replaceMeal(meal, profile: profile, preferences: preferences, in: context)
                 replaced = true
                 return warnings

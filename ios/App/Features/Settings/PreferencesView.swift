@@ -269,7 +269,7 @@ private struct FoodsSections: View {
         EditableListSection(
             title: "Allergies", placeholder: "ex. arachide",
             items: Binding(get: { preferences.allergyList }, set: { preferences.allergyList = $0 }),
-            footer: "Jamais proposées, même en trace.",
+            footer: "Vérifiées sur chaque plat : ingrédients, recette, produits scannés. Vérifie toujours les étiquettes.",
             suggestions: Suggestions.allergens
         )
         EditableListSection(

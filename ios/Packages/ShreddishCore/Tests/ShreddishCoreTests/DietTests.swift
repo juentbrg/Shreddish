@@ -47,4 +47,13 @@ struct DietTests {
                                                 constraints: constraints)
         #expect(result.fatal.contains(.dietViolation(meal: "Poulet riz", food: "Poulet riz", diet: "vegetarian")))
     }
+
+    @Test func kosherNeverMixesMeatAndDairyInOneMeal() {
+        #expect(violation(["Blanc de poulet", "Crème fraîche"], [.kosher]) == "Blanc de poulet + Crème fraîche")
+        #expect(violation(["Riz"], [.kosher], dish: "Cheeseburger au boeuf et fromage") != nil)
+        #expect(violation(["Blanc de poulet", "Lait de coco"], [.kosher]) == nil)
+        #expect(violation(["Saumon", "Crème fraîche"], [.kosher]) == nil)
+        #expect(violation(["Fromage blanc", "Fraises"], [.kosher]) == nil)
+        #expect(violation(["Steak haché", "Lait sans lactose"], [.kosher]) != nil)
+    }
 }

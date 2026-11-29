@@ -8,6 +8,9 @@ struct PackagedFood: Equatable, Sendable {
     let per100g: MacroTotals
     /// Portion indiquée sur l'emballage, en g.
     let servingG: Double?
+    /// Allergènes déclarés et traces possibles (étiquettes Open Food Facts).
+    var allergens: Set<Allergen> = []
+    var traces: Set<Allergen> = []
 }
 
 /// Recherche d'un produit par code-barres. Seul le code-barres est envoyé (spec 017, FR-1716).
@@ -23,7 +26,7 @@ struct OpenFoodFactsClient: Sendable {
 
     func product(barcode: String) async throws(Failure) -> PackagedFood {
         let digits = barcode.filter(\.isNumber)
-        let fields = "product_name,product_name_fr,brands,nutriments,serving_quantity"
+        let fields = "product_name,product_name_fr,brands,nutriments,serving_quantity,allergens_tags,traces_tags"
         guard !digits.isEmpty,
               let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(digits).json?fields=\(fields)") else {
             throw .notFound
@@ -65,7 +68,9 @@ struct OpenFoodFactsClient: Sendable {
         return PackagedFood(
             barcode: barcode, name: name,
             per100g: MacroTotals(kcal: kcal, proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0),
-            servingG: (product["serving_quantity"] as? Double) ?? (product["serving_quantity"] as? String).flatMap(Double.init)
+            servingG: (product["serving_quantity"] as? Double) ?? (product["serving_quantity"] as? String).flatMap(Double.init),
+            allergens: Set(((product["allergens_tags"] as? [String]) ?? []).compactMap(Allergen.openFoodFacts(tag:))),
+            traces: Set(((product["traces_tags"] as? [String]) ?? []).compactMap(Allergen.openFoodFacts(tag:)))
         )
     }
 }

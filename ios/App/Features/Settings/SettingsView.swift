@@ -231,6 +231,7 @@ extension SettingsView {
         try? context.delete(model: BodyMeasurement.self)
         try? context.delete(model: ProgressPhoto.self)
         try? context.delete(model: MemberWeight.self)
+        try? context.delete(model: MemberIntake.self)
         try? context.delete(model: HouseholdMember.self)
         try? context.delete(model: ShoppingReceipt.self)
         try? context.delete(model: ShoppingValidation.self)

@@ -60,13 +60,29 @@ public enum Diet: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Premier ingrédient (ou nom du plat) interdit par l'un des régimes.
+    /// Premier ingrédient (ou nom du plat) interdit par l'un des régimes. Casher : viande et laitage jamais
+    /// dans le même repas (le poisson reste permis avec le laitage).
     public static func violation(in meal: MealDTO, diets: [Diet]) -> (diet: Diet, food: String)? {
         let names = [meal.name] + meal.ingredients.map(\.name)
         for diet in diets {
             for name in names where diet.forbids(name) { return (diet, name) }
         }
+        if diets.contains(.kosher), let meat = names.first(where: Diet.pescatarian.forbids),
+           let dairy = names.first(where: containsDairy) {
+            return (.kosher, meat == dairy ? meat : "\(meat) + \(dairy)")
+        }
         return nil
+    }
+
+    /// Laitage, laits végétaux exceptés ; « sans lactose » reste du lait.
+    static func containsDairy(_ name: String) -> Bool {
+        var text = " " + TextNormalizer.singular(name)
+            .replacingOccurrences(of: #"[^a-z0-9' ]"#, with: " ", options: .regularExpression) + " "
+        if ["vegetal", "vegetale", "vegan"].contains(where: { text.contains(" \($0) ") }) { return false }
+        for mention in Diet.lactoseFree.allowedMentions {
+            text = text.replacingOccurrences(of: TextNormalizer.singular(mention), with: " ")
+        }
+        return dairy.contains { text.contains(" " + TextNormalizer.singular($0) + " ") }
     }
 
     /// Mentions autorisées retirées d'abord (« poulet au lait de coco » reste interdit en végétarien).

@@ -192,7 +192,7 @@ public enum SchemaV9: VersionedSchema {
 public enum SchemaV10: VersionedSchema {
     public static let versionIdentifier = Schema.Version(10, 0, 0)
 
-    public static var models: [any PersistentModel.Type] { SchemaV9.models + [HouseholdMember.self] }
+    public static var models: [any PersistentModel.Type] { SchemaV9.models + [SchemaV10.HouseholdMember.self] }
 }
 
 /// Schéma V11 (spec 017) : régimes, repas mangé en partie, aliments rapides du journal.
@@ -202,7 +202,7 @@ public enum SchemaV11: VersionedSchema {
     public static var models: [any PersistentModel.Type] {
         [
             Profile.self, Preferences.self, WeeklyPlan.self, DayPlan.self, Meal.self,
-            ExtraEntry.self, ShoppingItem.self, WeightEntry.self, SavedRecipe.self, HouseholdMember.self,
+            ExtraEntry.self, ShoppingItem.self, WeightEntry.self, SavedRecipe.self, SchemaV10.HouseholdMember.self,
             QuickFood.self,
         ]
     }
@@ -227,4 +227,13 @@ public enum SchemaV14: VersionedSchema {
     public static let versionIdentifier = Schema.Version(14, 0, 0)
 
     public static var models: [any PersistentModel.Type] { SchemaV13.models + [ShoppingValidation.self] }
+}
+
+/// Schéma V15 (spec 017, FR-1704) : allergies des membres du foyer, journal par membre.
+public enum SchemaV15: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(15, 0, 0)
+
+    public static var models: [any PersistentModel.Type] {
+        SchemaV14.models.filter { ObjectIdentifier($0) != ObjectIdentifier(SchemaV10.HouseholdMember.self) } + [HouseholdMember.self, MemberIntake.self]
+    }
 }

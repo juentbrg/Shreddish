@@ -15,6 +15,8 @@ struct MealEditView: View {
     @State private var searching = false
     /// Ingrédient dont l'aliment Ciqual est en cours de choix ; nil = ajout.
     @State private var replacing: Int?
+    /// Enregistrement d'un plat qui touche une allergie du foyer : confirmation demandée.
+    @State private var confirmAllergy = false
 
     init(meal: MealDTO, title: String = "Modifier le repas", onSave: @escaping (MealDTO) -> Void) {
         _draft = State(initialValue: meal)
@@ -34,6 +36,9 @@ struct MealEditView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let conflict = AllergyGuard.conflict(in: draft, preferences: allPreferences.first) {
+                    Section { AllergyWarning(conflict: conflict) }
+                }
                 Section {
                     TextField("Nom du plat", text: $draft.name)
                         .accessibilityIdentifier("editMealName")
@@ -54,11 +59,11 @@ struct MealEditView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
-                        var meal = resolved.meal
-                        meal.name = meal.name.trimmingCharacters(in: .whitespaces)
-                        meal.steps = meal.steps.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                        onSave(meal)
-                        dismiss()
+                        if AllergyGuard.conflict(in: draft, preferences: allPreferences.first) != nil {
+                            confirmAllergy = true
+                        } else {
+                            save()
+                        }
                     }
                     .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty || draft.ingredients.isEmpty)
                     .accessibilityIdentifier("saveMealEdit")
@@ -67,7 +72,21 @@ struct MealEditView: View {
             .sheet(isPresented: $searching) {
                 FoodSearchView { food in pick(food) }
             }
+            .confirmationDialog(
+                "Ce plat contient peut-être un allergène du foyer.", isPresented: $confirmAllergy, titleVisibility: .visible
+            ) {
+                Button("Enregistrer quand même", role: .destructive) { save() }
+                Button("Annuler", role: .cancel) {}
+            }
         }
+    }
+
+    private func save() {
+        var meal = resolved.meal
+        meal.name = meal.name.trimmingCharacters(in: .whitespaces)
+        meal.steps = meal.steps.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        onSave(meal)
+        dismiss()
     }
 
     private var ingredientsSection: some View {
