@@ -1,0 +1,68 @@
+# Production sur le VPS (spec 028) : docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+# API publiée sur 127.0.0.1:8080 seulement, derrière nginx du VPS (HTTPS, X-Real-IP réécrit, Host transmis).
+# Base jamais exposée hors du réseau interne. Secrets dans .env.prod (git-ignoré, modèle .env.example).
+name: shreddish-prod
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shreddish
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: shreddish
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shreddish -d shreddish"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: .
+    image: shreddish-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: postgres://shreddish:${POSTGRES_PASSWORD}@db:5432/shreddish
+      BIND_ADDR: 0.0.0.0:8080
+      APP_ENV: production
+      TRUST_PROXY: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # Racines Apple (AppleRootCA-G3.cer) : APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer
+      - ./certs:/certs:ro
+    networks: [internal, outside]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  backup:
+    # Sauvegarde quotidienne compressée, 14 jours gardés (./backups sur le VPS, à copier hors machine).
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    networks: [internal]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump -h db -U shreddish -d shreddish -Fc -f /backups/shreddish-$$(date +%F).dump \
+            && find /backups -name 'shreddish-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+volumes:
+  db:
+networks:
+  internal:
+    internal: true
+  outside:

@@ -132,11 +132,16 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.
-2. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
-   `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/chemin/AppleRootCA-G3.cer`.
-3. `ADMIN_PASSWORD_HASH` (commande `hash-password`), `ADMIN_TOTP_SECRET` (commande `totp-secret`, à scanner
-   dans l'appli d'authentification), `TRUST_PROXY=true` derrière le proxy avec `BIND_ADDR=127.0.0.1:…`,
-   `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe, `APP_ENV=production`.
+2. Conteneurs (`backend/compose.prod.yaml`) : API, Postgres sur réseau interne, sauvegarde quotidienne
+   (`backend/backups/`, 14 jours, à copier hors du VPS). `backend/.env.prod` d'après `.env.example`, plus
+   `POSTGRES_PASSWORD` ; racine Apple dans `backend/certs/`. Lancement :
+   `docker compose -f compose.prod.yaml --env-file .env.prod up -d --build`. `APP_ENV=production`,
+   `TRUST_PROXY=true` et l'API publiée sur 127.0.0.1:8080 seulement : fixés par le fichier compose.
+3. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
+   `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer`.
+   `ADMIN_PASSWORD_HASH` et `ADMIN_TOTP_SECRET` : `docker run --rm -i shreddish-api hash-password`, puis
+   `docker run --rm shreddish-api totp-secret` (lien à scanner dans l'appli d'authentification) ;
+   `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
 4. Proxy (nginx) : HTTPS obligatoire, en-tête d'adresse réécrit (jamais celui du client) et hôte transmis :
    `proxy_set_header X-Real-IP $remote_addr;` et `proxy_set_header Host $host;`. Sans proxy de confiance,
    `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
