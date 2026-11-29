@@ -11,7 +11,7 @@ use sea_orm::{ConnectionTrait, Database, DatabaseConnection, DbBackend, Statemen
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
 use shreddish_api::config::{Limits, TicketPolicy};
-use shreddish_api::entitlement::DevVerifier;
+use shreddish_api::entitlement::{DevVerifier, Verifier};
 use shreddish_api::migration::Migrator;
 use shreddish_api::{AiClient, AppState, router};
 use tower::ServiceExt;
@@ -51,6 +51,18 @@ pub async fn setup() -> (Router, DatabaseConnection) {
 
 /// `ai` : client OpenAI (simulé), absent = service IA coupé.
 pub async fn setup_with(ai: Option<AiClient>) -> (Router, DatabaseConnection) {
+    setup_full(ai, Arc::new(DevVerifier)).await
+}
+
+/// Vérificateur choisi (App Store avec racine de test, spec 028).
+pub async fn setup_with_verifier(verifier: Arc<dyn Verifier>) -> (Router, DatabaseConnection) {
+    setup_full(None, verifier).await
+}
+
+pub async fn setup_full(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+) -> (Router, DatabaseConnection) {
     migrate_once();
     let db = Database::connect(database_url()).await.unwrap();
     let state = AppState {
@@ -58,7 +70,7 @@ pub async fn setup_with(ai: Option<AiClient>) -> (Router, DatabaseConnection) {
         limits: LIMITS,
         tickets: TicketPolicy::default(),
         ai,
-        verifier: Arc::new(DevVerifier),
+        verifier,
     };
     (router(state), db)
 }

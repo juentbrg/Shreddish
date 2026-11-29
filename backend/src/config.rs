@@ -82,12 +82,25 @@ impl OpenAiConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VerifierKind {
     /// Preuve de test acceptée (spec 022 FR-2210). Interdit en production.
     Dev,
     /// Aucune vérification d'achat possible.
     None,
+    /// Transactions signées par Apple (spec 028 FR-2801).
+    AppStore(AppStoreConfig),
+}
+
+/// Vérification App Store (spec 028 FR-2801).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppStoreConfig {
+    pub bundle_id: String,
+    pub production: bool,
+    /// Identifiant Apple de l'app, exigé en production.
+    pub app_apple_id: Option<i64>,
+    /// Fichiers des certificats racine (DER), Apple Root CA G3 en production.
+    pub root_certs: Vec<String>,
 }
 
 pub struct Config {
@@ -145,6 +158,29 @@ impl Config {
         let verifier = match var_or("ENTITLEMENT_VERIFIER", "none").as_str() {
             "dev" => VerifierKind::Dev,
             "none" => VerifierKind::None,
+            "appstore" => VerifierKind::AppStore(AppStoreConfig {
+                bundle_id: env::var("APPSTORE_BUNDLE_ID")
+                    .map_err(|_| "APPSTORE_BUNDLE_ID manquant".to_string())?,
+                production: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
+                    "production" => true,
+                    "sandbox" => false,
+                    other => return Err(format!("APPSTORE_ENVIRONMENT inconnu : {other}")),
+                },
+                app_apple_id: env::var("APPSTORE_APP_APPLE_ID")
+                    .ok()
+                    .filter(|id| !id.is_empty())
+                    .map(|id| {
+                        id.parse()
+                            .map_err(|e| format!("APPSTORE_APP_APPLE_ID invalide : {e}"))
+                    })
+                    .transpose()?,
+                root_certs: var_or("APPSTORE_ROOT_CERTS", "")
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|path| !path.is_empty())
+                    .map(str::to_owned)
+                    .collect(),
+            }),
             other => return Err(format!("ENTITLEMENT_VERIFIER inconnu : {other}")),
         };
         if verifier == VerifierKind::Dev && var_or("APP_ENV", "development") == "production" {
