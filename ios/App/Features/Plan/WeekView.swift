@@ -71,13 +71,10 @@ struct WeekView: View {
             }
             .sheet(isPresented: $sharing) {
                 if let plan = shownPlan {
-                    ShareCardSheet(
-                        title: "Ma semaine",
-                        card: WeekShareCard(
-                            plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).weekCostEur,
-                            budget: allPreferences.first?.budget(days: plan.days.count) ?? 0,
-                            goal: profiles.first?.goal ?? .cut
-                        )
+                    WeekShareSheet(
+                        plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).weekCostEur,
+                        budget: allPreferences.first?.budget(days: plan.days.count) ?? 0,
+                        goal: profiles.first?.goal ?? .cut
                     )
                 }
             }
