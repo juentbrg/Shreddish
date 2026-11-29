@@ -24,25 +24,17 @@ struct PrepSessionView: View {
         let defaultIndex = sessions.first { plan.startDay.adding(days: $0.dayOffset) >= today }?.index ?? sessions.last?.index
         let index = selected ?? defaultIndex
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 18) {
                 if sessions.count > 1 {
-                    Picker("Session", selection: Binding(get: { index ?? 0 }, set: { selected = $0 })) {
-                        ForEach(sessions, id: \.index) { session in
-                            Text(Format.day(
-                                plan.startDay.adding(days: session.dayOffset), calendar: model.clock.calendar,
-                                style: Date.FormatStyle(date: .omitted, time: .omitted).weekday(.abbreviated).day()
-                            ))
-                            .tag(session.index)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("prepSessionPicker")
+                    SessionTabs(plan: plan, sessions: sessions, selected: index) { selected = $0 }
                 }
                 if let session = sessions.first(where: { $0.index == index }) {
                     SessionContentView(plan: plan, content: BatchPlan.content(of: session, in: plan, portions: portions))
                         .id(session.index)
+                        .transition(.opacity)
                 }
             }
+            .animation(Motion.snappy, value: index)
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
             .frame(maxWidth: Theme.readableWidth)
@@ -56,6 +48,45 @@ struct PrepSessionView: View {
     }
 }
 
+/// Onglets des sessions : jour et nombre de repas.
+private struct SessionTabs: View {
+    @Environment(AppModel.self) private var model
+    let plan: WeeklyPlan
+    let sessions: [PrepSessionDTO]
+    let selected: Int?
+    let select: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(sessions, id: \.index) { session in
+                let isSelected = session.index == selected
+                let meals = plan.days.flatMap(\.meals).filter { $0.prepSessionRef == session.index }.count
+                Button {
+                    select(session.index)
+                } label: {
+                    VStack(spacing: 2) {
+                        Text(Format.day(
+                            plan.startDay.adding(days: session.dayOffset), calendar: model.clock.calendar,
+                            style: Date.FormatStyle(date: .omitted, time: .omitted).weekday(.abbreviated).day()
+                        ))
+                        .font(Theme.text(.subheadline, .bold))
+                        Text("\(meals) repas")
+                            .font(Theme.text(.caption))
+                            .opacity(0.8)
+                    }
+                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(isSelected ? Theme.accent : Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("prepSessionPicker")
+    }
+}
+
 /// Une session : en-tête, à préparer, déroulé à cocher, repas préparés, conservation.
 private struct SessionContentView: View {
     @Environment(AppModel.self) private var model
@@ -65,14 +96,16 @@ private struct SessionContentView: View {
 
     private var steps: [String] { content.session.displaySteps }
     private var progressKey: String { "prepProgress-\(plan.id)-\(content.session.index)-\(content.signature)" }
+    /// Première étape pas encore faite.
+    private var currentStep: Int? { steps.indices.first { !done.contains($0) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header
+        VStack(alignment: .leading, spacing: 18) {
+            hero
             if !content.ingredients.isEmpty { ingredients }
             stepsCard
-            mealsCard
-            storageCard
+            mealsSection
+            storageSection
         }
         .onAppear { done = Set(UserDefaults.standard.array(forKey: progressKey) as? [Int] ?? []) }
         .onChange(of: done) { _, new in UserDefaults.standard.set(Array(new).sorted(), forKey: progressKey) }
@@ -81,70 +114,113 @@ private struct SessionContentView: View {
 
     // MARK: En-tête
 
-    private var header: some View {
-        let calendar = model.clock.calendar
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(Format.day(content.day, calendar: calendar))
-                .font(Theme.text(.footnote, .bold))
-                .foregroundStyle(Theme.wheatInk)
-            Text(content.session.title)
-                .font(Theme.display(26, .heavy, relativeTo: .title))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            FlowPills(items: pills)
+    private var hero: some View {
+        let finished = !steps.isEmpty && done.count == steps.count
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: finished ? "checkmark" : "frying.pan.fill")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(Theme.onAccent)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 58, height: 58)
+                    .background(finished ? Theme.success : Theme.wheatInk, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Format.day(content.day, calendar: model.clock.calendar))
+                        .font(Theme.text(.footnote, .bold))
+                        .foregroundStyle(Theme.wheatInk)
+                    Text(content.session.title)
+                        .font(Theme.display(24, .heavy, relativeTo: .title))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 8) {
+                heroStat(Format.shortDuration(content.session.displayDuration), String(localized: "en cuisine"), "timer")
+                heroStat("\(content.meals.count)", String(localized: "repas prêts"), "takeoutbag.and.cup.and.straw.fill")
+                if let last = content.lastDay {
+                    heroStat(Format.weekdayName(last).capitalizedFirst, String(localized: "à manger d'ici"), "calendar")
+                }
+            }
             if !steps.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.line)
+                        Capsule().fill(Theme.card.opacity(0.7))
                         FillingBar(fraction: Double(done.count) / Double(steps.count), fill: Theme.success)
                     }
                     .frame(height: 8)
-                    Text(done.count == steps.count ? "Session terminée" : "\(done.count) sur \(steps.count) étapes faites")
+                    Text(finished ? "Session terminée, bon appétit !" : "\(done.count) sur \(steps.count) étapes faites")
                         .font(Theme.text(.caption, .semibold))
-                        .foregroundStyle(done.count == steps.count ? Theme.success : Theme.muted)
+                        .foregroundStyle(finished ? Theme.success : Theme.wheatInk)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .card(padding: 18, radius: 24)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
-    private var pills: [String] {
-        var items = [Format.shortDuration(content.session.displayDuration)]
-        items.append(String(localized: "\(content.meals.count) repas"))
-        if let last = content.lastDay {
-            items.append(String(localized: "À manger d'ici \(Format.weekdayName(last))"))
+    private func heroStat(_ value: String, _ label: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: symbol)
+                .font(Theme.text(.caption, .semibold))
+                .foregroundStyle(Theme.wheatInk)
+                .accessibilityHidden(true)
+            Text(value)
+                .font(Theme.display(17, .heavy, relativeTo: .headline))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(Theme.text(.caption2, .semibold))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        return items
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: À préparer
 
     private var ingredients: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ListHeader { Text("À préparer") }
-            ForEach(content.ingredients, id: \.key) { line in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(line.name).font(Theme.text(.subheadline))
-                    Spacer(minLength: 8)
-                    Text(Format.quantity(line.totalQuantity, unit: line.unit))
-                        .font(Theme.text(.subheadline, .semibold))
-                        .monospacedDigit()
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: "À préparer", trailing: String(localized: "\(content.ingredients.count) ingrédients"))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(content.ingredients, id: \.key) { line in
+                    HStack(alignment: .top, spacing: 8) {
+                        Circle().fill(line.aisle.dotColor).frame(width: 8, height: 8).padding(.top, 5)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(line.name)
+                                .font(Theme.text(.footnote, .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .lineLimit(2)
+                            Text(Format.quantity(line.totalQuantity, unit: line.unit))
+                                .font(Theme.text(.caption).monospacedDigit())
+                                .foregroundStyle(Theme.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityElement(children: .combine)
                 }
-                .foregroundStyle(Theme.ink)
             }
         }
-        .card()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("prepIngredients")
     }
 
     // MARK: Déroulé
 
     private var stepsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                ListHeader { Text("Déroulé") }
-                Spacer()
+                SectionTitle(title: "Déroulé")
                 if !content.isWritten {
                     if model.recipes.sessionsInFlight.isEmpty {
                         Text("Esquisse").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
@@ -158,32 +234,44 @@ private struct SessionContentView: View {
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
             }
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                StepRow(number: index + 1, text: step, isDone: done.contains(index)) {
-                    if done.contains(index) { done.remove(index) } else { done.insert(index) }
+            VStack(spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    TimelineStep(
+                        number: index + 1, text: step, isDone: done.contains(index), isCurrent: index == currentStep,
+                        isLast: index == steps.count - 1
+                    ) {
+                        if done.contains(index) { done.remove(index) } else { done.insert(index) }
+                    }
                 }
             }
         }
-        .card()
+        .card(padding: 16, radius: 24)
         .accessibilityIdentifier("prepSteps")
     }
 
     // MARK: Repas préparés
 
-    private var mealsCard: some View {
+    private var mealsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ListHeader { Text("Repas préparés") }
+            SectionTitle(title: "Repas préparés")
             ForEach(content.mealDays, id: \.key) { day in
-                Text(Format.weekdayLong(day).capitalizedFirst)
-                    .font(Theme.text(.caption, .bold))
-                    .foregroundStyle(Theme.muted)
-                ForEach(content.meals.filter { $0.day?.day == day }) { meal in
-                    NavigationLink {
-                        MealDetailView(meal: meal)
-                    } label: {
-                        MealCard(meal: meal)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Format.weekdayLong(day).capitalizedFirst)
+                        .font(Theme.text(.caption, .bold))
+                        .foregroundStyle(Theme.muted)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(content.meals.filter { $0.day?.day == day }) { meal in
+                                NavigationLink {
+                                    MealDetailView(meal: meal)
+                                } label: {
+                                    MealChip(meal: meal)
+                                }
+                                .buttonStyle(PressableStyle())
+                            }
+                        }
                     }
-                    .buttonStyle(PressableStyle())
+                    .scrollClipDisabled()
                 }
             }
         }
@@ -192,36 +280,75 @@ private struct SessionContentView: View {
 
     // MARK: Conservation
 
-    private var storageCard: some View {
+    private var storageSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ListHeader { Text("Conservation") }
-            tip("timer", String(localized: "Au réfrigérateur moins de 2 h après la cuisson."))
-            tip("square.stack.3d.up", String(localized: "Petites boîtes peu épaisses, une par repas, avec son jour."))
-            tip("thermometer.snowflake", String(localized: "Dans la zone la plus froide, entre 0 et 4 °C."))
-            if let last = content.lastDay {
-                tip("calendar", String(localized: "À manger d'ici \(Format.weekdayLong(last)) : 3 jours au plus."))
+            SectionTitle(title: "Conservation")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                tip("timer", String(localized: "Au frigo moins de 2 h après la cuisson"))
+                tip("square.stack.3d.up.fill", String(localized: "Petites boîtes peu épaisses, une par repas"))
+                tip("thermometer.snowflake", String(localized: "Zone la plus froide, entre 0 et 4 °C"))
+                if let last = content.lastDay {
+                    tip("calendar.badge.clock", String(localized: "À manger d'ici \(Format.weekdayName(last)), 3 jours au plus"))
+                }
             }
             Text("Repères Santé publique France (Manger Bouger).")
                 .font(Theme.text(.caption2))
                 .foregroundStyle(Theme.muted)
         }
-        .card()
     }
 
     private func tip(_ symbol: String, _ text: String) -> some View {
-        Label {
-            Text(text).font(Theme.text(.subheadline)).foregroundStyle(Theme.ink)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(Theme.wheatInk)
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.success)
+                .frame(width: 32, height: 32)
+                .background(Theme.successSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(Theme.text(.footnote, .semibold))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Étape à cocher : rond qui se remplit avec un anneau, texte estompé une fois faite.
-private struct StepRow: View {
+/// Repas préparé : vignette compacte (moment, heure, nom), ouvre le repas.
+private struct MealChip: View {
+    let meal: Meal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            MealTile(type: meal.type, size: 36)
+            Text([meal.time, meal.type.label].compactMap(\.self).joined(separator: " · "))
+                .font(Theme.text(.caption2, .bold))
+                .foregroundStyle(meal.type.tileColors.ink)
+            Text(meal.name)
+                .font(Theme.text(.footnote, .semibold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(width: 150, height: 128, alignment: .topLeading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Étape de la frise : rond relié au suivant, étape en cours mise en avant, coche animée.
+private struct TimelineStep: View {
     let number: Int
     let text: String
     let isDone: Bool
+    let isCurrent: Bool
+    let isLast: Bool
     let toggle: () -> Void
     @State private var tick = 0
 
@@ -231,31 +358,48 @@ private struct StepRow: View {
             if !isDone { tick += 1 }
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    Circle()
-                        .strokeBorder(isDone ? Theme.success : Theme.muted.opacity(0.45), lineWidth: 2)
-                        .background(Circle().fill(isDone ? Theme.success : .clear))
-                    if isDone {
-                        Image(systemName: "checkmark").font(Theme.text(.caption, .heavy)).foregroundStyle(.white)
-                    } else {
-                        Text("\(number)").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
+                VStack(spacing: 0) {
+                    ZStack {
+                        Circle()
+                            .fill(isDone ? Theme.success : isCurrent ? Theme.accent : Theme.card)
+                        Circle()
+                            .strokeBorder(isDone ? Theme.success : isCurrent ? Theme.accent : Theme.line, lineWidth: 2)
+                        if isDone {
+                            Image(systemName: "checkmark").font(Theme.text(.caption, .heavy)).foregroundStyle(.white)
+                        } else {
+                            Text("\(number)")
+                                .font(Theme.text(.caption, .bold))
+                                .foregroundStyle(isCurrent ? Theme.onAccent : Theme.muted)
+                        }
+                    }
+                    .frame(width: 30, height: 30)
+                    .actionPop(tick)
+                    .actionBurst(tick, color: Theme.success, radius: 15)
+                    if !isLast {
+                        Rectangle()
+                            .fill(isDone ? Theme.success.opacity(0.5) : Theme.line)
+                            .frame(width: 2)
+                            .frame(maxHeight: .infinity)
                     }
                 }
-                .frame(width: 28, height: 28)
-                .actionPop(tick)
-                .actionBurst(tick, color: Theme.success, radius: 14)
+                .frame(maxHeight: .infinity, alignment: .top)
                 Text(text)
-                    .font(Theme.text(.subheadline))
+                    .font(Theme.text(.subheadline, isCurrent ? .semibold : .regular))
                     .foregroundStyle(isDone ? Theme.muted : Theme.ink)
                     .strikethrough(isDone)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, isCurrent ? 10 : 0)
+                    .background(isCurrent ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.bottom, isLast ? 0 : 12)
             }
+            // Hauteur du texte : le trait vers l'étape suivante s'étire jusqu'en bas.
+            .fixedSize(horizontal: false, vertical: true)
             .contentShape(Rectangle())
-            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isDone ? .isSelected : [])
-        .accessibilityHint(isDone ? "Fait" : "")
+        .accessibilityHint(isDone ? Text("Fait") : Text(""))
     }
 }

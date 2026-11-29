@@ -1409,6 +1409,34 @@
         }
       }
     },
+    "%lld ingrédients": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zutaten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ingredients"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ingredientes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ingredienti"
+          }
+        }
+      }
+    },
     "%lld j": {
       "localizations": {
         "de": {
@@ -4031,6 +4059,34 @@
         }
       }
     },
+    "Au frigo moins de 2 h après la cuisson": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger als 2 Std. nach dem Kochen in den Kühlschrank"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Into the fridge within 2 hours of cooking"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al frigorífico menos de 2 h después de cocinar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In frigo entro 2 ore dalla cottura"
+          }
+        }
+      }
+    },
     "Au menu": {
       "extractionState": "manual",
       "localizations": {
@@ -4084,34 +4140,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nella vita quotidiana"
-          }
-        }
-      }
-    },
-    "Au réfrigérateur moins de 2 h après la cuisson.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weniger als 2 Std. nach dem Kochen in den Kühlschrank."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Into the fridge less than 2 hours after cooking."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al frigorífico menos de 2 h después de cocinar."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In frigorifero meno di 2 ore dopo la cottura."
           }
         }
       }
@@ -6837,34 +6865,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entro la tolleranza"
-          }
-        }
-      }
-    },
-    "Dans la zone la plus froide, entre 0 et 4 °C.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Im kältesten Bereich, zwischen 0 und 4 °C."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the coldest zone, between 0 and 4 °C."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En la zona más fría, entre 0 y 4 °C."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nella zona più fredda, tra 0 e 4 °C."
           }
         }
       }
@@ -13054,30 +13054,30 @@
         }
       }
     },
-    "Petites boîtes peu épaisses, une par repas, avec son jour.": {
+    "Petites boîtes peu épaisses, une par repas": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kleine, flache Dosen, eine pro Mahlzeit, mit ihrem Tag beschriftet."
+            "value": "Kleine, flache Dosen, eine pro Mahlzeit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Small, shallow boxes, one per meal, labelled with its day."
+            "value": "Small, shallow boxes, one per meal"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recipientes pequeños y poco profundos, uno por comida, con su día."
+            "value": "Recipientes pequeños y poco profundos, uno por comida"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contenitori piccoli e bassi, uno per pasto, con il suo giorno."
+            "value": "Contenitori piccoli e bassi, uno per pasto"
           }
         }
       }
@@ -17574,30 +17574,30 @@
         }
       }
     },
-    "Session terminée": {
+    "Session terminée, bon appétit !": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Session abgeschlossen"
+            "value": "Session fertig, guten Appetit!"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Session done"
+            "value": "Session done, enjoy!"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión terminada"
+            "value": "Sesión terminada, ¡buen provecho!"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessione finita"
+            "value": "Sessione finita, buon appetito!"
           }
         }
       }
@@ -20048,6 +20048,34 @@
         }
       }
     },
+    "Zone la plus froide, entre 0 et 4 °C": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kältester Bereich, zwischen 0 und 4 °C"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coldest zone, between 0 and 4 °C"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zona más fría, entre 0 y 4 °C"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zona più fredda, tra 0 e 4 °C"
+          }
+        }
+      }
+    },
     "batch cooking": {
       "localizations": {
         "de": {
@@ -20392,6 +20420,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "dal %@"
+          }
+        }
+      }
+    },
+    "en cuisine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in der Küche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cooking"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en la cocina"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in cucina"
           }
         }
       }
@@ -21214,6 +21270,34 @@
         }
       }
     },
+    "repas prêts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fertige Mahlzeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meals ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "comidas listas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pasti pronti"
+          }
+        }
+      }
+    },
     "restantes · %lld g de protéines": {
       "localizations": {
         "de": {
@@ -21438,30 +21522,30 @@
         }
       }
     },
-    "À manger d'ici %@ : 3 jours au plus.": {
+    "À manger d'ici %@, 3 jours au plus": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu essen bis %@: höchstens 3 Tage."
+            "value": "Zu essen bis %@, höchstens 3 Tage"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eat by %@: 3 days at most."
+            "value": "Eat by %@, 3 days at most"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comer antes del %@: 3 días como máximo."
+            "value": "Comer antes del %@, 3 días como máximo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Da mangiare entro %@: 3 giorni al massimo."
+            "value": "Da mangiare entro %@, al massimo 3 giorni"
           }
         }
       }
@@ -21864,6 +21948,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "× %@"
+          }
+        }
+      }
+    },
+    "à manger d'ici": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zu essen bis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eat by"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "comer antes del"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "da mangiare entro"
           }
         }
       }
