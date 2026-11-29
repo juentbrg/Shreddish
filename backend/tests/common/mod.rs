@@ -92,7 +92,14 @@ pub async fn setup_limits(
     limits: shreddish_api::security::RateLimits,
     admin: Option<shreddish_api::config::AdminConfig>,
 ) -> (Router, DatabaseConnection) {
-    setup_with_limits(None, Arc::new(DevVerifier), admin, limits).await
+    setup_with_limits(None, Arc::new(DevVerifier), admin, limits, true).await
+}
+
+/// Sans proxy de confiance : `X-Real-IP` ignoré (tests de sécurité).
+pub async fn setup_untrusted(
+    limits: shreddish_api::security::RateLimits,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(None, Arc::new(DevVerifier), None, limits, false).await
 }
 
 async fn setup_state(
@@ -100,7 +107,7 @@ async fn setup_state(
     verifier: Arc<dyn Verifier>,
     admin: Option<shreddish_api::config::AdminConfig>,
 ) -> (Router, DatabaseConnection) {
-    setup_with_limits(ai, verifier, admin, relaxed_limits()).await
+    setup_with_limits(ai, verifier, admin, relaxed_limits(), true).await
 }
 
 async fn setup_with_limits(
@@ -108,6 +115,7 @@ async fn setup_with_limits(
     verifier: Arc<dyn Verifier>,
     admin: Option<shreddish_api::config::AdminConfig>,
     rate_limits: shreddish_api::security::RateLimits,
+    trust_proxy: bool,
 ) -> (Router, DatabaseConnection) {
     migrate_once();
     let db = Database::connect(database_url()).await.unwrap();
@@ -120,7 +128,7 @@ async fn setup_with_limits(
         admin: admin.map(|admin| Arc::new(shreddish_api::admin::Admin::new(admin))),
         rate_limits,
         limiter: Arc::default(),
-        trust_proxy: true,
+        trust_proxy,
     };
     (router(state), db)
 }

@@ -165,4 +165,6 @@ pub struct AuditRow {
 pub struct Audit {
     pub csrf: String,
     pub rows: Vec<AuditRow>,
+    /// Vue des échecs de connexion.
+    pub failures: bool,
 }

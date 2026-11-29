@@ -251,28 +251,54 @@ async fn login(
     if !security::same_origin(&headers) {
         return security::forbidden_origin();
     }
-    let client = security::client_ip(
+    let ip = security::client_ip(
         state.trust_proxy,
         &headers,
         connect.map(|Extension(ConnectInfo(addr))| addr),
-    )
-    .map_or_else(|| "local".into(), |ip| ip.to_string());
+    );
+    let client = ip.map_or_else(|| "local".into(), |ip| ip.to_string());
+    // Plafond global (attaque distribuée) : les réseaux autorisés y échappent, l'auteur n'est jamais bloqué
+    // par d'autres.
+    let trusted = ip.is_some_and(|ip| admin.config.allowed_networks.iter().any(|n| n.contains(ip)));
     let limited = state
         .limiter
-        .check(&format!("login:{client}"), state.rate_limits.login)
+        .check(
+            &format!("login:{}", security::bucket(ip)),
+            state.rate_limits.login,
+        )
         .and_then(|()| {
-            state
-                .limiter
-                .check("login-global", state.rate_limits.login_global)
+            if trusted {
+                Ok(())
+            } else {
+                state
+                    .limiter
+                    .check("login-global", state.rate_limits.login_global)
+            }
         });
     if limited.is_err() {
-        let _ = audit_from(
-            &state.db,
-            "connexion bloquée (trop d'essais)",
-            None,
-            Some(client),
-        )
-        .await;
+        // Journal : une ligne par adresse et par quart d'heure, 20 au plus toutes adresses confondues.
+        let quarter = security::Rate {
+            max: 1,
+            window: std::time::Duration::from_secs(15 * 60),
+        };
+        let global = security::Rate {
+            max: 20,
+            window: std::time::Duration::from_secs(15 * 60),
+        };
+        if state
+            .limiter
+            .check(&format!("audit-block:{}", security::bucket(ip)), quarter)
+            .is_ok()
+            && state.limiter.check("audit-block", global).is_ok()
+        {
+            let _ = audit_from(
+                &state.db,
+                "connexion bloquée (trop d'essais)",
+                None,
+                Some(client),
+            )
+            .await;
+        }
         return (
             StatusCode::TOO_MANY_REQUESTS,
             render(&page("Trop d'essais. Réessaie dans 15 minutes.")),
@@ -300,6 +326,14 @@ async fn login(
                     "DELETE FROM admin_sessions WHERE expires_at < now()
                         OR last_seen_at < now() - interval '{IDLE_MINUTES} minutes'"
                 ),
+                vec![],
+            ))
+            .await?;
+        // Journal gardé 25 mois.
+        state
+            .db
+            .execute(sql(
+                "DELETE FROM admin_audit WHERE at < now() - interval '25 months'",
                 vec![],
             ))
             .await?;

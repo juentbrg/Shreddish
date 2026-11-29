@@ -93,8 +93,13 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   - limites de débit par adresse : back-office 240/min, connexion 5 par 15 min et 30 toutes adresses
     confondues, enregistrement d'installation 10/h, notifications 120/min, reste de l'API 600/min ; 429 avec
     `Retry-After` ;
-  - double authentification TOTP (RFC 6238) à la connexion, code à usage unique, exigée en production
-    (`ADMIN_TOTP_SECRET`, commande `totp-secret`) ; échecs et blocages journalisés avec l'adresse ;
+  - double authentification TOTP (RFC 6238) à la connexion, code à usage unique, toujours exigée
+    (`ADMIN_TOTP_SECRET`, commande `totp-secret`) sauf `ADMIN_ALLOW_NO_TOTP=true` hors production ; empreinte
+    du mot de passe validée au démarrage ;
+  - journal : échecs de connexion dans une vue à part, connexions bloquées journalisées une fois par adresse et
+    par quart d'heure (20 au plus), gardé 25 mois ; plafond global de connexion levé pour les réseaux autorisés ;
+  - limites configurables (`RATE_*`), IPv6 regroupé par /64, notifications du réseau d'Apple (17.0.0.0/8) non
+    freinées ;
   - cookie `__Host-` (HttpOnly, Secure, SameSite=Strict), 12 h au plus, 30 min d'inactivité ;
   - écritures et connexion refusées si elles viennent d'un autre site (`Sec-Fetch-Site`, sinon `Origin`),
     jeton CSRF comparé à temps constant ;
@@ -129,4 +134,9 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
    `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/chemin/AppleRootCA-G3.cer`.
 3. `ADMIN_PASSWORD_HASH` (commande `hash-password`), `ADMIN_TOTP_SECRET` (commande `totp-secret`, à scanner
    dans l'appli d'authentification), `TRUST_PROXY=true` derrière le proxy avec `BIND_ADDR=127.0.0.1:…`,
-   `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
+   `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe, `APP_ENV=production`.
+4. Proxy (nginx) : HTTPS obligatoire, en-tête d'adresse réécrit (jamais celui du client) et hôte transmis :
+   `proxy_set_header X-Real-IP $remote_addr;` et `proxy_set_header Host $host;`. Sans proxy de confiance,
+   `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
+5. Non vérifié derrière un vrai proxy ni en HTTPS : à contrôler à la mise en ligne (en-têtes, cookie `__Host-`,
+   limites par adresse).
