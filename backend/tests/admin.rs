@@ -1,0 +1,361 @@
+//! Spec 028 : back-office (session, CSRF, limite de connexion, accès offert, partenaires, rapport), vrai Postgres.
+
+mod common;
+
+use argon2::Argon2;
+use argon2::password_hash::{PasswordHasher, SaltString};
+use axum::Router;
+use axum::body::Body;
+use axum::http::{HeaderMap, Method, Request, StatusCode};
+use chrono::Utc;
+use http_body_util::BodyExt;
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement};
+use shreddish_api::config::AdminConfig;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+const PASSWORD: &str = "correct horse battery staple";
+
+fn config() -> AdminConfig {
+    let salt = SaltString::encode_b64(b"shreddish-tests").unwrap();
+    AdminConfig {
+        password_hash: Argon2::default()
+            .hash_password(PASSWORD.as_bytes(), &salt)
+            .unwrap()
+            .to_string(),
+        apple_commission: 0.15,
+        // Une adresse par test : la limite de connexion ne se partage pas entre tests.
+        trust_proxy: true,
+    }
+}
+
+struct Page {
+    status: StatusCode,
+    headers: HeaderMap,
+    body: String,
+}
+
+async fn send(app: &Router, request: Request<Body>) -> Page {
+    let response = app.clone().oneshot(request).await.unwrap();
+    let (status, headers) = (response.status(), response.headers().clone());
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    Page {
+        status,
+        headers,
+        body: String::from_utf8_lossy(&bytes).into_owned(),
+    }
+}
+
+async fn login(app: &Router, password: &str, client: &str) -> Page {
+    let body = format!("password={}", password.replace(' ', "+"));
+    send(
+        app,
+        Request::post("/admin/login")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .header("x-real-ip", client)
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await
+}
+
+/// Session ouverte : cookie et jeton CSRF (lu dans la page).
+struct Session {
+    cookie: String,
+    csrf: String,
+}
+
+async fn open_session(app: &Router) -> Session {
+    let page = login(app, PASSWORD, &Uuid::new_v4().to_string()).await;
+    assert_eq!(page.status, StatusCode::SEE_OTHER);
+    let set_cookie = page.headers["set-cookie"].to_str().unwrap().to_owned();
+    for attribute in ["HttpOnly", "Secure", "SameSite=Strict"] {
+        assert!(set_cookie.contains(attribute), "{set_cookie}");
+    }
+    let cookie = set_cookie.split(';').next().unwrap().to_owned();
+    let dashboard = get(app, "/admin/dashboard", Some(&cookie)).await;
+    assert_eq!(dashboard.status, StatusCode::OK);
+    let marker = "\"X-CSRF-Token\": \"";
+    let start = dashboard.body.find(marker).unwrap() + marker.len();
+    let csrf = dashboard.body[start..]
+        .split('"')
+        .next()
+        .unwrap()
+        .to_owned();
+    Session { cookie, csrf }
+}
+
+async fn get(app: &Router, path: &str, cookie: Option<&str>) -> Page {
+    let mut request = Request::get(path);
+    if let Some(cookie) = cookie {
+        request = request.header("cookie", cookie);
+    }
+    send(app, request.body(Body::empty()).unwrap()).await
+}
+
+async fn write(
+    app: &Router,
+    method: Method,
+    path: &str,
+    session: &Session,
+    form: &str,
+    csrf: Option<&str>,
+) -> Page {
+    let mut request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header("cookie", &session.cookie)
+        .header("hx-request", "true")
+        .header("content-type", "application/x-www-form-urlencoded");
+    if let Some(csrf) = csrf {
+        request = request.header("x-csrf-token", csrf);
+    }
+    send(app, request.body(Body::from(form.to_owned())).unwrap()).await
+}
+
+async fn exec(db: &DatabaseConnection, sql: &str, values: Vec<sea_orm::Value>) {
+    db.execute(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        sql,
+        values,
+    ))
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn back_office_is_absent_without_password() {
+    let (app, _) = common::setup().await;
+    assert_eq!(
+        get(&app, "/admin/login", None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/admin/dashboard", None).await.status,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn pages_require_a_session() {
+    let (app, _) = common::setup_admin(config()).await;
+    let page = get(&app, "/admin/dashboard", None).await;
+    assert_eq!(page.status, StatusCode::SEE_OTHER);
+    assert_eq!(page.headers["location"], "/admin/login");
+    // htmx : redirection côté client.
+    let request = Request::get("/admin/subscribers")
+        .header("hx-request", "true")
+        .body(Body::empty())
+        .unwrap();
+    let page = send(&app, request).await;
+    assert_eq!(page.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(page.headers["hx-redirect"], "/admin/login");
+    // Cookie inventé.
+    let page = get(&app, "/admin/dashboard", Some("shreddish_admin=forged")).await;
+    assert_eq!(page.status, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn wrong_password_and_attempt_limit() {
+    let (app, _) = common::setup_admin(config()).await;
+    let client = Uuid::new_v4().to_string();
+    for _ in 0..5 {
+        assert_eq!(
+            login(&app, "wrong", &client).await.status,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    // Sixième essai refusé, même avec le bon mot de passe.
+    assert_eq!(
+        login(&app, PASSWORD, &client).await.status,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    // Autre adresse : pas concernée.
+    assert_eq!(
+        login(&app, PASSWORD, &Uuid::new_v4().to_string())
+            .await
+            .status,
+        StatusCode::SEE_OTHER
+    );
+}
+
+#[tokio::test]
+async fn writes_require_the_csrf_token() {
+    let (app, _) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let name = format!("Partenaire {}", Uuid::new_v4());
+    let form = format!("id=&name={}&offers=CODE1&rate=20", name.replace(' ', "+"));
+    assert_eq!(
+        write(&app, Method::POST, "/admin/partners", &session, &form, None)
+            .await
+            .status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        write(
+            &app,
+            Method::POST,
+            "/admin/partners",
+            &session,
+            &form,
+            Some("wrong")
+        )
+        .await
+        .status,
+        StatusCode::FORBIDDEN
+    );
+    let page = write(
+        &app,
+        Method::POST,
+        "/admin/partners",
+        &session,
+        &form,
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&name));
+}
+
+#[tokio::test]
+async fn granted_access_subscribes_the_install_and_is_audited() {
+    let (app, db) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let (install, _) = common::register(&app).await;
+    let form = format!("install={install}&days=10&reason=Test+presse");
+    let page = write(
+        &app,
+        Method::POST,
+        "/admin/grants",
+        &session,
+        &form,
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&install.to_string()));
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT entitlement FROM installs WHERE id = $1",
+            [install.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        row.try_get::<String>("", "entitlement").unwrap(),
+        "subscribed"
+    );
+
+    let page = write(
+        &app,
+        Method::DELETE,
+        &format!("/admin/grants/{install}"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT entitlement, (SELECT count(*) FROM admin_audit WHERE target LIKE $2) AS audits FROM installs WHERE id = $1",
+            [install.into(), format!("{install}%").into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.try_get::<String>("", "entitlement").unwrap(), "none");
+    assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 2);
+
+    // Installation inconnue : refus sans effet.
+    let form = format!("install={}&days=10&reason=Test", Uuid::new_v4());
+    let page = write(
+        &app,
+        Method::POST,
+        "/admin/grants",
+        &session,
+        &form,
+        Some(&session.csrf),
+    )
+    .await;
+    assert!(page.body.contains("Installation inconnue."));
+}
+
+#[tokio::test]
+async fn partner_report_shows_codes_subscribers_revenue_and_commission() {
+    let (app, db) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let offer = format!("LEA{}", Uuid::new_v4().simple());
+    let name = format!("Léa {}", &offer[3..11]);
+    let form = format!("id=&name={}&offers={offer}&rate=20", name.replace(' ', "+"));
+    assert_eq!(
+        write(
+            &app,
+            Method::POST,
+            "/admin/partners",
+            &session,
+            &form,
+            Some(&session.csrf)
+        )
+        .await
+        .status,
+        StatusCode::OK
+    );
+
+    // Abonné acquis par le code du partenaire, payé ce mois : 4,99 €.
+    let original = format!("2000{}", Uuid::new_v4().simple());
+    let now = Utc::now();
+    exec(
+        &db,
+        "INSERT INTO subscriptions (original_transaction_id, environment, product_id, last_transaction_id,
+            first_purchase_at, expires_at, offer_type, offer_identifier, acquisition_offer, price_milli, currency,
+            last_signed_at)
+         VALUES ($1, 'sandbox', 'app.shreddish.monthly', $1, $2, $3, 3, $4, $4, 4990, 'EUR', $2)",
+        vec![original.clone().into(), now.into(), (now + chrono::Duration::days(30)).into(), offer.clone().into()],
+    )
+    .await;
+    exec(
+        &db,
+        "INSERT INTO subscription_events (notification_uuid, original_transaction_id, notification_type, signed_at,
+            transaction_id, offer_type, offer_identifier, price_milli, currency)
+         VALUES ($1, $2, 'SUBSCRIBED', $3, $2, 3, $4, 4990, 'EUR'),
+                ($5, $2, 'OFFER_REDEEMED', $3, $2, 3, $4, 4990, 'EUR')",
+        vec![
+            Uuid::new_v4().to_string().into(),
+            original.clone().into(),
+            now.into(),
+            offer.clone().into(),
+            Uuid::new_v4().to_string().into(),
+        ],
+    )
+    .await;
+
+    let page = get(&app, "/admin/report", Some(&session.cookie)).await;
+    assert_eq!(page.status, StatusCode::OK);
+    let row = page
+        .body
+        .split("<tr>")
+        .find(|row| row.contains(&name))
+        .expect("ligne du partenaire");
+    // Un code utilisé, un abonné actif, un seul paiement (deux notifications pour la même transaction).
+    assert!(
+        row.contains("<td>1</td><td>1</td><td>EUR</td><td>1</td>"),
+        "{row}"
+    );
+    assert!(row.contains("4.99 EUR"), "{row}"); // brut
+    assert!(row.contains("4.24 EUR"), "{row}"); // net : 4,99 × 0,85
+    assert!(row.contains("0.85 EUR"), "{row}"); // commission : 20 % du net
+
+    // Fiche de l'abonné.
+    let page = get(
+        &app,
+        &format!("/admin/subscribers/{original}"),
+        Some(&session.cookie),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&offer));
+}

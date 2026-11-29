@@ -28,9 +28,9 @@ pub async fn upsert(
         .execute(statement(
             "INSERT INTO subscriptions (original_transaction_id, environment, product_id, last_transaction_id,
                 first_purchase_at, purchase_at, expires_at, grace_expires_at, revoked_at, billing_retry, auto_renew,
-                offer_type, offer_identifier, price_milli, currency, last_signed_at)
+                offer_type, offer_identifier, price_milli, currency, last_signed_at, acquisition_offer)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, false), COALESCE($11, true), $12, $13, $14,
-                $15, $16)
+                $15, $16, $13)
              ON CONFLICT (original_transaction_id) DO UPDATE SET
                 product_id = EXCLUDED.product_id,
                 last_transaction_id = EXCLUDED.last_transaction_id,
@@ -43,6 +43,7 @@ pub async fn upsert(
                 auto_renew = COALESCE($11, subscriptions.auto_renew),
                 offer_type = EXCLUDED.offer_type,
                 offer_identifier = EXCLUDED.offer_identifier,
+                acquisition_offer = COALESCE(subscriptions.acquisition_offer, EXCLUDED.offer_identifier),
                 price_milli = EXCLUDED.price_milli,
                 currency = EXCLUDED.currency,
                 last_signed_at = EXCLUDED.last_signed_at,

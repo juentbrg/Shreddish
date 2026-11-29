@@ -63,6 +63,21 @@ pub async fn setup_full(
     ai: Option<AiClient>,
     verifier: Arc<dyn Verifier>,
 ) -> (Router, DatabaseConnection) {
+    setup_state(ai, verifier, None).await
+}
+
+/// Back-office monté (spec 028).
+pub async fn setup_admin(
+    admin: shreddish_api::config::AdminConfig,
+) -> (Router, DatabaseConnection) {
+    setup_state(None, Arc::new(DevVerifier), Some(admin)).await
+}
+
+async fn setup_state(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+    admin: Option<shreddish_api::config::AdminConfig>,
+) -> (Router, DatabaseConnection) {
     migrate_once();
     let db = Database::connect(database_url()).await.unwrap();
     let state = AppState {
@@ -71,6 +86,7 @@ pub async fn setup_full(
         tickets: TicketPolicy::default(),
         ai,
         verifier,
+        admin: admin.map(|admin| Arc::new(shreddish_api::admin::Admin::new(admin))),
     };
     (router(state), db)
 }

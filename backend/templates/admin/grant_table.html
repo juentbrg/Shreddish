@@ -1,0 +1,11 @@
+{% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
+<div class="card scroll"><table>
+  <thead><tr><th>Installation</th><th>Jusqu'au</th><th>Raison</th><th></th></tr></thead>
+  <tbody>
+  {% for g in rows %}
+    <tr><td><code>{{ g.install }}</code></td><td>{{ g.until }}</td><td>{{ g.reason }}</td>
+      <td><button class="ghost danger" hx-delete="/admin/grants/{{ g.install }}" hx-target="#grants" hx-confirm="Retirer cet accès ?">Retirer</button></td></tr>
+  {% endfor %}
+  {% if rows.is_empty() %}<tr><td colspan="4" class="muted">Aucun accès offert en cours.</td></tr>{% endif %}
+  </tbody>
+</table></div>

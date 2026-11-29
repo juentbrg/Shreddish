@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Abonné{% endblock %}
+{% block content %}
+<p><a href="/admin/subscribers">← Abonnés</a></p>
+<h1><code>{{ row.id }}</code> <span class="badge {{ row.status_class }}">{{ row.status }}</span></h1>
+<section class="card grid">
+  <div><span class="muted">Produit</span><b>{{ row.product }}</b></div>
+  <div><span class="muted">Environnement</span><b>{{ environment }}</b></div>
+  <div><span class="muted">Offre en cours</span><b>{{ row.offer }}</b></div>
+  <div><span class="muted">Acquis par</span><b>{{ acquisition }}</b></div>
+  <div><span class="muted">Jusqu'au</span><b>{{ row.until }}</b></div>
+  <div><span class="muted">Renouvellement</span><b>{% if row.auto_renew %}Actif{% else %}Coupé{% endif %}</b></div>
+  <div><span class="muted">Premier achat</span><b>{{ first_purchase }}</b></div>
+  <div><span class="muted">Dernier prix</span><b>{{ price }}</b></div>
+</section>
+<section class="card">
+  <h2>Appareils liés ({{ installs.len() }} sur 5)</h2>
+  {% if installs.is_empty() %}<p class="muted">Aucun.</p>{% else %}
+  <div class="scroll"><table>
+    <thead><tr><th>Installation</th><th>Liée le</th><th>Accès</th><th></th></tr></thead>
+    <tbody>{% for i in installs %}<tr><td><code>{{ i.id }}</code></td><td>{{ i.linked }}</td><td>{{ i.access }}</td><td class="muted">{{ i.grant }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</section>
+<section class="card">
+  <h2>Historique</h2>
+  {% include "admin/event_table.html" %}
+</section>
+{% endblock %}

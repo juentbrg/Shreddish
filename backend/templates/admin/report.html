@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+{% block title %}Rapport{% endblock %}
+{% block content %}
+<h1>Rapport partenaires</h1>
+<form class="filters" method="get" action="/admin/report">
+  <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+</form>
+<p class="muted">Revenu des abonnés acquis par chaque partenaire, payé ce mois. Net de la commission Apple ({{ commission_rate }}).</p>
+<div class="card scroll"><table>
+  <thead><tr><th>Partenaire</th><th>Offres</th><th>Codes utilisés</th><th>Abonnés actifs</th><th>Devise</th><th>Paiements</th><th>Brut</th><th>Net</th><th>Taux</th><th>Commission due</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% if r.money.is_empty() %}
+      <tr><td><b>{{ r.name }}</b></td><td>{{ r.offers }}</td><td>{{ r.redemptions }}</td><td>{{ r.active }}</td><td colspan="4" class="muted">Aucun paiement</td><td>{{ r.rate }}</td><td>–</td></tr>
+    {% else %}
+      {% for m in r.money %}
+      <tr><td><b>{{ r.name }}</b></td><td>{{ r.offers }}</td><td>{{ r.redemptions }}</td><td>{{ r.active }}</td><td>{{ m.currency }}</td><td>{{ m.charges }}</td><td>{{ m.gross }}</td><td>{{ m.net }}</td><td>{{ r.rate }}</td><td><b>{% if r.rate == "–" %}–{% else %}{{ m.commission }}{% endif %}</b></td></tr>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

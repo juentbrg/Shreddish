@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Shreddish{% endblock %} · Back-office</title>
+  <link rel="stylesheet" href="/admin/static/admin.css">
+  <script src="/admin/static/htmx.min.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <header class="top">
+    <a class="brand" href="/admin/dashboard">Shreddish <span>back-office</span></a>
+    <nav>
+      <a href="/admin/dashboard">Tableau de bord</a>
+      <a href="/admin/subscribers">Abonnés</a>
+      <a href="/admin/grants">Accès offerts</a>
+      <a href="/admin/partners">Partenaires</a>
+      <a href="/admin/report">Rapport</a>
+      <a href="/admin/audit">Journal</a>
+    </nav>
+    <button class="ghost" hx-post="/admin/logout">Déconnexion</button>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

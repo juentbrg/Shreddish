@@ -1,5 +1,6 @@
 //! API Shreddish : installations anonymes, quota IA, droits d'accès (spec 022), proxy OpenAI (spec 023).
 
+pub mod admin;
 pub mod auth;
 pub mod config;
 pub mod entities;
@@ -34,6 +35,8 @@ pub struct AppState {
     /// Absent : service IA coupé (spec 023 FR-2308).
     pub ai: Option<AiClient>,
     pub verifier: Arc<dyn Verifier>,
+    /// Back-office (spec 028) ; absent : `/admin` non monté.
+    pub admin: Option<Arc<admin::Admin>>,
 }
 
 /// Client OpenAI côté serveur.
@@ -58,7 +61,9 @@ const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// Routes et couches. Traces : méthode, chemin sans requête, statut, durée, identifiant ; jamais les en-têtes
 /// (jeton) ni les corps (FR-2213).
 pub fn router(state: AppState) -> Router {
+    let admin = state.admin.is_some();
     Router::new()
+        .merge(if admin { admin::router() } else { Router::new() })
         .merge(routes::health::router())
         .merge(routes::installs::router())
         .merge(routes::quota::router())

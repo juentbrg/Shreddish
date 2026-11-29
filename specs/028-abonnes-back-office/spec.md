@@ -91,4 +91,14 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
 - Notifications réelles (types, sous-types) et prix fournis.
 
 ## Statut au 2026-11-29
-Spécifiée ; implémentation en cours sur `feat/abonnes`.
+Implémenté sur `feat/abonnes` (backend) : vérificateur `appstore`, notifications, abonnements, back-office
+`/admin` (tableau de bord, abonnés, fiche, accès offerts, partenaires, rapport, journal), commande
+`hash-password`. Tests sur vrai Postgres avec une chaîne de certificats de test. Rien n'est vérifié contre
+Apple : à refaire dans le bac à sable quand le compte payant sera pris.
+
+## Mise en service (quand le compte sera pris)
+1. App Store Connect : URL des notifications V2 (production et bac à sable) :
+   `https://<domaine>/v1/appstore/notifications`.
+2. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
+   `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/chemin/AppleRootCA-G3.cer`.
+3. `ADMIN_PASSWORD_HASH` (commande `hash-password`), `ADMIN_TRUST_PROXY=true` derrière le proxy.

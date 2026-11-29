@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% block title %}Abonnés{% endblock %}
+{% block content %}
+<h1>Abonnés</h1>
+<form class="filters" hx-get="/admin/subscribers" hx-target="#rows" hx-trigger="change, keyup delay:300ms from:input[name=q]" hx-push-url="true">
+  <select name="status">
+    <option value="" {% if status == "" %}selected{% endif %}>Tous</option>
+    <option value="active" {% if status == "active" %}selected{% endif %}>Actifs</option>
+    <option value="trial" {% if status == "trial" %}selected{% endif %}>En essai</option>
+    <option value="grace" {% if status == "grace" %}selected{% endif %}>Paiement en échec</option>
+    <option value="expired" {% if status == "expired" %}selected{% endif %}>Expirés</option>
+    <option value="revoked" {% if status == "revoked" %}selected{% endif %}>Remboursés</option>
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Identifiant de transaction d'origine">
+</form>
+<div class="card scroll"><table>
+  <thead><tr><th>Abonnement</th><th>Produit</th><th>État</th><th>Offre</th><th>Jusqu'au</th><th>Renouv.</th><th>Appareils</th><th>Depuis</th></tr></thead>
+  <tbody id="rows">{% include "admin/subscriber_rows.html" %}</tbody>
+</table></div>
+{% endblock %}

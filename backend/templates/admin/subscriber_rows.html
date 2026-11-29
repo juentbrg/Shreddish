@@ -1,0 +1,13 @@
+{% for r in rows %}
+<tr>
+  <td><a href="/admin/subscribers/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.product }}</td>
+  <td><span class="badge {{ r.status_class }}">{{ r.status }}</span></td><td>{{ r.offer }}</td><td>{{ r.until }}</td>
+  <td>{% if r.auto_renew %}Oui{% else %}<span class="bad-text">Non</span>{% endif %}</td><td>{{ r.installs }}</td><td>{{ r.since }}</td>
+</tr>
+{% endfor %}
+{% if rows.is_empty() %}<tr><td colspan="8" class="muted">Aucun abonné.</td></tr>{% endif %}
+{% if let Some(page) = next_page %}
+<tr id="more"><td colspan="8">
+  <button class="ghost" hx-get="/admin/subscribers?page={{ page }}" hx-include=".filters" hx-target="#more" hx-swap="outerHTML">Afficher plus</button>
+</td></tr>
+{% endif %}

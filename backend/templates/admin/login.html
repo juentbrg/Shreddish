@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Connexion · Back-office Shreddish</title>
+  <link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body class="login">
+  <form method="post" action="/admin/login" class="card narrow">
+    <h1>Shreddish</h1>
+    <p class="muted">Back-office</p>
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    <label>Mot de passe <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+    <button type="submit">Se connecter</button>
+  </form>
+</body>
+</html>
