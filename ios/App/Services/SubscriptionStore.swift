@@ -2,13 +2,14 @@ import Foundation
 import Observation
 import StoreKit
 
-/// Abonnement (spec 017, FR-1715) : mensuel 7,99 €, annuel 49,99 €, essai de 7 jours.
-/// La première semaine est offerte avant toute demande de paiement (FR-1717). En build Debug, accès complet.
+/// Abonnement (spec 017, FR-1715) : mensuel 7,99 €, annuel 49,99 €, essai Apple de 7 jours, seule période
+/// gratuite (offre d'introduction, une fois par identifiant Apple). En build Debug, accès complet.
+/// Transactions vérifiées envoyées au backend quand il est configuré (`EntitlementSync`).
 @MainActor
 @Observable
 final class SubscriptionStore {
     static let productIDs = ["app.shreddish.yearly", "app.shreddish.monthly"]
-    static let freeWeekKey = "freeWeekUsed"
+    static let accountTokenKey = "appAccountToken"
 
     private(set) var products: [Product] = []
     private(set) var isSubscribed = false
@@ -22,10 +23,12 @@ final class SubscriptionStore {
     /// Paiement exigé (Release) ; en Debug et en test, l'app reste utilisable sans abonnement.
     let isEnforced: Bool
     private var updates: Task<Void, Never>?
+    private let sync: EntitlementSync?
 
-    init(enforced: Bool, defaults: UserDefaults = .standard) {
+    init(enforced: Bool, defaults: UserDefaults = .standard, sync: EntitlementSync? = nil) {
         isEnforced = enforced
         self.defaults = defaults
+        self.sync = sync
         updates = Task { [weak self] in
             // Droits déjà acquis chargés dès le lancement (`Transaction.updates` ne les rejoue pas).
             await self?.refresh()
@@ -36,14 +39,17 @@ final class SubscriptionStore {
         }
     }
 
-    /// Première semaine générée : la suivante demandera l'abonnement.
-    var freeWeekUsed: Bool {
-        get { defaults.bool(forKey: Self.freeWeekKey) }
-        set { defaults.set(newValue, forKey: Self.freeWeekKey) }
-    }
+    /// Génération autorisée : abonné (essai compris) ou paiement non exigé.
+    var hasAccess: Bool { !isEnforced || isSubscribed }
 
-    /// Génération autorisée : abonné, première semaine, ou paiement non exigé.
-    var hasAccess: Bool { !isEnforced || isSubscribed || !freeWeekUsed }
+    /// Identifiant pseudonyme de l'installation joint aux achats (`appAccountToken`) : relie la transaction à
+    /// l'installation dans le back-office. Créé une fois, gardé sur l'appareil.
+    var accountToken: UUID {
+        if let raw = defaults.string(forKey: Self.accountTokenKey), let token = UUID(uuidString: raw) { return token }
+        let token = UUID()
+        defaults.set(token.uuidString, forKey: Self.accountTokenKey)
+        return token
+    }
 
     func load() async {
         if products.isEmpty {
@@ -58,16 +64,22 @@ final class SubscriptionStore {
 
     func refresh() async {
         var current: Transaction?
+        var proof: String?
         for await entitlement in Transaction.currentEntitlements {
             if case let .verified(transaction) = entitlement, transaction.revocationDate == nil,
                Self.productIDs.contains(transaction.productID) {
                 current = transaction
+                proof = entitlement.jwsRepresentation
             }
         }
         isSubscribed = current != nil
         guard let current else {
             active = nil
             return
+        }
+        if let sync, let proof {
+            let id = current.id
+            Task.detached { await sync.send(jws: proof, transactionID: id) }
         }
         var willRenew = true
         if let group = current.subscriptionGroupID,
@@ -103,7 +115,7 @@ final class SubscriptionStore {
     func purchase(_ product: Product) async {
         purchaseError = nil
         do {
-            switch try await product.purchase() {
+            switch try await product.purchase(options: [.appAccountToken(accountToken)]) {
             case let .success(.verified(transaction)):
                 await transaction.finish()
                 await refresh()

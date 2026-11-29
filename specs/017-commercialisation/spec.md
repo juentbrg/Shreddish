@@ -91,11 +91,11 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1713 : icônes décoratives de taille fixe dans des cadres fixes (texte : Dynamic Type partout).
   - FR-1714 : grossesse non détectable : rappel à l'accueil, dans les CGU et sur l'écran des cibles (profils
     femme) ; export RGPD sans les images des photos de progrès (date et pose seulement).
-  - FR-1715 :
-    - accès gratuit consommé par la première action IA, quelle qu'elle soit, au lieu de l'offre
-      d'introduction de 7 jours (non configurable sans compte payant ; testable en local avec un fichier
-      de configuration StoreKit) ;
-    - drapeau en UserDefaults, gardé par « Supprimer toutes mes données » (pas de nouvel essai).
+  - FR-1715 : essai Apple de 7 jours, seule période gratuite (décidé le 2026-11-29 : plus de semaine
+    offerte ni de drapeau local) ; écran d'achat à la première action IA sans essai ni abonnement ;
+    testable en local avec le fichier de configuration StoreKit, offre réelle à créer dans App Store Connect
+    (compte payant). « J'ai un code » : feuille de saisie d'Apple (codes d'offre, spec 028). Transaction
+    jointe à l'installation (`appAccountToken`) et envoyée au backend si `BACKEND_URL` défini au build.
   - FR-1717 : seuls noms et nombre de plats en direct.
   - FR-1718 : carte progrès sans courbe ; delta de poids affiché par défaut.
 - Fait, hors exigences numérotées (préparation App Store, 2026-11-28) :
@@ -108,9 +108,6 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
 - Numérotation : pas de FR-1707.
 
 ## À décider
-- Modèle gratuit / payant : aujourd'hui première semaine offerte puis essai Apple de 7 jours (deux périodes
-  gratuites ; drapeau local contourné en réinstallant). Pistes : écran d'achat avec essai dès l'accueil, ou
-  semaine offerte contrôlée par le serveur sans essai Apple.
 - Photos des plats : bibliothèque de plats types générée une fois (coût unique ≈ 5-20 $), reportée.
 - Support : adresse e-mail et site (mentions légales, confidentialité, conditions) avec le nom de domaine.
 - Coût IA mesuré (gpt-6-luna, 20/11/2026) : semaine + 28 recettes ≈ 0,013 $, repas remplacé

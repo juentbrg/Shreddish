@@ -9723,6 +9723,34 @@
         }
       }
     },
+    "J'ai un code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe einen Code"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tengo un código"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho un codice"
+          }
+        }
+      }
+    },
     "Jamais envoyé": {
       "extractionState": "manual",
       "localizations": {

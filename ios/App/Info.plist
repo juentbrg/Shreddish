@@ -30,6 +30,11 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Scanner le code-barres d'un aliment pour l'ajouter au journal.</string>
 	<key>NSHealthShareUsageDescription</key>
@@ -38,6 +43,8 @@
 	<string>Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Ajouter ta liste de courses dans Rappels, quand tu le demandes.</string>
+	<key>ShreddishBackendURL</key>
+	<string>$(BACKEND_URL)</string>
 	<key>ShreddishOpenAIKey</key>
 	<string>$(OPENAI_API_KEY)</string>
 	<key>UIAppFonts</key>
