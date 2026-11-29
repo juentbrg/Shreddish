@@ -111,6 +111,11 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
     notifications 64 Kio) ; adresse du client lue dans `X-Real-IP` seulement si `TRUST_PROXY=true`.
 - FR-2809 Journal d'audit : connexion, accès offert ou retiré, partenaire créé, modifié ou supprimé ; date,
   action, cible.
+- FR-2815 Conservation : purge au démarrage puis toutes les 24 h dans le serveur (`shreddish-api purge` à la
+  main). Abonnement terminé depuis plus de 25 mois (plus tardive de l'expiration, du délai de grâce et de la
+  révocation ; jamais sans date de fin) : supprimé avec ses événements et ses liaisons ; événements sans
+  abonnement reçus il y a plus de 25 mois ; compteurs d'IA de plus de 90 jours ; tickets IA expirés depuis
+  plus d'un jour ; sessions admin expirées.
 
 ## Hors champ (lots suivants)
 - Client App Store Server API (historique, recherche de commande) : demande une clé `.p8`, donc le compte payant.
@@ -132,18 +137,19 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.
-2. Conteneurs (`backend/compose.prod.yaml`) : API, Postgres sur réseau interne, sauvegarde quotidienne
+2. Conteneurs (`backend/compose.prod.yaml`) : Caddy, API, Postgres sur réseau interne, sauvegarde quotidienne
    (`backend/backups/`, 14 jours, à copier hors du VPS). `backend/.env.prod` d'après `.env.example`, plus
    `POSTGRES_PASSWORD` ; racine Apple dans `backend/certs/`. Lancement :
    `docker compose -f compose.prod.yaml --env-file .env.prod up -d --build`. `APP_ENV=production`,
-   `TRUST_PROXY=true` et l'API publiée sur 127.0.0.1:8080 seulement : fixés par le fichier compose.
+   `TRUST_PROXY=true` et l'API joignable par Caddy seulement : fixés par le fichier compose.
 3. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
    `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer`.
    `ADMIN_PASSWORD_HASH` et `ADMIN_TOTP_SECRET` : `docker run --rm -i shreddish-api hash-password`, puis
    `docker run --rm shreddish-api totp-secret` (lien à scanner dans l'appli d'authentification) ;
    `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
-4. Proxy (nginx) : HTTPS obligatoire, en-tête d'adresse réécrit (jamais celui du client) et hôte transmis :
-   `proxy_set_header X-Real-IP $remote_addr;` et `proxy_set_header Host $host;`. Sans proxy de confiance,
-   `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
-5. Non vérifié derrière un vrai proxy ni en HTTPS : à contrôler à la mise en ligne (en-têtes, cookie `__Host-`,
-   limites par adresse).
+4. Proxy (Caddy, `backend/Caddyfile`) : seul service exposé (80, 443) ; certificat Let's Encrypt automatique
+   (`SITE_DOMAIN`, `ACME_EMAIL` dans `.env.prod`, DNS du domaine et de `www` pointé sur le VPS avant le
+   démarrage) ; `X-Real-IP` toujours écrasé par l'adresse réelle ; journaux sans adresse IP ni en-têtes,
+   10 Mo × 3 au plus. Sans proxy de confiance, `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
+5. Vérifié en local (certificat interne pour `localhost`) : HTTPS, redirection HTTP, en-tête d'adresse,
+   journaux. À contrôler à la mise en ligne : certificat réel, cookie `__Host-`, limites par adresse.

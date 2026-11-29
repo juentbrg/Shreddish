@@ -147,6 +147,28 @@ pub struct SiteConfig {
     pub host: Option<String>,
 }
 
+/// Typographie des mentions : espace fine insécable dans les nombres (SIREN ; code postal intact) et
+/// devant `?`, `!`, `;`, `:`, pour qu'aucun retour à la ligne ne les coupe.
+fn unbreakable(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    for (i, &c) in chars.iter().enumerate() {
+        let next = chars.get(i + 1).copied();
+        let digits_after = chars
+            .get(i + 1..i + 4)
+            .is_some_and(|d| d.iter().all(char::is_ascii_digit))
+            && !chars.get(i + 4).is_some_and(char::is_ascii_digit);
+        let thousands = i > 0 && chars[i - 1].is_ascii_digit() && digits_after;
+        let before_punct = matches!(next, Some('?' | '!' | ';' | ':'));
+        out.push(if c == ' ' && (thousands || before_punct) {
+            '\u{202F}'
+        } else {
+            c
+        });
+    }
+    out
+}
+
 impl SiteConfig {
     pub fn from_env() -> Self {
         let read = |name: &str| {
@@ -162,9 +184,9 @@ impl SiteConfig {
                 .to_owned(),
             contact_email: read("SITE_CONTACT_EMAIL"),
             app_store_url: read("SITE_APP_STORE_URL"),
-            publisher: read("SITE_PUBLISHER"),
+            publisher: read("SITE_PUBLISHER").map(|v| unbreakable(&v)),
             director: read("SITE_DIRECTOR"),
-            host: read("SITE_HOST"),
+            host: read("SITE_HOST").map(|v| unbreakable(&v)),
         }
     }
 
@@ -338,6 +360,14 @@ fn limit(name: &str, default: i32) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legal_text_keeps_numbers_and_punctuation_together() {
+        assert_eq!(
+            super::unbreakable("SIREN 882 257 124, 31000 Toulouse : ok"),
+            "SIREN 882\u{202F}257\u{202F}124, 31000 Toulouse\u{202F}: ok"
+        );
+    }
 
     /// Une seule fonction : variables d'environnement partagées par tout le processus.
     #[test]

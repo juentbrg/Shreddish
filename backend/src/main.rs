@@ -60,6 +60,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     let db = Database::connect(&config.database_url).await?;
     Migrator::up(&db, None).await?;
+    // `shreddish-api purge` : purge des données échues, une fois (la purge tourne aussi chaque jour dans le serveur).
+    if std::env::args().nth(1).as_deref() == Some("purge") {
+        let purged = shreddish_api::retention::purge(&db).await?;
+        println!("{purged:?}");
+        return Ok(());
+    }
     let verifier: Arc<dyn Verifier> = match &config.verifier {
         VerifierKind::Dev => Arc::new(DevVerifier),
         VerifierKind::None => Arc::new(NoVerifier),
@@ -82,6 +88,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             )?)
         }
     };
+    shreddish_api::retention::spawn(db.clone());
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!("écoute sur {}", config.bind_addr);
     let ai = config.openai.clone().map(AiClient::new).transpose()?;
