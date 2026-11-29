@@ -125,4 +125,13 @@ struct EnergyCalibrationTests {
         let step = EnergyCalibration.nextAdjustment(current: 0, formulaTdee: 2600, observedTdee: 2295)
         #expect(step == -150)
     }
+
+    @Test func activeEnergyNeedsTenOfTheLastFourteenDays() {
+        let today = LocalDay(key: 20_261_130)
+        let three = Dictionary(uniqueKeysWithValues: (1...3).map { (today.adding(days: -$0), 600.0) })
+        #expect(EnergyCalibration.averageActiveKcal(daily: three, today: today) == nil)
+        var ten = Dictionary(uniqueKeysWithValues: (1...10).map { (today.adding(days: -$0), 500.0) })
+        ten[today] = 2000 // jour en cours, incomplet : ignoré
+        #expect(EnergyCalibration.averageActiveKcal(daily: ten, today: today) == 500)
+    }
 }

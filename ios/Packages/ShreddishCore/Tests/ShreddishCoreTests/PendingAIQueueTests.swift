@@ -39,4 +39,14 @@ struct PendingAIQueueTests {
         #expect(queue.drain(now: then.addingTimeInterval(4 * 24 * 3600)).isEmpty)
         #expect(queue.isEmpty)
     }
+
+    @Test func requestStaysUntilRemovedAfterExecution() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let request = PendingAIRequest(action: .reduceCost(planID: UUID()), message: "Courses", queuedAt: now)
+        queue.enqueue(request)
+        #expect(queue.pruned(now: now) == [request])
+        #expect(queue.requests == [request]) // toujours là tant que l'action n'a pas tourné
+        queue.remove(request)
+        #expect(queue.isEmpty)
+    }
 }

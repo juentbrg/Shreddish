@@ -69,6 +69,18 @@ public struct PendingAIQueue: Sendable {
         return list
     }
 
+    /// Demandes encore valables, dans l'ordre ; les trop anciennes sont retirées.
+    public func pruned(now: Date) -> [PendingAIRequest] {
+        let list = requests.filter { now.timeIntervalSince($0.queuedAt) < Self.maxAge }
+        save(list)
+        return list
+    }
+
+    /// Retire une demande exécutée (ou abandonnée) : jamais avant, pour survivre à une fermeture en cours de route.
+    public func remove(_ request: PendingAIRequest) {
+        save(requests.filter { $0 != request })
+    }
+
     public func removeAll() { save([]) }
 
     private func save(_ list: [PendingAIRequest]) {

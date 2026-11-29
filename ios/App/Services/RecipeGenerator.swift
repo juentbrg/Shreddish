@@ -20,6 +20,9 @@ final class RecipeGenerator {
     /// Sessions en cours d'écriture, puis en échec pendant ce lancement (« planning-index »).
     private(set) var sessionsInFlight: Set<String> = []
     private var failedSessions: Set<String> = []
+    /// Recettes refusées une fois pour un allergène dans les étapes : la suivante est gardée (alerte sur le
+    /// repas), pour ne pas redemander sans fin.
+    private var allergyRefused: Set<PersistentIdentifier> = []
 
     init(client: OpenAIClient, keyStore: any APIKeyStore) {
         self.client = client
@@ -166,7 +169,9 @@ final class RecipeGenerator {
                 // Plat déjà en conflit (allergie ajoutée depuis) : signalé sur le repas, recette gardée.
                 let addsAllergen = AllergyGuard.conflict(in: written, allergies: request.allergies) != nil
                     && AllergyGuard.conflict(in: meal.dto, allergies: request.allergies) == nil
-                if !addsAllergen {
+                if addsAllergen, !self.allergyRefused.contains(id) {
+                    self.allergyRefused.insert(id)
+                } else {
                     meal.steps = parsed
                     try? context.save()
                 }

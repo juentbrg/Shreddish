@@ -87,13 +87,17 @@ final class HealthService {
         if !points.isEmpty { try? context.save() }
     }
 
+    /// Moyenne par jour renseigné, nil sous 10 jours sur 14 (FR-1709).
     private func activeEnergy(store: HKHealthStore, clock: any AppClock) async -> Double? {
-        let start = clock.calendar.startOfDay(for: clock.calendar.date(byAdding: .day, value: -14, to: clock.now) ?? clock.now)
+        let days = EnergyCalibration.activeWindowDays
+        let start = clock.calendar.startOfDay(for: clock.calendar.date(byAdding: .day, value: -days, to: clock.now) ?? clock.now)
         let end = clock.calendar.startOfDay(for: clock.now)
-        let total = await quantitySamples(.activeEnergyBurned, since: start, store: store)
-            .filter { $0.endDate <= end }
-            .reduce(0) { $0 + $1.quantity.doubleValue(for: .kilocalorie()) }
-        return total > 0 ? total / 14 : nil
+        var daily: [LocalDay: Double] = [:]
+        for sample in await quantitySamples(.activeEnergyBurned, since: start, store: store) where sample.endDate <= end {
+            daily[LocalDay(date: sample.startDate, calendar: clock.calendar), default: 0]
+                += sample.quantity.doubleValue(for: .kilocalorie())
+        }
+        return EnergyCalibration.averageActiveKcal(daily: daily, today: clock.today)
     }
 
     private func exportIntake(store: HKHealthStore, context: ModelContext, clock: any AppClock) async {

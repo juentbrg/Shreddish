@@ -100,6 +100,9 @@ public enum ValidationIssue: Equatable, Sendable {
     case unverifiedMeals(count: Int)
     /// Semaine faite jour par jour (repli) : batch cooking demandé mais aucune session (spec 001, FR-014).
     case batchCookingSkipped
+    /// Repas signalés après le rapprochement Ciqual (aliment relié laitier, produit acheté) : allergène possible,
+    /// alerte sur le repas (garde-fous allergies).
+    case allergyFlagged(count: Int)
 
     /// Écart à la cible : recalculé après les macros Ciqual et l'ajustement des portions (spec 010).
     public var isRecomputed: Bool {
