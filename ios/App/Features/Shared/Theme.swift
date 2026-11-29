@@ -135,10 +135,13 @@ extension View {
     }
 
     /// Liste ou formulaire sur fond papier, lignes en cartes.
+    /// Liste aux couleurs de l'app : sections en cartes arrondies avec marges, fond papier.
     func themedList() -> some View {
-        scrollContentBackground(.hidden)
+        listStyle(.insetGrouped)
+            .listSectionSpacing(14)
+            .scrollContentBackground(.hidden)
             .background(Theme.paper)
-            .modifier(ReadableMargins())
+            .modifier(ReadableMargins(minimum: 20))
     }
 
     /// Écran défilant sur fond papier.
@@ -151,11 +154,13 @@ extension View {
 /// Largeur de lecture : sur un grand écran (iPhone Duo ouvert), contenu défilant centré dans une colonne de
 /// `Theme.readableWidth` ; sans effet sur un iPhone classique. Suit les changements de taille de la fenêtre.
 struct ReadableMargins: ViewModifier {
+    /// Marge minimale (listes : 20 pt, comme les cartes des écrans défilants).
+    var minimum: CGFloat = 0
     @State private var margin: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .contentMargins(.horizontal, max(margin, minimum), for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 margin = max(0, (width - Theme.readableWidth) / 2)
             }
@@ -280,16 +285,48 @@ struct MealTile: View {
 
 // MARK: - Listes
 
-/// Titre de section de liste : même police que `SectionTitle`, sans majuscules forcées.
+/// Titre de section de liste : petites capitales grises, comme les groupes des réglages.
 struct ListHeader<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
         content
-            .font(Theme.display(18, .bold, relativeTo: .headline))
-            .foregroundStyle(Theme.ink)
-            .textCase(nil)
+            .font(Theme.text(.footnote, .bold))
+            .foregroundStyle(Theme.muted)
+            .textCase(.uppercase)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// En-tête d'une sous-page : icône de couleur, état en une ligne, explication. Première section d'une liste.
+struct PageHero: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let message: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(Theme.display(19, .bold, relativeTo: .headline))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(message)
+                    .font(Theme.text(.footnote))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }
 

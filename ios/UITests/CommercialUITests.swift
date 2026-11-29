@@ -132,6 +132,23 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "share-week-budget")
     }
 
+    /// Sous-pages des réglages (captures).
+    func testSettingsSubPages() {
+        let app = launch()
+        onboard(app)
+        for id in ["preferencesSettings", "macroSettings", "householdSettings", "notificationSettings", "healthSettings",
+                   "subscriptionSettings", "privacySettings", "profileSettings"] {
+            app.buttons["settings"].tap()
+            let row = app.buttons[id]
+            reveal(row, in: app)
+            row.tap()
+            sleep(1)
+            Self.saveScreenshot(app, name: "sub-\(id)")
+            app.back()
+            app.back()
+        }
+    }
+
     /// Sous-pages repensées : réglages, bilan de la semaine (captures).
     func testRedesignedSubPages() {
         let app = launch()

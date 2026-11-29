@@ -59,6 +59,16 @@ struct PrivacySettingsView: View {
     var body: some View {
         List {
             Section {
+                PageHero(
+                    symbol: "lock.shield.fill", tint: Theme.success,
+                    title: String(localized: "Tes données restent sur ton iPhone"),
+                    message: String(localized: """
+                        Seules tes cibles et préférences partent à OpenAI, \
+                        avec ton accord. Aucun compte, aucun traceur.
+                        """)
+                )
+            }
+            Section {
                 NavigationLink("Politique de confidentialité") { LegalText(title: "Confidentialité", text: LegalTexts.privacy) }
                 NavigationLink("Conditions d'utilisation") { LegalText(title: "Conditions", text: LegalTexts.terms) }
             }

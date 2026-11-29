@@ -11,6 +11,17 @@ struct SubscriptionSettingsView: View {
     var body: some View {
         let store = model.subscriptions
         List {
+            Section {
+                PageHero(
+                    symbol: "sparkles", tint: Theme.wheatInk,
+                    title: store.active.map { $0.isTrial ? String(localized: "Essai en cours") : String(localized: "Abonnement actif") }
+                        ?? String(localized: "Shreddish complet"),
+                    message: String(localized: """
+                        Menus de la semaine, recettes, courses au prix \
+                        réel, suivi : un abonnement pour tout le foyer.
+                        """)
+                )
+            }
             if let active = store.active {
                 Section {
                     LabeledContent("Formule", value: active.isYearly ? String(localized: "Annuelle") : String(localized: "Mensuelle"))

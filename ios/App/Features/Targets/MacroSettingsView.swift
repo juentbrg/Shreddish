@@ -10,6 +10,16 @@ struct MacroSettingsView: View {
     var body: some View {
         Form {
             if let profile = profiles.first {
+                if let targets = profile.targets(clock: model.clock) {
+                    Section {
+                        PageHero(
+                            symbol: "chart.pie.fill", tint: Theme.protein.ink,
+                            title: String(localized: "\(Format.kcal(Double(targets.targetKcal))) par jour"),
+                            message: "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g · "
+                                + String(localized: "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.")
+                        )
+                    }
+                }
                 overrideSection(
                     title: "Protéines", unit: "g/kg",
                     value: Binding(get: { profile.proteinPerKg }, set: { profile.proteinPerKg = $0 }),
