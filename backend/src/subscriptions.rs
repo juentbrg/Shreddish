@@ -32,20 +32,24 @@ pub async fn upsert(
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, false), COALESCE($11, true), $12, $13, $14,
                 $15, $16, $13)
              ON CONFLICT (original_transaction_id) DO UPDATE SET
-                product_id = EXCLUDED.product_id,
-                last_transaction_id = EXCLUDED.last_transaction_id,
+                -- Champs de la transaction : seulement si elle n'est pas plus ancienne que celle enregistrée
+                -- (remboursement d'une période passée signé après un renouvellement).
+                product_id = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.product_id ELSE subscriptions.product_id END,
+                last_transaction_id = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.last_transaction_id
+                    ELSE subscriptions.last_transaction_id END,
                 first_purchase_at = COALESCE(subscriptions.first_purchase_at, EXCLUDED.first_purchase_at),
-                purchase_at = EXCLUDED.purchase_at,
-                expires_at = EXCLUDED.expires_at,
+                purchase_at = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.purchase_at ELSE subscriptions.purchase_at END,
+                expires_at = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.expires_at ELSE subscriptions.expires_at END,
+                revoked_at = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.revoked_at ELSE subscriptions.revoked_at END,
+                offer_type = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.offer_type ELSE subscriptions.offer_type END,
+                offer_identifier = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.offer_identifier
+                    ELSE subscriptions.offer_identifier END,
+                price_milli = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.price_milli ELSE subscriptions.price_milli END,
+                currency = CASE WHEN (subscriptions.purchase_at IS NULL OR EXCLUDED.purchase_at IS NULL OR EXCLUDED.purchase_at >= subscriptions.purchase_at) THEN EXCLUDED.currency ELSE subscriptions.currency END,
+                acquisition_offer = COALESCE(subscriptions.acquisition_offer, EXCLUDED.offer_identifier),
                 grace_expires_at = CASE WHEN $17 THEN EXCLUDED.grace_expires_at ELSE subscriptions.grace_expires_at END,
-                revoked_at = EXCLUDED.revoked_at,
                 billing_retry = COALESCE($10, subscriptions.billing_retry),
                 auto_renew = COALESCE($11, subscriptions.auto_renew),
-                offer_type = EXCLUDED.offer_type,
-                offer_identifier = EXCLUDED.offer_identifier,
-                acquisition_offer = COALESCE(subscriptions.acquisition_offer, EXCLUDED.offer_identifier),
-                price_milli = EXCLUDED.price_milli,
-                currency = EXCLUDED.currency,
                 last_signed_at = EXCLUDED.last_signed_at,
                 updated_at = now()
              WHERE subscriptions.last_signed_at < EXCLUDED.last_signed_at",
@@ -153,14 +157,8 @@ pub async fn apply_proof(
     install_id: Uuid,
     tx: &VerifiedTransaction,
 ) -> Result<Option<DateTime<Utc>>, AppError> {
-    if tx
-        .app_account_token
-        .is_some_and(|token| token != install_id)
-    {
-        return Err(AppError::InvalidRequest(
-            "Achat lié à une autre installation.".into(),
-        ));
-    }
+    // `appAccountToken` (installation de l'achat) n'est pas comparé : Apple le garde pour les renouvellements et
+    // les restaurations, un autre appareil du foyer en présente donc un différent. Le plafond limite le partage.
     let txn = db.begin().await?;
     upsert(&txn, tx, None).await?;
     let touched = link(&txn, install_id, &tx.original_transaction_id).await?;

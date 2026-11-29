@@ -18,7 +18,8 @@ certificats jusqu'à la racine Apple, l'app (bundle) et l'environnement, puis ab
 - Étant donné une transaction signée valide, alors l'installation est abonnée jusqu'à son expiration.
 - Étant donné une signature falsifiée, une autre app ou un autre environnement, alors refus « requête
   invalide », rien n'est enregistré.
-- Étant donné une transaction dont `appAccountToken` désigne une autre installation, alors refus.
+- Étant donné une restauration sur un autre appareil (transaction portant l'installation de l'achat), alors
+  accès accordé, dans la limite de 5 installations.
 
 ### US2 (P1) : abonnement suivi dans le temps
 Apple prévient le serveur de chaque événement (notifications App Store Server V2) : renouvellement,
@@ -50,15 +51,20 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
 - FR-2801 Vérificateur `appstore` (`ENTITLEMENT_VERIFIER=appstore`) : JWS ES256, chaîne `x5c` de 3 certificats
   validée jusqu'à une racine configurée (Apple Root CA G3 en production, racine de test dans les tests), OID
   Apple sur le certificat feuille et l'intermédiaire, bundle, environnement (`sandbox` ou `production`),
-  identifiant Apple de l'app en production. Bibliothèque : `app-store-server-library` (pas de vérification
+  identifiant Apple de l'app en production. Serveur de production : repli sur le bac à sable (achats de la
+  revue App Store), abonnement enregistré avec son environnement. Bibliothèque : `app-store-server-library` (pas de vérification
   maison de la chaîne). `dev` reste interdit en production.
 - FR-2802 Preuve d'achat (`POST /v1/entitlements/verify`) : transaction signée (`Transaction.jwsRepresentation`).
-  Abonnement enregistré ou mis à jour par `originalTransactionId`, installation liée. `appAccountToken` présent
-  et différent de l'identifiant de l'installation : refus. 5 installations au plus par abonnement (appareils
+  Abonnement enregistré ou mis à jour par `originalTransactionId`, installation liée. `appAccountToken`
+  (installation de l'achat, gardé par Apple pour les renouvellements et les restaurations) enregistré mais pas
+  comparé : un autre appareil du foyer en présente un différent. 5 installations au plus par abonnement (appareils
   d'un foyer) ; au-delà, la plus ancienne liaison est retirée (une preuve partagée ne sert pas indéfiniment).
 - FR-2803 Notifications (`POST /v1/appstore/notifications`, sans jeton, payload signé) : vérifiées comme
   FR-2801, enregistrées par identifiant de notification unique (idempotent, réponse 200 aussi pour un
-  doublon). État de l'abonnement remplacé seulement si la date signée est plus récente que celle enregistrée.
+  doublon). État de l'abonnement remplacé seulement si la date signée est plus récente que celle enregistrée ; champs de
+  la transaction (expiration, révocation, offre, prix) seulement si elle n'est pas plus ancienne que celle
+  enregistrée (remboursement d'une période passée). Revenu : paiements et remboursements dédoublonnés
+  séparément (payé puis remboursé le même mois = 0).
   Signature invalide : 400, rien d'enregistré (Apple réessaie).
 - FR-2804 Source de vérité : l'abonnement. Les colonnes de droit des installations (spec 022) en sont le
   reflet, mises à jour dans la même transaction pour toutes les installations liées : actif jusqu'à la plus
@@ -67,6 +73,7 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
 - FR-2805 Données : identifiants Apple, produit, offre, dates, prix et devise, état de renouvellement. Jamais
   de nom, d'email, ni de donnée de santé. Événements gardés 25 mois, puis effacés. Installation supprimée :
   liaisons effacées.
+- FR-2805b Back-office : abonnés de l'environnement configuré seulement (`APPSTORE_ENVIRONMENT`).
 - FR-2806 Back-office (`/admin`) : pages rendues par le serveur (templates), interactions htmx, aucun build
   JavaScript. Monté seulement si `ADMIN_PASSWORD_HASH` (argon2) est configuré. Session : cookie HttpOnly,
   Secure, SameSite=Strict, 12 h, stockée hachée. Écritures : jeton anti-CSRF par session. Connexion : 5 essais

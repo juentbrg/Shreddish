@@ -26,6 +26,7 @@ fn config() -> AdminConfig {
         apple_commission: 0.15,
         // Une adresse par test : la limite de connexion ne se partage pas entre tests.
         trust_proxy: true,
+        environment: "sandbox".into(),
     }
 }
 
@@ -358,4 +359,60 @@ async fn partner_report_shows_codes_subscribers_revenue_and_commission() {
     .await;
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains(&offer));
+}
+
+/// Paiement remboursé le même mois : revenu nul, pas négatif.
+#[tokio::test]
+async fn same_month_refund_nets_to_zero() {
+    let (app, db) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let offer = format!("REF{}", Uuid::new_v4().simple());
+    let name = format!("Rembourse {}", &offer[3..11]);
+    let form = format!("id=&name={}&offers={offer}&rate=10", name.replace(' ', "+"));
+    assert_eq!(
+        write(
+            &app,
+            Method::POST,
+            "/admin/partners",
+            &session,
+            &form,
+            Some(&session.csrf)
+        )
+        .await
+        .status,
+        StatusCode::OK
+    );
+    let original = format!("2000{}", Uuid::new_v4().simple());
+    let now = Utc::now();
+    exec(
+        &db,
+        "INSERT INTO subscriptions (original_transaction_id, environment, product_id, last_transaction_id,
+            first_purchase_at, expires_at, revoked_at, offer_type, offer_identifier, acquisition_offer, price_milli,
+            currency, last_signed_at)
+         VALUES ($1, 'sandbox', 'app.shreddish.monthly', $1, $2, $3, $2, 3, $4, $4, 4990, 'EUR', $2)",
+        vec![original.clone().into(), now.into(), (now + chrono::Duration::days(30)).into(), offer.clone().into()],
+    )
+    .await;
+    exec(
+        &db,
+        "INSERT INTO subscription_events (notification_uuid, original_transaction_id, notification_type, signed_at,
+            transaction_id, offer_type, offer_identifier, price_milli, currency)
+         VALUES ($1, $2, 'SUBSCRIBED', $3, $2, 3, $4, 4990, 'EUR'), ($5, $2, 'REFUND', $3, $2, 3, $4, 4990, 'EUR')",
+        vec![
+            Uuid::new_v4().to_string().into(),
+            original.clone().into(),
+            now.into(),
+            offer.clone().into(),
+            Uuid::new_v4().to_string().into(),
+        ],
+    )
+    .await;
+    let page = get(&app, "/admin/report", Some(&session.cookie)).await;
+    let row = page
+        .body
+        .split("<tr>")
+        .find(|row| row.contains(&name))
+        .expect("ligne du partenaire");
+    assert!(row.contains("0.00 EUR"), "{row}");
+    assert!(!row.contains("-4.99"), "{row}");
 }

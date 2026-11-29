@@ -243,13 +243,6 @@ async fn forged_or_foreign_transactions_are_refused() {
         verify(&app, &token, apple.sign(&production)).await.0,
         StatusCode::BAD_REQUEST
     );
-    // Achat d'une autre installation.
-    let mut foreign = tx.clone();
-    foreign["appAccountToken"] = json!(Uuid::new_v4());
-    assert_eq!(
-        verify(&app, &token, apple.sign(&foreign)).await.0,
-        StatusCode::BAD_REQUEST
-    );
 
     assert_eq!(entitlement(&db, install).await.0, "none");
 }
@@ -516,4 +509,109 @@ async fn invalid_notification_signature_records_nothing() {
         .0,
         StatusCode::BAD_REQUEST
     );
+}
+
+/// Restauration sur un autre appareil : la transaction garde l'installation de l'achat, accès accordé quand même.
+#[tokio::test]
+async fn restored_purchase_on_another_install_is_accepted() {
+    let apple = TestApple::new();
+    let (app, db) = setup(&apple).await;
+    let (buyer, _) = register(&app).await;
+    let (other, token) = register(&app).await;
+    let now = Utc::now();
+    let mut tx = transaction(&original(), now + Duration::days(30), now);
+    tx["appAccountToken"] = json!(buyer);
+    assert_eq!(
+        verify(&app, &token, apple.sign(&tx)).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(entitlement(&db, other).await.0, "subscribed");
+}
+
+/// Remboursement d'une période passée signé après le renouvellement : l'état courant n'est pas écrasé.
+#[tokio::test]
+async fn refund_of_a_past_period_keeps_the_current_one() {
+    let apple = TestApple::new();
+    let (app, db) = setup(&apple).await;
+    let id = original();
+    let now = Utc::now();
+    let (install, token) = register(&app).await;
+    let first = transaction(&id, now + Duration::days(7), now);
+    assert_eq!(
+        verify(&app, &token, apple.sign(&first)).await.0,
+        StatusCode::OK
+    );
+    let renewed_at = now + Duration::seconds(5);
+    let renewed = transaction(&id, now + Duration::days(37), renewed_at);
+    let body = notification(&apple, "DID_RENEW", &renewed, renewed_at, None);
+    assert_eq!(
+        call(
+            &app,
+            Method::POST,
+            "/v1/appstore/notifications",
+            None,
+            Some(body)
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+
+    let refunded_at = now + Duration::seconds(10);
+    let mut old = first.clone();
+    old["revocationDate"] = json!(ms(refunded_at));
+    old["signedDate"] = json!(ms(refunded_at));
+    let body = notification(&apple, "REFUND", &old, refunded_at, None);
+    assert_eq!(
+        call(
+            &app,
+            Method::POST,
+            "/v1/appstore/notifications",
+            None,
+            Some(body)
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    let (state, until) = entitlement(&db, install).await;
+    assert_eq!(state, "subscribed");
+    assert!(until.unwrap() > now + Duration::days(36));
+}
+
+/// Serveur de production : achats de la revue App Store (bac à sable) acceptés, enregistrés comme tels.
+#[tokio::test]
+async fn production_verifier_accepts_sandbox_purchases() {
+    let apple = TestApple::new();
+    let verifier = AppStoreVerifier::new(
+        vec![apple.root.clone()],
+        true,
+        BUNDLE.into(),
+        Some(1234567890),
+    )
+    .unwrap();
+    let (app, db) = common::setup_with_verifier(Arc::new(verifier)).await;
+    let (_, token) = register(&app).await;
+    let id = original();
+    let now = Utc::now();
+    assert_eq!(
+        verify(
+            &app,
+            &token,
+            apple.sign(&transaction(&id, now + Duration::days(7), now))
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT environment FROM subscriptions WHERE original_transaction_id = $1",
+            [id.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.try_get::<String>("", "environment").unwrap(), "sandbox");
 }

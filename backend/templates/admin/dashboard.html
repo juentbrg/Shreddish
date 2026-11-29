@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
-<h1>Tableau de bord</h1>
+<h1>Tableau de bord <span class="badge">{{ environment }}</span></h1>
 <section class="stats">
   <div class="stat"><span>Abonnés actifs</span><strong>{{ active }}</strong></div>
   <div class="stat"><span>En essai</span><strong>{{ trial }}</strong></div>
