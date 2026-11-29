@@ -1,0 +1,94 @@
+# Spec 028 : abonnés App Store et back-office
+
+Créée le 2026-11-29. Suite des specs 022 (droits par installation) et 023 (proxy IA). Solution maison, sans
+service tiers d'abonnements. Compte Apple Developer payant absent : rien n'est vérifié contre Apple avant le
+bac à sable (constitution, contraintes techniques : exigence bloquée, pas abandonnée).
+
+## Problème
+Le serveur accepte seulement une preuve d'achat de dev (`DevVerifier`) et ne sait rien d'un abonnement après
+sa vérification : ni renouvellement, ni remboursement, ni résiliation. L'auteur n'a aucun moyen de voir ses
+abonnés, ses revenus, ni de suivre des codes promo ou des partenaires. Les utilisateurs n'ont pas de compte :
+l'abonné est identifié par Apple (`originalTransactionId`), l'installation par son identifiant (spec 022).
+
+## User stories
+
+### US1 (P1) : achat vérifié pour de vrai
+L'app envoie la transaction signée par Apple (StoreKit 2, JWS) ; le serveur en vérifie la chaîne de
+certificats jusqu'à la racine Apple, l'app (bundle) et l'environnement, puis abonne l'installation.
+- Étant donné une transaction signée valide, alors l'installation est abonnée jusqu'à son expiration.
+- Étant donné une signature falsifiée, une autre app ou un autre environnement, alors refus « requête
+  invalide », rien n'est enregistré.
+- Étant donné une transaction dont `appAccountToken` désigne une autre installation, alors refus.
+
+### US2 (P1) : abonnement suivi dans le temps
+Apple prévient le serveur de chaque événement (notifications App Store Server V2) : renouvellement,
+résiliation, échec de paiement, remboursement, code utilisé.
+- Étant donné un renouvellement, alors toutes les installations liées restent abonnées jusqu'à la nouvelle date.
+- Étant donné un remboursement ou une révocation, alors elles perdent l'accès tout de suite.
+- Étant donné la même notification reçue deux fois, même en même temps, alors un seul effet.
+- Étant donné une notification plus ancienne reçue après une plus récente, alors l'état reste celui de la
+  plus récente.
+
+### US3 (P2) : back-office
+L'auteur se connecte à `/admin` (mot de passe) et voit ses abonnés et ses revenus.
+- Tableau de bord : abonnés actifs, en essai, en délai de grâce ou nouvelle tentative de paiement,
+  renouvellement coupé, nouveaux et perdus sur 30 jours, revenu estimé du mois (brut et net de commission
+  Apple), par devise.
+- Liste des abonnés (filtres : actif, essai, expiré, remboursé ; recherche par identifiant), fiche d'un
+  abonné : état, offre, installations liées, historique des événements.
+- Accès offert manuellement à une installation (presse, test) pour N jours, et retrait ; chaque action
+  tracée (journal d'audit).
+
+### US4 (P2) : codes promo et partenaires
+Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = une ou plusieurs offres Apple
+(identifiant d'offre), avec un taux de commission.
+- Étant donné un partenaire lié à l'offre `LEA15`, alors son rapport montre, par mois : codes utilisés,
+  abonnés actifs venus de lui, revenu brut et net, commission due.
+- Étant donné une transaction sans offre de partenaire, alors elle compte dans « direct ».
+
+## Exigences
+- FR-2801 Vérificateur `appstore` (`ENTITLEMENT_VERIFIER=appstore`) : JWS ES256, chaîne `x5c` de 3 certificats
+  validée jusqu'à une racine configurée (Apple Root CA G3 en production, racine de test dans les tests), OID
+  Apple sur le certificat feuille et l'intermédiaire, bundle, environnement (`sandbox` ou `production`),
+  identifiant Apple de l'app en production. Bibliothèque : `app-store-server-library` (pas de vérification
+  maison de la chaîne). `dev` reste interdit en production.
+- FR-2802 Preuve d'achat (`POST /v1/entitlements/verify`) : transaction signée (`Transaction.jwsRepresentation`).
+  Abonnement enregistré ou mis à jour par `originalTransactionId`, installation liée. `appAccountToken` présent
+  et différent de l'identifiant de l'installation : refus. 5 installations au plus par abonnement (appareils
+  d'un foyer) ; au-delà, la plus ancienne liaison est retirée (une preuve partagée ne sert pas indéfiniment).
+- FR-2803 Notifications (`POST /v1/appstore/notifications`, sans jeton, payload signé) : vérifiées comme
+  FR-2801, enregistrées par identifiant de notification unique (idempotent, réponse 200 aussi pour un
+  doublon). État de l'abonnement remplacé seulement si la date signée est plus récente que celle enregistrée.
+  Signature invalide : 400, rien d'enregistré (Apple réessaie).
+- FR-2804 Source de vérité : l'abonnement. Les colonnes de droit des installations (spec 022) en sont le
+  reflet, mises à jour dans la même transaction pour toutes les installations liées : actif jusqu'à la plus
+  tardive des dates (expiration de l'abonnement, délai de grâce, accès offert). Révoqué ou remboursé : plus
+  d'accès, sauf accès offert en cours.
+- FR-2805 Données : identifiants Apple, produit, offre, dates, prix et devise, état de renouvellement. Jamais
+  de nom, d'email, ni de donnée de santé. Événements gardés 25 mois, puis effacés. Installation supprimée :
+  liaisons effacées.
+- FR-2806 Back-office (`/admin`) : pages rendues par le serveur (templates), interactions htmx, aucun build
+  JavaScript. Monté seulement si `ADMIN_PASSWORD_HASH` (argon2) est configuré. Session : cookie HttpOnly,
+  Secure, SameSite=Strict, 12 h, stockée hachée. Écritures : jeton anti-CSRF par session. Connexion : 5 essais
+  par 15 minutes et par adresse. Jamais d'accès avec un jeton d'installation.
+- FR-2807 Revenus : prix de la transaction (en millièmes de la devise, fourni par Apple) ; net = brut ×
+  (1 − commission Apple), commission en configuration (`APPLE_COMMISSION`, défaut 0,15 : programme petites
+  entreprises). Estimation, pas une comptabilité : les rapports financiers d'Apple font foi.
+- FR-2808 Partenaires : nom, identifiants d'offre Apple (un ou plusieurs), taux de commission. Rapport mensuel
+  par partenaire et « direct ». Commission calculée sur le net.
+- FR-2809 Journal d'audit : connexion, accès offert ou retiré, partenaire créé, modifié ou supprimé ; date,
+  action, cible.
+
+## Hors champ (lots suivants)
+- Client App Store Server API (historique, recherche de commande) : demande une clé `.p8`, donc le compte payant.
+- App iOS : `appAccountToken` = identifiant d'installation à l'achat, envoi de la transaction signée, bouton
+  « J'ai un code » (`offerCodeRedemption`).
+- Offres de reconquête signées, exports comptables, plusieurs comptes admin.
+
+## Points à vérifier dans le bac à sable
+- Contenu de `offerIdentifier` pour un code d'offre (référence de l'offre ou code saisi) : le modèle
+  partenaire = offre Apple marche dans les deux cas.
+- Notifications réelles (types, sous-types) et prix fournis.
+
+## Statut au 2026-11-29
+Spécifiée ; implémentation en cours sur `feat/abonnes`.
