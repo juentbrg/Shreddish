@@ -5101,40 +5101,6 @@
         }
       }
     },
-    "Budget %@ · tolérance %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budget %@ · Toleranz %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budget %@ · tolerance %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Presupuesto %@ · tolerancia %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Budget %1$@ · tolérance %2$@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budget %@ · tolleranza %@"
-          }
-        }
-      }
-    },
     "Budget courses": {
       "localizations": {
         "de": {
