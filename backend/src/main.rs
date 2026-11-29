@@ -37,6 +37,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         return Ok(());
     }
+    // `shreddish-api healthcheck` : sonde du conteneur (image sans curl), `GET /health` sur `BIND_ADDR`.
+    if std::env::args().nth(1).as_deref() == Some("healthcheck") {
+        let bind = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
+        let port = bind.rsplit(':').next().unwrap_or("8080");
+        let status = reqwest::Client::new()
+            .get(format!("http://127.0.0.1:{port}/health"))
+            .timeout(std::time::Duration::from_secs(3))
+            .send()
+            .await?
+            .status();
+        return if status.is_success() {
+            Ok(())
+        } else {
+            Err(format!("/health : {status}").into())
+        };
+    }
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
