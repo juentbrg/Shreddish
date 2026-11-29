@@ -103,6 +103,17 @@ pub struct AppStoreConfig {
     pub root_certs: Vec<String>,
 }
 
+/// Back-office (spec 028 FR-2806). Absent : `/admin` non monté.
+#[derive(Clone, Debug)]
+pub struct AdminConfig {
+    /// Empreinte argon2 (PHC) du mot de passe.
+    pub password_hash: String,
+    /// Commission Apple pour le revenu net (FR-2807).
+    pub apple_commission: f64,
+    /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS), pour la limite de connexion.
+    pub trust_proxy: bool,
+}
+
 pub struct Config {
     pub database_url: String,
     pub bind_addr: SocketAddr,
@@ -110,6 +121,7 @@ pub struct Config {
     pub tickets: TicketPolicy,
     pub openai: Option<OpenAiConfig>,
     pub verifier: VerifierKind,
+    pub admin: Option<AdminConfig>,
 }
 
 impl Config {
@@ -186,6 +198,21 @@ impl Config {
         if verifier == VerifierKind::Dev && var_or("APP_ENV", "development") == "production" {
             return Err("ENTITLEMENT_VERIFIER=dev interdit en production".into());
         }
+        let admin = match env::var("ADMIN_PASSWORD_HASH")
+            .ok()
+            .filter(|hash| !hash.is_empty())
+        {
+            None => None,
+            Some(password_hash) => Some(AdminConfig {
+                password_hash,
+                apple_commission: var_or("APPLE_COMMISSION", "0.15")
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|rate| (0.0..1.0).contains(rate))
+                    .ok_or("APPLE_COMMISSION invalide (0 à 1)")?,
+                trust_proxy: var_or("ADMIN_TRUST_PROXY", "false") == "true",
+            }),
+        };
         Ok(Self {
             database_url,
             bind_addr,
@@ -193,6 +220,7 @@ impl Config {
             tickets,
             openai,
             verifier,
+            admin,
         })
     }
 }

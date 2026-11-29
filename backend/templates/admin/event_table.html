@@ -1,0 +1,9 @@
+{% if events.is_empty() %}<p class="muted">Aucun événement.</p>{% else %}
+<div class="scroll"><table>
+  <thead><tr><th>Date</th><th>Événement</th><th>Abonnement</th><th>Offre</th><th>Prix</th></tr></thead>
+  <tbody>{% for e in events %}
+    <tr><td>{{ e.at }}</td><td><code>{{ e.kind }}</code> <span class="muted">{{ e.subtype }}</span></td>
+      <td>{% if !e.subscription.is_empty() %}<a href="/admin/subscribers/{{ e.subscription }}">{{ e.subscription }}</a>{% endif %}</td>
+      <td>{{ e.offer }}</td><td>{{ e.price }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>{% endif %}

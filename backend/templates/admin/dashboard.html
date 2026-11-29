@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<h1>Tableau de bord</h1>
+<section class="stats">
+  <div class="stat"><span>Abonnés actifs</span><strong>{{ active }}</strong></div>
+  <div class="stat"><span>En essai</span><strong>{{ trial }}</strong></div>
+  <div class="stat warn"><span>Paiement en échec</span><strong>{{ grace }}</strong></div>
+  <div class="stat"><span>Renouvellement coupé</span><strong>{{ auto_renew_off }}</strong></div>
+  <div class="stat good"><span>Nouveaux (30 j)</span><strong>{{ new_30d }}</strong></div>
+  <div class="stat bad"><span>Perdus (30 j)</span><strong>{{ lost_30d }}</strong></div>
+</section>
+<section class="card">
+  <h2>Revenu estimé · {{ month }}</h2>
+  <p class="muted">Net de la commission Apple ({{ commission_rate }}). Estimation : les rapports financiers d'Apple font foi.</p>
+  {% if revenue.is_empty() %}<p class="muted">Aucun paiement ce mois-ci.</p>{% else %}
+  <div class="scroll"><table>
+    <thead><tr><th>Devise</th><th>Paiements</th><th>Brut</th><th>Net</th></tr></thead>
+    <tbody>{% for m in revenue %}<tr><td>{{ m.currency }}</td><td>{{ m.charges }}</td><td>{{ m.gross }}</td><td><b>{{ m.net }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</section>
+<section class="card">
+  <h2>Derniers événements</h2>
+  {% include "admin/event_table.html" %}
+</section>
+{% endblock %}
