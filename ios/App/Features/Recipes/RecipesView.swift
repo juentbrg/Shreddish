@@ -233,7 +233,7 @@ struct SavedRecipeView: View {
                 .padding(.horizontal, 20)
                 .accessibilityIdentifier("queueRecipe")
                 IngredientGrid(ingredients: recipe.ingredients, owned: allPreferences.first?.supplementList ?? [])
-                RecipeSteps(steps: recipe.steps)
+                RecipeSteps(steps: recipe.steps, title: recipe.name)
                 Button("Retirer des recettes", systemImage: "trash", role: .destructive) { confirmDelete = true }
                     .buttonStyle(PillButtonStyle(prominent: false))
                     .confirmationDialog("Retirer cette recette ?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -265,35 +265,34 @@ struct SavedRecipeView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(recipe.type.label)
-                .font(Theme.text(.subheadline, .semibold))
-                .foregroundStyle(recipe.type.tileColors.ink)
-            Text(recipe.name)
-                .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.ink)
-            FlowPills(items: ["\(recipe.prepMinutes) min", Format.cost(recipe.costEUR), Format.kcal(recipe.kcal)])
-            Text(
-                """
-                    Protéines \(Format.grams(recipe.proteinG)) · Glucides \(Format.grams(recipe.carbsG)) · Lipides \
-                    \(Format.grams(recipe.fatG))
-                    """
-            )
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.ink)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 14) {
+                MealTile(type: recipe.type, size: 56)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(recipe.type.label)
+                        .font(Theme.text(.footnote, .bold))
+                        .foregroundStyle(recipe.type.tileColors.ink)
+                    Text(recipe.name)
+                        .font(Theme.display(26, .heavy, relativeTo: .title))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 8) {
+                RecipeStat(value: Format.shortDuration(recipe.prepMinutes), label: String(localized: "préparation"), symbol: "timer")
+                RecipeStat(value: Format.cost(recipe.costEUR), label: String(localized: "la portion"), symbol: "eurosign")
+                RecipeStat(value: Format.kcal(recipe.kcal), label: String(localized: "énergie"), symbol: "flame.fill")
+            }
+            MacroSplit(proteinG: recipe.proteinG, carbsG: recipe.carbsG, fatG: recipe.fatG)
             Text("Quantités de la semaine où tu l'as sauvegardée ; ajustées à tes cibles quand elle revient.")
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 22)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                .fill(recipe.type.tileColors.background)
-                .ignoresSafeArea(edges: .top)
-        )
+        .background(recipe.type.tileColors.background, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
     }
 }
 
