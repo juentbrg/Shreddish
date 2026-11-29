@@ -4115,6 +4115,34 @@
         }
       }
     },
+    "Au lieu du %@ : %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statt %1$@: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instead of %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugar de %1$@: %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invece di %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Au menu": {
       "extractionState": "manual",
       "localizations": {
@@ -5633,6 +5661,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa ti serve"
+          }
+        }
+      }
+    },
+    "Ce que je mange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ich esse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What I eat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que como"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che mangio"
+          }
+        }
+      }
+    },
+    "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ich esse: der Kassenbon abzüglich des Vorrats für die nächsten Wochen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What I eat: the receipt minus the stock left for the following weeks."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que como: el ticket menos la despensa que queda para las semanas siguientes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che mangio: lo scontrino meno le scorte che restano per le settimane successive."
           }
         }
       }
@@ -9897,6 +9981,34 @@
         }
       }
     },
+    "Le budget couvre": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Budget deckt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget covers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El presupuesto cubre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il budget copre"
+          }
+        }
+      }
+    },
     "Le déroulé détaillé, avec les quantités de ta semaine, s'écrit en arrière-plan.": {
       "localizations": {
         "de": {
@@ -9977,6 +10089,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sera dell'ultimo giorno pianificato."
+          }
+        }
+      }
+    },
+    "Le ticket de caisse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Kassenbon"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The checkout receipt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ticket de compra"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo scontrino"
           }
         }
       }
@@ -19001,6 +19141,34 @@
         }
       }
     },
+    "Ticket de caisse : tout ce que tu paies, stock pour la suite compris.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kassenbon: alles, was du bezahlst, inklusive Vorrat für später."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkout receipt: everything you pay for, including stock for later."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket de compra: todo lo que pagas, incluida la despensa para después."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scontrino: tutto ciò che paghi, scorte per dopo comprese."
+          }
+        }
+      }
+    },
     "Ticket estimé": {
       "localizations": {
         "de": {
@@ -20446,6 +20614,34 @@
         }
       }
     },
+    "dégraisse, détaille en portions et congèle dès les courses.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett entfernen, in Portionen schneiden und gleich nach dem Einkauf einfrieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trim the fat, cut into portions and freeze right after shopping."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quita la grasa, córtalo en porciones y congélalo nada más comprarlo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sgrassa, taglia a porzioni e congela subito dopo la spesa."
+          }
+        }
+      }
+    },
     "en cuisine": {
       "localizations": {
         "de": {
@@ -21008,6 +21204,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "media giornaliera"
+          }
+        }
+      }
+    },
+    "même viande, moins chère.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleiches Fleisch, günstiger."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "same meat, cheaper."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "misma carne, más barata."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stessa carne, più economica."
           }
         }
       }

@@ -59,6 +59,20 @@ public struct PurchaseLink: Sendable, Equatable {
     public let edibleYield: Double
 }
 
+/// Achat malin (spec 027) : produit cher (filet mignon) acheté sous la forme d'un équivalent moins cher (rôti de
+/// porc), paré à la maison. La ligne de courses garde l'identifiant du produit d'origine ; prix, formats et libellé
+/// sont ceux de l'équivalent, quantité ramenée à la part gardée après parage.
+public struct SmartBuy: Sendable, Equatable {
+    /// Produit nommé par la recette.
+    public let original: PurchaseProduct
+    /// Produit acheté à la place, sous l'identifiant de l'original.
+    public let product: PurchaseProduct
+    /// g gardés par g acheté après parage (gras, os).
+    public let yield: Double
+    /// Conseil de préparation, clé traduite par l'application (« trim_freeze »).
+    public let tip: String
+}
+
 /// Prix France (médiane des relevés Open Prices, licence ODbL) par code Ciqual, générés par
 /// `tools/prices/build_prices.py`. Aliment absent : médiane de son groupe Ciqual, sinon de son rayon (spec 018).
 public final class PriceCatalog: Sendable {
@@ -85,15 +99,27 @@ public final class PriceCatalog: Sendable {
     let productsById: [String: PurchaseProduct]
     /// Mots de l'identifiant de chaque produit, pour rattacher un nom libre (« tomates concassées en conserve »).
     let productWords: [(words: [String], product: PurchaseProduct)]
+    /// Achats malins par identifiant du produit d'origine (spec 027).
+    let smartBuys: [String: SmartBuy]
 
     public init(
         prices: [Int: FoodPrice], groupRanges: [Int: ClosedRange<Double>] = [:], groupMedians: [Int: Double] = [:],
-        links: [Int: PurchaseLink] = [:]
+        links: [Int: PurchaseLink] = [:], smartBuys: [String: SmartBuy] = [:]
     ) {
+        // Achat malin : aliments de l'original au prix de l'équivalent, part mangée réduite du parage.
+        var prices = prices
+        var links = links
+        for (code, link) in links {
+            guard let swap = smartBuys[link.product.id], let price = swap.product.price else { continue }
+            let yield = link.edibleYield * swap.yield
+            links[code] = PurchaseLink(product: swap.product, edibleYield: yield)
+            prices[code] = FoodPrice(eurPerKg: price, edibleYield: yield)
+        }
         self.prices = prices
         self.groupRanges = groupRanges
         self.groupMedians = groupMedians
         self.links = links
+        self.smartBuys = smartBuys
         var byAisle: [Aisle: [Double]] = [:]
         let products = Dictionary(links.values.map { ($0.product.id, $0.product) }) { first, _ in first }.values
         for product in products where product.unit != .piece {
@@ -103,7 +129,8 @@ public final class PriceCatalog: Sendable {
         var byName: [String: PurchaseProduct] = [:]
         var byId: [String: PurchaseProduct] = [:]
         for product in links.values.map(\.product) {
-            byName[TextNormalizer.singular(product.label)] = product
+            // Achat malin : rattaché par le nom de l'original (« filet mignon »), jamais par celui de l'équivalent.
+            byName[TextNormalizer.singular(smartBuys[product.id]?.original.label ?? product.label)] = product
             byName[TextNormalizer.singular(product.id)] = product
             byId[product.id] = product
         }
@@ -114,6 +141,9 @@ public final class PriceCatalog: Sendable {
 
     /// Produit par identifiant (clé d'une ligne de courses).
     public func product(id: String) -> PurchaseProduct? { productsById[id] }
+
+    /// Achat malin d'un produit, par son identifiant (clé de ligne de courses).
+    public func smartBuy(productId: String) -> SmartBuy? { smartBuys[productId] }
 
     /// Aliment Ciqual « tel qu'acheté » d'un produit (part mangée ≤ 1 la plus haute : cru, égoutté), pour
     /// exprimer un reste en quantité mangeable.
@@ -128,6 +158,7 @@ public final class PriceCatalog: Sendable {
             let foods: [String: [JSONCell]]
             let groups: [String: [Double]]
             let products: [String: [JSONCell]]?
+            let swaps: [String: [JSONCell]]?
         }
         let file = try JSONDecoder().decode(File.self, from: json)
         var products: [String: PurchaseProduct] = [:]
@@ -150,7 +181,18 @@ public final class PriceCatalog: Sendable {
             ranges[group] = low...high
             medians[group] = row.count >= 3 ? row[1] : (low + high) / 2
         }
-        self.init(prices: prices, groupRanges: ranges, groupMedians: medians, links: links)
+        // Achat malin : [produit acheté, part gardée, libellé, conseil].
+        var smartBuys: [String: SmartBuy] = [:]
+        for (id, row) in file.swaps ?? [:] {
+            guard row.count >= 4, let original = products[id], let target = row[0].text.flatMap({ products[$0] }),
+                  let yield = row[1].number, yield > 0, yield <= 1, let label = row[2].text, let tip = row[3].text else { continue }
+            let product = PurchaseProduct(
+                id: id, label: label, unit: target.unit, pieceG: target.pieceG, aisle: target.aisle, price: target.price,
+                packs: target.packs, perishable: target.perishable
+            )
+            smartBuys[id] = SmartBuy(original: original, product: product, yield: yield, tip: tip)
+        }
+        self.init(prices: prices, groupRanges: ranges, groupMedians: medians, links: links, smartBuys: smartBuys)
     }
 
     /// Ligne `products` (libellé, unité d'achat, poids d'une pièce, rayon, prix, paquets, périssable) ;
@@ -176,7 +218,7 @@ public final class PriceCatalog: Sendable {
     public func purchase(for ingredient: IngredientDTO) -> PurchaseLink? {
         if let link = ingredient.foodCode.flatMap({ links[$0] }) { return link }
         let product = productsByName[TextNormalizer.singular(ingredient.name)] ?? product(matching: ingredient.name)
-        return product.map { PurchaseLink(product: $0, edibleYield: 1) }
+        return product.map { PurchaseLink(product: $0, edibleYield: smartBuys[$0.id]?.yield ?? 1) }
     }
 
     /// Mots qui changent le poids acheté (riz cuit) : sans part comestible connue, pas de rattachement par mots.

@@ -26,6 +26,8 @@ public struct GenerationConstraints: Sendable, Equatable {
     public var dayCount = 7
     /// Structure de la journée choisie (spec 026) : plats recalés sur ses cases (moment, heure).
     public var dayStructure: [DaySlot]?
+    /// Ce que couvre le budget (spec 027) : ticket par défaut.
+    public var budgetBasis: BudgetBasis = .checkout
 
     public init(
         targets: MacroTotals, mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,

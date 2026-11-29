@@ -10,11 +10,12 @@ extension PlanGenerator {
         let weekCost = Self.weekCost(of: days, ctx: ctx)
         guard ctx.constraints.budgetCeilingEur > 0, !days.isEmpty, weekCost > ctx.constraints.budgetCeilingEur + 0.01,
               total > 0 else { return days }
-        // Plafond ramené à la part mangée : les jours se comparent au coût de leurs repas (additif), la semaine au
-        // ticket en paquets entiers (spec 013 FR-1305, spec 021 FR-2112).
-        let ceiling = ctx.constraints.budgetCeilingEur * total / weekCost
-        let dayLimit = ceiling / Double(days.count)
-        var excess = total - ceiling
+        // Visée : le budget, la tolérance n'absorbant que le surcoût (spec 027). Ramenée à la part mangée : les jours
+        // se comparent au coût de leurs repas (additif), la semaine au ticket en paquets entiers (spec 013 FR-1305,
+        // spec 021 FR-2112).
+        let target = ctx.constraints.weeklyBudgetEur * total / weekCost
+        let dayLimit = target / Double(days.count)
+        var excess = total - target
         var toRetry: [DayPlanDTO] = []
         // Jours avec une recette sauvegardée gardés : elle serait perdue.
         let recipeNames = Set(ctx.recipes.map(\.name))
@@ -40,7 +41,9 @@ extension PlanGenerator {
             guard let index = result.firstIndex(where: { $0.dayOffset == offset }) else { continue }
             var trial = result
             trial[index] = candidate
-            if VarietyCheck.repeatedDays(trial).count <= VarietyCheck.repeatedDays(result).count { result = trial }
+            // Gardé seulement si la semaine coûte moins : un jour moins cher à manger peut ouvrir des paquets.
+            if VarietyCheck.repeatedDays(trial).count <= VarietyCheck.repeatedDays(result).count,
+               Self.weekCost(of: trial, ctx: ctx) < Self.weekCost(of: result, ctx: ctx) - 0.01 { result = trial }
         }
         return result
     }
@@ -63,9 +66,11 @@ extension PlanGenerator {
         days.flatMap(\.meals).reduce(0) { $0 + $1.costEur }
     }
 
-    /// Coût de la semaine comme l'onglet Courses : paquets entiers moins restes qui se gardent, une portion.
+    /// Coût de la semaine comparé au budget, comme l'onglet Courses : ticket en paquets entiers, ou ticket moins
+    /// les restes qui se gardent, selon le réglage (spec 027).
     static func weekCost(of days: [DayPlanDTO], ctx: Context) -> Double {
         let owned = ctx.constraints.ownedSupplements
-        return ShoppingListBuilder.summary(ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry)).weekCostEur
+        let summary = ShoppingListBuilder.summary(ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry))
+        return summary.budgetCostEur(ctx.constraints.budgetBasis)
     }
 }
