@@ -270,6 +270,26 @@ extension OnboardingUITests {
         XCTAssertTrue(app.textFields["Montant payé (CHF)"].waitForExistence(timeout: 5))
     }
 
+    /// Spec 027, FR-2706 : achat malin proposé (filet de poulet → poulet entier), accepté, ligne recalculée.
+    func testSmartBuyOffer() {
+        let app = launch()
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        app.tab("Courses").tap()
+        let accept = app.buttons["acceptSmartBuy"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "smart-buy-offer")
+        accept.tap()
+        XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
+        let row = app.buttons["shopping-poulet filet|g"]
+        reveal(row, in: app)
+        XCTAssertTrue(row.label.contains("Poulet entier"), row.label)
+        Self.saveScreenshot(app, name: "smart-buy-accepted")
+    }
+
     /// Spec 017, FR-1704 : poids d'un membre modifié = pesée suivie, portion recalculée.
     func testMemberWeighIns() {
         let app = launch()

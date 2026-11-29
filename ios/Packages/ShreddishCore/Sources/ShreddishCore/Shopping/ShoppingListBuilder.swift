@@ -81,14 +81,16 @@ public enum ShoppingListBuilder {
     /// les œufs et les fruits (spec 012). Ingrédients à écouler déduits, prix en paquets entiers (spec 013).
     /// Sans produit connu : fusion par nom, g et ml confondus. Tri par rayon puis nom ; unités invalides et
     /// compléments possédés (spec 004) ignorés.
+    /// `accepted` : achats malins acceptés (spec 027), ceux de l'appareil par défaut.
     public static func build(
         from ingredients: [IngredientDTO], owned: [String] = [], pantry: [IngredientDTO] = [],
-        prices: PriceCatalog = .shared
+        prices: PriceCatalog = .shared, accepted: Set<String>? = nil
     ) -> [ShoppingLine] {
+        let accepted = accepted ?? SmartBuyChoices.accepted()
         var lines: [String: ShoppingLine] = [:]
         var order: [String] = []
         for ingredient in ingredients where !AIOutputValidator.isOwnedSupplement(ingredient.name, owned: owned) {
-            guard let purchase = purchase(of: ingredient, prices: prices) else { continue }
+            guard let purchase = purchase(of: ingredient, prices: prices, accepted: accepted) else { continue }
             if var line = lines[purchase.key] {
                 line.totalQuantity += purchase.totalQuantity
                 line.costEur += purchase.costEur
@@ -100,13 +102,13 @@ public enum ShoppingListBuilder {
             }
         }
         for item in pantry {
-            guard let stock = purchase(of: item, prices: prices), var line = lines[stock.key] else { continue }
+            guard let stock = purchase(of: item, prices: prices, accepted: accepted), var line = lines[stock.key] else { continue }
             let used = min(line.totalQuantity, stock.totalQuantity)
             line.fromPantry += used
             line.totalQuantity -= used
             lines[stock.key] = line
         }
-        return order.compactMap { lines[$0] }.map { priced($0, prices: prices) }.sorted {
+        return order.compactMap { lines[$0] }.map { priced($0, prices: prices, accepted: accepted) }.sorted {
             if $0.aisle != $1.aisle { return $0.aisle.sortIndex < $1.aisle.sortIndex }
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
@@ -114,9 +116,10 @@ public enum ShoppingListBuilder {
 
     /// Quantité achetée pour un ingrédient, avant fusion ; `nil` pour une unité invalide. `costEur` : coût
     /// de la quantité mangée, remplacé par le prix des paquets dans `priced`.
-    static func purchase(of ingredient: IngredientDTO, prices: PriceCatalog) -> ShoppingLine? {
+    static func purchase(of ingredient: IngredientDTO, prices: PriceCatalog, accepted: Set<String> = []) -> ShoppingLine? {
         guard let unit = ingredient.measureUnit else { return nil }
-        if let link = prices.purchase(for: ingredient), let quantity = purchasedQuantity(ingredient, link: link) {
+        if let link = prices.purchase(for: ingredient).map({ smartBought($0, prices: prices, accepted: accepted) }),
+           let quantity = purchasedQuantity(ingredient, link: link) {
             let product = link.product
             let unitKey = product.unit == .ml ? MeasureUnit.g : product.unit
             // Version surgelée d'un produit frais (« haricots verts surgelés ») : ligne à part, au rayon surgelés.
@@ -139,6 +142,12 @@ public enum ShoppingListBuilder {
         )
     }
 
+    /// Achat malin accepté : produit moins cher sous l'identifiant de l'original, part gardée après préparation.
+    static func smartBought(_ link: PurchaseLink, prices: PriceCatalog, accepted: Set<String>) -> PurchaseLink {
+        guard accepted.contains(link.product.id), let swap = prices.smartBuy(productId: link.product.id) else { return link }
+        return PurchaseLink(product: swap.product, edibleYield: link.edibleYield * swap.yield)
+    }
+
     /// Clé qu'aurait aujourd'hui un article enregistré sous ce nom (rattachement aux produits amélioré).
     static func currentKey(of name: String, unit: MeasureUnit, aisle: Aisle, prices: PriceCatalog = .shared) -> String? {
         let probe = IngredientDTO(name: name, quantity: 100, unit: unit.rawValue, aisle: aisle, costEur: 0)
@@ -159,14 +168,14 @@ public enum ShoppingListBuilder {
 
     /// Quantité arrondie (pièces entières avec une marge : 1,1 avocat → 1 ; g et ml à l'unité) et prix en
     /// caisse : paquets entiers au prix de la table, sinon coût mangé ramené à la quantité achetée.
-    private static func priced(_ line: ShoppingLine, prices: PriceCatalog) -> ShoppingLine {
+    private static func priced(_ line: ShoppingLine, prices: PriceCatalog, accepted: Set<String>) -> ShoppingLine {
         var line = line
         let eaten = line.costEur
         let needed = line.totalQuantity + line.fromPantry
         line.totalQuantity = rounded(line.totalQuantity, unit: line.unit)
         line.fromPantry = rounded(line.fromPantry, unit: line.unit)
-        let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices)
-        if let product = product(forKey: line.key, prices: prices), let cost = product.cost(of: packing.bought) {
+        let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices, accepted: accepted)
+        if let product = product(forKey: line.key, prices: prices, accepted: accepted), let cost = product.cost(of: packing.bought) {
             line.costEur = BudgetMath.cents(cost)
         } else {
             line.costEur = needed > 0 ? BudgetMath.cents(eaten * packing.bought / needed) : 0
@@ -182,11 +191,14 @@ public enum ShoppingListBuilder {
     /// Produit d'une ligne d'après sa clé, dans la même unité d'achat (« oignon|piece » sans code n'est pas le
     /// produit « oignon » vendu au poids). Version surgelée d'un fruit ou légume : prix du frais plafonné à celui des
     /// légumes surgelés ; viande, poisson et autres gardent leur prix (spec 021, FR-2110).
-    static func product(forKey key: String, prices: PriceCatalog) -> PurchaseProduct? {
+    /// Achat malin accepté (spec 027) : produit moins cher.
+    static func product(forKey key: String, prices: PriceCatalog, accepted: Set<String>? = nil) -> PurchaseProduct? {
         let parts = key.split(separator: "|").map(String.init)
         guard let id = parts.first else { return nil }
         let frozen = id.hasSuffix(frozenSuffix)
-        guard let product = prices.product(id: frozen ? String(id.dropLast(frozenSuffix.count)) : id) else { return nil }
+        let baseId = frozen ? String(id.dropLast(frozenSuffix.count)) : id
+        let swap = (accepted ?? SmartBuyChoices.accepted()).contains(baseId) ? prices.smartBuy(productId: baseId) : nil
+        guard let product = swap?.product ?? prices.product(id: baseId) else { return nil }
         let unitKey = product.unit == .ml ? MeasureUnit.g : product.unit
         guard parts.count < 2 || parts[1] == unitKey.rawValue else { return nil }
         guard frozen else { return product }
@@ -206,9 +218,9 @@ public enum ShoppingListBuilder {
     /// Paquets à acheter pour une ligne : la combinaison de formats (mélangés au besoin) qui laisse le moins de
     /// reste, puis le moins de paquets, puis les plus grands formats ; au détail sans format connu.
     public static func packing(
-        key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = .shared
+        key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = .shared, accepted: Set<String>? = nil
     ) -> Packing {
-        let product = product(forKey: key, prices: prices)
+        let product = product(forKey: key, prices: prices, accepted: accepted)
         let frozen = key.split(separator: "|").first?.hasSuffix(frozenSuffix) ?? false
         let sizes = frozen ? frozenPacks : product?.packs ?? []
         let perishable = !frozen && product?.perishable == true

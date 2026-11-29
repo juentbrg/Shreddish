@@ -156,6 +156,34 @@
         }
       }
     },
+    "%@ : prends plutôt « %@ »": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: nimm lieber „%2$@“"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: get “%2$@” instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: mejor compra «%2$@»"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: prendi piuttosto «%2$@»"
+          }
+        }
+      }
+    },
     "%@ au-dessus du budget": {
       "localizations": {
         "de": {
@@ -4087,6 +4115,34 @@
         }
       }
     },
+    "Astuce pour payer moins cher": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp zum Sparen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip to pay less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Truco para pagar menos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucco per spendere meno"
+          }
+        }
+      }
+    },
     "Au frigo moins de 2 h après la cuisson": {
       "localizations": {
         "de": {
@@ -4115,30 +4171,30 @@
         }
       }
     },
-    "Au lieu du %@ : %@": {
+    "Au lieu de : %@. %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Statt %1$@: %2$@"
+            "value": "Statt: %1$@. %2$@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instead of %1$@: %2$@"
+            "value": "Instead of: %1$@. %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En lugar de %1$@: %2$@"
+            "value": "En lugar de: %1$@. %2$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invece di %1$@: %2$@"
+            "value": "Invece di: %1$@. %2$@"
           }
         }
       }
@@ -6407,6 +6463,34 @@
         }
       }
     },
+    "Congèle ce qui ne sert pas dans les 3 jours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friere ein, was du nicht innerhalb von 3 Tagen brauchst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze what you will not use within 3 days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela lo que no uses en 3 días."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela ciò che non usi entro 3 giorni."
+          }
+        }
+      }
+    },
     "Conservation": {
       "localizations": {
         "de": {
@@ -8006,6 +8090,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allenamento: da 0 a 14 sessioni, da 15 a 240 minuti."
+          }
+        }
+      }
+    },
+    "Environ %@ le kg une fois préparé, au lieu de %@. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %1$@ pro kg nach dem Zubereiten statt %2$@. %3$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %1$@ per kg once prepared, instead of %2$@. %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unos %1$@ el kg una vez preparado, en lugar de %2$@. %3$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circa %1$@ al kg una volta preparato, invece di %2$@. %3$@"
           }
         }
       }
@@ -11807,6 +11919,34 @@
         }
       }
     },
+    "Non merci": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein danke"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No thanks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, gracias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No grazie"
+          }
+        }
+      }
+    },
     "Notifications": {
       "localizations": {
         "de": {
@@ -12056,6 +12196,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sì"
+          }
+        }
+      }
+    },
+    "Oui, je prends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, nehme ich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I will"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí, me lo quedo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sì, lo prendo"
           }
         }
       }
@@ -16808,6 +16976,34 @@
         }
       }
     },
+    "Revenir à : %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torna a: %@"
+          }
+        }
+      }
+    },
     "Rouvrir": {
       "localizations": {
         "de": {
@@ -20614,30 +20810,114 @@
         }
       }
     },
-    "dégraisse, détaille en portions et congèle dès les courses.": {
+    "découpe-le en morceaux (blancs, cuisses, ailes)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fett entfernen, in Portionen schneiden und gleich nach dem Einkauf einfrieren."
+            "value": "in Stücke zerlegen (Brust, Keulen, Flügel)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "trim the fat, cut into portions and freeze right after shopping."
+            "value": "cut it into pieces (breasts, legs, wings)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "quita la grasa, córtalo en porciones y congélalo nada más comprarlo."
+            "value": "córtalo en piezas (pechugas, muslos, alas)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sgrassa, taglia a porzioni e congela subito dopo la spesa."
+            "value": "taglialo a pezzi (petti, cosce, ali)"
+          }
+        }
+      }
+    },
+    "dégraisse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trim the fat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quita la grasa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sgrassa"
+          }
+        }
+      }
+    },
+    "désosse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entbeinen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "debone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deshuésalo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "disossa"
+          }
+        }
+      }
+    },
+    "détaille en portions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in Portionen schneiden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cut into portions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "córtalo en porciones"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "taglia a porzioni"
           }
         }
       }
@@ -21204,34 +21484,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "media giornaliera"
-          }
-        }
-      }
-    },
-    "même viande, moins chère.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gleiches Fleisch, günstiger."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "same meat, cheaper."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "misma carne, más barata."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "stessa carne, più economica."
           }
         }
       }

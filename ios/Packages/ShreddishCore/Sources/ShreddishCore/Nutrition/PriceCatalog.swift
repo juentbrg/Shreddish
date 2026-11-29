@@ -59,18 +59,55 @@ public struct PurchaseLink: Sendable, Equatable {
     public let edibleYield: Double
 }
 
-/// Achat malin (spec 027) : produit cher (filet mignon) acheté sous la forme d'un équivalent moins cher (rôti de
-/// porc), paré à la maison. La ligne de courses garde l'identifiant du produit d'origine ; prix, formats et libellé
-/// sont ceux de l'équivalent, quantité ramenée à la part gardée après parage.
+/// Morceau de viande d'un produit (spec 027) : de quoi comparer deux produits pour un achat malin.
+public struct Cut: Sendable, Equatable {
+    /// Animal (« porc », « poulet ») : seuls deux morceaux du même animal se comparent.
+    public let animal: String
+    /// Forme (« morceau », « hache ») : un haché ne remplace jamais un morceau.
+    public let form: String
+    /// g gardés par g acheté après préparation (os, peau, gras) ; 1 : prêt à cuire.
+    public let yield: Double
+    /// Préparation à la maison, clés traduites par l'application (« degraisser », « detailler »).
+    public let prep: [String]
+    /// Protéines et lipides pour 100 g paré.
+    public let proteinG: Double
+    public let fatG: Double
+
+    public init(animal: String, form: String, yield: Double, prep: [String], proteinG: Double, fatG: Double) {
+        self.animal = animal
+        self.form = form
+        self.yield = yield
+        self.prep = prep
+        self.proteinG = proteinG
+        self.fatG = fatG
+    }
+}
+
+/// Achat malin (spec 027), calculé : produit de la recette acheté sous la forme d'un autre morceau du même animal,
+/// aux macros proches une fois paré et nettement moins cher au kg paré. Proposé à l'utilisateur, jamais imposé.
+/// La ligne de courses garde l'identifiant du produit d'origine ; prix, formats et libellé sont ceux de
+/// l'équivalent, quantité ramenée à la part gardée après préparation.
 public struct SmartBuy: Sendable, Equatable {
     /// Produit nommé par la recette.
     public let original: PurchaseProduct
     /// Produit acheté à la place, sous l'identifiant de l'original.
     public let product: PurchaseProduct
-    /// g gardés par g acheté après parage (gras, os).
+    /// Identifiant du produit acheté (« porc filet »).
+    public let productId: String
+    /// g gardés de l'équivalent par g de l'original (parts gardées après préparation, rapportées).
     public let yield: Double
-    /// Conseil de préparation, clé traduite par l'application (« trim_freeze »).
-    public let tip: String
+    /// Préparation de l'équivalent (clés).
+    public let prep: [String]
+    /// Frais : le reste se congèle (conseil affiché), compté comme stock gardé et non perdu.
+    public let freeze: Bool
+    /// Prix au kg paré : original, équivalent.
+    public let originalPerKg: Double
+    public let perKg: Double
+
+    /// Écart toléré sur les protéines (part) et les lipides (g pour 100 g), économie minimale au kg paré.
+    static let proteinTolerance = 0.15
+    static let extraFatG = 5.0
+    static let minSaving = 0.3
 }
 
 /// Prix France (médiane des relevés Open Prices, licence ODbL) par code Ciqual, générés par
@@ -99,27 +136,17 @@ public final class PriceCatalog: Sendable {
     let productsById: [String: PurchaseProduct]
     /// Mots de l'identifiant de chaque produit, pour rattacher un nom libre (« tomates concassées en conserve »).
     let productWords: [(words: [String], product: PurchaseProduct)]
-    /// Achats malins par identifiant du produit d'origine (spec 027).
+    /// Achats malins possibles par identifiant du produit d'origine (spec 027), calculés depuis les morceaux.
     let smartBuys: [String: SmartBuy]
 
     public init(
         prices: [Int: FoodPrice], groupRanges: [Int: ClosedRange<Double>] = [:], groupMedians: [Int: Double] = [:],
-        links: [Int: PurchaseLink] = [:], smartBuys: [String: SmartBuy] = [:]
+        links: [Int: PurchaseLink] = [:], cuts: [String: Cut] = [:]
     ) {
-        // Achat malin : aliments de l'original au prix de l'équivalent, part mangée réduite du parage.
-        var prices = prices
-        var links = links
-        for (code, link) in links {
-            guard let swap = smartBuys[link.product.id], let price = swap.product.price else { continue }
-            let yield = link.edibleYield * swap.yield
-            links[code] = PurchaseLink(product: swap.product, edibleYield: yield)
-            prices[code] = FoodPrice(eurPerKg: price, edibleYield: yield)
-        }
         self.prices = prices
         self.groupRanges = groupRanges
         self.groupMedians = groupMedians
         self.links = links
-        self.smartBuys = smartBuys
         var byAisle: [Aisle: [Double]] = [:]
         let products = Dictionary(links.values.map { ($0.product.id, $0.product) }) { first, _ in first }.values
         for product in products where product.unit != .piece {
@@ -129,21 +156,51 @@ public final class PriceCatalog: Sendable {
         var byName: [String: PurchaseProduct] = [:]
         var byId: [String: PurchaseProduct] = [:]
         for product in links.values.map(\.product) {
-            // Achat malin : rattaché par le nom de l'original (« filet mignon »), jamais par celui de l'équivalent.
-            byName[TextNormalizer.singular(smartBuys[product.id]?.original.label ?? product.label)] = product
+            byName[TextNormalizer.singular(product.label)] = product
             byName[TextNormalizer.singular(product.id)] = product
             byId[product.id] = product
         }
         productsByName = byName
         productsById = byId
         productWords = byId.values.map { (TextNormalizer.words($0.id), $0) }.sorted { $0.product.id < $1.product.id }
+        smartBuys = Self.smartBuys(products: byId, cuts: cuts)
     }
 
     /// Produit par identifiant (clé d'une ligne de courses).
     public func product(id: String) -> PurchaseProduct? { productsById[id] }
 
-    /// Achat malin d'un produit, par son identifiant (clé de ligne de courses).
+    /// Achat malin possible d'un produit, par son identifiant (clé de ligne de courses).
     public func smartBuy(productId: String) -> SmartBuy? { smartBuys[productId] }
+
+    /// Pour chaque produit, le morceau du même animal et de même forme, aux macros proches une fois paré, le moins
+    /// cher au kg paré s'il l'est d'au moins 30 %.
+    static func smartBuys(products: [String: PurchaseProduct], cuts: [String: Cut]) -> [String: SmartBuy] {
+        var result: [String: SmartBuy] = [:]
+        for (id, cut) in cuts {
+            guard let original = products[id], let price = original.price, original.unit == .g else { continue }
+            let originalPerKg = price / cut.yield
+            let best = cuts.compactMap { otherId, other -> (id: String, perKg: Double)? in
+                guard otherId != id, other.animal == cut.animal, other.form == cut.form,
+                      let product = products[otherId], product.unit == .g, let otherPrice = product.price,
+                      abs(other.proteinG - cut.proteinG) <= cut.proteinG * SmartBuy.proteinTolerance,
+                      other.fatG <= cut.fatG + SmartBuy.extraFatG else { return nil }
+                let perKg = otherPrice / other.yield
+                return perKg <= originalPerKg * (1 - SmartBuy.minSaving) ? (otherId, perKg) : nil
+            }
+            .min { ($0.perKg, $0.id) < ($1.perKg, $1.id) }
+            guard let best, let target = products[best.id], let bestCut = cuts[best.id] else { continue }
+            let product = PurchaseProduct(
+                id: id, label: target.label, unit: target.unit, pieceG: target.pieceG, aisle: target.aisle,
+                price: target.price, packs: target.packs, perishable: false
+            )
+            result[id] = SmartBuy(
+                original: original, product: product, productId: best.id, yield: bestCut.yield / cut.yield,
+                prep: bestCut.prep, freeze: target.perishable, originalPerKg: BudgetMath.cents(originalPerKg),
+                perKg: BudgetMath.cents(best.perKg)
+            )
+        }
+        return result
+    }
 
     /// Aliment Ciqual « tel qu'acheté » d'un produit (part mangée ≤ 1 la plus haute : cru, égoutté), pour
     /// exprimer un reste en quantité mangeable.
@@ -158,7 +215,7 @@ public final class PriceCatalog: Sendable {
             let foods: [String: [JSONCell]]
             let groups: [String: [Double]]
             let products: [String: [JSONCell]]?
-            let swaps: [String: [JSONCell]]?
+            let cuts: [String: [JSONCell]]?
         }
         let file = try JSONDecoder().decode(File.self, from: json)
         var products: [String: PurchaseProduct] = [:]
@@ -181,18 +238,15 @@ public final class PriceCatalog: Sendable {
             ranges[group] = low...high
             medians[group] = row.count >= 3 ? row[1] : (low + high) / 2
         }
-        // Achat malin : [produit acheté, part gardée, libellé, conseil].
-        var smartBuys: [String: SmartBuy] = [:]
-        for (id, row) in file.swaps ?? [:] {
-            guard row.count >= 4, let original = products[id], let target = row[0].text.flatMap({ products[$0] }),
-                  let yield = row[1].number, yield > 0, yield <= 1, let label = row[2].text, let tip = row[3].text else { continue }
-            let product = PurchaseProduct(
-                id: id, label: label, unit: target.unit, pieceG: target.pieceG, aisle: target.aisle, price: target.price,
-                packs: target.packs, perishable: target.perishable
-            )
-            smartBuys[id] = SmartBuy(original: original, product: product, yield: yield, tip: tip)
+        // Morceau : [animal, forme, part gardée, préparation, protéines, lipides].
+        var cuts: [String: Cut] = [:]
+        for (id, row) in file.cuts ?? [:] {
+            guard row.count >= 6, let animal = row[0].text, let form = row[1].text, let yield = row[2].number,
+                  yield > 0, yield <= 1, let protein = row[4].number, let fat = row[5].number else { continue }
+            let prep = (row[3].text ?? "").split(separator: ",").map(String.init)
+            cuts[id] = Cut(animal: animal, form: form, yield: yield, prep: prep, proteinG: protein, fatG: fat)
         }
-        self.init(prices: prices, groupRanges: ranges, groupMedians: medians, links: links, smartBuys: smartBuys)
+        self.init(prices: prices, groupRanges: ranges, groupMedians: medians, links: links, cuts: cuts)
     }
 
     /// Ligne `products` (libellé, unité d'achat, poids d'une pièce, rayon, prix, paquets, périssable) ;
@@ -218,7 +272,7 @@ public final class PriceCatalog: Sendable {
     public func purchase(for ingredient: IngredientDTO) -> PurchaseLink? {
         if let link = ingredient.foodCode.flatMap({ links[$0] }) { return link }
         let product = productsByName[TextNormalizer.singular(ingredient.name)] ?? product(matching: ingredient.name)
-        return product.map { PurchaseLink(product: $0, edibleYield: smartBuys[$0.id]?.yield ?? 1) }
+        return product.map { PurchaseLink(product: $0, edibleYield: 1) }
     }
 
     /// Mots qui changent le poids acheté (riz cuit) : sans part comestible connue, pas de rattachement par mots.
