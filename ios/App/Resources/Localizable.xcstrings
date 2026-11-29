@@ -6806,6 +6806,34 @@
         }
       }
     },
+    "Courses estimées à %@, au-dessus du plafond de %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf geschätzt auf %1$@, über der Obergrenze von %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shopping estimated at %1$@, above the cap of %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra estimada en %1$@, por encima del tope de %2$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spesa stimata a %1$@, sopra il tetto di %2$@."
+          }
+        }
+      }
+    },
     "Courses validées le %@": {
       "localizations": {
         "de": {
