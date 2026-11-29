@@ -445,6 +445,34 @@
         }
       }
     },
+    "%@ mangés cette semaine · %@ de stock pour la suite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ diese Woche gegessen · %2$@ Vorrat für später"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ eaten this week · %2$@ of stock for later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ consumidos esta semana · %2$@ de reserva para después"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ consumati questa settimana · %2$@ di scorta per dopo"
+          }
+        }
+      }
+    },
     "%@ par an": {
       "localizations": {
         "de": {
@@ -19144,6 +19172,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo tu"
+          }
+        }
+      }
+    },
+    "Tolérance jusqu'à %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toleranz bis %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolerance up to %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolerancia hasta %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolleranza fino a %@"
           }
         }
       }
