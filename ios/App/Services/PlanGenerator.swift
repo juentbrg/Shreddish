@@ -115,7 +115,7 @@ final class PlanGenerator {
         guard let sanitized = week.sanitized else { throw .invalidOutput("Semaine invalide") }
         let finished = await finish(sanitized.days, ctx: ctx)
         let onTarget = await retryOffTargetDays(finished.days, ctx: ctx)
-        let days = SavedRecipeMatcher.restoreSteps(await retryOverBudgetDays(onTarget, ctx: ctx), recipes: ctx.recipes)
+        let days = SavedRecipeMatcher.restoreSteps(await retryOverBudgetMeals(onTarget, ctx: ctx), recipes: ctx.recipes)
         let plan = WeekPlanDTO(prepSessions: sanitized.prepSessions, days: days)
         do {
             try PlanStore.saveWeek(
@@ -328,6 +328,42 @@ final class PlanGenerator {
         let overLimit: [ValidationIssue] = replacement.costEur > mealLimit + 0.01
             ? [.overCostLimit(costEur: BudgetMath.cents(replacement.costEur), limitEur: BudgetMath.cents(mealLimit))] : []
         return result.warnings.filter { !$0.isRecomputed && !$0.isBudget } + overLimit + (verified ? [] : [.unverifiedMeals(count: 1)])
+    }
+
+    /// Courses au-dessus du plafond après génération (spec 027) : repas à venir les plus chers remplacés par moins
+    /// cher, sur proposition (« Réduire le coût »). Repas mangés, sautés, recettes sauvegardées et repas de session
+    /// gardés. Renvoie les avertissements (budget recalculé).
+    @discardableResult
+    func reduceCost(
+        of plan: WeeklyPlan, profile: Profile, preferences: Preferences, in store: ModelContext
+    ) async throws(AIError) -> [ValidationIssue] {
+        let portions = budgetShare(in: store)
+        var ctx = try context(profile: profile, preferences: preferences, portions: portions)
+        let targets = plan.targets ?? ctx.targets
+        let budget = Self.periodBudget(preferences, plan: plan) / portions
+        ctx.preferences.weeklyBudgetEur = BudgetMath.cents(budget)
+        ctx.constraints = Self.perPortion(preferences.constraints(targets: targets.macros), portions)
+        ctx.constraints.weeklyBudgetEur = budget
+        ctx.constraints.dayCount = plan.days.count
+        ctx = Context(
+            apiKey: ctx.apiKey, targets: targets, goal: ctx.goal, preferences: ctx.preferences, constraints: ctx.constraints,
+            model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry
+        )
+        let days = plan.sortedDays
+        let locked = Set(days.flatMap { day in
+            day.sortedMeals.enumerated().filter { $0.element.status != .planned }.map { "\(day.offset)-\($0.offset)" }
+        })
+        let before = days.map(\.dto)
+        let after = await retryOverBudgetMeals(before, ctx: ctx, locked: locked)
+        for (day, (old, new)) in zip(days, zip(before, after)) where old != new {
+            let meals = day.sortedMeals
+            for index in meals.indices where index < new.meals.count && old.meals[index] != new.meals[index] {
+                do { try PlanStore.replaceMeal(meals[index], with: new.meals[index], in: store) } catch {
+                    throw .unexpected("Enregistrement impossible")
+                }
+            }
+        }
+        return AIOutputValidator.budgetWarnings(cost: Self.weekCost(of: after, ctx: ctx), constraints: ctx.constraints)
     }
 
     /// Budget hebdo ramené aux jours du planning (planning de 3 jours : 3/7 du budget).

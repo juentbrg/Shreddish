@@ -331,6 +331,31 @@ struct WarningBadge: View {
     }
 }
 
+/// Avertissements de la dernière génération, sur toute la largeur ; action proposée (« Réduire le coût »).
+struct WarningBanner: View {
+    let text: String
+    var actionTitle: LocalizedStringKey?
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(text, systemImage: "exclamationmark.triangle.fill")
+                .font(Theme.text(.subheadline, .semibold))
+                .foregroundStyle(Theme.tomatoInk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let actionTitle, let action {
+                Button(actionTitle, systemImage: "arrow.triangle.2.circlepath", action: action)
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityIdentifier("reduceCost")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
 /// Comparaison valeur / cible avec barre de progression.
 struct TargetGauge: View {
     let title: String

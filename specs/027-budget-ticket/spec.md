@@ -13,9 +13,14 @@ dans le prompt.
   (RGPD), effacé par « Supprimer toutes mes données ».
 - FR-2702 Le montant comparé au budget suit le réglage partout : avertissements de génération, reprise des
   jours trop chers, pastille et barre de l'onglet Courses, carte de la semaine, carte de partage.
-- FR-2703 Reprise des jours trop chers : déclenchée au-dessus du plafond (budget + tolérance), sans appel de
-  plus qu'avant ; visée sur le budget, pas le plafond. Un jour régénéré n'est gardé que si la semaine coûte
-  moins (un jour moins cher à manger peut ouvrir des paquets).
+- FR-2703 Courses au-dessus du plafond après génération : les repas les plus chers (assez pour combler l'écart
+  au budget en divisant leur coût par deux, 6 au plus ; recettes sauvegardées et repas de session exclus)
+  renvoyés à l'IA en parallèle, avec le total des courses, le budget, le coût du repas et ses ingrédients
+  chers, un plafond pour le remplaçant et les ingrédients déjà achetés pour la semaine (à réutiliser).
+  Remplaçant gardé si la semaine coûte moins, sans s'écarter des cibles du jour ni répéter un plat. Visée :
+  le budget, pas le plafond. Jamais la semaine entière.
+- FR-2703b Encore au-dessus du plafond : l'avertissement (pleine largeur) propose « Réduire le coût », même
+  reprise sur le planning enregistré, repas mangés ou sautés gardés.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

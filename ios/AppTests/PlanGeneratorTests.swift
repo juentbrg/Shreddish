@@ -28,6 +28,8 @@ final class ScriptedTransport: AITransport, @unchecked Sendable {
         case failure(URLError.Code)
         /// Réponse au jour demandé (`day_offset` de la requête) : requêtes parallèles servies sans dépendre de leur ordre.
         case dayOutput(@Sendable (Int) throws -> String)
+        /// Réponse construite depuis l'entrée de la requête (repas à remplacer, requêtes parallèles).
+        case inputOutput(@Sendable ([String: Any]) throws -> String)
     }
 
     private let lock = NSLock()
@@ -50,8 +52,11 @@ final class ScriptedTransport: AITransport, @unchecked Sendable {
         if case let .dayOutput(text) = step {
             resolved = .output(try text(Self.dayOffset(of: request)))
         }
+        if case let .inputOutput(text) = step {
+            resolved = .output(try text(Self.input(of: request)))
+        }
         switch resolved {
-        case .dayOutput:
+        case .dayOutput, .inputOutput:
             throw URLError(.badServerResponse)
         case let .output(text):
             let envelope: [String: Any] = [
@@ -68,9 +73,13 @@ final class ScriptedTransport: AITransport, @unchecked Sendable {
     }
 
     static func dayOffset(of request: URLRequest) -> Int {
+        input(of: request)["day_offset"] as? Int ?? 0
+    }
+
+    static func input(of request: URLRequest) -> [String: Any] {
         let body = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
         let input = (body?["input"] as? String).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any]
-        return input?["day_offset"] as? Int ?? 0
+        return input ?? [:]
     }
 }
 
@@ -266,23 +275,47 @@ struct PlanGeneratorTests {
         plan.sortedDays.flatMap(\.meals).flatMap(\.ingredients).filter { $0.name.hasPrefix("Boeuf") || $0.name.hasPrefix("Thon") }.count
     }
 
-    /// Spec 018 : coût calculé par l'application au-dessus du plafond : jours les plus chers régénérés avec leurs
-    /// ingrédients les plus chers, gardés s'ils coûtent moins.
-    @Test func overBudgetDaysAreRegeneratedCheaper() async throws {
+    /// Repas simulé à la viande la moins chère (poulet), pour le moment demandé.
+    nonisolated static func cheapMealText(_ input: [String: Any]) throws -> String {
+        try UITestAITransport.response(for: input)
+            .replacingOccurrences(of: "Boeuf, steak haché 5% MG cru", with: "Poulet, filet sans peau cru")
+            .replacingOccurrences(of: "Thon, au naturel, appertisé, égoutté", with: "Poulet, filet sans peau cru")
+    }
+
+    /// Spec 027 : courses au-dessus du plafond : repas les plus chers renvoyés à l'IA avec le total des courses,
+    /// gardés s'ils font baisser la semaine.
+    @Test func overBudgetMealsAreReplacedCheaper() async throws {
         preferences.weeklyBudgetEUR = 20
-        let texts = try (0..<7).map { try cheapDayText($0) }
-        let days = (0..<7).map { _ in Step.dayOutput { texts[$0] } }
-        let transport = ScriptedTransport([.output(try weekText())] + days)
+        let meals = (0..<PlanGenerator.maxCostRetries).map { _ in Step.inputOutput(Self.cheapMealText) }
+        let transport = ScriptedTransport([.output(try weekText())] + meals)
         try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
-        #expect(transport.requestCount > 1)
-        let body = try #require(try JSONSerialization.jsonObject(with: transport.requests[1].httpBody ?? Data()) as? [String: Any])
-        let input = try #require(body["input"] as? String)
-        #expect(input.contains("Les plus chers"))
-        #expect(input.contains("plafond de"))
+        #expect(transport.requestCount == 1 + PlanGenerator.maxCostRetries)
+        let input = ScriptedTransport.input(of: transport.requests[1])
+        #expect(input["task"] as? String == "replace_meal")
+        let feedback = try #require(input["previous_attempt_feedback"] as? String)
+        #expect(feedback.contains("Courses de la semaine"))
+        #expect(feedback.contains("déjà achetés"))
         let plan = try #require(PlanStore.currentPlan(in: context))
         let week = try weekText()
         let reference = week.components(separatedBy: "Boeuf, steak").count + week.components(separatedBy: "Thon, au").count - 2
         #expect(Self.beefAndTuna(plan) < reference)
+    }
+
+    /// Spec 027 : « Réduire le coût » sur un planning enregistré ; repas déjà mangés jamais remplacés.
+    @Test func reduceCostKeepsEatenMeals() async throws {
+        try await generator(ScriptedTransport([.output(try weekText())]))
+            .generateWeek(profile: profile, preferences: preferences, in: context)
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        let eaten = try #require(plan.sortedDays.first?.sortedMeals.first)
+        eaten.status = .eaten
+        let eatenName = eaten.name
+        preferences.weeklyBudgetEUR = 20
+        let meals = (0..<PlanGenerator.maxCostRetries).map { _ in Step.inputOutput(Self.cheapMealText) }
+        let transport = ScriptedTransport(meals)
+        try await generator(transport).reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
+        #expect(transport.requestCount > 0)
+        #expect(plan.sortedDays.first?.sortedMeals.first?.name == eatenName)
+        #expect(plan.sortedDays.flatMap(\.meals).contains { $0.name.contains("remplacé") })
     }
 
     @Test func weekStillAboveCeilingIsKeptWithWarning() async throws {

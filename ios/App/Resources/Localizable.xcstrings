@@ -6716,6 +6716,34 @@
         }
       }
     },
+    "Courses allégées en préparation…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günstigerer Einkauf wird vorbereitet…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing a cheaper shop…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando una compra más barata…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparazione di una spesa più economica…"
+          }
+        }
+      }
+    },
     "Courses au prix réel, paquets entiers, sans gaspillage": {
       "localizations": {
         "de": {
@@ -17085,6 +17113,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ritmo veloce: oltre l'1% del peso a settimana. Rischio di perdere muscolo, valuta di alzare un po' le calorie."
+          }
+        }
+      }
+    },
+    "Réduire le coût": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kosten senken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the cost"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir el coste"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ridurre il costo"
           }
         }
       }

@@ -95,6 +95,8 @@ final class AppModel {
     var weekReady = false
     var errorMessage: String?
     var warningMessage: String?
+    /// Courses au-dessus du plafond après la dernière action : « Réduire le coût » proposé (spec 027).
+    var canReduceCost = false
     /// Dernier repas remplacé à la main : on peut le remettre (appui involontaire, objet tombé sur l'écran).
     var undoableReplacement: ReplacedMeal?
     /// Dernier ajustement de calibration appliqué (spec 002).
@@ -185,6 +187,7 @@ final class AppModel {
         busyMessage = message
         errorMessage = nil
         warningMessage = nil
+        canReduceCost = false
         defer {
             busyMessage = nil
             liveMeals = []
@@ -200,6 +203,7 @@ final class AppModel {
             }
             subscriptions.freeWeekUsed = true
             warningMessage = Self.describe(warnings)
+            canReduceCost = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
             if let context { recipes.fillMissing(in: context) }
             await notifications.reschedule()
         } catch {
