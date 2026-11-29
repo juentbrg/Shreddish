@@ -68,7 +68,7 @@ final class AppModel {
     let notifications: NotificationService
     /// Abonnement (spec 017).
     let subscriptions: SubscriptionStore
-    /// Génération demandée sans abonnement après la semaine offerte : écran d'abonnement.
+    /// Génération demandée sans abonnement (ni essai en cours) : écran d'abonnement.
     var needsPaywall = false
     /// Réseau : bandeau hors ligne, reprise des actions en attente (spec 017).
     let network: NetworkMonitor
@@ -132,9 +132,9 @@ final class AppModel {
         network = NetworkMonitor(enabled: !isUITest)
         watch = WatchBridge(enabled: !isUITest)
         #if DEBUG
-        subscriptions = SubscriptionStore(enforced: false)
+        subscriptions = SubscriptionStore(enforced: false, sync: isUITest ? nil : .live())
         #else
-        subscriptions = SubscriptionStore(enforced: !isUITest)
+        subscriptions = SubscriptionStore(enforced: !isUITest, sync: isUITest ? nil : .live())
         #endif
     }
 
@@ -201,7 +201,6 @@ final class AppModel {
                 weekReady = true
                 try? await Task.sleep(for: .milliseconds(1700))
             }
-            subscriptions.freeWeekUsed = true
             warningMessage = Self.describe(warnings)
             canReduceCost = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
             if let context { recipes.fillMissing(in: context) }

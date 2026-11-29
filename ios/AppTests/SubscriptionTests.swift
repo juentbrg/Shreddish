@@ -4,22 +4,91 @@ import StoreKitTest
 import Testing
 @testable import Shreddish
 
-/// Abonnement (spec 017, FR-1715) : première semaine offerte, puis abonnement exigé en Release.
+/// Abonnement (spec 017, FR-1715) : essai Apple seule période gratuite, abonnement exigé en Release.
 @MainActor
 struct SubscriptionTests {
     let defaults = UserDefaults(suiteName: "subscription-tests-\(UUID().uuidString)")!
 
-    @Test func firstWeekIsFreeThenPaywall() {
+    @Test func noFreePeriodWithoutTrialOrSubscription() {
         let store = SubscriptionStore(enforced: true, defaults: defaults)
-        #expect(store.hasAccess)
-        store.freeWeekUsed = true
         #expect(!store.hasAccess)
     }
 
     @Test func notEnforcedKeepsAccess() {
-        let store = SubscriptionStore(enforced: false, defaults: defaults)
-        store.freeWeekUsed = true
-        #expect(store.hasAccess)
+        #expect(SubscriptionStore(enforced: false, defaults: defaults).hasAccess)
+    }
+
+    @Test func accountTokenIsStable() {
+        let store = SubscriptionStore(enforced: true, defaults: defaults)
+        #expect(store.accountToken == store.accountToken)
+        #expect(SubscriptionStore(enforced: true, defaults: defaults).accountToken == store.accountToken)
+    }
+}
+
+/// Faux backend : réponses par chemin, requêtes gardées.
+final class BackendStub: AITransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var responses: [String: [Int]]
+    private(set) var requests: [URLRequest] = []
+
+    init(_ responses: [String: [Int]]) { self.responses = responses }
+
+    var paths: [String] { lock.withLock { requests.map { $0.url?.path ?? "" } } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let path = request.url?.path ?? ""
+        let status: Int? = lock.withLock {
+            requests.append(request)
+            guard var queue = responses[path], !queue.isEmpty else { return nil }
+            let status = queue.removeFirst()
+            responses[path] = queue.isEmpty ? [status] : queue
+            return status
+        }
+        guard let status else { throw URLError(.notConnectedToInternet) }
+        let body = path == "/v1/installs" ? #"{"install_id":"x","token":"tok-\#(requests.count)"}"# : "{}"
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+/// Preuves d'achat envoyées au backend (spec 028 FR-2802) : silencieuses, une fois par transaction.
+struct EntitlementSyncTests {
+    let defaults = "sync-tests-\(UUID().uuidString)"
+    let url = URL(string: "https://api.example.test")!
+
+    @Test func registersOnceThenSendsEachTransactionOnce() async {
+        let backend = BackendStub(["/v1/installs": [201], "/v1/entitlements/verify": [200]])
+        let tokens = InMemoryInstallTokenStore()
+        let sync = EntitlementSync(baseURL: url, transport: backend, tokens: tokens, defaultsSuite: defaults)
+        #expect(await sync.send(jws: "jws-1", transactionID: 1))
+        #expect(await sync.send(jws: "jws-1", transactionID: 1))
+        #expect(await sync.send(jws: "jws-2", transactionID: 2))
+        #expect(backend.paths == ["/v1/installs", "/v1/entitlements/verify", "/v1/entitlements/verify"])
+        let auth = backend.requests.last?.value(forHTTPHeaderField: "Authorization")
+        #expect(auth == "Bearer \(tokens.read() ?? "")")
+        let body = backend.requests.last?.httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
+        #expect(body == ["proof": "jws-2"])
+    }
+
+    @Test func revokedTokenRegistersAgain() async {
+        let backend = BackendStub(["/v1/installs": [201], "/v1/entitlements/verify": [401, 200]])
+        let sync = EntitlementSync(
+            baseURL: url, transport: backend, tokens: InMemoryInstallTokenStore(token: "old"), defaultsSuite: defaults
+        )
+        #expect(await sync.send(jws: "jws", transactionID: 7))
+        #expect(backend.paths == ["/v1/entitlements/verify", "/v1/installs", "/v1/entitlements/verify"])
+    }
+
+    @Test func failureIsRetriedLater() async {
+        let offline = BackendStub([:])
+        let tokens = InMemoryInstallTokenStore(token: "tok")
+        #expect(await !EntitlementSync(baseURL: url, transport: offline, tokens: tokens, defaultsSuite: defaults)
+            .send(jws: "jws", transactionID: 9))
+        let limited = BackendStub(["/v1/entitlements/verify": [429]])
+        #expect(await !EntitlementSync(baseURL: url, transport: limited, tokens: tokens, defaultsSuite: defaults)
+            .send(jws: "jws", transactionID: 9))
+        let back = BackendStub(["/v1/entitlements/verify": [200]])
+        #expect(await EntitlementSync(baseURL: url, transport: back, tokens: tokens, defaultsSuite: defaults)
+            .send(jws: "jws", transactionID: 9))
     }
 }
 

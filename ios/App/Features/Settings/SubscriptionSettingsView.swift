@@ -7,6 +7,7 @@ struct SubscriptionSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var showPaywall = false
     @State private var showManage = false
+    @State private var redeeming = false
 
     var body: some View {
         let store = model.subscriptions
@@ -52,7 +53,9 @@ struct SubscriptionSettingsView: View {
                 }
             }
             Section {
-                Button("Restaurer mes achats") { Task { await store.restore() } }
+                Button("J'ai un code", systemImage: "ticket") { redeeming = true }
+                    .accessibilityIdentifier("redeemCode")
+                Button("Restaurer mes achats", systemImage: "arrow.clockwise") { Task { await store.restore() } }
             }
         }
         .themedList()
@@ -60,6 +63,7 @@ struct SubscriptionSettingsView: View {
         .task { await store.load() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .manageSubscriptionsSheet(isPresented: $showManage)
+        .offerCodeRedemption(isPresented: $redeeming) { _ in Task { await store.refresh() } }
         .onChange(of: showManage) { _, shown in if !shown { Task { await store.refresh() } } }
     }
 
