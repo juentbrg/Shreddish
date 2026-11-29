@@ -750,7 +750,7 @@ async fn audit_page(State(state): State<AppState>, session: AdminSession) -> Pag
     let rows = state
         .db
         .query_all(sql(
-            "SELECT at, action, target FROM admin_audit ORDER BY at DESC LIMIT 200",
+            "SELECT at, action, target, client FROM admin_audit ORDER BY at DESC LIMIT 200",
             vec![],
         ))
         .await?
@@ -760,6 +760,7 @@ async fn audit_page(State(state): State<AppState>, session: AdminSession) -> Pag
                 at: date(col(row, "at")?),
                 action: col(row, "action")?,
                 target: col::<Option<String>>(row, "target")?.unwrap_or_default(),
+                client: col::<Option<String>>(row, "client")?.unwrap_or_default(),
             })
         })
         .collect::<Result<_, AppError>>()?;

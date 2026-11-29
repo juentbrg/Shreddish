@@ -6,6 +6,8 @@ use askama::Template;
 #[template(path = "admin/login.html")]
 pub struct Login {
     pub error: Option<String>,
+    /// Code de double authentification demandé.
+    pub totp: bool,
 }
 
 /// Montant par devise : brut, net de commission Apple, commission partenaire.
@@ -155,6 +157,7 @@ pub struct AuditRow {
     pub at: String,
     pub action: String,
     pub target: String,
+    pub client: String,
 }
 
 #[derive(Template)]

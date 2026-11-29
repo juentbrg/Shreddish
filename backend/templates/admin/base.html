@@ -6,10 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Shreddish{% endblock %} · Back-office</title>
-  <link rel="stylesheet" href="/admin/static/admin.css?v=5">
+  <link rel="stylesheet" href="/admin/static/admin.css?v=6">
   <link rel="icon" type="image/png" href="/admin/static/icon-32.png">
   <link rel="apple-touch-icon" href="/admin/static/icon-192.png">
+  <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "selfRequestsOnly": true}'>
   <script src="/admin/static/htmx.min.js" defer></script>
+  <script src="/admin/static/admin.js" defer></script>
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
   <div class="shell">
@@ -30,10 +32,5 @@
       {% block content %}{% endblock %}
     </main>
   </div>
-  <script>
-    for (const link of document.querySelectorAll(".sidebar nav a")) {
-      if (location.pathname.startsWith(link.getAttribute("href"))) link.classList.add("current");
-    }
-  </script>
 </body>
 </html>

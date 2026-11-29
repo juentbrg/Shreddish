@@ -89,6 +89,19 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   remboursement, conversion des essais, valeur vie estimée (revenu moyen ÷ churn) ; graphiques SVG rendus par le
   serveur (MRR, nouveaux et perdus, churn et remboursements, essais), données en tableau ; répartition par
   produit et par source ; signaux (renouvellement coupé, paiement en échec).
+- FR-2811 Sécurité :
+  - limites de débit par adresse : back-office 240/min, connexion 5 par 15 min et 30 toutes adresses
+    confondues, enregistrement d'installation 10/h, notifications 120/min, reste de l'API 600/min ; 429 avec
+    `Retry-After` ;
+  - double authentification TOTP (RFC 6238) à la connexion, code à usage unique, exigée en production
+    (`ADMIN_TOTP_SECRET`, commande `totp-secret`) ; échecs et blocages journalisés avec l'adresse ;
+  - cookie `__Host-` (HttpOnly, Secure, SameSite=Strict), 12 h au plus, 30 min d'inactivité ;
+  - écritures et connexion refusées si elles viennent d'un autre site (`Sec-Fetch-Site`, sinon `Origin`),
+    jeton CSRF comparé à temps constant ;
+  - en-têtes : politique de contenu stricte sans aucun script ni style inline ni ressource extérieure,
+    `frame-ancestors 'none'`, HSTS, nosniff, no-referrer, COOP/CORP, `noindex` ; htmx sans `eval` ;
+  - réseaux autorisés optionnels (`ADMIN_ALLOWED_IPS`, sinon 404) ; corps limités (back-office 16 Kio,
+    notifications 64 Kio) ; adresse du client lue dans `X-Real-IP` seulement si `TRUST_PROXY=true`.
 - FR-2809 Journal d'audit : connexion, accès offert ou retiré, partenaire créé, modifié ou supprimé ; date,
   action, cible.
 
@@ -114,4 +127,6 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
    `https://<domaine>/v1/appstore/notifications`.
 2. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
    `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/chemin/AppleRootCA-G3.cer`.
-3. `ADMIN_PASSWORD_HASH` (commande `hash-password`), `ADMIN_TRUST_PROXY=true` derrière le proxy.
+3. `ADMIN_PASSWORD_HASH` (commande `hash-password`), `ADMIN_TOTP_SECRET` (commande `totp-secret`, à scanner
+   dans l'appli d'authentification), `TRUST_PROXY=true` derrière le proxy avec `BIND_ADDR=127.0.0.1:…`,
+   `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
