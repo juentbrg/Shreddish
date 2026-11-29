@@ -312,12 +312,27 @@ struct WeekNavigator: View {
 struct WeekPlanList: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
+    @Query var profiles: [Profile]
     @Query var allPreferences: [Preferences]
     @AppStorage(BudgetBasis.storageKey) private var budgetBasis = BudgetBasis.checkout
     let plan: WeeklyPlan
     /// Planifier la semaine qui suit ce planning ; `nil` hors dernier planning actif.
     var planNext: (() -> Void)?
     @State private var selectedOffset: Int?
+
+    /// Repas les plus chers remplacés par moins cher (spec 027), sur proposition après une génération trop chère.
+    private func reduceCost() {
+        guard let profile = profiles.first, let preferences = allPreferences.first else { return }
+        let generator = model.generator
+        let context = context
+        let plan = plan
+        Task {
+            let message = String(localized: "Courses allégées en préparation…")
+            await model.run(message, recipesIn: context) { () async throws(AIError) -> [ValidationIssue] in
+                try await generator.reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
+            }
+        }
+    }
 
     private var days: [DayPlan] { plan.sortedDays }
 
@@ -330,7 +345,10 @@ struct WeekPlanList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if plan.isCurrent, let warning = model.warningMessage {
-                    WarningBadge(text: warning).card()
+                    WarningBanner(
+                        text: warning, actionTitle: model.canReduceCost ? "Réduire le coût" : nil,
+                        action: model.canReduceCost ? { reduceCost() } : nil
+                    )
                 }
                 if plan.isCurrent {
                     // Ajustement auto des cibles (spec 002, US2) : vu à l'ouverture, pas seulement dans Profil.
