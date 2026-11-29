@@ -1,5 +1,6 @@
 //! API Shreddish : installations anonymes, quota IA, droits d'accès (spec 022), proxy OpenAI (spec 023).
 
+pub mod admin;
 pub mod auth;
 pub mod config;
 pub mod entities;
@@ -9,7 +10,10 @@ pub mod migration;
 pub mod prompts;
 pub mod quota;
 mod routes;
+pub mod security;
+pub mod subscriptions;
 pub mod ticket;
+pub mod totp;
 
 use std::sync::Arc;
 
@@ -33,6 +37,13 @@ pub struct AppState {
     /// Absent : service IA coupé (spec 023 FR-2308).
     pub ai: Option<AiClient>,
     pub verifier: Arc<dyn Verifier>,
+    /// Back-office (spec 028) ; absent : `/admin` non monté.
+    pub admin: Option<Arc<admin::Admin>>,
+    /// Limites de débit par adresse (spec 028 FR-2811).
+    pub rate_limits: security::RateLimits,
+    pub limiter: Arc<security::RateLimiter>,
+    /// Adresse du client lue dans `X-Real-IP` (proxy du VPS).
+    pub trust_proxy: bool,
 }
 
 /// Client OpenAI côté serveur.
@@ -57,13 +68,25 @@ const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// Routes et couches. Traces : méthode, chemin sans requête, statut, durée, identifiant ; jamais les en-têtes
 /// (jeton) ni les corps (FR-2213).
 pub fn router(state: AppState) -> Router {
+    let admin = state.admin.is_some();
+    let admin_routes = if admin {
+        admin::router().layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            security::admin_guard,
+        ))
+    } else {
+        Router::new()
+    };
     Router::new()
+        .merge(admin_routes)
         .merge(routes::health::router())
         .merge(routes::installs::router())
         .merge(routes::quota::router())
         .merge(routes::entitlements::router())
         .merge(routes::ai::router())
+        .merge(routes::appstore::router())
         .fallback(|| async { AppError::NotFound })
+        .layer(axum::middleware::from_fn_with_state(state.clone(), security::rate_limit))
         .with_state(state)
         .layer(PropagateRequestIdLayer::new(REQUEST_ID))
         .layer(

@@ -1,0 +1,36 @@
+{% import "admin/icons.html" as icons %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Shreddish{% endblock %} · Back-office</title>
+  <link rel="stylesheet" href="/admin/static/admin.css?v=6">
+  <link rel="icon" type="image/png" href="/admin/static/icon-32.png">
+  <link rel="apple-touch-icon" href="/admin/static/icon-192.png">
+  <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "selfRequestsOnly": true}'>
+  <script src="/admin/static/htmx.min.js" defer></script>
+  <script src="/admin/static/admin.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/admin/dashboard"><img src="/admin/static/icon-192.png" alt=""><span><b>Shreddish</b><small>Back-office</small></span></a>
+      <nav>
+        <a href="/admin/dashboard">{% call icons::icon("dashboard") %}<span>Tableau de bord</span></a>
+        <a href="/admin/stats">{% call icons::icon("chart") %}<span>Statistiques</span></a>
+        <a href="/admin/subscribers">{% call icons::icon("users") %}<span>Abonnés</span></a>
+        <a href="/admin/grants">{% call icons::icon("gift") %}<span>Accès offerts</span></a>
+        <a href="/admin/partners">{% call icons::icon("partners") %}<span>Partenaires</span></a>
+        <a href="/admin/report">{% call icons::icon("receipt") %}<span>Rapport</span></a>
+        <a href="/admin/audit">{% call icons::icon("history") %}<span>Journal</span></a>
+      </nav>
+      <button class="logout" hx-post="/admin/logout">{% call icons::icon("logout") %}<span>Déconnexion</span></button>
+    </aside>
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

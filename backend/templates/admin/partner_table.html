@@ -1,0 +1,21 @@
+{% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
+<div class="card scroll"><table>
+  <thead><tr><th>Nom</th><th>Offres Apple</th><th>Commission</th><th></th></tr></thead>
+  <tbody>
+  {% for p in rows %}
+    <tr>
+      <td colspan="4">
+        <form class="row-form" hx-post="/admin/partners" hx-target="#partners">
+          <input type="hidden" name="id" value="{{ p.id }}">
+          <input name="name" value="{{ p.name }}" required aria-label="Nom">
+          <input name="offers" value="{{ p.offers }}" required aria-label="Offres Apple">
+          <input name="rate" type="number" min="0" max="100" step="0.5" value="{{ p.rate }}" required aria-label="Commission %">
+          <button type="submit" class="ghost">Enregistrer</button>
+          <button type="button" class="ghost danger" hx-delete="/admin/partners/{{ p.id }}" hx-target="#partners" hx-confirm="Supprimer {{ p.name }} ?">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  {% if rows.is_empty() %}<tr><td colspan="4" class="muted">Aucun partenaire.</td></tr>{% endif %}
+  </tbody>
+</table></div>
