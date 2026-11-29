@@ -1,14 +1,15 @@
 {% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
-<header class="page-hero"><div class="tile">📊</div><div><p class="eyebrow">{{ environment }}</p><h1>Tableau de bord</h1><p class="sub">Abonnés, essais et revenu du mois, en un coup d'œil.</p></div></header>
+<header class="page-hero"><div class="tile">{% call icons::icon("dashboard") %}</div><div><p class="eyebrow">{{ environment }}</p><h1>Tableau de bord</h1><p class="sub">Abonnés, essais et revenu du mois, en un coup d'œil.</p></div></header>
 <section class="stats">
-  <div class="stat active"><div class="dot">✅</div><span>Abonnés actifs</span><strong>{{ active }}</strong></div>
-  <div class="stat trial"><div class="dot">🎁</div><span>En essai</span><strong>{{ trial }}</strong></div>
-  <div class="stat grace"><div class="dot">⚠️</div><span>Paiement en échec</span><strong>{{ grace }}</strong></div>
-  <div class="stat renew"><div class="dot">⏸️</div><span>Renouvellement coupé</span><strong>{{ auto_renew_off }}</strong></div>
-  <div class="stat new"><div class="dot">🆕</div><span>Nouveaux (30 j)</span><strong>{{ new_30d }}</strong></div>
-  <div class="stat lost"><div class="dot">📉</div><span>Perdus (30 j)</span><strong>{{ lost_30d }}</strong></div>
+  <div class="stat active"><div class="dot">{% call icons::icon("check") %}</div><span>Abonnés actifs</span><strong>{{ active }}</strong></div>
+  <div class="stat trial"><div class="dot">{% call icons::icon("gift") %}</div><span>En essai</span><strong>{{ trial }}</strong></div>
+  <div class="stat grace"><div class="dot">{% call icons::icon("alert") %}</div><span>Paiement en échec</span><strong>{{ grace }}</strong></div>
+  <div class="stat renew"><div class="dot">{% call icons::icon("pause") %}</div><span>Renouvellement coupé</span><strong>{{ auto_renew_off }}</strong></div>
+  <div class="stat new"><div class="dot">{% call icons::icon("up") %}</div><span>Nouveaux (30 j)</span><strong>{{ new_30d }}</strong></div>
+  <div class="stat lost"><div class="dot">{% call icons::icon("down") %}</div><span>Perdus (30 j)</span><strong>{{ lost_30d }}</strong></div>
 </section>
 <section class="card">
   <h2>Revenu estimé · {{ month }}</h2>
