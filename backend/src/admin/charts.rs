@@ -170,7 +170,7 @@ pub fn bars(
     let base = TOP + plot_h;
     let group = (step * 0.62).min(44.0);
     let width = (group - 2.0 * (series.len() as f64 - 1.0)) / series.len().max(1) as f64;
-    for i in 0..labels.len() {
+    for (i, label) in labels.iter().enumerate() {
         let start = LEFT + step * (i as f64 + 0.5) - group / 2.0;
         for (k, s) in series.iter().enumerate() {
             let value = s.values.get(i).copied().unwrap_or(0.0);
@@ -197,7 +197,7 @@ pub fn bars(
                 x - 1.0,
                 width + 2.0,
                 s.class,
-                escape(&labels[i]),
+                escape(label),
                 escape(s.name),
                 escape(&format(value))
             );
