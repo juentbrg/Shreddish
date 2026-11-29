@@ -101,7 +101,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         rate_limits: shreddish_api::security::RateLimits::from_env()?,
         limiter: Arc::default(),
         trust_proxy: config.trust_proxy,
+        site: Arc::new(config.site.clone()),
     };
+    let missing = state.site.missing();
+    if !missing.is_empty() {
+        tracing::warn!(?missing, "mentions légales du site incomplètes");
+    }
     if state.admin.is_none() {
         tracing::info!("ADMIN_PASSWORD_HASH absent : back-office non monté");
     }

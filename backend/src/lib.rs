@@ -11,6 +11,7 @@ pub mod prompts;
 pub mod quota;
 mod routes;
 pub mod security;
+pub mod site;
 pub mod subscriptions;
 pub mod ticket;
 pub mod totp;
@@ -42,6 +43,7 @@ pub struct AppState {
     /// Limites de débit par adresse (spec 028 FR-2811).
     pub rate_limits: security::RateLimits,
     pub limiter: Arc<security::RateLimiter>,
+    pub site: Arc<config::SiteConfig>,
     /// Adresse du client lue dans `X-Real-IP` (proxy du VPS).
     pub trust_proxy: bool,
 }
@@ -85,6 +87,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::entitlements::router())
         .merge(routes::ai::router())
         .merge(routes::appstore::router())
+        .merge(site::router(state.clone()))
         .fallback(|| async { AppError::NotFound })
         .layer(axum::middleware::from_fn_with_state(state.clone(), security::rate_limit))
         .with_state(state)

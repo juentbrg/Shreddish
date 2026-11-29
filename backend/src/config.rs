@@ -128,6 +128,58 @@ pub struct Config {
     pub admin: Option<AdminConfig>,
     /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS) : limites de débit, adresses autorisées.
     pub trust_proxy: bool,
+    pub site: SiteConfig,
+}
+
+/// Site public (spec 029) : adresse canonique, contact, lien App Store, mentions légales. Identité de l'éditeur
+/// et de l'hébergeur en configuration, jamais dans le dépôt.
+#[derive(Clone, Debug, Default)]
+pub struct SiteConfig {
+    /// Adresse publique sans barre finale (`https://shreddish.app`) : liens canoniques, plan du site.
+    pub url: String,
+    pub contact_email: Option<String>,
+    pub app_store_url: Option<String>,
+    /// Éditeur : nom, statut, adresse, une information par ligne (`\n` accepté dans la variable).
+    pub publisher: Option<String>,
+    /// Directeur de la publication.
+    pub director: Option<String>,
+    /// Hébergeur : nom, adresse, téléphone.
+    pub host: Option<String>,
+}
+
+impl SiteConfig {
+    pub fn from_env() -> Self {
+        let read = |name: &str| {
+            env::var(name)
+                .ok()
+                .map(|v| v.replace("\\n", "\n").trim().to_owned())
+                .filter(|v| !v.is_empty())
+        };
+        Self {
+            url: read("SITE_URL")
+                .unwrap_or_else(|| "http://localhost:8080".into())
+                .trim_end_matches('/')
+                .to_owned(),
+            contact_email: read("SITE_CONTACT_EMAIL"),
+            app_store_url: read("SITE_APP_STORE_URL"),
+            publisher: read("SITE_PUBLISHER"),
+            director: read("SITE_DIRECTOR"),
+            host: read("SITE_HOST"),
+        }
+    }
+
+    /// Mentions légales incomplètes : alerte au démarrage en production.
+    pub fn missing(&self) -> Vec<&'static str> {
+        [
+            ("SITE_CONTACT_EMAIL", self.contact_email.is_none()),
+            ("SITE_PUBLISHER", self.publisher.is_none()),
+            ("SITE_DIRECTOR", self.director.is_none()),
+            ("SITE_HOST", self.host.is_none()),
+        ]
+        .into_iter()
+        .filter_map(|(name, missing)| missing.then_some(name))
+        .collect()
+    }
 }
 
 impl Config {
@@ -263,6 +315,7 @@ impl Config {
             verifier,
             admin,
             trust_proxy,
+            site: SiteConfig::from_env(),
         })
     }
 }

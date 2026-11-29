@@ -1,0 +1,4 @@
+{%- match page.site.contact_email -%}
+{%- when Some with (email) -%}<a href="mailto:{{ email }}">{{ email }}</a>
+{%- when None -%}<span class="todo">adresse de contact à compléter</span>
+{%- endmatch -%}
