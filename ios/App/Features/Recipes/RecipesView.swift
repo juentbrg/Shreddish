@@ -221,34 +221,41 @@ struct SavedRecipeView: View {
     @State private var editing = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                header
-                Toggle(isOn: $recipe.isQueued) {
-                    Label("Pour la semaine prochaine", systemImage: "calendar.badge.plus")
-                        .font(Theme.text(.body, .semibold))
-                }
-                .tint(Theme.accent)
-                .card()
-                .padding(.horizontal, 20)
-                .accessibilityIdentifier("queueRecipe")
+        RecipePage(
+            type: recipe.type, subtitle: recipe.type.label, name: recipe.name, minutes: recipe.prepMinutes,
+            costEur: recipe.costEUR, kcal: recipe.kcal, proteinG: recipe.proteinG, carbsG: recipe.carbsG, fatG: recipe.fatG,
+            ingredientCount: recipe.ingredients.count, steps: recipe.steps
+        ) {
+            Toggle(isOn: $recipe.isQueued) {
+                Label("Pour la semaine prochaine", systemImage: "calendar.badge.plus")
+                    .font(Theme.text(.subheadline, .semibold))
+            }
+            .tint(Theme.accent)
+            .card()
+            .accessibilityIdentifier("queueRecipe")
+        } ingredients: {
+            VStack(alignment: .leading, spacing: 8) {
                 IngredientGrid(ingredients: recipe.ingredients, owned: allPreferences.first?.supplementList ?? [])
-                RecipeSteps(steps: recipe.steps, title: recipe.name)
-                Button("Retirer des recettes", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                    .buttonStyle(PillButtonStyle(prominent: false))
-                    .confirmationDialog("Retirer cette recette ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("Retirer", role: .destructive) {
-                            context.delete(recipe)
-                            try? context.save()
-                            dismiss()
-                        }
-                    }
+                Text("Quantités de la semaine où tu l'as sauvegardée ; ajustées à tes cibles quand elle revient.")
+                    .font(Theme.text(.caption))
+                    .foregroundStyle(Theme.muted)
                     .padding(.horizontal, 20)
             }
-            .padding(.bottom, 28)
+        } pending: {
+            EmptyView()
+        } bottom: {
+            Button("Retirer des recettes", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                .buttonStyle(PillButtonStyle(prominent: false))
+                .confirmationDialog("Retirer cette recette ?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Retirer", role: .destructive) {
+                        context.delete(recipe)
+                        try? context.save()
+                        dismiss()
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
         }
-        .paperBackground()
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: recipe.isQueued) { try? context.save() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -262,37 +269,6 @@ struct SavedRecipeView: View {
                 try? context.save()
             }
         }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                MealTile(type: recipe.type, size: 56)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(recipe.type.label)
-                        .font(Theme.text(.footnote, .bold))
-                        .foregroundStyle(recipe.type.tileColors.ink)
-                    Text(recipe.name)
-                        .font(Theme.display(26, .heavy, relativeTo: .title))
-                        .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            HStack(spacing: 8) {
-                RecipeStat(value: Format.shortDuration(recipe.prepMinutes), label: String(localized: "préparation"), symbol: "timer")
-                RecipeStat(value: Format.cost(recipe.costEUR), label: String(localized: "la portion"), symbol: "eurosign")
-                RecipeStat(value: Format.kcal(recipe.kcal), label: String(localized: "énergie"), symbol: "flame.fill")
-            }
-            MacroSplit(proteinG: recipe.proteinG, carbsG: recipe.carbsG, fatG: recipe.fatG)
-            Text("Quantités de la semaine où tu l'as sauvegardée ; ajustées à tes cibles quand elle revient.")
-                .font(Theme.text(.caption))
-                .foregroundStyle(Theme.muted)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(recipe.type.tileColors.background, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
     }
 }
 

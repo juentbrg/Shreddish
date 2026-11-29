@@ -25,37 +25,41 @@ struct MealDetailView: View {
     private var owned: [String] { allPreferences.first?.supplementList ?? [] }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                header
-                ingredients
-                steps
-                if meal.day?.plan?.isCurrent == true {
-                    Button {
-                        confirmReplace = true
-                    } label: {
-                        Label("Autre idée de repas", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .accessibilityIdentifier("replaceMeal")
-                    .buttonStyle(PillButtonStyle(prominent: false))
-                    .disabled(model.isBusy)
-                    .confirmationDialog("Remplacer ce repas ?", isPresented: $confirmReplace, titleVisibility: .visible) {
-                        Button("Remplacer", role: .destructive) {
-                            MealReplacement.run(
-                                meal: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
-                            )
-                            dismiss()
-                        }
-                    } message: {
-                        Text("« \(meal.name) » et sa recette seront remplacés par une autre idée.")
-                    }
-                    .padding(.horizontal, 20)
+        RecipePage(
+            type: meal.type, subtitle: [meal.type.label, meal.time].compactMap(\.self).joined(separator: " · "),
+            name: meal.name, minutes: meal.prepMinutes, costEur: meal.costEUR, kcal: meal.kcal, proteinG: meal.proteinG,
+            carbsG: meal.carbsG, fatG: meal.fatG, ingredientCount: meal.ingredients.count,
+            steps: meal.needsRecipe ? [] : meal.steps
+        ) {
+            prepSessionLink
+        } ingredients: {
+            ingredients
+        } pending: {
+            pendingRecipe
+        } bottom: {
+            if meal.day?.plan?.isCurrent == true {
+                Button {
+                    confirmReplace = true
+                } label: {
+                    Label("Autre idée de repas", systemImage: "arrow.triangle.2.circlepath")
                 }
+                .accessibilityIdentifier("replaceMeal")
+                .buttonStyle(PillButtonStyle(prominent: false))
+                .disabled(model.isBusy)
+                .confirmationDialog("Remplacer ce repas ?", isPresented: $confirmReplace, titleVisibility: .visible) {
+                    Button("Remplacer", role: .destructive) {
+                        MealReplacement.run(
+                            meal: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
+                        )
+                        dismiss()
+                    }
+                } message: {
+                    Text("« \(meal.name) » et sa recette seront remplacés par une autre idée.")
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
             }
-            .padding(.bottom, 28)
         }
-        .paperBackground()
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $editing) {
             MealEditView(meal: meal.dto) { dto in try? PlanStore.updateMeal(meal, with: dto, in: context) }
         }
@@ -81,57 +85,31 @@ struct MealDetailView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                MealTile(type: meal.type, size: 56)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text([meal.type.label, meal.time].compactMap(\.self).joined(separator: " · "))
-                        .font(Theme.text(.footnote, .bold))
-                        .foregroundStyle(meal.type.tileColors.ink)
-                    Text(meal.name)
-                        .font(Theme.display(26, .heavy, relativeTo: .title))
+    /// Spec 025, FR-2507 : repas préparé en session, étapes du jour J ; la session s'ouvre d'ici.
+    @ViewBuilder private var prepSessionLink: some View {
+        if let ref = meal.prepSessionRef, let plan = meal.day?.plan,
+           let session = plan.prepSessions.first(where: { $0.index == ref }) {
+            NavigationLink {
+                PrepSessionView(plan: plan, session: ref)
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "frying.pan.fill")
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 32, height: 32)
+                        .background(Theme.wheatInk, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Text("Préparé pendant « \(session.title) »")
+                        .font(Theme.text(.footnote, .semibold))
                         .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
                 }
+                .padding(10)
+                .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            HStack(spacing: 8) {
-                RecipeStat(value: Format.shortDuration(meal.prepMinutes), label: String(localized: "préparation"), symbol: "timer")
-                RecipeStat(value: Format.cost(meal.costEUR), label: String(localized: "la portion"), symbol: "eurosign")
-                RecipeStat(value: Format.kcal(meal.kcal), label: String(localized: "énergie"), symbol: "flame.fill")
-            }
-            MacroSplit(proteinG: meal.proteinG, carbsG: meal.carbsG, fatG: meal.fatG)
-            if let ref = meal.prepSessionRef, let plan = meal.day?.plan,
-               let session = plan.prepSessions.first(where: { $0.index == ref }) {
-                // Spec 025, FR-2507 : repas préparé en session, étapes du jour J ; la session s'ouvre d'ici.
-                NavigationLink {
-                    PrepSessionView(plan: plan, session: ref)
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "frying.pan.fill")
-                            .foregroundStyle(Theme.onAccent)
-                            .frame(width: 32, height: 32)
-                            .background(Theme.wheatInk, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        Text("Préparé pendant « \(session.title) »")
-                            .font(Theme.text(.footnote, .semibold))
-                            .foregroundStyle(Theme.ink)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
-                    }
-                    .padding(10)
-                    .background(Theme.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("openPrepSession")
-            }
-            FrancePriceNote()
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("openPrepSession")
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(meal.type.tileColors.background, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
     }
 
     @ViewBuilder private var ingredients: some View {
@@ -176,18 +154,9 @@ struct MealDetailView: View {
         }
     }
 
-    @ViewBuilder private var steps: some View {
-        if meal.needsRecipe {
-            pendingRecipe
-        } else {
-            RecipeSteps(steps: meal.steps, title: meal.name)
-        }
-    }
-
     /// Recette pas encore rédigée : demandée en priorité (spec 010).
     private var pendingRecipe: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Préparation")
             HStack(spacing: 12) {
                 if model.recipes.isPreparing(meal) { ProgressView() }
                 Text(model.recipes.isPreparing(meal)
@@ -206,36 +175,6 @@ struct MealDetailView: View {
         }
         .padding(.horizontal, 20)
         .task { model.recipes.prioritize(meal, in: context) }
-    }
-}
-
-/// Chiffre clé de l'en-tête d'un repas : symbole, valeur, libellé.
-struct RecipeStat: View {
-    let value: String
-    let label: String
-    let symbol: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Image(systemName: symbol)
-                .font(Theme.text(.caption, .semibold))
-                .foregroundStyle(Theme.muted)
-                .accessibilityHidden(true)
-            Text(value)
-                .font(Theme.display(17, .heavy, relativeTo: .headline))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(Theme.text(.caption2, .semibold))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -302,11 +241,6 @@ struct IngredientGrid: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(
-                title: "Ce qu'il te faut",
-                trailing: ready.isEmpty ? String(localized: "\(ingredients.count) ingrédients")
-                    : String(localized: "\(ready.count) sur \(ingredients.count) sortis")
-            )
             VStack(spacing: 0) {
                 ForEach(Array(ingredients.enumerated()), id: \.offset) { index, ingredient in
                     row(index, ingredient)
@@ -318,6 +252,11 @@ struct IngredientGrid: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 4)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if !ready.isEmpty {
+                Text("\(ready.count) sur \(ingredients.count) sortis")
+                    .font(Theme.text(.caption, .bold))
+                    .foregroundStyle(Theme.success)
+            }
             if onBan != nil {
                 Text("Touche un ingrédient une fois sorti. Appui long pour ne plus jamais le voir dans tes plannings.")
                     .font(Theme.text(.caption))
@@ -380,29 +319,14 @@ struct IngredientGrid: View {
     }
 }
 
-/// Étapes d'une recette : frise à cocher (étape en cours mise en avant) et mode cuisine plein écran, une étape à
-/// la fois en grand (repas et recettes sauvegardées).
+/// Étapes d'une recette : frise à cocher, étape en cours mise en avant (repas et recettes sauvegardées).
 struct RecipeSteps: View {
     let steps: [String]
-    var title: String = ""
-    @State private var done: Set<Int> = []
-    @State private var cooking = false
+    @Binding var done: Set<Int>
 
     var body: some View {
         let current = steps.indices.first { !done.contains($0) }
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(
-                title: "Préparation",
-                trailing: done.isEmpty ? String(localized: "\(steps.count) étapes")
-                    : String(localized: "\(done.count) sur \(steps.count) faites")
-            )
-            Button {
-                cooking = true
-            } label: {
-                Label("Mode cuisine", systemImage: "frying.pan.fill")
-            }
-            .buttonStyle(PillButtonStyle())
-            .accessibilityIdentifier("cookingMode")
+        VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     TimelineStep(
@@ -417,14 +341,12 @@ struct RecipeSteps: View {
             }
             .card(padding: 16, radius: 24)
             .accessibilityIdentifier("recipeSteps")
+            Text(done.isEmpty ? "Touche une étape une fois faite." : "\(done.count) sur \(steps.count) faites")
+                .font(Theme.text(.caption, done.isEmpty ? .regular : .bold))
+                .foregroundStyle(done.isEmpty ? Theme.muted : Theme.success)
         }
         .padding(.horizontal, 20)
         .sensoryFeedback(.success, trigger: done.count == steps.count && !steps.isEmpty) { _, finished in finished }
-        .fullScreenCover(isPresented: $cooking) {
-            CookingModeView(steps: steps, title: title, start: current ?? 0) { finished in
-                done.formUnion(finished)
-            }
-        }
     }
 }
 
