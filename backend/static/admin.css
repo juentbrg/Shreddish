@@ -104,6 +104,8 @@ tbody tr:hover td { background: color-mix(in srgb, var(--paper) 55%, transparent
 .badge.trial { background: var(--carbs-soft); color: var(--carbs-ink); }
 .badge.grace { background: var(--wheat); color: var(--wheat-ink); }
 .badge.revoked, .badge.expired { background: var(--tomato-soft); color: var(--tomato-ink); }
+.badge.ios { background: var(--fat-soft); color: var(--fat-ink); }
+.badge.android { background: var(--plum-soft); color: var(--plum-ink); }
 .bad-text { color: var(--tomato-ink); font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .grid div { display: flex; flex-direction: column; gap: 2px; }

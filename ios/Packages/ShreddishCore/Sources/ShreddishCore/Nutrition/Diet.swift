@@ -74,11 +74,14 @@ public enum Diet: String, Codable, Sendable, CaseIterable {
         return nil
     }
 
+    /// Qualificatifs qui font d'un nom un produit non laitier (règle casher).
+    static let dairyExemptions = ["vegetal", "vegetale", "vegan"]
+
     /// Laitage, laits végétaux exceptés ; « sans lactose » reste du lait.
     static func containsDairy(_ name: String) -> Bool {
         var text = " " + TextNormalizer.singular(name)
             .replacingOccurrences(of: #"[^a-z0-9' ]"#, with: " ", options: .regularExpression) + " "
-        if ["vegetal", "vegetale", "vegan"].contains(where: { text.contains(" \($0) ") }) { return false }
+        if dairyExemptions.contains(where: { text.contains(" \($0) ") }) { return false }
         for mention in Diet.lactoseFree.allowedMentions {
             text = text.replacingOccurrences(of: TextNormalizer.singular(mention), with: " ")
         }

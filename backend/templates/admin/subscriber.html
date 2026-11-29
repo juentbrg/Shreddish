@@ -18,8 +18,8 @@
   <h2>Appareils liés ({{ installs.len() }} sur 5)</h2>
   {% if installs.is_empty() %}<p class="muted">Aucun.</p>{% else %}
   <div class="scroll"><table>
-    <thead><tr><th>Installation</th><th>Liée le</th><th>Accès</th><th></th></tr></thead>
-    <tbody>{% for i in installs %}<tr><td><code>{{ i.id }}</code></td><td>{{ i.linked }}</td><td>{{ i.access }}</td><td class="muted">{{ i.grant }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Installation</th><th>Plateforme</th><th>Liée le</th><th>Accès</th><th></th></tr></thead>
+    <tbody>{% for i in installs %}<tr><td><code>{{ i.id }}</code></td><td><span class="badge {{ i.platform_class }}">{{ i.platform }}</span></td><td>{{ i.linked }}</td><td>{{ i.access }}</td><td class="muted">{{ i.grant }}</td></tr>{% endfor %}</tbody>
   </table></div>{% endif %}
 </section>
 <section class="card">

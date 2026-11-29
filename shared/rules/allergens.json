@@ -1,0 +1,792 @@
+{
+  "about" : "Généré depuis ios/Packages/ShreddishCore/Sources/ShreddishCore/Nutrition/Allergen.swift (SharedRulesTests). Ne pas modifier à la main.",
+  "ambiguous_in_prose" : [
+    "bar",
+    "beignet",
+    "biscuit",
+    "cake",
+    "colin",
+    "coque",
+    "couteau",
+    "creme",
+    "croquette",
+    "croute",
+    "datte",
+    "flan",
+    "fumet",
+    "gateau",
+    "glace",
+    "gratin",
+    "julienne",
+    "lieu",
+    "loup",
+    "moule",
+    "noisette",
+    "pain",
+    "pane",
+    "pate",
+    "perche",
+    "raie",
+    "roux",
+    "sole",
+    "tarte",
+    "vin"
+  ],
+  "ciqual_dairy_group" : 5,
+  "ciqual_plant_markers" : [
+    "vegetal",
+    "vegetale",
+    "soja"
+  ],
+  "families" : [
+    {
+      "allowed_mentions" : [
+        "pate d'arachide",
+        "pate de curry",
+        "pate de sesame",
+        "pate de tamarin",
+        "pate d'amande",
+        "pate de fruit",
+        "pate a tartiner",
+        "farine de riz",
+        "farine de mais",
+        "farine de sarrasin",
+        "farine de pois chiche",
+        "farine de coco",
+        "farine d'amande",
+        "farine de chataigne",
+        "nouille de riz",
+        "vermicelle de riz",
+        "tortilla de mais",
+        "pain de mie sans gluten",
+        "galette de riz",
+        "galette de sarrasin",
+        "flocon de quinoa",
+        "semoule de mais",
+        "biscuit sans gluten",
+        "moule a cake",
+        "moule a tarte",
+        "moule a gateau",
+        "moule a muffin",
+        "moule a pizza"
+      ],
+      "exempting_qualifiers" : [
+        "sans gluten"
+      ],
+      "id" : "gluten",
+      "open_food_facts_tags" : [
+        "gluten"
+      ],
+      "synonyms" : [
+        "gluten",
+        "ble",
+        "froment",
+        "coeliaque",
+        "celiaque",
+        "wheat",
+        "celiac",
+        "coeliac",
+        "weizen",
+        "trigo",
+        "grano",
+        "frumento",
+        "glutine"
+      ],
+      "words" : [
+        "ble",
+        "froment",
+        "pate",
+        "spaghetti",
+        "penne",
+        "tagliatelle",
+        "fusilli",
+        "macaroni",
+        "lasagne",
+        "ravioli",
+        "tortellini",
+        "gnocchi",
+        "nouille",
+        "vermicelle",
+        "pain",
+        "baguette",
+        "brioche",
+        "croissant",
+        "biscotte",
+        "cracker",
+        "biscuit",
+        "gateau",
+        "cake",
+        "crepe",
+        "gaufre",
+        "pizza",
+        "quiche",
+        "tarte",
+        "feuillete",
+        "semoule",
+        "boulgour",
+        "couscous",
+        "farine",
+        "seigle",
+        "orge",
+        "epeautre",
+        "avoine",
+        "kamut",
+        "triticale",
+        "tortilla",
+        "wrap",
+        "chapelure",
+        "pane",
+        "panure",
+        "panko",
+        "seitan",
+        "sauce soja",
+        "muesli",
+        "granola",
+        "cereale",
+        "malt",
+        "biere",
+        "naan",
+        "pita",
+        "bagel",
+        "burger",
+        "sandwich",
+        "croute",
+        "croquette",
+        "nugget",
+        "beignet",
+        "blini",
+        "madeleine",
+        "financier",
+        "cookie",
+        "muffin",
+        "pancake",
+        "porridge",
+        "bechamel",
+        "roux",
+        "fregola",
+        "orzo",
+        "udon",
+        "ramen",
+        "gyoza"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "crustaceans",
+      "open_food_facts_tags" : [
+        "crustaceans"
+      ],
+      "synonyms" : [
+        "crustace",
+        "crustacean",
+        "krebstier",
+        "krustentier",
+        "crustaceo",
+        "crostaceo",
+        "crostacei"
+      ],
+      "words" : [
+        "crevette",
+        "gamba",
+        "gambas",
+        "langoustine",
+        "homard",
+        "langouste",
+        "crabe",
+        "ecrevisse",
+        "tourteau",
+        "araignee de mer",
+        "surimi",
+        "bisque",
+        "scampi",
+        "krill"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+        "moule a cake",
+        "moule a gateau",
+        "moule a muffin"
+      ],
+      "exempting_qualifiers" : [
+        "sans oeuf"
+      ],
+      "id" : "eggs",
+      "open_food_facts_tags" : [
+        "eggs"
+      ],
+      "synonyms" : [
+        "oeuf",
+        "egg",
+        "eier",
+        "huevo",
+        "uovo",
+        "uova"
+      ],
+      "words" : [
+        "oeuf",
+        "omelette",
+        "mayonnaise",
+        "aioli",
+        "meringue",
+        "quiche",
+        "flan",
+        "brioche",
+        "crepe",
+        "gaufre",
+        "clafoutis",
+        "frittata",
+        "bearnaise",
+        "hollandaise",
+        "carbonara",
+        "tiramisu",
+        "madeleine",
+        "genoise",
+        "cake",
+        "gateau",
+        "biscuit",
+        "pain perdu",
+        "albumine",
+        "lysozyme",
+        "financier",
+        "muffin",
+        "pancake",
+        "creme brulee",
+        "creme anglaise",
+        "mousse au chocolat",
+        "pate fraiche",
+        "nouille aux oeufs",
+        "blanc d'oeuf",
+        "jaune d'oeuf"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+        "au lieu de",
+        "en julienne",
+        "julienne de legume"
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "fish",
+      "open_food_facts_tags" : [
+        "fish"
+      ],
+      "synonyms" : [
+        "poisson",
+        "fish",
+        "fisch",
+        "pescado",
+        "pesce"
+      ],
+      "words" : [
+        "poisson",
+        "thon",
+        "saumon",
+        "cabillaud",
+        "colin",
+        "lieu",
+        "merlu",
+        "sardine",
+        "maquereau",
+        "truite",
+        "anchois",
+        "hareng",
+        "dorade",
+        "daurade",
+        "bar",
+        "sole",
+        "limande",
+        "fletan",
+        "eglefin",
+        "haddock",
+        "morue",
+        "raie",
+        "rouget",
+        "loup",
+        "julienne",
+        "tilapia",
+        "pangasius",
+        "espadon",
+        "perche",
+        "brochet",
+        "carpe",
+        "surimi",
+        "nuoc mam",
+        "sauce poisson",
+        "sauce de poisson",
+        "worcestershire",
+        "tarama",
+        "caviar",
+        "oeufs de lump",
+        "fumet",
+        "bonite",
+        "sprat",
+        "eperlan",
+        "mulet",
+        "saint pierre",
+        "turbot",
+        "lotte",
+        "sandre",
+        "omble"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "peanuts",
+      "open_food_facts_tags" : [
+        "peanuts"
+      ],
+      "synonyms" : [
+        "arachide",
+        "cacahuete",
+        "cacahouete",
+        "peanut",
+        "groundnut",
+        "erdnuss",
+        "mani",
+        "arachidi",
+        "nocciolina",
+        "noccioline"
+      ],
+      "words" : [
+        "arachide",
+        "cacahuete",
+        "cacahouete",
+        "satay",
+        "mafe",
+        "peanut"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+        "sans soja"
+      ],
+      "id" : "soy",
+      "open_food_facts_tags" : [
+        "soybeans"
+      ],
+      "synonyms" : [
+        "soja",
+        "soy",
+        "soya",
+        "soia"
+      ],
+      "words" : [
+        "soja",
+        "tofu",
+        "tempeh",
+        "edamame",
+        "miso",
+        "tamari",
+        "natto",
+        "yuba",
+        "proteine vegetale texturee",
+        "pvt",
+        "lecithine"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+        "lait de coco",
+        "lait d'amande",
+        "lait de soja",
+        "lait d'avoine",
+        "lait de riz",
+        "lait vegetal",
+        "lait de noisette",
+        "lait de cajou",
+        "creme de coco",
+        "creme de soja",
+        "creme d'avoine",
+        "creme de riz",
+        "creme de marron",
+        "creme de cajou",
+        "beurre de cacahuete",
+        "beurre d'amande",
+        "beurre de cacao",
+        "beurre de cajou",
+        "beurre de noisette",
+        "yaourt au soja",
+        "yaourt de soja",
+        "yaourt au lait de coco",
+        "glace a l'eau",
+        "sucre glace",
+        "creme de balsamique"
+      ],
+      "exempting_qualifiers" : [
+        "sans lait",
+        "sans produit laitier"
+      ],
+      "id" : "milk",
+      "open_food_facts_tags" : [
+        "milk"
+      ],
+      "synonyms" : [
+        "lait",
+        "lactose",
+        "laitier",
+        "milk",
+        "dairy",
+        "milch",
+        "laktose",
+        "milcheiweiss",
+        "leche",
+        "lacteo",
+        "lactosa",
+        "latte",
+        "latticini",
+        "lattosio",
+        "plv",
+        "aplv"
+      ],
+      "words" : [
+        "lait",
+        "fromage",
+        "yaourt",
+        "yogourt",
+        "yoghourt",
+        "skyr",
+        "beurre",
+        "creme",
+        "mozzarella",
+        "emmental",
+        "parmesan",
+        "ricotta",
+        "feta",
+        "comte",
+        "cheddar",
+        "mascarpone",
+        "petit suisse",
+        "faisselle",
+        "cottage",
+        "gruyere",
+        "chevre",
+        "brebis",
+        "roquefort",
+        "camembert",
+        "brie",
+        "raclette",
+        "reblochon",
+        "tomme",
+        "burrata",
+        "halloumi",
+        "kefir",
+        "lactoserum",
+        "whey",
+        "caseine",
+        "lactose",
+        "ghee",
+        "babeurre",
+        "quark",
+        "cancoillotte",
+        "beaufort",
+        "gouda",
+        "edam",
+        "mimolette",
+        "bechamel",
+        "gratin",
+        "chantilly",
+        "panna cotta",
+        "glace",
+        "flan",
+        "ganache",
+        "fondue",
+        "pecorino",
+        "grana padano",
+        "manchego",
+        "saint nectaire",
+        "cantal",
+        "boursin",
+        "fromage blanc",
+        "lassi",
+        "paneer",
+        "dulce de leche",
+        "creme dessert",
+        "tiramisu",
+        "proteine de lait"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+        "noix de coco",
+        "noix de muscade",
+        "noix de saint jacques",
+        "noix de veau",
+        "noix de beurre",
+        "beurre noisette",
+        "noisette de beurre",
+        "noisette de creme",
+        "lait de coco",
+        "creme de coco",
+        "farine de coco"
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "tree_nuts",
+      "open_food_facts_tags" : [
+        "nuts"
+      ],
+      "synonyms" : [
+        "fruit a coque",
+        "noix",
+        "nut",
+        "tree nut",
+        "nuss",
+        "schalenfrucht",
+        "fruto de cascara",
+        "fruto seco",
+        "frutos seco",
+        "frutta a guscio",
+        "frutta secca"
+      ],
+      "words" : [
+        "amande",
+        "noisette",
+        "noix",
+        "cajou",
+        "anacarde",
+        "pistache",
+        "pecan",
+        "macadamia",
+        "noix du bresil",
+        "praline",
+        "nougat",
+        "frangipane",
+        "massepain",
+        "pate d'amande",
+        "pesto",
+        "gianduja",
+        "pate a tartiner",
+        "financier",
+        "calisson",
+        "orgeat",
+        "pignon",
+        "nutella",
+        "dukkah"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "celery",
+      "open_food_facts_tags" : [
+        "celery"
+      ],
+      "synonyms" : [
+        "celeri",
+        "celery",
+        "sellerie",
+        "apio",
+        "sedano"
+      ],
+      "words" : [
+        "celeri",
+        "celeri rave",
+        "celeri branche",
+        "bouillon",
+        "court bouillon",
+        "mirepoix"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "mustard",
+      "open_food_facts_tags" : [
+        "mustard"
+      ],
+      "synonyms" : [
+        "moutarde",
+        "mustard",
+        "senf",
+        "mostaza",
+        "senape"
+      ],
+      "words" : [
+        "moutarde",
+        "vinaigrette",
+        "mayonnaise",
+        "dijonnaise",
+        "remoulade",
+        "sauce gribiche"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "sesame",
+      "open_food_facts_tags" : [
+        "sesame-seeds"
+      ],
+      "synonyms" : [
+        "sesame",
+        "sesam",
+        "sesamo"
+      ],
+      "words" : [
+        "sesame",
+        "tahini",
+        "tahin",
+        "tahine",
+        "houmous",
+        "hummus",
+        "gomasio",
+        "halva",
+        "zaatar",
+        "baba ganoush"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "sulphites",
+      "open_food_facts_tags" : [
+        "sulphur-dioxide-and-sulphites"
+      ],
+      "synonyms" : [
+        "sulfite",
+        "sulphite",
+        "anhydride sulfureux",
+        "sulfur dioxide",
+        "sulfit",
+        "schwefeldioxid",
+        "sulfito",
+        "solfito",
+        "solfiti"
+      ],
+      "words" : [
+        "vin",
+        "vinaigre",
+        "abricot sec",
+        "raisin sec",
+        "pruneau",
+        "figue seche",
+        "datte",
+        "cornichon",
+        "biere",
+        "cidre",
+        "sulfite",
+        "fruit sec",
+        "porto",
+        "madere",
+        "xeres"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "lupin",
+      "open_food_facts_tags" : [
+        "lupin"
+      ],
+      "synonyms" : [
+        "lupin",
+        "lupine",
+        "lupinen",
+        "altramuz",
+        "lupino",
+        "lupini"
+      ],
+      "words" : [
+        "lupin"
+      ]
+    },
+    {
+      "allowed_mentions" : [
+        "fruit a coque",
+        "oeuf a la coque",
+        "moule a cake",
+        "moule a tarte",
+        "moule a gateau",
+        "moule a muffin",
+        "moule a manquer",
+        "moule a charlotte"
+      ],
+      "exempting_qualifiers" : [
+
+      ],
+      "id" : "molluscs",
+      "open_food_facts_tags" : [
+        "molluscs"
+      ],
+      "synonyms" : [
+        "mollusque",
+        "mollusc",
+        "mollusk",
+        "weichtier",
+        "molusco",
+        "mollusco",
+        "molluschi"
+      ],
+      "words" : [
+        "moule",
+        "huitre",
+        "saint jacques",
+        "noix de saint jacques",
+        "calamar",
+        "calmar",
+        "encornet",
+        "seiche",
+        "poulpe",
+        "pieuvre",
+        "palourde",
+        "coque",
+        "bulot",
+        "bigorneau",
+        "escargot",
+        "praire",
+        "couteau",
+        "ormeau",
+        "clam",
+        "vongole",
+        "sauce d'huitre"
+      ]
+    }
+  ],
+  "normalization" : "Texte comparé mot à mot après normalisation : minuscules, accents retirés, œ → oe, æ → ae, tout caractère autre que lettre ou chiffre → espace ; mots de plus de 3 lettres : « ux » final → « u », « s » final retiré sauf « ss ». Mentions permises retirées avant la recherche ; qualificatif présent : nom entier accepté pour la famille.",
+  "seafood_terms" : [
+    "fruit de mer",
+    "seafood",
+    "shellfish",
+    "meeresfrucht",
+    "marisco",
+    "frutti di mare"
+  ],
+  "version" : 1
+}

@@ -41,6 +41,9 @@ pub enum AppError {
     UpstreamError,
     #[error("Le service IA n'a pas répondu à temps.")]
     UpstreamTimeout,
+    /// Boutique (Google Play) injoignable ou en erreur ; détail journalisé, jamais renvoyé au client.
+    #[error("Boutique injoignable. Réessaie plus tard.")]
+    StoreUnavailable(String),
     /// Détail journalisé, jamais renvoyé au client.
     #[error("Erreur interne.")]
     Internal(String),
@@ -61,6 +64,7 @@ impl AppError {
             Self::AiUnavailable => "ai_unavailable",
             Self::UpstreamError => "upstream_error",
             Self::UpstreamTimeout => "upstream_timeout",
+            Self::StoreUnavailable(_) => "store_unavailable",
             Self::Internal(_) => "internal",
         }
     }
@@ -79,6 +83,7 @@ impl AppError {
             Self::AiUnavailable => StatusCode::SERVICE_UNAVAILABLE,
             Self::UpstreamError => StatusCode::BAD_GATEWAY,
             Self::UpstreamTimeout => StatusCode::GATEWAY_TIMEOUT,
+            Self::StoreUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -88,6 +93,9 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         if let Self::Internal(detail) = &self {
             tracing::error!(%detail, "erreur interne");
+        }
+        if let Self::StoreUnavailable(detail) = &self {
+            tracing::warn!(%detail, "boutique injoignable");
         }
         let mut error = json!({ "code": self.code(), "message": self.to_string() });
         if let Self::QuotaExceeded {

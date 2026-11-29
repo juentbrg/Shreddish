@@ -8,6 +8,7 @@ mod m20261127_000003_ai_tickets;
 mod m20261129_000004_subscriptions;
 mod m20261129_000005_acquisition_offer;
 mod m20261129_000006_admin_idle;
+mod m20261130_000007_platforms;
 
 pub struct Migrator;
 
@@ -21,6 +22,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261129_000004_subscriptions::Migration),
             Box::new(m20261129_000005_acquisition_offer::Migration),
             Box::new(m20261129_000006_admin_idle::Migration),
+            Box::new(m20261130_000007_platforms::Migration),
         ]
     }
 }

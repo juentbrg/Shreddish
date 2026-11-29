@@ -50,9 +50,12 @@ pub struct VerifiedTransaction {
     /// Prix en millièmes de la devise.
     pub price_milli: Option<i64>,
     pub currency: Option<String>,
-    /// Identifiant d'installation fixé par l'app à l'achat (spec 028 FR-2802).
+    /// Identifiant d'installation fixé par l'app à l'achat (spec 028 FR-2802 ; Google Play :
+    /// `obfuscatedExternalAccountId`).
     pub app_account_token: Option<Uuid>,
     pub signed_at: DateTime<Utc>,
+    /// `app_store` ou `google_play` (spec 030).
+    pub store: &'static str,
 }
 
 /// État de renouvellement signé (notifications).
@@ -121,6 +124,7 @@ impl Verifier for DevVerifier {
             currency: None,
             app_account_token: None,
             signed_at: now,
+            store: "app_store",
         })
     }
 }
@@ -195,6 +199,7 @@ impl AppStoreVerifier {
             currency: payload.currency,
             app_account_token: payload.app_account_token,
             signed_at: payload.signed_date.ok_or_else(invalid)?,
+            store: "app_store",
         })
     }
 

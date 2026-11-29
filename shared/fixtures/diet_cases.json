@@ -1,0 +1,22 @@
+{
+  "about": "Cas attendus des régimes, joués par les tests iOS et Android. expected : aliment signalé (« viande + laitage » pour le casher), null si permis.",
+  "cases": [
+    {"dish": "Plat", "ingredients": ["Blanc de poulet", "Riz"], "diets": ["vegetarian"], "expected": "Blanc de poulet"},
+    {"dish": "Plat", "ingredients": ["Steak végétal"], "diets": ["vegetarian"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Saumon"], "diets": ["pescatarian"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Jambon blanc"], "diets": ["pescatarian"], "expected": "Jambon blanc"},
+    {"dish": "Plat", "ingredients": ["Lait de coco", "Tofu"], "diets": ["vegan"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Blanc de poulet", "Crème fraîche"], "diets": ["kosher"], "expected": "Blanc de poulet + Crème fraîche"},
+    {"dish": "Plat", "ingredients": ["Saumon", "Crème fraîche"], "diets": ["kosher"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Blanc de poulet", "Lait de coco"], "diets": ["kosher"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Pain sans gluten"], "diets": ["gluten_free"], "expected": null},
+    {"dish": "Plat", "ingredients": ["Pâtes complètes"], "diets": ["gluten_free"], "expected": "Pâtes complètes"}
+  ],
+  "normalization_cases": [
+    {"input": "Œufs brouillés", "words": ["oeuf", "brouille"]},
+    {"input": "Fruits à coque", "words": ["fruit", "a", "coque"]},
+    {"input": "Pâtes, crues (sèches)", "words": ["pate", "crue", "seche"]},
+    {"input": "Choux-fleurs", "words": ["chou", "fleur"]},
+    {"input": "Steak haché 5 % MG", "words": ["steak", "hache", "5", "mg"]}
+  ]
+}
