@@ -2,7 +2,7 @@
 {% import "admin/icons.html" as icons %}
 {% block title %}Abonnés{% endblock %}
 {% block content %}
-<header class="page-hero"><div class="tile">{% call icons::icon("users") %}</div><div><p class="eyebrow">Abonnements App Store</p><h1>Abonnés</h1><p class="sub">Identifiants Apple anonymes : jamais de nom ni d'email.</p></div></header>
+<header class="page-hero"><div class="tile">{% call icons::icon("users") %}</div><div><p class="eyebrow">Abonnements App Store et Google Play</p><h1>Abonnés</h1><p class="sub">Identifiants de boutique anonymes : jamais de nom ni d'email.</p></div></header>
 <form class="filters" hx-get="/admin/subscribers" hx-target="#rows" hx-trigger="change, keyup delay:300ms from:input[name=q]" hx-push-url="true">
   <select name="status">
     <option value="" {% if status == "" %}selected{% endif %}>Tous</option>
@@ -12,10 +12,15 @@
     <option value="expired" {% if status == "expired" %}selected{% endif %}>Expirés</option>
     <option value="revoked" {% if status == "revoked" %}selected{% endif %}>Remboursés</option>
   </select>
+  <select name="store">
+    <option value="" {% if store == "" %}selected{% endif %}>Toutes boutiques</option>
+    <option value="app_store" {% if store == "app_store" %}selected{% endif %}>App Store</option>
+    <option value="google_play" {% if store == "google_play" %}selected{% endif %}>Google Play</option>
+  </select>
   <input type="search" name="q" value="{{ q }}" placeholder="Identifiant de transaction d'origine">
 </form>
 <div class="card scroll"><table>
-  <thead><tr><th>Abonnement</th><th>Produit</th><th>État</th><th>Offre</th><th>Jusqu'au</th><th>Renouv.</th><th>Appareils</th><th>Depuis</th></tr></thead>
+  <thead><tr><th>Abonnement</th><th>Boutique</th><th>Produit</th><th>État</th><th>Offre</th><th>Jusqu'au</th><th>Renouv.</th><th>Appareils</th><th>Depuis</th></tr></thead>
   <tbody id="rows">{% include "admin/subscriber_rows.html" %}</tbody>
 </table></div>
 {% endblock %}

@@ -21,33 +21,29 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             let named = family.synonyms.contains { rest.contains(" " + key($0) + " ") }
             if named || family.match(in: allergy) != nil { found.insert(family) }
         }
-        let seafood = ["fruit de mer", "seafood", "shellfish", "meeresfrucht", "marisco", "frutti di mare"]
-        if seafood.contains(where: { (" " + text + " ").contains(" " + key($0) + " ") }) {
+        if seafoodTerms.contains(where: { (" " + text + " ").contains(" " + key($0) + " ") }) {
             found.formUnion([.crustaceans, .molluscs])
         }
         return found
     }
 
-    /// Étiquette Open Food Facts (`allergens_tags`, `traces_tags`, ex. « en:milk »).
+    /// Étiquettes Open Food Facts (`allergens_tags`, `traces_tags`) sans préfixe de langue.
+    static let openFoodFactsTags: [String: Allergen] = [
+        "gluten": .gluten, "crustaceans": .crustaceans, "eggs": .eggs, "fish": .fish, "peanuts": .peanuts,
+        "soybeans": .soy, "milk": .milk, "nuts": .treeNuts, "celery": .celery, "mustard": .mustard,
+        "sesame-seeds": .sesame, "sulphur-dioxide-and-sulphites": .sulphites, "lupin": .lupin, "molluscs": .molluscs,
+    ]
+
+    /// Étiquette Open Food Facts (ex. « en:milk »).
     public static func openFoodFacts(tag: String) -> Allergen? {
-        switch tag.split(separator: ":").last.map(String.init) ?? tag {
-        case "gluten": .gluten
-        case "crustaceans": .crustaceans
-        case "eggs": .eggs
-        case "fish": .fish
-        case "peanuts": .peanuts
-        case "soybeans": .soy
-        case "milk": .milk
-        case "nuts": .treeNuts
-        case "celery": .celery
-        case "mustard": .mustard
-        case "sesame-seeds": .sesame
-        case "sulphur-dioxide-and-sulphites": .sulphites
-        case "lupin": .lupin
-        case "molluscs": .molluscs
-        default: nil
-        }
+        openFoodFactsTags[tag.split(separator: ":").last.map(String.init) ?? tag]
     }
+
+    /// « Fruits de mer » saisi : crustacés et mollusques.
+    static let seafoodTerms = ["fruit de mer", "seafood", "shellfish", "meeresfrucht", "marisco", "frutti di mare"]
+
+    /// Aliment Ciqual du groupe laitier dont le nom contient l'un de ces mots : spécialité végétale, non laitière.
+    static let plantMarkers = ["vegetal", "vegetale", "soja"]
 
     /// Termes qui désignent la famille dans une saisie (fr, en, es, de, it), en forme normalisée.
     var synonyms: [String] {
@@ -266,7 +262,7 @@ public enum AllergyGuard {
             }
             if let food = ingredient.foodCode.flatMap(FoodCatalog.shared.food(code:)) {
                 texts.append((food.name, ingredient.name, true))
-                let plant = ["vegetal", "vegetale", "soja"].contains { TextNormalizer.containsWords(food.name, $0) }
+                let plant = Allergen.plantMarkers.contains { TextNormalizer.containsWords(food.name, $0) }
                 if food.group == Allergen.ciqualDairyGroup, !plant, dairyGroup == nil,
                    !Allergen.milk.mentionsSafeForm(ingredient.name) { dairyGroup = ingredient.name }
             }

@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use super::views::{
     Audit, AuditRow, Dashboard, EventRow, GrantRow, GrantTable, Grants, InstallRow, Money,
-    PartnerRow, PartnerTable, Partners, Report, ReportRow, Subscriber, SubscriberRow,
+    PartnerRow, PartnerTable, Partners, PlatformRow, Report, ReportRow, Subscriber, SubscriberRow,
     SubscriberRows, Subscribers,
 };
 use super::{AdminSession, audit, render, sql};
@@ -256,6 +256,7 @@ async fn dashboard(State(state): State<AppState>, session: AdminSession) -> Page
                 AND GREATEST(s.expires_at, s.grace_expires_at) BETWEEN now() - interval '30 days' AND now())",
         )
         .await?,
+        platforms: platform_rows(db, env).await?,
         month,
         revenue: revenue(db, env, start, end, Scope::All, commission, 0.0).await?,
         commission_rate: percent(commission),
@@ -263,10 +264,47 @@ async fn dashboard(State(state): State<AppState>, session: AdminSession) -> Page
     }))
 }
 
+/// Boutique lisible.
+fn store_label(store: &str) -> &'static str {
+    if store == "google_play" {
+        "Google Play"
+    } else {
+        "App Store"
+    }
+}
+
+/// Installations et abonnés actifs par plateforme (spec 030) : iOS = App Store, Android = Google Play.
+async fn platform_rows(db: &impl ConnectionTrait, env: &str) -> Result<Vec<PlatformRow>, AppError> {
+    let mut rows = vec![];
+    for (platform, store, label) in [
+        ("ios", "app_store", "iOS"),
+        ("android", "google_play", "Android"),
+    ] {
+        let installs = db
+            .query_one(sql(
+                "SELECT count(*) AS n, count(*) FILTER (WHERE created_at > now() - interval '30 days') AS recent
+                 FROM installs WHERE platform = $1 AND revoked_at IS NULL",
+                vec![platform.into()],
+            ))
+            .await?
+            .ok_or(AppError::NotFound)?;
+        rows.push(PlatformRow {
+            label: label.into(),
+            class: platform.into(),
+            installs: col(&installs, "n")?,
+            installs_30d: col(&installs, "recent")?,
+            active: count(db, env, &format!("{ACTIVE} AND s.store = '{store}'")).await?,
+        });
+    }
+    Ok(rows)
+}
+
 #[derive(Deserialize, Default)]
 struct SubscriberFilter {
     #[serde(default)]
     status: String,
+    #[serde(default)]
+    store: String,
     #[serde(default)]
     q: String,
     #[serde(default)]
@@ -275,8 +313,16 @@ struct SubscriberFilter {
 
 fn subscriber_row(row: &QueryResult) -> Result<SubscriberRow, AppError> {
     let status: String = col(row, "status")?;
+    let store: String = col(row, "store")?;
     Ok(SubscriberRow {
         id: col(row, "original_transaction_id")?,
+        store: store_label(&store).into(),
+        store_class: if store == "google_play" {
+            "android"
+        } else {
+            "ios"
+        }
+        .into(),
         product: col(row, "product_id")?,
         status: status_label(&status).into(),
         status_class: status,
@@ -310,6 +356,12 @@ async fn subscribers(
         "revoked" => "s.revoked_at IS NOT NULL".into(),
         _ => "true".into(),
     };
+    let store = match filter.store.as_str() {
+        "app_store" => "s.store = 'app_store'",
+        "google_play" => "s.store = 'google_play'",
+        _ => "true",
+    };
+    let condition = format!("({condition}) AND {store}");
     let page = filter.page.max(0);
     let rows = state
         .db
@@ -334,6 +386,7 @@ async fn subscribers(
     Ok(render(&Subscribers {
         csrf: session.csrf,
         status: filter.status,
+        store: filter.store,
         q: filter.q,
         rows,
         next_page,
@@ -355,7 +408,8 @@ async fn subscriber(
         .ok_or(AppError::NotFound)?;
     let installs = db
         .query_all(sql(
-            "SELECT l.install_id, l.linked_at, i.entitlement, i.subscription_expires_at, g.expires_at AS grant_until
+            "SELECT l.install_id, l.linked_at, i.entitlement, i.subscription_expires_at, i.platform,
+                g.expires_at AS grant_until
              FROM install_subscriptions l JOIN installs i ON i.id = l.install_id
              LEFT JOIN install_grants g ON g.install_id = l.install_id
              WHERE l.original_transaction_id = $1 ORDER BY l.linked_at DESC",
@@ -366,8 +420,11 @@ async fn subscriber(
         .map(|row| {
             let access: String = col(row, "entitlement")?;
             let until: Option<DateTime<Utc>> = col(row, "subscription_expires_at")?;
+            let platform: String = col(row, "platform")?;
             Ok(InstallRow {
                 id: col::<Uuid>(row, "install_id")?.to_string(),
+                platform: if platform == "android" { "Android" } else { "iOS" }.into(),
+                platform_class: platform,
                 linked: date(col(row, "linked_at")?),
                 access: if access == "subscribed" { format!("Jusqu'au {}", short_date(until)) } else { "Aucun".into() },
                 grant: col::<Option<DateTime<Utc>>>(row, "grant_until")?

@@ -39,14 +39,28 @@ pub struct Dashboard {
     pub auto_renew_off: i64,
     pub new_30d: i64,
     pub lost_30d: i64,
+    /// Installations et abonnés actifs par plateforme (spec 030).
+    pub platforms: Vec<PlatformRow>,
     pub month: String,
     pub revenue: Vec<Money>,
     pub commission_rate: String,
     pub events: Vec<EventRow>,
 }
 
+/// Ligne « par plateforme » du tableau de bord.
+pub struct PlatformRow {
+    pub label: String,
+    pub class: String,
+    pub installs: i64,
+    pub installs_30d: i64,
+    pub active: i64,
+}
+
 pub struct SubscriberRow {
     pub id: String,
+    /// « App Store » ou « Google Play » ; classe de pastille `ios` ou `android`.
+    pub store: String,
+    pub store_class: String,
     pub product: String,
     pub status: String,
     pub status_class: String,
@@ -62,6 +76,7 @@ pub struct SubscriberRow {
 pub struct Subscribers {
     pub csrf: String,
     pub status: String,
+    pub store: String,
     pub q: String,
     pub rows: Vec<SubscriberRow>,
     pub next_page: Option<i64>,
@@ -76,6 +91,9 @@ pub struct SubscriberRows {
 
 pub struct InstallRow {
     pub id: String,
+    /// « iOS » ou « Android » ; classe de pastille `ios` ou `android`.
+    pub platform: String,
+    pub platform_class: String,
     pub linked: String,
     pub access: String,
     pub grant: String,

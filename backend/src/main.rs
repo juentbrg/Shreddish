@@ -3,8 +3,11 @@ use std::sync::Arc;
 use sea_orm::Database;
 use sea_orm_migration::MigratorTrait;
 use shreddish_api::admin::Admin;
-use shreddish_api::config::{Config, VerifierKind};
+use shreddish_api::config::{Config, PlayVerifierKind, VerifierKind};
 use shreddish_api::entitlement::{AppStoreVerifier, DevVerifier, NoVerifier, Verifier};
+use shreddish_api::google_play::{
+    DevPlayVerifier, GooglePlayVerifier, NoPlayVerifier, PlayVerifier, ServiceAccount,
+};
 use shreddish_api::migration::Migrator;
 use shreddish_api::{AiClient, AppState, router};
 use tracing_subscriber::EnvFilter;
@@ -88,6 +91,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             )?)
         }
     };
+    let play: Arc<dyn PlayVerifier> = match &config.play.verifier {
+        PlayVerifierKind::Dev => Arc::new(DevPlayVerifier),
+        PlayVerifierKind::None => Arc::new(NoPlayVerifier),
+        PlayVerifierKind::Google {
+            service_account_file,
+        } => {
+            let key = std::fs::read(service_account_file)
+                .map_err(|e| format!("compte de service Google {service_account_file} : {e}"))?;
+            let account: ServiceAccount = serde_json::from_slice(&key)
+                .map_err(|e| format!("compte de service Google : {e}"))?;
+            Arc::new(GooglePlayVerifier::new(
+                config.play.package.clone().unwrap_or_default(),
+                account,
+                None,
+            )?)
+        }
+    };
     shreddish_api::retention::spawn(db.clone());
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!("écoute sur {}", config.bind_addr);
@@ -101,6 +121,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tickets: config.tickets,
         ai,
         verifier,
+        play,
+        play_push_token: config.play.push_token.clone(),
+        play_package: config.play.package.clone(),
         admin: config
             .admin
             .clone()
