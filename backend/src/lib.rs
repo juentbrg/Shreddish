@@ -9,6 +9,7 @@ pub mod migration;
 pub mod prompts;
 pub mod quota;
 mod routes;
+pub mod subscriptions;
 pub mod ticket;
 
 use std::sync::Arc;
@@ -63,6 +64,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::quota::router())
         .merge(routes::entitlements::router())
         .merge(routes::ai::router())
+        .merge(routes::appstore::router())
         .fallback(|| async { AppError::NotFound })
         .with_state(state)
         .layer(PropagateRequestIdLayer::new(REQUEST_ID))
