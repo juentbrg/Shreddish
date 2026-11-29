@@ -37,6 +37,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         return Ok(());
     }
+    // `shreddish-api healthcheck` : sonde du conteneur (image sans curl), `GET /health` sur `BIND_ADDR`.
+    if std::env::args().nth(1).as_deref() == Some("healthcheck") {
+        let bind = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
+        let port = bind.rsplit(':').next().unwrap_or("8080");
+        let status = reqwest::Client::new()
+            .get(format!("http://127.0.0.1:{port}/health"))
+            .timeout(std::time::Duration::from_secs(3))
+            .send()
+            .await?
+            .status();
+        return if status.is_success() {
+            Ok(())
+        } else {
+            Err(format!("/health : {status}").into())
+        };
+    }
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
@@ -44,6 +60,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     let db = Database::connect(&config.database_url).await?;
     Migrator::up(&db, None).await?;
+    // `shreddish-api purge` : purge des données échues, une fois (la purge tourne aussi chaque jour dans le serveur).
+    if std::env::args().nth(1).as_deref() == Some("purge") {
+        let purged = shreddish_api::retention::purge(&db).await?;
+        println!("{purged:?}");
+        return Ok(());
+    }
     let verifier: Arc<dyn Verifier> = match &config.verifier {
         VerifierKind::Dev => Arc::new(DevVerifier),
         VerifierKind::None => Arc::new(NoVerifier),
@@ -66,6 +88,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             )?)
         }
     };
+    shreddish_api::retention::spawn(db.clone());
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!("écoute sur {}", config.bind_addr);
     let ai = config.openai.clone().map(AiClient::new).transpose()?;
@@ -85,7 +108,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         rate_limits: shreddish_api::security::RateLimits::from_env()?,
         limiter: Arc::default(),
         trust_proxy: config.trust_proxy,
+        site: Arc::new(config.site.clone()),
     };
+    let missing = state.site.missing();
+    if !missing.is_empty() {
+        tracing::warn!(?missing, "mentions légales du site incomplètes");
+    }
     if state.admin.is_none() {
         tracing::info!("ADMIN_PASSWORD_HASH absent : back-office non monté");
     }

@@ -1,0 +1,44 @@
+# Proxy du VPS (spec 028, 029) : HTTPS automatique (Let's Encrypt), adresse du client réécrite pour l'API,
+# journaux sans adresse IP ni en-têtes (politique de confidentialité du site). Domaine et e-mail ACME dans
+# .env.prod : SITE_DOMAIN, ACME_EMAIL.
+
+(sans_donnees_perso) {
+	format filter {
+		wrap json
+		fields {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
+{
+	email {$ACME_EMAIL}
+	# Journal par défaut (erreurs du proxy comprises) : même filtre que les accès.
+	log default {
+		output stdout
+		import sans_donnees_perso
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy api:8080 {
+		# Écrase toujours l'en-tête : jamais la valeur envoyée par le client.
+		header_up X-Real-IP {remote_host}
+	}
+	log {
+		output stdout
+		import sans_donnees_perso
+	}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
