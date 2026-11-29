@@ -1,8 +1,9 @@
 {% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
 {% block title %}Abonné{% endblock %}
 {% block content %}
-<p><a href="/admin/subscribers">← Abonnés</a></p>
-<header class="page-hero"><div class="tile">👤</div><div><p class="eyebrow">Abonné</p><h1><code>{{ row.id }}</code></h1><p class="sub"><span class="badge {{ row.status_class }}">{{ row.status }}</span></p></div></header>
+<p><a class="back" href="/admin/subscribers">{% call icons::icon("back") %}Abonnés</a></p>
+<header class="page-hero"><div class="tile">{% call icons::icon("user") %}</div><div><p class="eyebrow">Abonné</p><h1><code>{{ row.id }}</code></h1><p class="sub"><span class="badge {{ row.status_class }}">{{ row.status }}</span></p></div></header>
 <section class="card grid">
   <div><span class="muted">Produit</span><b>{{ row.product }}</b></div>
   <div><span class="muted">Environnement</span><b>{{ environment }}</b></div>

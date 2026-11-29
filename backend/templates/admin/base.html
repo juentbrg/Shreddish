@@ -1,3 +1,4 @@
+{% import "admin/icons.html" as icons %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -5,29 +6,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Shreddish{% endblock %} · Back-office</title>
-  <link rel="stylesheet" href="/admin/static/admin.css?v=2">
+  <link rel="stylesheet" href="/admin/static/admin.css?v=3">
   <link rel="icon" type="image/png" href="/admin/static/icon-32.png">
   <link rel="apple-touch-icon" href="/admin/static/icon-192.png">
   <script src="/admin/static/htmx.min.js" defer></script>
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
-  <header class="top">
-    <a class="brand" href="/admin/dashboard"><img src="/admin/static/icon-192.png" alt=""><b>Shreddish</b><span class="pill">Back-office</span></a>
-    <nav>
-      <a href="/admin/dashboard">Tableau de bord</a>
-      <a href="/admin/subscribers">Abonnés</a>
-      <a href="/admin/grants">Accès offerts</a>
-      <a href="/admin/partners">Partenaires</a>
-      <a href="/admin/report">Rapport</a>
-      <a href="/admin/audit">Journal</a>
-    </nav>
-    <button class="ghost" hx-post="/admin/logout">Déconnexion</button>
-  </header>
-  <main>
-    {% block content %}{% endblock %}
-  </main>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/admin/dashboard"><img src="/admin/static/icon-192.png" alt=""><span><b>Shreddish</b><small>Back-office</small></span></a>
+      <nav>
+        <a href="/admin/dashboard">{% call icons::icon("dashboard") %}<span>Tableau de bord</span></a>
+        <a href="/admin/subscribers">{% call icons::icon("users") %}<span>Abonnés</span></a>
+        <a href="/admin/grants">{% call icons::icon("gift") %}<span>Accès offerts</span></a>
+        <a href="/admin/partners">{% call icons::icon("partners") %}<span>Partenaires</span></a>
+        <a href="/admin/report">{% call icons::icon("receipt") %}<span>Rapport</span></a>
+        <a href="/admin/audit">{% call icons::icon("history") %}<span>Journal</span></a>
+      </nav>
+      <button class="logout" hx-post="/admin/logout">{% call icons::icon("logout") %}<span>Déconnexion</span></button>
+    </aside>
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
   <script>
-    for (const link of document.querySelectorAll("nav a")) {
+    for (const link of document.querySelectorAll(".sidebar nav a")) {
       if (location.pathname.startsWith(link.getAttribute("href"))) link.classList.add("current");
     }
   </script>

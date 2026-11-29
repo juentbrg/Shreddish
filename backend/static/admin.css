@@ -7,7 +7,7 @@
   --accent: #B9471F; --on-accent: #FFF8F0; --tomato-soft: #F7DCD2; --tomato-ink: #9A3214;
   --wheat: #F3E3C3; --wheat-ink: #8A5A12; --success: #1D5536; --success-soft: #DDEFE2;
   --protein-soft: #FBE3D9; --carbs-soft: #FCEFCF; --carbs-ink: #7A5205;
-  --fat-soft: #DEE8F5; --plum-soft: #EBE3F6;
+  --fat-soft: #DEE8F5; --plum-soft: #EBE3F6; --fat-ink: #234C7E; --plum-ink: #5B3E86; --protein-ink: #8E2E12;
   --shadow: 0 1px 2px rgba(30, 42, 34, .04), 0 8px 24px rgba(30, 42, 34, .06);
   color-scheme: light dark;
 }
@@ -17,7 +17,7 @@
     --accent: #F08A63; --on-accent: #1E0F08; --tomato-soft: #45281E; --tomato-ink: #F7B094;
     --wheat: #40341C; --wheat-ink: #E9C27A; --success: #8ED1A8; --success-soft: #22382A;
     --protein-soft: #3A2420; --carbs-soft: #3A3020; --carbs-ink: #E9C27A;
-    --fat-soft: #1F2E3D; --plum-soft: #2E2540;
+    --fat-soft: #1F2E3D; --plum-soft: #2E2540; --fat-ink: #A9C9F2; --plum-ink: #C4AEEA; --protein-ink: #F7B094;
     --shadow: none;
   }
 }
@@ -31,28 +31,45 @@ h2 { font-size: 19px; font-weight: 700; margin: 0 0 10px; }
 code { font: 13px ui-monospace, Menlo, monospace; }
 .muted { color: var(--muted); }
 
-/* En-tête */
-.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-  padding: 10px 24px; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+/* Barre latérale */
+.shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 22px;
+  padding: 22px 14px; background: var(--card); border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; color: var(--ink); }
 .brand:hover { text-decoration: none; }
-.brand img { width: 34px; height: 34px; border-radius: 9px; }
-.brand b { font: 800 20px "Bricolage Grotesque", system-ui; }
-.pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--wheat-ink);
-  background: var(--wheat); padding: 3px 8px; border-radius: 999px; }
-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
-nav a { color: var(--ink); padding: 7px 12px; border-radius: 999px; }
-nav a:hover { background: var(--card); text-decoration: none; }
-nav a.current { background: var(--accent); color: var(--on-accent); }
+.brand img { width: 40px; height: 40px; border-radius: 11px; }
+.brand b { display: block; font: 800 20px/1.1 "Bricolage Grotesque", system-ui; }
+.brand small { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--wheat-ink); }
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.sidebar nav a, .logout { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
+  color: var(--muted); font-weight: 600; }
+.sidebar nav a:hover { background: var(--paper); color: var(--ink); text-decoration: none; }
+.sidebar nav a.current { background: var(--accent); color: var(--on-accent); }
+.logout { background: transparent; border: 0; width: 100%; font: inherit; font-weight: 600; cursor: pointer; }
+.logout:hover { background: var(--tomato-soft); color: var(--tomato-ink); }
+.icon { width: 20px; height: 20px; flex: none; }
+.back { display: inline-flex; align-items: center; gap: 6px; }
+.back .icon { width: 16px; height: 16px; }
 
-main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 72px; }
+main { min-width: 0; max-width: 1180px; width: 100%; padding: 28px 28px 72px; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { position: sticky; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px;
+    border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; z-index: 10; }
+  .brand span { display: none; }
+  .sidebar nav { flex-direction: row; }
+  .sidebar nav a span, .logout span { display: none; }
+  .logout { width: auto; }
+  main { padding: 20px 16px 64px; }
+}
 
 /* Bandeau de page, comme PageHero dans l'app */
 .page-hero { background: var(--wheat); border-radius: 28px; padding: 22px 24px; margin-bottom: 18px;
   display: flex; gap: 18px; align-items: center; }
 .page-hero .tile { width: 56px; height: 56px; flex: none; border-radius: 18px; display: grid; place-items: center;
-  background: var(--wheat-ink); color: var(--paper); font-size: 26px; }
+  background: var(--wheat-ink); color: var(--wheat); }
+.page-hero .tile .icon { width: 28px; height: 28px; }
 .page-hero .eyebrow { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--wheat-ink); }
 .page-hero p.sub { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
 
@@ -63,12 +80,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 72px; }
 /* Chiffres clés */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .stat { background: var(--card); border-radius: 22px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
-.stat .dot { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 16px; }
+.stat .dot { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; }
 .stat span { color: var(--muted); font-size: 13px; font-weight: 600; }
 .stat strong { font: 800 34px/1 "Bricolage Grotesque", system-ui; }
-.stat.active .dot { background: var(--success-soft); } .stat.trial .dot { background: var(--carbs-soft); }
-.stat.grace .dot { background: var(--tomato-soft); } .stat.renew .dot { background: var(--plum-soft); }
-.stat.new .dot { background: var(--fat-soft); } .stat.lost .dot { background: var(--protein-soft); }
+.stat.active .dot { background: var(--success-soft); color: var(--success); }
+.stat.trial .dot { background: var(--carbs-soft); color: var(--carbs-ink); }
+.stat.grace .dot { background: var(--tomato-soft); color: var(--tomato-ink); }
+.stat.renew .dot { background: var(--plum-soft); color: var(--plum-ink); }
+.stat.new .dot { background: var(--fat-soft); color: var(--fat-ink); }
+.stat.lost .dot { background: var(--protein-soft); color: var(--protein-ink); }
 .stat.grace strong, .stat.lost strong { color: var(--tomato-ink); } .stat.new strong { color: var(--success); }
 
 /* Tableaux */

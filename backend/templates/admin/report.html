@@ -1,7 +1,8 @@
 {% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
 {% block title %}Rapport{% endblock %}
 {% block content %}
-<header class="page-hero"><div class="tile">🧾</div><div><p class="eyebrow">Commissions</p><h1>Rapport partenaires</h1></div></header>
+<header class="page-hero"><div class="tile">{% call icons::icon("receipt") %}</div><div><p class="eyebrow">Commissions</p><h1>Rapport partenaires</h1></div></header>
 <form class="filters" method="get" action="/admin/report">
   <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
 </form>

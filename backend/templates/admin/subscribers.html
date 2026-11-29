@@ -1,7 +1,8 @@
 {% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
 {% block title %}Abonnés{% endblock %}
 {% block content %}
-<header class="page-hero"><div class="tile">👥</div><div><p class="eyebrow">Abonnements App Store</p><h1>Abonnés</h1><p class="sub">Identifiants Apple anonymes : jamais de nom ni d'email.</p></div></header>
+<header class="page-hero"><div class="tile">{% call icons::icon("users") %}</div><div><p class="eyebrow">Abonnements App Store</p><h1>Abonnés</h1><p class="sub">Identifiants Apple anonymes : jamais de nom ni d'email.</p></div></header>
 <form class="filters" hx-get="/admin/subscribers" hx-target="#rows" hx-trigger="change, keyup delay:300ms from:input[name=q]" hx-push-url="true">
   <select name="status">
     <option value="" {% if status == "" %}selected{% endif %}>Tous</option>
