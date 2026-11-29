@@ -4,7 +4,7 @@
 {% block content %}
 <header class="page-hero"><div class="tile">{% call icons::icon("receipt") %}</div><div><p class="eyebrow">Commissions</p><h1>Rapport partenaires</h1></div></header>
 <form class="filters" method="get" action="/admin/report">
-  <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+  <input type="month" name="month" value="{{ month }}" data-autosubmit>
 </form>
 <p class="muted">Revenu des abonnés acquis par chaque partenaire, payé ce mois. Net de la commission Apple ({{ commission_rate }}).</p>
 <div class="card scroll"><table>

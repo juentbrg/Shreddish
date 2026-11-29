@@ -28,6 +28,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{hash}");
         return Ok(());
     }
+    // `shreddish-api totp-secret` : secret de double authentification (base32) et lien pour l'appli.
+    if std::env::args().nth(1).as_deref() == Some("totp-secret") {
+        let secret = shreddish_api::totp::encode_base32(&rand::random::<[u8; 20]>());
+        println!("ADMIN_TOTP_SECRET={secret}");
+        println!(
+            "otpauth://totp/Shreddish:admin?secret={secret}&issuer=Shreddish&digits=6&period=30"
+        );
+        return Ok(());
+    }
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
@@ -73,6 +82,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .admin
             .clone()
             .map(|admin| Arc::new(Admin::new(admin))),
+        rate_limits: shreddish_api::security::RateLimits::default(),
+        limiter: Arc::default(),
+        trust_proxy: config.trust_proxy,
     };
     if state.admin.is_none() {
         tracing::info!("ADMIN_PASSWORD_HASH absent : back-office non monté");

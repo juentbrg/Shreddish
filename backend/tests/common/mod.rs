@@ -66,6 +66,20 @@ pub async fn setup_full(
     setup_state(ai, verifier, None).await
 }
 
+/// Limites de débit relâchées : les tests enchaînent les requêtes depuis la même adresse.
+pub fn relaxed_limits() -> shreddish_api::security::RateLimits {
+    use shreddish_api::security::Rate;
+    let many = Rate::per_minute(1_000_000);
+    shreddish_api::security::RateLimits {
+        admin: many,
+        login: Rate::per_minute(5),
+        login_global: many,
+        installs: many,
+        notifications: many,
+        api: many,
+    }
+}
+
 /// Back-office monté (spec 028).
 pub async fn setup_admin(
     admin: shreddish_api::config::AdminConfig,
@@ -73,10 +87,27 @@ pub async fn setup_admin(
     setup_state(None, Arc::new(DevVerifier), Some(admin)).await
 }
 
+/// Limites de débit choisies (tests de sécurité).
+pub async fn setup_limits(
+    limits: shreddish_api::security::RateLimits,
+    admin: Option<shreddish_api::config::AdminConfig>,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(None, Arc::new(DevVerifier), admin, limits).await
+}
+
 async fn setup_state(
     ai: Option<AiClient>,
     verifier: Arc<dyn Verifier>,
     admin: Option<shreddish_api::config::AdminConfig>,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(ai, verifier, admin, relaxed_limits()).await
+}
+
+async fn setup_with_limits(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+    admin: Option<shreddish_api::config::AdminConfig>,
+    rate_limits: shreddish_api::security::RateLimits,
 ) -> (Router, DatabaseConnection) {
     migrate_once();
     let db = Database::connect(database_url()).await.unwrap();
@@ -87,6 +118,9 @@ async fn setup_state(
         ai,
         verifier,
         admin: admin.map(|admin| Arc::new(shreddish_api::admin::Admin::new(admin))),
+        rate_limits,
+        limiter: Arc::default(),
+        trust_proxy: true,
     };
     (router(state), db)
 }

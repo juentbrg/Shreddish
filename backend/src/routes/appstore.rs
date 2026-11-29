@@ -17,7 +17,10 @@ struct NotificationBody {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/v1/appstore/notifications", post(notify))
+    // Notification signée : quelques Kio ; 64 Kio au plus.
+    Router::new()
+        .route("/v1/appstore/notifications", post(notify))
+        .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
 }
 
 /// 200 aussi pour un doublon (Apple cesse de renvoyer) ; signature invalide : 400, rien d'enregistré.

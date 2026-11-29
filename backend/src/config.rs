@@ -110,8 +110,10 @@ pub struct AdminConfig {
     pub password_hash: String,
     /// Commission Apple pour le revenu net (FR-2807).
     pub apple_commission: f64,
-    /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS), pour la limite de connexion.
-    pub trust_proxy: bool,
+    /// Secret TOTP (double authentification) ; exigé en production.
+    pub totp_secret: Option<Vec<u8>>,
+    /// Réseaux autorisés (`ADMIN_ALLOWED_IPS`) ; vide : toutes adresses.
+    pub allowed_networks: Vec<crate::security::Network>,
     /// Environnement des abonnés affichés : `production` ou `sandbox` (`APPSTORE_ENVIRONMENT`).
     pub environment: String,
 }
@@ -124,6 +126,8 @@ pub struct Config {
     pub openai: Option<OpenAiConfig>,
     pub verifier: VerifierKind,
     pub admin: Option<AdminConfig>,
+    /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS) : limites de débit, adresses autorisées.
+    pub trust_proxy: bool,
 }
 
 impl Config {
@@ -212,13 +216,39 @@ impl Config {
                     .ok()
                     .filter(|rate| (0.0..1.0).contains(rate))
                     .ok_or("APPLE_COMMISSION invalide (0 à 1)")?,
-                trust_proxy: var_or("ADMIN_TRUST_PROXY", "false") == "true",
+                totp_secret: match env::var("ADMIN_TOTP_SECRET").ok().filter(|s| !s.is_empty()) {
+                    None => None,
+                    Some(secret) => Some(
+                        crate::totp::decode_base32(&secret)
+                            .filter(|bytes| bytes.len() >= 16)
+                            .ok_or("ADMIN_TOTP_SECRET invalide (base32, 128 bits au moins)")?,
+                    ),
+                },
+                allowed_networks: var_or("ADMIN_ALLOWED_IPS", "")
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|network| !network.is_empty())
+                    .map(|network| {
+                        crate::security::Network::parse(network)
+                            .ok_or_else(|| format!("ADMIN_ALLOWED_IPS : réseau invalide {network}"))
+                    })
+                    .collect::<Result<_, _>>()?,
                 environment: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
                     "production" => "production".into(),
                     _ => "sandbox".into(),
                 },
             }),
         };
+        if let Some(admin) = &admin
+            && admin.totp_secret.is_none()
+            && var_or("APP_ENV", "development") == "production"
+        {
+            return Err(
+                "ADMIN_TOTP_SECRET exigé en production (double authentification du back-office)"
+                    .into(),
+            );
+        }
+        let trust_proxy = var_or("TRUST_PROXY", &var_or("ADMIN_TRUST_PROXY", "false")) == "true";
         Ok(Self {
             database_url,
             bind_addr,
@@ -227,6 +257,7 @@ impl Config {
             openai,
             verifier,
             admin,
+            trust_proxy,
         })
     }
 }

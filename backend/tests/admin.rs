@@ -24,10 +24,16 @@ fn config() -> AdminConfig {
             .unwrap()
             .to_string(),
         apple_commission: 0.15,
-        // Une adresse par test : la limite de connexion ne se partage pas entre tests.
-        trust_proxy: true,
+        totp_secret: None,
+        allowed_networks: vec![],
         environment: "sandbox".into(),
     }
+}
+
+/// Adresse aléatoire : la limite de connexion ne se partage pas entre tests.
+fn ip() -> String {
+    let n = Uuid::new_v4().as_u128();
+    format!("10.{}.{}.{}", (n >> 16) as u8, (n >> 8) as u8, n as u8)
 }
 
 struct Page {
@@ -67,7 +73,7 @@ struct Session {
 }
 
 async fn open_session(app: &Router) -> Session {
-    let page = login(app, PASSWORD, &Uuid::new_v4().to_string()).await;
+    let page = login(app, PASSWORD, &ip()).await;
     assert_eq!(page.status, StatusCode::SEE_OTHER);
     let set_cookie = page.headers["set-cookie"].to_str().unwrap().to_owned();
     for attribute in ["HttpOnly", "Secure", "SameSite=Strict"] {
@@ -152,14 +158,19 @@ async fn pages_require_a_session() {
     assert_eq!(page.status, StatusCode::UNAUTHORIZED);
     assert_eq!(page.headers["hx-redirect"], "/admin/login");
     // Cookie inventé.
-    let page = get(&app, "/admin/dashboard", Some("shreddish_admin=forged")).await;
+    let page = get(
+        &app,
+        "/admin/dashboard",
+        Some("__Host-shreddish_admin=forged"),
+    )
+    .await;
     assert_eq!(page.status, StatusCode::SEE_OTHER);
 }
 
 #[tokio::test]
 async fn wrong_password_and_attempt_limit() {
     let (app, _) = common::setup_admin(config()).await;
-    let client = Uuid::new_v4().to_string();
+    let client = ip();
     for _ in 0..5 {
         assert_eq!(
             login(&app, "wrong", &client).await.status,
@@ -173,9 +184,7 @@ async fn wrong_password_and_attempt_limit() {
     );
     // Autre adresse : pas concernée.
     assert_eq!(
-        login(&app, PASSWORD, &Uuid::new_v4().to_string())
-            .await
-            .status,
+        login(&app, PASSWORD, &ip()).await.status,
         StatusCode::SEE_OTHER
     );
 }

@@ -7,16 +7,14 @@ mod pages;
 mod stats;
 mod views;
 
-use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Mutex;
-use std::time::{Duration as StdDuration, Instant};
 
 use argon2::{Argon2, PasswordHash, PasswordVerifier};
 use askama::Template;
 use axum::Extension;
 use axum::Router;
-use axum::extract::{ConnectInfo, Form, FromRequestParts, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, FromRequestParts, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, COOKIE, LOCATION, SET_COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
@@ -30,40 +28,29 @@ use crate::AppState;
 use crate::auth::{new_token, token_hash};
 use crate::config::AdminConfig;
 use crate::error::AppError;
+use crate::security;
 
-const COOKIE_NAME: &str = "shreddish_admin";
+/// Préfixe `__Host-` : cookie lié à l'hôte exact, en HTTPS, sur tout le chemin (aucun sous-domaine ne peut le
+/// poser ni le lire).
+const COOKIE_NAME: &str = "__Host-shreddish_admin";
 const SESSION_HOURS: i64 = 12;
-const LOGIN_ATTEMPTS: usize = 5;
-const LOGIN_WINDOW: StdDuration = StdDuration::from_secs(15 * 60);
+/// Session fermée après 30 minutes sans activité.
+const IDLE_MINUTES: i64 = 30;
+/// Corps de requête du back-office (formulaires) : 16 Kio au plus.
+const BODY_LIMIT: usize = 16 * 1024;
 
-/// Configuration et limite de connexion du back-office.
+/// Configuration du back-office et dernier code TOTP accepté (un code ne sert qu'une fois).
 pub struct Admin {
     pub config: AdminConfig,
-    attempts: Mutex<HashMap<String, Vec<Instant>>>,
+    last_totp_step: Mutex<Option<u64>>,
 }
 
 impl Admin {
     pub fn new(config: AdminConfig) -> Self {
         Self {
             config,
-            attempts: Mutex::new(HashMap::new()),
+            last_totp_step: Mutex::new(None),
         }
-    }
-
-    /// Vrai si l'adresse a encore droit à un essai ; l'essai est compté.
-    fn allow_attempt(&self, client: &str) -> bool {
-        let now = Instant::now();
-        let mut attempts = self
-            .attempts
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let recent = attempts.entry(client.to_owned()).or_default();
-        recent.retain(|at| now.duration_since(*at) < LOGIN_WINDOW);
-        if recent.len() >= LOGIN_ATTEMPTS {
-            return false;
-        }
-        recent.push(now);
-        true
     }
 
     fn password_matches(&self, password: &str) -> bool {
@@ -72,6 +59,26 @@ impl Admin {
                 .verify_password(password.as_bytes(), &hash)
                 .is_ok()
         })
+    }
+
+    /// Code TOTP valide et jamais servi ; vrai sans secret configuré (développement).
+    fn totp_matches(&self, code: &str) -> bool {
+        let Some(secret) = self.config.totp_secret.as_deref() else {
+            return true;
+        };
+        let now = Utc::now().timestamp().max(0) as u64;
+        let Some(step) = crate::totp::verify(secret, code, now) else {
+            return false;
+        };
+        let mut last = self
+            .last_totp_step
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if last.is_some_and(|used| step <= used) {
+            return false;
+        }
+        *last = Some(step);
+        true
     }
 }
 
@@ -83,10 +90,11 @@ pub fn router() -> Router<AppState> {
         .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
         .merge(stats::router())
+        .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
 
-/// Session admin valide ; sans session : vers la connexion (`HX-Redirect` pour htmx). Écriture : jeton CSRF
-/// exigé (`X-CSRF-Token`).
+/// Session admin valide et active (12 h au plus, 30 min d'inactivité) ; sans session : vers la connexion
+/// (`HX-Redirect` pour htmx). Écriture : même origine et jeton CSRF (`X-CSRF-Token`) exigés.
 pub struct AdminSession {
     pub csrf: String,
 }
@@ -101,11 +109,19 @@ impl FromRequestParts<AppState> for AdminSession {
         if state.admin.is_none() {
             return Err(AppError::NotFound.into_response());
         }
+        if parts.method != Method::GET && !security::same_origin(&parts.headers) {
+            return Err(security::forbidden_origin());
+        }
         let token = session_cookie(&parts.headers).ok_or_else(|| to_login(&parts.headers))?;
         let row = state
             .db
             .query_one(sql(
-                "SELECT csrf FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()",
+                &format!(
+                    "UPDATE admin_sessions SET last_seen_at = now()
+                     WHERE token_hash = $1 AND expires_at > now()
+                       AND last_seen_at > now() - interval '{IDLE_MINUTES} minutes'
+                     RETURNING csrf"
+                ),
                 vec![token_hash(&token).into()],
             ))
             .await
@@ -118,8 +134,16 @@ impl FromRequestParts<AppState> for AdminSession {
             let sent = parts
                 .headers
                 .get("x-csrf-token")
-                .and_then(|value| value.to_str().ok());
-            if sent != Some(csrf.as_str()) {
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default();
+            // Comparaison à temps constant.
+            let equal = sent.len() == csrf.len()
+                && sent
+                    .bytes()
+                    .zip(csrf.bytes())
+                    .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+                    == 0;
+            if !equal {
                 return Err((
                     StatusCode::FORBIDDEN,
                     "Jeton anti-CSRF manquant ou invalide.",
@@ -140,7 +164,7 @@ fn session_cookie(headers: &HeaderMap) -> Option<String> {
         .filter_map(|pair| pair.trim().split_once('='))
         .find(|(name, _)| *name == COOKIE_NAME)
         .map(|(_, value)| value.to_owned())
-        .filter(|value| !value.is_empty())
+        .filter(|value| !value.is_empty() && value.len() < 128)
 }
 
 fn to_login(headers: &HeaderMap) -> Response {
@@ -173,39 +197,43 @@ pub(crate) async fn audit(
     action: &str,
     target: Option<String>,
 ) -> Result<(), AppError> {
+    audit_from(db, action, target, None).await
+}
+
+/// Journal d'audit avec l'adresse du client (connexions).
+async fn audit_from(
+    db: &impl ConnectionTrait,
+    action: &str,
+    target: Option<String>,
+    client: Option<String>,
+) -> Result<(), AppError> {
     db.execute(sql(
-        "INSERT INTO admin_audit (action, target) VALUES ($1, $2)",
-        vec![action.into(), target.into()],
+        "INSERT INTO admin_audit (action, target, client) VALUES ($1, $2, $3)",
+        vec![action.into(), target.into(), client.into()],
     ))
     .await?;
     Ok(())
 }
 
-fn client_address(admin: &Admin, headers: &HeaderMap, connect: Option<SocketAddr>) -> String {
-    if admin.config.trust_proxy
-        && let Some(real) = headers
-            .get("x-real-ip")
-            .and_then(|value| value.to_str().ok())
-    {
-        return real.to_owned();
-    }
-    connect
-        .map(|addr| addr.ip().to_string())
-        .unwrap_or_else(|| "local".into())
-}
-
 async fn login_page(State(state): State<AppState>) -> Response {
-    if state.admin.is_none() {
+    let Some(admin) = state.admin.as_ref() else {
         return AppError::NotFound.into_response();
-    }
-    render(&views::Login { error: None })
+    };
+    render(&views::Login {
+        error: None,
+        totp: admin.config.totp_secret.is_some(),
+    })
 }
 
 #[derive(Deserialize)]
 struct LoginForm {
     password: String,
+    #[serde(default)]
+    code: String,
 }
 
+/// Connexion (FR-2811) : même origine, 5 essais par 15 min et par adresse, 30 toutes adresses confondues,
+/// mot de passe (argon2) puis code TOTP. Échecs journalisés, sans dire lequel des deux était faux.
 async fn login(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -215,43 +243,85 @@ async fn login(
     let Some(admin) = state.admin.as_ref() else {
         return AppError::NotFound.into_response();
     };
-    let client = client_address(
-        admin,
+    let totp = admin.config.totp_secret.is_some();
+    let page = |error: &str| views::Login {
+        error: Some(error.into()),
+        totp,
+    };
+    if !security::same_origin(&headers) {
+        return security::forbidden_origin();
+    }
+    let client = security::client_ip(
+        state.trust_proxy,
         &headers,
         connect.map(|Extension(ConnectInfo(addr))| addr),
-    );
-    if !admin.allow_attempt(&client) {
-        let page = views::Login {
-            error: Some("Trop d'essais. Réessaie dans 15 minutes.".into()),
-        };
-        return (StatusCode::TOO_MANY_REQUESTS, render(&page)).into_response();
+    )
+    .map_or_else(|| "local".into(), |ip| ip.to_string());
+    let limited = state
+        .limiter
+        .check(&format!("login:{client}"), state.rate_limits.login)
+        .and_then(|()| {
+            state
+                .limiter
+                .check("login-global", state.rate_limits.login_global)
+        });
+    if limited.is_err() {
+        let _ = audit_from(
+            &state.db,
+            "connexion bloquée (trop d'essais)",
+            None,
+            Some(client),
+        )
+        .await;
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            render(&page("Trop d'essais. Réessaie dans 15 minutes.")),
+        )
+            .into_response();
     }
-    if !admin.password_matches(&form.password) {
-        let page = views::Login {
-            error: Some("Mot de passe incorrect.".into()),
+    if form.password.len() > 1024
+        || !admin.password_matches(&form.password)
+        || !admin.totp_matches(&form.code)
+    {
+        let _ = audit_from(&state.db, "connexion refusée", None, Some(client)).await;
+        let message = if totp {
+            "Mot de passe ou code incorrect."
+        } else {
+            "Mot de passe incorrect."
         };
-        return (StatusCode::UNAUTHORIZED, render(&page)).into_response();
+        return (StatusCode::UNAUTHORIZED, render(&page(message))).into_response();
     }
     let token = new_token();
-    let created = state
-        .db
-        .execute(sql(
-            "INSERT INTO admin_sessions (token_hash, csrf, expires_at) VALUES ($1, $2, $3)",
-            vec![
-                token_hash(&token).into(),
-                new_token().into(),
-                (Utc::now() + Duration::hours(SESSION_HOURS)).into(),
-            ],
-        ))
-        .await;
-    if let Err(error) = created {
-        return AppError::from(error).into_response();
+    let created = async {
+        state
+            .db
+            .execute(sql(
+                &format!(
+                    "DELETE FROM admin_sessions WHERE expires_at < now()
+                        OR last_seen_at < now() - interval '{IDLE_MINUTES} minutes'"
+                ),
+                vec![],
+            ))
+            .await?;
+        state
+            .db
+            .execute(sql(
+                "INSERT INTO admin_sessions (token_hash, csrf, expires_at) VALUES ($1, $2, $3)",
+                vec![
+                    token_hash(&token).into(),
+                    new_token().into(),
+                    (Utc::now() + Duration::hours(SESSION_HOURS)).into(),
+                ],
+            ))
+            .await?;
+        audit_from(&state.db, "connexion", None, Some(client)).await
     }
-    if let Err(error) = audit(&state.db, "connexion", None).await {
+    .await;
+    if let Err(error) = created {
         return error.into_response();
     }
     let cookie = format!(
-        "{COOKIE_NAME}={token}; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age={}",
+        "{COOKIE_NAME}={token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age={}",
         SESSION_HOURS * 3600
     );
     let mut response = redirect("/admin/dashboard");
@@ -282,7 +352,7 @@ async fn logout(
     response.headers_mut().insert(
         SET_COOKIE,
         HeaderValue::from_static(
-            "shreddish_admin=; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
+            "__Host-shreddish_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
         ),
     );
     response
@@ -295,6 +365,11 @@ async fn asset(axum::extract::Path(file): axum::extract::Path<String>) -> Respon
             "text/javascript; charset=utf-8",
             include_bytes!("../../static/htmx.min.js"),
             86_400,
+        ),
+        "admin.js" => (
+            "text/javascript; charset=utf-8",
+            include_bytes!("../../static/admin.js"),
+            3_600,
         ),
         "admin.css" => (
             "text/css; charset=utf-8",
