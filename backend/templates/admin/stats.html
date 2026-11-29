@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
+{% block title %}Statistiques{% endblock %}
+{% block content %}
+<header class="page-hero"><div class="tile">{% call icons::icon("chart") %}</div><div><p class="eyebrow">{{ environment }} · {{ currency }}</p><h1>Statistiques</h1><p class="sub">Revenu récurrent, churn, remboursements et essais sur 12 mois. Estimations à partir des notifications Apple : les rapports financiers d'Apple font foi.</p></div></header>
+
+<section class="stats four">
+  {% for t in tiles %}
+  <div class="stat {{ t.class }}"><div class="dot">{% call icons::icon(t.icon) %}</div><span>{{ t.label }}</span><strong>{{ t.value }}</strong><small class="muted">{{ t.hint }}</small></div>
+  {% endfor %}
+</section>
+
+<div class="charts">
+  <section class="card chart-card">
+    <h2>MRR</h2>
+    <p class="muted">Revenu récurrent mensuel, en {{ currency }}. Un abonnement annuel compte pour un douzième par mois.</p>
+    {{ mrr_chart|safe }}
+  </section>
+  <section class="card chart-card">
+    <h2>Nouveaux et perdus</h2>
+    <p class="legend"><span class="key s-a"></span>Nouveaux <span class="key s-b"></span>Perdus</p>
+    {{ flow_chart|safe }}
+  </section>
+  <section class="card chart-card">
+    <h2>Churn et remboursements</h2>
+    <p class="muted">Churn : part des abonnés du début du mois perdus. Remboursements : part des paiements du mois.</p>
+    <p class="legend"><span class="key s-a"></span>Churn <span class="key s-b"></span>Remboursements</p>
+    {{ rates_chart|safe }}
+  </section>
+  <section class="card chart-card">
+    <h2>Essais gratuits</h2>
+    <p class="legend"><span class="key s-a"></span>Essais commencés <span class="key s-b"></span>Devenus payants</p>
+    {{ trials_chart|safe }}
+  </section>
+</div>
+
+<h2 class="section-title">Pour améliorer le produit</h2>
+<section class="stats">
+  {% for t in signals %}
+  <div class="stat {{ t.class }}"><div class="dot">{% call icons::icon(t.icon) %}</div><span>{{ t.label }}</span><strong>{{ t.value }}</strong><small class="muted">{{ t.hint }}</small></div>
+  {% endfor %}
+</section>
+<div class="charts">
+  <section class="card">
+    <h2>Par produit</h2>
+    {% if products.is_empty() %}<p class="muted">Aucun abonné payant.</p>{% else %}
+    <div class="scroll"><table><thead><tr><th>Produit</th><th>Abonnés</th><th>Part</th><th>MRR</th></tr></thead>
+      <tbody>{% for b in products %}<tr><td>{{ b.name }}</td><td>{{ b.subscribers }}</td><td>{{ b.share }}</td><td>{{ b.mrr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Par source</h2>
+    {% if sources.is_empty() %}<p class="muted">Aucun abonné payant.</p>{% else %}
+    <div class="scroll"><table><thead><tr><th>Source</th><th>Abonnés</th><th>Part</th><th>MRR</th></tr></thead>
+      <tbody>{% for b in sources %}<tr><td>{{ b.name }}</td><td>{{ b.subscribers }}</td><td>{{ b.share }}</td><td>{{ b.mrr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  </section>
+</div>
+
+<details class="card">
+  <summary><b>Données mois par mois</b></summary>
+  <div class="scroll"><table>
+    <thead><tr><th>Mois</th><th>MRR</th><th>Payants</th><th>Nouveaux</th><th>Perdus</th><th>Churn</th><th>Remboursements</th><th>Essais convertis</th></tr></thead>
+    <tbody>{% for m in months %}<tr><td>{{ m.label }}</td><td>{{ m.mrr }}</td><td>{{ m.paying }}</td><td>{{ m.new }}</td><td>{{ m.lost }}</td><td>{{ m.churn }}</td><td>{{ m.refunds }}</td><td>{{ m.trials }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endblock %}

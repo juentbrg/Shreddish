@@ -2,7 +2,9 @@
 //! Monté seulement si un mot de passe est configuré ; session par cookie, jeton anti-CSRF sur les écritures,
 //! connexion limitée. Jamais d'accès avec un jeton d'installation.
 
+mod charts;
 mod pages;
+mod stats;
 mod views;
 
 use std::collections::HashMap;
@@ -80,6 +82,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/logout", post(logout))
         .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
+        .merge(stats::router())
 }
 
 /// Session admin valide ; sans session : vers la connexion (`HX-Redirect` pour htmx). Écriture : jeton CSRF

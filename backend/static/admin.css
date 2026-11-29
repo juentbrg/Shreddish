@@ -133,3 +133,31 @@ body.login { min-height: 100vh; display: grid; place-items: center; padding: 16p
   display: flex; flex-direction: column; gap: 14px; }
 .login-card img { width: 72px; height: 72px; border-radius: 18px; }
 .login-card h1 { font-size: 30px; } .login-card p { margin: 0; }
+
+/* Graphiques (palette validée : bleu / terracotta, clair et sombre) */
+:root { --series-a: #3A6FB8; --series-b: #C8461F; }
+@media (prefers-color-scheme: dark) { :root { --series-a: #5B9BEB; --series-b: #E8743F; } }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.chart-card p { margin: 0 0 8px; font-size: 13px; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; } .chart .grid.base { stroke: var(--muted); stroke-opacity: .4; }
+.chart .axis { font: 11px "DM Sans", system-ui; fill: var(--muted); }
+.chart .value { font: 700 12px "DM Sans", system-ui; fill: var(--ink); }
+.chart .stroke { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .stroke.s-a { stroke: var(--series-a); } .chart .stroke.s-b { stroke: var(--series-b); }
+.chart .area.s-a { fill: var(--series-a); opacity: .12; } .chart .area.s-b { fill: var(--series-b); opacity: .12; }
+.chart .dot { stroke: var(--card); stroke-width: 2; opacity: 0; transition: opacity .12s; }
+.chart .dot.s-a { fill: var(--series-a); } .chart .dot.s-b { fill: var(--series-b); }
+.chart .bar.s-a { fill: var(--series-a); } .chart .bar.s-b { fill: var(--series-b); }
+.chart .hit rect { fill: transparent; }
+.chart .hit:hover .dot { opacity: 1; } .chart .hit:hover .bar { opacity: .8; }
+.chart .hit:hover rect { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
+.legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--muted); }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-left: 8px; }
+.key:first-child { margin-left: 0; } .key.s-a { background: var(--series-a); } .key.s-b { background: var(--series-b); }
+.stat small { font-size: 12px; line-height: 1.35; }
+.section-title { margin: 8px 0 12px; }
+details summary { cursor: pointer; }
+@media (max-width: 860px) { .charts { grid-template-columns: 1fr; } }
+.stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -83,6 +83,12 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   entreprises). Estimation, pas une comptabilité : les rapports financiers d'Apple font foi.
 - FR-2808 Partenaires : nom, identifiants d'offre Apple (un ou plusieurs), taux de commission. Rapport mensuel
   par partenaire et « direct ». Commission calculée sur le net.
+- FR-2810 Statistiques (`/admin/stats`), 12 mois : MRR et ARR (devise principale ; un paiement couvre sa période
+  déduite de la durée de l'abonnement, annuel = 1/12 par mois ; essai gratuit = 7 jours ; paiement remboursé
+  exclu), abonnés payants, revenu moyen, churn mensuel (abonnés du début du mois perdus à la fin), taux de
+  remboursement, conversion des essais, valeur vie estimée (revenu moyen ÷ churn) ; graphiques SVG rendus par le
+  serveur (MRR, nouveaux et perdus, churn et remboursements, essais), données en tableau ; répartition par
+  produit et par source ; signaux (renouvellement coupé, paiement en échec).
 - FR-2809 Journal d'audit : connexion, accès offert ou retiré, partenaire créé, modifié ou supprimé ; date,
   action, cible.
 
