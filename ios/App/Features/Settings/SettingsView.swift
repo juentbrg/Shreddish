@@ -5,55 +5,213 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
+    @Query private var profiles: [Profile]
+    @Query private var allPreferences: [Preferences]
+    @Query private var members: [HouseholdMember]
     @State private var confirmErase = false
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     var body: some View {
-        List {
-            Section {
-                NavigationLink("Abonnement") { SubscriptionSettingsView() }
-                    .accessibilityIdentifier("subscriptionSettings")
-            }
-            Section {
-                NavigationLink("Préférences repas") { PreferencesView() }
-                    .accessibilityIdentifier("preferencesSettings")
-                NavigationLink("Mon foyer") { HouseholdView() }
-                    .accessibilityIdentifier("householdSettings")
-                NavigationLink("Notifications") { NotificationSettingsView() }
-                    .accessibilityIdentifier("notificationSettings")
-                NavigationLink("Apple Santé") { HealthSettingsView() }
-                    .accessibilityIdentifier("healthSettings")
-                NavigationLink("Confidentialité") { PrivacySettingsView() }
-                    .accessibilityIdentifier("privacySettings")
-            }
-            Section {
-                Picker("Apparence", selection: $appearance) {
-                    ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                profileCard
+                    .cascadeIn(0)
+                group("Mon programme", index: 1) {
+                    row("Préférences repas", detail: mealsDetail, symbol: "fork.knife", tint: Theme.accent,
+                        id: "preferencesSettings") { PreferencesView() }
+                    RowDivider()
+                    row("Ajuster les macros", detail: macrosDetail, symbol: "chart.pie.fill", tint: Theme.protein.ink,
+                        id: "macroSettings") { MacroSettingsView() }
+                    RowDivider()
+                    row("Mon foyer", detail: householdDetail, symbol: "person.2.fill", tint: Theme.carbs.ink,
+                        id: "householdSettings") { HouseholdView() }
                 }
-                .accessibilityIdentifier("appearancePicker")
-            }
-            Section {
-                NavigationLink("Modifier mon profil") { ProfileEditView() }
-                NavigationLink("Ajuster les macros") { MacroSettingsView() }
-            }
-            Section {
-                Button("Supprimer toutes mes données", role: .destructive) { confirmErase = true }
-                    .accessibilityIdentifier("eraseAll")
-                    .confirmationDialog("Supprimer toutes tes données ?", isPresented: $confirmErase, titleVisibility: .visible) {
-                        Button("Tout supprimer", role: .destructive, action: eraseAll)
-                    } message: {
-                        Text("Irréversible.")
-                    }
-            }
-            ThemedSection("À propos") {
+                group("Application", index: 2) {
+                    row("Notifications", detail: model.notifications.settings.anyEnabled
+                        ? String(localized: "Activées") : String(localized: "Désactivées"),
+                        symbol: "bell.badge.fill", tint: Theme.tomatoInk, id: "notificationSettings") { NotificationSettingsView() }
+                    RowDivider()
+                    row("Apple Santé", detail: model.health.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé"),
+                        symbol: "heart.fill", tint: Theme.tomato, id: "healthSettings") { HealthSettingsView() }
+                    RowDivider()
+                    appearanceRow
+                }
+                group("Compte", index: 3) {
+                    row("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
+                        id: "subscriptionSettings") { SubscriptionSettingsView() }
+                    RowDivider()
+                    row("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
+                        symbol: "lock.fill", tint: Theme.success, id: "privacySettings") { PrivacySettingsView() }
+                }
+                eraseButton
+                    .cascadeIn(4)
                 Text("Pas un avis médical. Données sur cet iPhone ; seules cibles et préférences vont à OpenAI. "
                     + FoodCatalog.attribution + " " + PriceCatalog.attribution)
-                    .font(Theme.text(.footnote))
+                    .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+            .frame(maxWidth: Theme.readableWidth)
+            .frame(maxWidth: .infinity)
+        }
+        .paperBackground()
+        .navigationTitle("Réglages")
+    }
+
+    // MARK: Profil
+
+    private var profileCard: some View {
+        NavigationLink {
+            ProfileEditView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 56, height: 56)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(profiles.first?.goal.label ?? String(localized: "Mon profil"))
+                        .font(Theme.display(22, .heavy, relativeTo: .title2))
+                        .foregroundStyle(Theme.ink)
+                    if let profile = profiles.first {
+                        let target = profile.targets(clock: model.clock).map { Format.kcal(Double($0.targetKcal)) }
+                        Text([target, "\(Format.number(profile.weightKg)) kg"].compactMap(\.self).joined(separator: " · "))
+                            .font(Theme.text(.subheadline))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Text("Modifier mon profil")
+                        .font(Theme.text(.caption, .semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
+            .card(padding: 16, radius: 24)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("profileSettings")
+    }
+
+    // MARK: Lignes
+
+    private func group<Content: View>(
+        _ title: LocalizedStringKey, index: Int, @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(Theme.text(.footnote, .bold))
+                .foregroundStyle(Theme.muted)
+                .textCase(.uppercase)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .cascadeIn(index)
+    }
+
+    private func row<Destination: View>(
+        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, id: String,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            rowLabel(title, detail: detail, symbol: symbol, tint: tint) {
+                Image(systemName: "chevron.right")
+                    .font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
             }
         }
-        .themedList()
-        .navigationTitle("Réglages")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func rowLabel<Trailing: View>(
+        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                if !detail.isEmpty {
+                    Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .contentShape(Rectangle())
+    }
+
+    private var appearanceRow: some View {
+        rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) {
+            Picker("Apparence", selection: $appearance) {
+                ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+            }
+            .labelsHidden()
+            .tint(Theme.muted)
+            .fixedSize()
+        }
+        .accessibilityIdentifier("appearancePicker")
+    }
+
+    private var eraseButton: some View {
+        Button(role: .destructive) {
+            confirmErase = true
+        } label: {
+            Label("Supprimer toutes mes données", systemImage: "trash")
+                .font(Theme.text(.body, .semibold))
+                .foregroundStyle(Theme.tomatoInk)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("eraseAll")
+        .confirmationDialog("Supprimer toutes tes données ?", isPresented: $confirmErase, titleVisibility: .visible) {
+            Button("Tout supprimer", role: .destructive, action: eraseAll)
+        } message: {
+            Text("Irréversible.")
+        }
+    }
+
+    // MARK: Résumés
+
+    private var mealsDetail: String {
+        guard let preferences = allPreferences.first else { return "" }
+        var parts = [String(localized: "\(preferences.mealsPerDay) repas"), String(localized: "\(preferences.maxPrepMinutes) min max")]
+        if preferences.batchCooking { parts.append(String(localized: "batch cooking")) }
+        if preferences.eatingWindow != nil { parts.append(String(localized: "jeûne")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var macrosDetail: String {
+        guard let targets = profiles.first?.targets(clock: model.clock) else { return "" }
+        return "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g"
+    }
+
+    private var householdDetail: String {
+        members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes")
+    }
+
+    private var subscriptionDetail: String {
+        guard let active = model.subscriptions.active else { return String(localized: "Essai gratuit de 7 jours") }
+        return active.isTrial ? String(localized: "Essai en cours") : String(localized: "Actif")
     }
 }
 
@@ -96,5 +254,12 @@ extension SettingsView {
         model.selectedTab = .week
         // Rappels des repas supprimés retirés.
         Task { await model.notifications.reschedule() }
+    }
+}
+
+/// Séparateur entre deux lignes d'un groupe, aligné sur le texte.
+private struct RowDivider: View {
+    var body: some View {
+        Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 58)
     }
 }

@@ -132,6 +132,29 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "share-week-budget")
     }
 
+    /// Sous-pages repensées : réglages, bilan de la semaine (captures).
+    func testRedesignedSubPages() {
+        let app = launch()
+        onboard(app)
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
+        Self.saveScreenshot(app, name: "settings")
+        app.back()
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        app.tab("Journal").tap()
+        app.buttons["weeklySummary"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["adherence"].waitForExistence(timeout: 3))
+        Self.saveScreenshot(app, name: "weekly-summary")
+        app.back()
+        app.tab("Semaine").tap()
+        app.buttons["weekMenu"].tap()
+        app.buttons["Historique"].tap()
+        Self.saveScreenshot(app, name: "history")
+    }
+
     /// Spec 026 : structure manuelle, un repas par ligne (nombre de repas par jour), heure modifiable.
     func testDayStructure() {
         let app = launch()
