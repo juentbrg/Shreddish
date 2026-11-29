@@ -1,0 +1,42 @@
+{% extends "site/base.html" %}
+{% block content %}
+    <article class="doc wrap-narrow">
+      <h1>Mentions légales</h1>
+
+      <h2>Éditeur</h2>
+      {%- match page.site.publisher %}
+      {%- when Some with (publisher) %}
+      <p class="lines">{{ publisher }}</p>
+      {%- when None %}
+      <p><span class="todo">identité de l'éditeur à compléter</span></p>
+      {%- endmatch %}
+      <p>Contact : {% include "site/contact.html" %}</p>
+
+      <h2>Directeur de la publication</h2>
+      {%- match page.site.director %}
+      {%- when Some with (director) %}
+      <p>{{ director }}</p>
+      {%- when None %}
+      <p><span class="todo">directeur de la publication à compléter</span></p>
+      {%- endmatch %}
+
+      <h2>Hébergement</h2>
+      {%- match page.site.host %}
+      {%- when Some with (host) %}
+      <p class="lines">{{ host }}</p>
+      {%- when None %}
+      <p><span class="todo">hébergeur à compléter</span></p>
+      {%- endmatch %}
+
+      <h2>Propriété intellectuelle</h2>
+      <p>Le nom Shreddish, le logo, l'application et les contenus de ce site sont protégés. Toute reproduction sans autorisation est interdite.</p>
+
+      <h2>Crédits</h2>
+      <ul>
+        <li>Valeurs nutritionnelles : table de composition Ciqual, ANSES (Licence Ouverte) ; Open Food Facts (licence ODbL).</li>
+        <li>Polices : DM Sans et Bricolage Grotesque (SIL Open Font License).</li>
+        <li>Icônes : Lucide (licence ISC).</li>
+      </ul>
+      <p>Apple, iPhone, Apple Watch et App Store sont des marques d'Apple Inc.</p>
+    </article>
+{% endblock %}

@@ -8,6 +8,7 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selected: String = SubscriptionStore.productIDs[0]
     @State private var buying = false
+    @State private var redeeming = false
 
     private let benefits = [
         ("fork.knife", String(localized: "Une semaine de menus calés sur tes cibles, chaque semaine")),
@@ -60,8 +61,13 @@ struct PaywallView: View {
                         """))
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)
-                    Button("Restaurer mes achats") { Task { await store.restore() } }
-                        .font(Theme.text(.footnote, .semibold))
+                    HStack {
+                        Button("Restaurer mes achats") { Task { await store.restore() } }
+                        Spacer()
+                        Button("J'ai un code") { redeeming = true }
+                            .accessibilityIdentifier("redeemCode")
+                    }
+                    .font(Theme.text(.footnote, .semibold))
                     HStack {
                         NavigationLink("Conditions d'utilisation") {
                             LegalText(title: "Conditions", text: LegalTexts.terms)
@@ -81,6 +87,13 @@ struct PaywallView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Plus tard") { dismiss() } }
             }
             .task { await store.load() }
+            // Code d'offre App Store (partenaires, promotions : spec 028), saisi dans la feuille d'Apple.
+            .offerCodeRedemption(isPresented: $redeeming) { _ in
+                Task {
+                    await store.refresh()
+                    if store.isSubscribed { dismiss() }
+                }
+            }
         }
     }
 

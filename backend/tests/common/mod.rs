@@ -130,6 +130,10 @@ async fn setup_with_limits(
         rate_limits,
         limiter: Arc::default(),
         trust_proxy,
+        site: Arc::new(shreddish_api::config::SiteConfig {
+            url: "https://shreddish.test".into(),
+            ..Default::default()
+        }),
     };
     (router(state), db)
 }

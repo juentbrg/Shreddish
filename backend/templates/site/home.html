@@ -1,0 +1,121 @@
+{% extends "site/base.html" %}
+{% import "site/icons.html" as icons %}
+{% block head %}
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shreddish",
+   "operatingSystem": "iOS", "applicationCategory": "HealthApplication", "inLanguage": ["fr", "en", "es", "de", "it"],
+   "description": "{{ page.description }}", "url": "{{ page.canonical() }}", "image": "{{ page.site.url }}/static/og.png",
+   "offers": [{"@type": "Offer", "price": "7.99", "priceCurrency": "EUR", "name": "Mensuel"},
+              {"@type": "Offer", "price": "49.99", "priceCurrency": "EUR", "name": "Annuel"}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+    {"@type": "Question", "name": "Shreddish remplace-t-il un nutritionniste ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical."}},
+    {"@type": "Question", "name": "Faut-il créer un compte ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton iPhone."}},
+    {"@type": "Question", "name": "Combien coûte Shreddish ?", "acceptedAnswer": {"@type": "Answer", "text": "7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer."}},
+    {"@type": "Question", "name": "Comment résilier ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans les réglages de ton identifiant Apple, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer."}}
+  ]}
+  </script>
+{% endblock %}
+{% block content %}
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-text">
+          <p class="eyebrow">Pour iPhone et Apple Watch</p>
+          <h1>Ta semaine de repas, calée sur tes macros.</h1>
+          <p class="lead">Shreddish compose sept jours de menus qui tiennent tes calories et tes protéines, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
+          <div class="hero-actions">
+            {% include "site/store_button.html" %}
+            <span class="muted small">7 jours gratuits, sans engagement</span>
+          </div>
+        </div>
+        <figure class="mock" aria-label="Exemple de journée composée par Shreddish">
+          <div class="mock-head"><b>Lundi</b><span>2 140 kcal · 162 g protéines</span></div>
+          <ol class="meals">
+            <li><span class="dot d1"></span><div><b>Overnight oats, skyr et framboises</b><small>Petit-déjeuner · 520 kcal</small></div></li>
+            <li><span class="dot d2"></span><div><b>Poulet rôti, riz basmati, brocolis</b><small>Déjeuner · 690 kcal</small></div></li>
+            <li><span class="dot d3"></span><div><b>Fromage blanc, amandes</b><small>Collation · 240 kcal</small></div></li>
+            <li><span class="dot d4"></span><div><b>Saumon, patate douce, haricots verts</b><small>Dîner · 690 kcal</small></div></li>
+          </ol>
+          <div class="macros" role="img" aria-label="Répartition : protéines 30 %, glucides 45 %, lipides 25 %">
+            <span class="m-p"></span><span class="m-c"></span><span class="m-f"></span>
+          </div>
+          <div class="legend"><span><i class="m-p"></i>Protéines</span><span><i class="m-c"></i>Glucides</span><span><i class="m-f"></i>Lipides</span></div>
+          <figcaption class="muted small">Exemple illustratif.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="steps wrap" aria-labelledby="comment">
+      <h2 id="comment">Comment ça marche</h2>
+      <ol class="step-list">
+        <li><b>1</b><h3>Tes cibles</h3><p>Âge, taille, poids, activité et objectif : Shreddish calcule tes calories et tes macros (Mifflin-St Jeor).</p></li>
+        <li><b>2</b><h3>Ta semaine</h3><p>Sept jours de repas variés selon tes goûts, tes allergies, ton budget et ton temps de cuisine.</p></li>
+        <li><b>3</b><h3>Tes courses</h3><p>Une liste par rayon, quantités en paquets entiers, coût estimé de la semaine.</p></li>
+      </ol>
+    </section>
+
+    <section class="features wrap" id="fonctionnalites" aria-labelledby="fonctions">
+      <h2 id="fonctions">Tout ce qu'il faut pour tenir le cap</h2>
+      <div class="grid">
+        <article>{% call icons::icon("target") %}<h3>Macros respectées</h3><p>Chaque jour vérifié contre tes cibles : un repas qui déborde est corrigé avant d'arriver dans ton planning.</p></article>
+        <article>{% call icons::icon("cart") %}<h3>Courses chiffrées</h3><p>Paquets entiers, achats malins proposés, budget de la semaine suivi avec une marge que tu choisis.</p></article>
+        <article>{% call icons::icon("chef") %}<h3>Recettes et batch cooking</h3><p>Pas à pas pour chaque plat, ou une séance de cuisine le week-end pour toute la semaine.</p></article>
+        <article>{% call icons::icon("users") %}<h3>Tout le foyer</h3><p>Portions et courses pour chaque membre du foyer, avec un seul abonnement.</p></article>
+        <article>{% call icons::icon("trend") %}<h3>Calibré sur tes pesées</h3><p>Tes pesées affinent ta dépense réelle : les cibles s'ajustent quand le corps ne suit pas la théorie.</p></article>
+        <article>{% call icons::icon("watch") %}<h3>Au poignet</h3><p>Calories et protéines restantes, repas du jour : tout sur Apple Watch. Et Apple Santé si tu l'actives.</p></article>
+      </div>
+    </section>
+
+    <section class="privacy-band">
+      <div class="wrap band-in">
+        {% call icons::icon("lock") %}
+        <div>
+          <h2>Tes données restent sur ton iPhone</h2>
+          <p>Aucun compte, aucune publicité, aucun traceur. Seules tes cibles et tes préférences partent vers l'IA qui compose les menus, avec ton accord. <a href="/confidentialite">Lire la politique de confidentialité</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing wrap" id="tarifs" aria-labelledby="prix">
+      <h2 id="prix">Un prix, tout le foyer</h2>
+      <p class="muted center">Essai gratuit de 7 jours, puis l'une des deux formules. Résiliable à tout moment.</p>
+      <div class="plans">
+        <article class="plan">
+          <h3>Mensuel</h3>
+          <p class="price"><b>7,99 €</b> par mois</p>
+          <ul>
+            <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
+            <li>{% call icons::icon("check") %}Tout le foyer</li>
+            <li>{% call icons::icon("check") %}Sans engagement</li>
+          </ul>
+        </article>
+        <article class="plan plan-best">
+          <p class="badge">−47 %</p>
+          <h3>Annuel</h3>
+          <p class="price"><b>49,99 €</b> par an</p>
+          <p class="muted small">soit 4,17 € par mois, 47 % de moins que le mensuel</p>
+          <ul>
+            <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
+            <li>{% call icons::icon("check") %}Tout le foyer</li>
+            <li>{% call icons::icon("check") %}Un seul paiement par an</li>
+          </ul>
+        </article>
+      </div>
+      <p class="muted small center">Prix TTC en France. Paiement et résiliation via ton identifiant Apple.</p>
+    </section>
+
+    <section class="faq wrap" aria-labelledby="questions">
+      <h2 id="questions">Questions fréquentes</h2>
+      <details><summary>Shreddish remplace-t-il un nutritionniste ?</summary><p>Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, mineur, ou si ta santé dépend de ton alimentation.</p></details>
+      <details><summary>Faut-il créer un compte ?</summary><p>Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton iPhone.</p></details>
+      <details><summary>Combien coûte Shreddish ?</summary><p>7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer.</p></details>
+      <details><summary>Comment résilier ?</summary><p>Dans les réglages de ton identifiant Apple, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer.</p></details>
+      <p><a href="/aide">Toutes les questions et le contact</a></p>
+    </section>
+
+    <section class="final wrap">
+      <h2>Ta prochaine semaine est prête en une minute.</h2>
+      {% include "site/store_button.html" %}
+    </section>
+{% endblock %}
