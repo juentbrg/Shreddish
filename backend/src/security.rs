@@ -1,5 +1,10 @@
-//! Protections transverses (spec 028 FR-2811) : limites de débit par adresse, adresse du client derrière le
-//! proxy, adresses autorisées pour le back-office, en-têtes de sécurité.
+//! Protections transverses (spec 028 FR-2811) : limites de débit, adresse du client derrière le proxy,
+//! adresses autorisées pour le back-office, en-têtes de sécurité.
+//!
+//! Règle d'or : jamais de gêne pour un client légitime. Requêtes de l'app authentifiées : limite par
+//! installation (jamais partagée, même derrière le NAT d'un opérateur) ; adresse seulement pour le
+//! back-office, les requêtes anonymes et les enregistrements ; adresse inconnue derrière le proxy : aucune
+//! limite par adresse plutôt qu'un seau commun à tous.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -51,11 +56,13 @@ pub struct RateLimits {
     pub login: Rate,
     /// Essais de connexion au back-office, toutes adresses confondues (attaque distribuée).
     pub login_global: Rate,
-    /// Enregistrements d'installation (`POST /v1/installs`).
+    /// Enregistrements d'installation (`POST /v1/installs`), par adresse.
     pub installs: Rate,
-    /// Notifications App Store (signature vérifiée : coûteuse).
+    /// Notifications App Store (signature vérifiée : coûteuse), hors réseau d'Apple.
     pub notifications: Rate,
-    /// Reste de l'API.
+    /// Requêtes de l'app authentifiées, par installation.
+    pub app: Rate,
+    /// Requêtes anonymes du reste de l'API, par adresse.
     pub api: Rate,
 }
 
@@ -71,9 +78,11 @@ impl Default for RateLimits {
                 max: 30,
                 window: Duration::from_secs(15 * 60),
             },
-            // Assez large pour les abonnés derrière le NAT d'un opérateur mobile.
-            installs: Rate::per_hour(30),
+            // Très large : des milliers d'abonnés partagent parfois une adresse (NAT d'opérateur mobile).
+            installs: Rate::per_hour(1000),
             notifications: Rate::per_minute(120),
+            // Un humain dans l'app ne dépasse jamais quelques requêtes par minute : 20× de marge.
+            app: Rate::per_minute(300),
             api: Rate::per_minute(600),
         }
     }
@@ -81,7 +90,8 @@ impl Default for RateLimits {
 
 impl RateLimits {
     /// Valeurs par défaut, remplacées par `RATE_ADMIN_PER_MINUTE`, `RATE_INSTALLS_PER_HOUR`,
-    /// `RATE_NOTIFICATIONS_PER_MINUTE`, `RATE_API_PER_MINUTE`, `RATE_LOGIN_GLOBAL_PER_15MIN`.
+    /// `RATE_NOTIFICATIONS_PER_MINUTE`, `RATE_APP_PER_MINUTE`, `RATE_API_PER_MINUTE`,
+    /// `RATE_LOGIN_GLOBAL_PER_15MIN`.
     pub fn from_env() -> Result<Self, String> {
         let read = |name: &str, default: u32| -> Result<u32, String> {
             match std::env::var(name) {
@@ -101,6 +111,7 @@ impl RateLimits {
                 "RATE_NOTIFICATIONS_PER_MINUTE",
                 defaults.notifications.max,
             )?),
+            app: Rate::per_minute(read("RATE_APP_PER_MINUTE", defaults.app.max)?),
             api: Rate::per_minute(read("RATE_API_PER_MINUTE", defaults.api.max)?),
             login_global: Rate {
                 max: read("RATE_LOGIN_GLOBAL_PER_15MIN", defaults.login_global.max)?,
@@ -111,31 +122,54 @@ impl RateLimits {
     }
 }
 
-/// Fenêtres fixes en mémoire, par clé (`règle:adresse`). Nettoyées au-delà de 10 000 clés.
-#[derive(Default)]
+/// Fenêtres fixes en mémoire, par clé (`règle:adresse` ou `règle:installation`). Fenêtres échues balayées
+/// au plus une fois par minute (coût constant, quel que soit le nombre de clients).
 pub struct RateLimiter {
-    windows: Mutex<HashMap<String, (Instant, u32)>>,
+    state: Mutex<LimiterState>,
+}
+
+struct LimiterState {
+    /// Début, durée et compte de chaque fenêtre.
+    windows: HashMap<String, (Instant, Duration, u32)>,
+    last_sweep: Instant,
+}
+
+impl Default for RateLimiter {
+    fn default() -> Self {
+        Self {
+            state: Mutex::new(LimiterState {
+                windows: HashMap::new(),
+                last_sweep: Instant::now(),
+            }),
+        }
+    }
 }
 
 impl RateLimiter {
-    /// Compte la requête ; faux si la limite est atteinte. Renvoie aussi le délai avant la fenêtre suivante.
+    /// Compte la requête ; `Err(délai avant la fenêtre suivante)` si la limite est atteinte.
     pub fn check(&self, key: &str, rate: Rate) -> Result<(), Duration> {
         let now = Instant::now();
-        let mut windows = self
-            .windows
+        let mut state = self
+            .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if windows.len() > 10_000 {
-            windows.retain(|_, (start, _)| now.duration_since(*start) < Duration::from_secs(3600));
+        if now.duration_since(state.last_sweep) >= Duration::from_secs(60) {
+            state
+                .windows
+                .retain(|_, (start, window, _)| now.duration_since(*start) < *window);
+            state.last_sweep = now;
         }
-        let entry = windows.entry(key.to_owned()).or_insert((now, 0));
+        let entry = state
+            .windows
+            .entry(key.to_owned())
+            .or_insert((now, rate.window, 0));
         if now.duration_since(entry.0) >= rate.window {
-            *entry = (now, 0);
+            *entry = (now, rate.window, 0);
         }
-        if entry.1 >= rate.max {
+        if entry.2 >= rate.max {
             return Err(rate.window.saturating_sub(now.duration_since(entry.0)));
         }
-        entry.1 += 1;
+        entry.2 += 1;
         Ok(())
     }
 }
@@ -231,7 +265,20 @@ fn too_many(retry: Duration) -> Response {
     response
 }
 
-/// Limites de débit de toute l'API (FR-2811), par adresse et par famille de routes.
+/// Clé d'installation pour le débit : empreinte du jeton porteur (jamais le jeton lui-même en mémoire).
+fn install_bucket(headers: &HeaderMap) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")
+        .filter(|token| !token.is_empty())?;
+    let digest = Sha256::digest(token.as_bytes());
+    Some(digest[..16].iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Limites de débit de toute l'API (FR-2811), par famille de routes.
 pub async fn rate_limit(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -240,17 +287,37 @@ pub async fn rate_limit(
 ) -> Response {
     let path = request.uri().path();
     let limits = &state.rate_limits;
+    if path == "/health" {
+        return next.run(request).await;
+    }
+    // App authentifiée : seau propre à l'installation, jamais partagé avec d'autres clients.
+    if !path.starts_with("/admin")
+        && path != "/v1/installs"
+        && path != "/v1/appstore/notifications"
+        && let Some(install) = install_bucket(request.headers())
+    {
+        if let Err(retry) = state.limiter.check(&format!("app:{install}"), limits.app) {
+            tracing::warn!(rule = "app", "limite de débit atteinte");
+            return too_many(retry);
+        }
+        return next.run(request).await;
+    }
     let (rule, rate) = if path.starts_with("/admin") {
         ("admin", limits.admin)
     } else if path == "/v1/installs" {
         ("installs", limits.installs)
     } else if path == "/v1/appstore/notifications" {
         ("notifications", limits.notifications)
-    } else if path == "/health" {
-        return next.run(request).await;
     } else {
         ("api", limits.api)
     };
+    // Derrière le proxy sans `X-Real-IP` (proxy mal réglé) : toutes les requêtes viendraient de 127.0.0.1 ;
+    // pas de seau commun qui bloquerait tout le monde, on laisse passer (le back-office garde ses propres
+    // protections : liste d'adresses, limite globale de connexion, double authentification).
+    if state.trust_proxy && !request.headers().contains_key("x-real-ip") && rule != "admin" {
+        tracing::warn!("X-Real-IP absent derrière le proxy : limite par adresse ignorée");
+        return next.run(request).await;
+    }
     let ip = client_ip(
         state.trust_proxy,
         request.headers(),

@@ -381,3 +381,76 @@ async fn allowed_networks_escape_the_global_login_cap() {
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 }
+
+async fn new_install(app: &Router, client: &str) -> String {
+    let page = send(
+        app,
+        Request::post("/v1/installs")
+            .header("x-real-ip", client)
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::CREATED);
+    let json: serde_json::Value = serde_json::from_str(&page.body).unwrap();
+    json["token"].as_str().unwrap().to_owned()
+}
+
+/// Clients derrière une même adresse (NAT d'opérateur) : un client excessif n'en gêne aucun autre.
+#[tokio::test]
+async fn shared_address_never_penalises_other_clients() {
+    let mut limits = common::relaxed_limits();
+    limits.app = Rate::per_minute(3);
+    limits.api = Rate::per_minute(1);
+    let (app, _) = common::setup_limits(limits, None).await;
+    let shared = ip();
+    let (noisy, quiet) = (
+        new_install(&app, &shared).await,
+        new_install(&app, &shared).await,
+    );
+    let quota = |token: &str| {
+        Request::get("/v1/quota")
+            .header("x-real-ip", &shared)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap()
+    };
+    for _ in 0..3 {
+        assert_eq!(send(&app, quota(&noisy)).await.status, StatusCode::OK);
+    }
+    assert_eq!(
+        send(&app, quota(&noisy)).await.status,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    // Même adresse, limite anonyme (1/min) dépassée par un tiers : client authentifié intact.
+    let anonymous = || {
+        Request::get("/v1/quota")
+            .header("x-real-ip", &shared)
+            .body(Body::empty())
+            .unwrap()
+    };
+    send(&app, anonymous()).await;
+    assert_eq!(
+        send(&app, anonymous()).await.status,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    for _ in 0..3 {
+        assert_eq!(send(&app, quota(&quiet)).await.status, StatusCode::OK);
+    }
+}
+
+/// Proxy sans `X-Real-IP` : pas de seau commun 127.0.0.1 qui bloquerait tous les clients.
+#[tokio::test]
+async fn missing_client_address_behind_proxy_fails_open() {
+    let mut limits = common::relaxed_limits();
+    limits.installs = Rate::per_hour(1);
+    let (app, _) = common::setup_limits(limits, None).await;
+    for _ in 0..3 {
+        let page = send(
+            &app,
+            Request::post("/v1/installs").body(Body::empty()).unwrap(),
+        )
+        .await;
+        assert_eq!(page.status, StatusCode::CREATED);
+    }
+}

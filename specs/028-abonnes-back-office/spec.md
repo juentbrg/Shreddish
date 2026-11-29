@@ -90,9 +90,11 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   serveur (MRR, nouveaux et perdus, churn et remboursements, essais), données en tableau ; répartition par
   produit et par source ; signaux (renouvellement coupé, paiement en échec).
 - FR-2811 Sécurité :
-  - limites de débit par adresse : back-office 240/min, connexion 5 par 15 min et 30 toutes adresses
-    confondues, enregistrement d'installation 10/h, notifications 120/min, reste de l'API 600/min ; 429 avec
-    `Retry-After` ;
+  - limites de débit, jamais de gêne pour un client légitime : requêtes de l'app authentifiées limitées par
+    installation (300/min, jamais partagées entre clients d'une même adresse) ; par adresse : back-office
+    240/min, connexion 5 par 15 min et 30 toutes adresses confondues, enregistrement d'installation 1000/h
+    (NAT d'opérateur), notifications 120/min, requêtes anonymes 600/min ; adresse client absente derrière le
+    proxy : limite par adresse ignorée (hors back-office) plutôt qu'un seau commun ; 429 avec `Retry-After` ;
   - double authentification TOTP (RFC 6238) à la connexion, code à usage unique, toujours exigée
     (`ADMIN_TOTP_SECRET`, commande `totp-secret`) sauf `ADMIN_ALLOW_NO_TOTP=true` hors production ; empreinte
     du mot de passe validée au démarrage ;
