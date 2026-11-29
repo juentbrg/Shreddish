@@ -9,6 +9,7 @@ struct ShoppingBudgetCard: View {
     var days = 7
     /// Avancement des courses ; `nil` une fois validées.
     var progress: ShoppingProgress?
+    @AppStorage(BudgetBasis.storageKey) private var basis = BudgetBasis.checkout
 
     var body: some View {
         let cost = summary.weekCostEur
@@ -16,7 +17,7 @@ struct ShoppingBudgetCard: View {
             HStack {
                 Text("Ticket estimé").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
                 Spacer()
-                if let preferences { badge(cost: cost, preferences: preferences) }
+                if let preferences { badge(cost: summary.budgetCostEur(basis), preferences: preferences) }
             }
             Text(Format.cost(summary.checkoutEur))
                 .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
@@ -31,7 +32,7 @@ struct ShoppingBudgetCard: View {
             }
             FrancePriceNote()
             if let preferences {
-                BudgetBar(franceCost: cost, preferences: preferences, days: days, franceCheckout: summary.checkoutEur)
+                BudgetBar(summary: summary, preferences: preferences, days: days, basis: basis)
                     .frame(height: 10)
                     .padding(.vertical, 4)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -142,23 +143,24 @@ struct BudgetStatus {
 }
 
 /// Coût de la semaine face au budget : zone du budget, zone de tolérance colorée jusqu'au plafond, repère entre
-/// les deux. Rempli : ce que l'on mange cette semaine (vert dans le budget, ambre dans la tolérance, rouge au-delà) ;
-/// en clair jusqu'au ticket : ce qui reste pour la suite (paquets entamés). Montants en euros France.
+/// les deux. Plein : ce que l'on mange cette semaine ; en clair jusqu'au ticket : le stock pour la suite (paquets
+/// entamés). Couleur selon le montant comparé au budget (spec 027, ticket ou mangé) : vert dans le budget, ambre
+/// dans la tolérance, rouge au-delà. Montants en euros France.
 struct BudgetBar: View {
-    let franceCost: Double
+    let summary: ShoppingSummary
     let preferences: Preferences
     let days: Int
-    /// Ticket payé (euros France) ; plus grand que `franceCost` quand des restes se gardent.
-    var franceCheckout: Double?
+    let basis: BudgetBasis
 
     var body: some View {
         let level = Prices.shared.level
-        let cost = level.local(franceCost)
-        let checkout = franceCheckout.map(level.local) ?? cost
+        let cost = level.local(summary.weekCostEur)
+        let checkout = max(level.local(summary.checkoutEur), cost)
+        let compared = level.local(summary.budgetCostEur(basis))
         let budget = max(preferences.budget(days: days), 1)
         let ceiling = max(preferences.budgetCeiling(days: days), budget)
-        let scale = max(ceiling, checkout, cost) * 1.04
-        let fill = cost <= budget + 0.005 ? Theme.success : cost <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
+        let scale = max(ceiling, checkout) * 1.04
+        let fill = compared <= budget + 0.005 ? Theme.success : compared <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
@@ -170,7 +172,7 @@ struct BudgetBar: View {
                     .offset(x: width * budget / scale)
                 // Restes gardés pour la suite : jusqu'au ticket, en clair.
                 if checkout > cost + 0.5 {
-                    FillingBar(fraction: min(checkout / scale, 1), fill: fill.opacity(0.3))
+                    FillingBar(fraction: min(checkout / scale, 1), fill: fill.opacity(basis == .checkout ? 0.45 : 0.3))
                 }
                 FillingBar(fraction: min(cost / scale, 1), fill: fill)
             }

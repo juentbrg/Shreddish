@@ -299,7 +299,15 @@ struct ShoppingRow: View {
     /// Article coché : coche qui saute, petit anneau.
     @State private var checkTick = 0
 
+    /// Achat malin (spec 027) : équivalent moins cher acheté à la place du produit de la recette.
+    private var smartBuy: SmartBuy? {
+        item.key.split(separator: "|").first.flatMap { PriceCatalog.shared.smartBuy(productId: String($0)) }
+    }
+
     var body: some View {
+        let smartBuy = smartBuy
+        let name = smartBuy?.product.label ?? item.name
+        let banned = smartBuy?.original.label ?? item.name
         Button(action: toggle) {
             HStack(spacing: 12) {
                 Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
@@ -312,7 +320,7 @@ struct ShoppingRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     // Ligne 1 : produit et prix ; ligne 2 : paquets et reste, sur toute la largeur.
                     HStack(alignment: .firstTextBaseline) {
-                        Text(item.name)
+                        Text(name)
                             .font(Theme.text(.subheadline, .semibold))
                             .strikethrough(item.isChecked)
                             .foregroundStyle(item.isChecked ? Theme.muted : Theme.ink)
@@ -327,6 +335,9 @@ struct ShoppingRow: View {
                             .font(Theme.text(.caption))
                             .monospacedDigit()
                             .foregroundStyle(Theme.muted)
+                    }
+                    if let smartBuy, item.totalQuantity > 0 {
+                        SmartBuyNote(smartBuy: smartBuy)
                     }
                     if packing.leftover >= (item.unit == .piece ? 1 : 10) {
                         let rest = Format.quantity(packing.leftover, unit: item.unit)
@@ -348,11 +359,34 @@ struct ShoppingRow: View {
         .sensoryFeedback(.selection, trigger: item.isChecked)
         .contextMenu {
             if let ban {
-                Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(item.name) }
+                Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(banned) }
             }
         }
-        .accessibilityAction(named: "Ne plus jamais proposer") { ban?(item.name) }
+        .accessibilityAction(named: "Ne plus jamais proposer") { ban?(banned) }
         .accessibilityAddTraits(item.isChecked ? .isSelected : [])
         .accessibilityIdentifier("shopping-\(item.key)")
+    }
+}
+
+/// Achat malin : produit remplacé et conseil de préparation (spec 027).
+private struct SmartBuyNote: View {
+    let smartBuy: SmartBuy
+
+    var body: some View {
+        Label {
+            Text("Au lieu du \(smartBuy.original.label.lowercased()) : \(Self.tip(smartBuy.tip))")
+        } icon: {
+            Image(systemName: "sparkles")
+        }
+        .font(Theme.text(.caption, .medium))
+        .foregroundStyle(Theme.wheatInk)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    static func tip(_ key: String) -> String {
+        switch key {
+        case "trim_freeze": String(localized: "dégraisse, détaille en portions et congèle dès les courses.")
+        default: String(localized: "même viande, moins chère.")
+        }
     }
 }

@@ -148,6 +148,7 @@ private struct BudgetSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
+    @AppStorage(BudgetBasis.storageKey) private var basis = BudgetBasis.checkout
 
     var body: some View {
         let budget = Binding(
@@ -195,6 +196,11 @@ private struct BudgetSection: View {
                 }
             }
             .accessibilityIdentifier("budgetTolerance")
+            Picker("Le budget couvre", selection: $basis) {
+                Text("Le ticket de caisse").tag(BudgetBasis.checkout)
+                Text("Ce que je mange").tag(BudgetBasis.eaten)
+            }
+            .accessibilityIdentifier("budgetBasis")
         } header: {
             ListHeader {
                 Text("Budget courses")
@@ -203,6 +209,9 @@ private struct BudgetSection: View {
             ListFooter {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Plafond \(Format.money(preferences.budgetCeiling)).")
+                    Text(basis == .checkout
+                        ? LocalizedStringKey("Ticket de caisse : tout ce que tu paies, stock pour la suite compris.")
+                        : "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.")
                     Text(Self.priceNote(Prices.shared.level))
                     if Prices.shared.level.isCalibrated {
                         Button("Revenir aux prix moyens") {

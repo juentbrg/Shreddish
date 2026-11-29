@@ -157,6 +157,12 @@ public final class Preferences {
         }
     }
 
+    /// Ce que couvre le budget (spec 027), réglage de l'appareil comme la structure de la journée.
+    public var budgetBasis: BudgetBasis {
+        get { BudgetBasis.stored() }
+        set { BudgetBasis.store(newValue) }
+    }
+
     public var diets: [Diet] {
         get { (dietsRaw ?? []).compactMap(Diet.init(rawValue:)) }
         set { dietsRaw = newValue.isEmpty ? nil : newValue.map(\.rawValue) }
@@ -188,6 +194,7 @@ public final class Preferences {
         constraints.eatingWindow = eatingWindow
         constraints.diets = diets
         constraints.dayStructure = dayStructure
+        constraints.budgetBasis = budgetBasis
         return constraints
     }
 }

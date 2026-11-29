@@ -284,4 +284,32 @@ struct ShoppingListBuilderTests {
         #expect(!lines.contains { $0.key.hasPrefix("riz blanc") })
         #expect(lines.count == 4)
     }
+
+    /// Achat malin (spec 027) : filet mignon acheté en rôti de porc, paré à la maison (85 % gardés).
+    @Test func filetMignonIsBoughtAsPorkRoast() throws {
+        var filet = ingredient("Filet mignon de porc", 400, aisle: .viandePoisson)
+        filet.foodCode = 28204
+        let line = try #require(ShoppingListBuilder.build(from: [filet]).first)
+        #expect(line.key == "porc filet mignon|g")
+        #expect(line.name == "Rôti de porc")
+        #expect(line.totalQuantity == 471) // 400 g ÷ 0,85
+        #expect(line.costEur == 3.49) // paquet de 500 g à 6,97 €/kg, pas 9,50 € de filet mignon
+        #expect(PriceCatalog.shared.smartBuy(productId: "porc filet mignon")?.tip == "trim_freeze")
+        let price = try #require(PriceCatalog.shared.unitPrice(for: filet, group: nil))
+        #expect(abs(price - 8.2) < 0.01) // 6,97 ÷ 0,85 au kg mangé
+    }
+
+    /// Nom libre sans code : même achat malin.
+    @Test func filetMignonByNameIsAlsoSwapped() {
+        let lines = ShoppingListBuilder.build(from: [ingredient("Filet mignon de porc", 425, aisle: .viandePoisson)])
+        #expect(lines.first?.name == "Rôti de porc")
+        #expect(lines.first?.totalQuantity == 500)
+    }
+
+    /// Montant comparé au budget (spec 027) : ticket, ou ticket moins le stock gardé.
+    @Test func budgetCostFollowsBasis() {
+        let summary = ShoppingSummary(checkoutEur: 100, keptEur: 30, wastedEur: 5)
+        #expect(summary.budgetCostEur(.checkout) == 100)
+        #expect(summary.budgetCostEur(.eaten) == 70)
+    }
 }
