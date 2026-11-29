@@ -20,6 +20,8 @@ struct ShoppingListView: View {
     @State private var showHelp = false
     /// Liste du planning suivant recalculée après les coches, une fois l'animation passée (coches en rafale).
     @State private var followingRebuild: Task<Void, Never>?
+    /// Réponses aux achats malins (spec 027), relues après chaque choix.
+    @State private var smartChoices = SmartBuyChoices.all()
 
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
 
@@ -113,6 +115,25 @@ struct ShoppingListView: View {
         }
     }
 
+    /// Achats malins à proposer : produits de la liste avec un équivalent moins cher, sans réponse encore.
+    private func smartOffers(_ items: [ShoppingItem]) -> [SmartBuy] {
+        var seen: Set<String> = []
+        return items.filter { $0.totalQuantity > 0 }.compactMap { item in
+            guard let id = item.key.split(separator: "|").first.map(String.init), smartChoices[id] == nil,
+                  seen.insert(id).inserted else { return nil }
+            return PriceCatalog.shared.smartBuy(productId: id)
+        }
+    }
+
+    /// Réponse gardée pour les semaines suivantes ; listes recalculées (coches gardées).
+    private func decide(_ smartBuy: SmartBuy, accepted: Bool) {
+        SmartBuyChoices.set(accepted, for: smartBuy.original.id)
+        withAnimation(.snappy) {
+            smartChoices = SmartBuyChoices.all()
+            PlanStore.rebuildActiveShoppingLists(in: context)
+        }
+    }
+
     private func ban(_ food: String) {
         guard let preferences = allPreferences.first else { return }
         preferences.ban(food)
@@ -141,12 +162,18 @@ struct ShoppingListView: View {
                         ? ShoppingProgress(remaining: plan.remainingShoppingEur, checked: checked, total: items.count) : nil
                 )
                 ShoppingStatus(plan: plan, validation: validation, logged: logged)
+                if validation == nil {
+                    ForEach(smartOffers(items), id: \.original.id) { offer in
+                        SmartBuyOffer(smartBuy: offer) { decide(offer, accepted: $0) }
+                            .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.9).combined(with: .opacity)))
+                    }
+                }
                 ForEach(aisles, id: \.self) { aisle in
-                    AisleCard(aisle: aisle, items: grouped[aisle] ?? [], toggle: { item in
+                    AisleCard(aisle: aisle, items: grouped[aisle] ?? [], accepted: Set(smartChoices.filter(\.value).keys), toggle: { item in
                         item.isChecked.toggle()
                         try? context.save()
                         scheduleFollowingRebuild(after: plan)
-                    }, ban: ban)
+                    }, ban: ban, revert: { decide($0, accepted: false) })
                 }
                 // Tout coché : valider les courses, liste figée ensuite (spec 019).
                 if validation == nil, !items.isEmpty, checked == items.count {
@@ -261,8 +288,10 @@ private struct ShoppingStatus: View {
 private struct AisleCard: View {
     let aisle: Aisle
     let items: [ShoppingItem]
+    let accepted: Set<String>
     let toggle: (ShoppingItem) -> Void
     let ban: (String) -> Void
+    let revert: (SmartBuy) -> Void
 
     var body: some View {
         let sorted = items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -280,7 +309,7 @@ private struct AisleCard: View {
             }
             .padding(.vertical, 8)
             ForEach(sorted) { item in
-                ShoppingRow(item: item, toggle: { toggle(item) }, ban: ban)
+                ShoppingRow(item: item, toggle: { toggle(item) }, ban: ban, accepted: accepted, revert: revert)
                 if item.persistentModelID != sorted.last?.persistentModelID {
                     Divider().overlay(Theme.line)
                 }
@@ -296,17 +325,21 @@ struct ShoppingRow: View {
     let item: ShoppingItem
     let toggle: () -> Void
     var ban: ((String) -> Void)?
+    /// Achats malins acceptés (spec 027).
+    var accepted: Set<String> = []
+    var revert: ((SmartBuy) -> Void)?
     /// Article coché : coche qui saute, petit anneau.
     @State private var checkTick = 0
 
-    /// Achat malin (spec 027) : équivalent moins cher acheté à la place du produit de la recette.
+    /// Achat malin accepté : équivalent moins cher acheté à la place du produit de la recette.
     private var smartBuy: SmartBuy? {
-        item.key.split(separator: "|").first.flatMap { PriceCatalog.shared.smartBuy(productId: String($0)) }
+        guard let id = item.key.split(separator: "|").first.map(String.init), accepted.contains(id) else { return nil }
+        return PriceCatalog.shared.smartBuy(productId: id)
     }
 
     var body: some View {
         let smartBuy = smartBuy
-        let name = smartBuy?.product.label ?? item.name
+        let name = item.name
         let banned = smartBuy?.original.label ?? item.name
         Button(action: toggle) {
             HStack(spacing: 12) {
@@ -361,6 +394,9 @@ struct ShoppingRow: View {
             if let ban {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(banned) }
             }
+            if let smartBuy, let revert {
+                Button("Revenir à : \(smartBuy.original.label)", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
+            }
         }
         .accessibilityAction(named: "Ne plus jamais proposer") { ban?(banned) }
         .accessibilityAddTraits(item.isChecked ? .isSelected : [])
@@ -368,13 +404,35 @@ struct ShoppingRow: View {
     }
 }
 
-/// Achat malin : produit remplacé et conseil de préparation (spec 027).
+/// Textes des achats malins (spec 027).
+enum SmartBuyText {
+    /// « Dégraisse, détaille en portions. Congèle ce qui ne sert pas dans les 3 jours. »
+    static func prep(_ smartBuy: SmartBuy) -> String {
+        let steps = smartBuy.prep.compactMap { key -> String? in
+            switch key {
+            case "degraisser": String(localized: "dégraisse")
+            case "detailler": String(localized: "détaille en portions")
+            case "desosser": String(localized: "désosse")
+            case "decouper": String(localized: "découpe-le en morceaux (blancs, cuisses, ailes)")
+            default: nil
+            }
+        }
+        var text = steps.joined(separator: ", ")
+        if let first = text.first { text = first.uppercased() + text.dropFirst() + "." }
+        if smartBuy.freeze {
+            text += (text.isEmpty ? "" : " ") + String(localized: "Congèle ce qui ne sert pas dans les 3 jours.")
+        }
+        return text
+    }
+}
+
+/// Achat malin accepté, sur la ligne : produit remplacé et préparation.
 private struct SmartBuyNote: View {
     let smartBuy: SmartBuy
 
     var body: some View {
         Label {
-            Text("Au lieu du \(smartBuy.original.label.lowercased()) : \(Self.tip(smartBuy.tip))")
+            Text("Au lieu de : \(smartBuy.original.label). \(SmartBuyText.prep(smartBuy))")
         } icon: {
             Image(systemName: "sparkles")
         }
@@ -382,11 +440,42 @@ private struct SmartBuyNote: View {
         .foregroundStyle(Theme.wheatInk)
         .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    static func tip(_ key: String) -> String {
-        switch key {
-        case "trim_freeze": String(localized: "dégraisse, détaille en portions et congèle dès les courses.")
-        default: String(localized: "même viande, moins chère.")
+/// Proposition d'achat malin : équivalent, prix au kg paré, préparation ; oui ou non, réponse gardée.
+private struct SmartBuyOffer: View {
+    let smartBuy: SmartBuy
+    let decide: (Bool) -> Void
+
+    var body: some View {
+        let level = Prices.shared.level
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Astuce pour payer moins cher", systemImage: "sparkles")
+                .font(Theme.text(.caption, .bold))
+                .foregroundStyle(Theme.wheatInk)
+            Text("\(smartBuy.original.label) : prends plutôt « \(smartBuy.product.label) »")
+                .font(Theme.text(.headline, .bold))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            let price = Format.money(level.local(smartBuy.perKg))
+            let before = Format.money(level.local(smartBuy.originalPerKg))
+            Text("Environ \(price) le kg une fois préparé, au lieu de \(before). \(SmartBuyText.prep(smartBuy))")
+                .font(Theme.text(.subheadline))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button("Oui, je prends") { decide(true) }
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityIdentifier("acceptSmartBuy")
+                Button("Non merci") { decide(false) }
+                    .buttonStyle(PillButtonStyle(prominent: false))
+                    .accessibilityIdentifier("declineSmartBuy")
+            }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.wheat.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("smartBuyOffer")
     }
 }

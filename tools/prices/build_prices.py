@@ -210,10 +210,11 @@ def main(parquet, ciqual_path, foods_path, out_path):
                                product_price(e, priced[e["id"]][0]), packs.get(e["id"], e.get("packs", [])),
                                1 if e.get("perishable") else 0]
                      for e in entries},
-        # Achat malin (spec 027) : produit cher remplacé en caisse par un équivalent moins cher (même viande, préparation
-        # simple) : produit acheté, part gardée après parage, libellé, conseil de préparation.
-        "swaps": {e["id"]: [e["smart_buy"]["product"], e["smart_buy"]["yield"], e["smart_buy"]["label"], e["smart_buy"]["tip"]]
-                  for e in entries if e.get("smart_buy")},
+        # Morceau (spec 027, achats malins calculés par l'app) : animal, forme (morceau, haché), part gardée après
+        # préparation (os, peau, gras), préparation, protéines et lipides pour 100 g paré (aliment Ciqual "ref").
+        "cuts": {e["id"]: [e["cut"]["animal"], e["cut"]["form"], e["cut"]["yield"], ",".join(e["cut"].get("prep", [])),
+                           next(f[4] for f in ciqual if f[0] == e["cut"]["ref"]), next(f[6] for f in ciqual if f[0] == e["cut"]["ref"])]
+                 for e in entries if e.get("cut")},
     }
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(out, handle, ensure_ascii=False, separators=(",", ":"))
