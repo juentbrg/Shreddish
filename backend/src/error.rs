@@ -27,6 +27,8 @@ pub enum AppError {
     },
     #[error("Ressource introuvable.")]
     NotFound,
+    #[error("Trop de requêtes. Réessaie plus tard.")]
+    RateLimited,
     #[error("Ticket d'appels inconnu.")]
     TicketInvalid,
     #[error("Ticket d'appels expiré.")]
@@ -52,6 +54,7 @@ impl AppError {
             Self::SubscriptionRequired => "subscription_required",
             Self::QuotaExceeded { .. } => "quota_exceeded",
             Self::NotFound => "not_found",
+            Self::RateLimited => "rate_limited",
             Self::TicketInvalid => "ticket_invalid",
             Self::TicketExpired => "ticket_expired",
             Self::TicketExhausted => "ticket_exhausted",
@@ -69,6 +72,7 @@ impl AppError {
             Self::SubscriptionRequired => StatusCode::PAYMENT_REQUIRED,
             Self::QuotaExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => StatusCode::NOT_FOUND,
+            Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
             Self::TicketInvalid => StatusCode::FORBIDDEN,
             Self::TicketExpired => StatusCode::GONE,
             Self::TicketExhausted => StatusCode::TOO_MANY_REQUESTS,

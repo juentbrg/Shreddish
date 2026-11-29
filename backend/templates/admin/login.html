@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Connexion · Back-office Shreddish</title>
+  <link rel="stylesheet" href="/admin/static/admin.css?v=6">
+  <link rel="icon" type="image/png" href="/admin/static/icon-32.png">
+  <link rel="apple-touch-icon" href="/admin/static/icon-192.png">
+</head>
+<body class="login">
+  <form method="post" action="/admin/login" class="login-card">
+    <img src="/admin/static/icon-192.png" alt="">
+    <div>
+      <h1>Shreddish</h1>
+      <p class="muted">Back-office : abonnés, codes promo et partenaires.</p>
+    </div>
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    <label>Mot de passe <input type="password" name="password" autocomplete="current-password" maxlength="1024" required autofocus></label>
+    {% if totp %}<label>Code de l'appli d'authentification <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>{% endif %}
+    <button type="submit">Se connecter</button>
+  </form>
+</body>
+</html>

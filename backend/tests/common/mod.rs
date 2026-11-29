@@ -11,7 +11,7 @@ use sea_orm::{ConnectionTrait, Database, DatabaseConnection, DbBackend, Statemen
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
 use shreddish_api::config::{Limits, TicketPolicy};
-use shreddish_api::entitlement::DevVerifier;
+use shreddish_api::entitlement::{DevVerifier, Verifier};
 use shreddish_api::migration::Migrator;
 use shreddish_api::{AiClient, AppState, router};
 use tower::ServiceExt;
@@ -51,6 +51,73 @@ pub async fn setup() -> (Router, DatabaseConnection) {
 
 /// `ai` : client OpenAI (simulé), absent = service IA coupé.
 pub async fn setup_with(ai: Option<AiClient>) -> (Router, DatabaseConnection) {
+    setup_full(ai, Arc::new(DevVerifier)).await
+}
+
+/// Vérificateur choisi (App Store avec racine de test, spec 028).
+pub async fn setup_with_verifier(verifier: Arc<dyn Verifier>) -> (Router, DatabaseConnection) {
+    setup_full(None, verifier).await
+}
+
+pub async fn setup_full(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+) -> (Router, DatabaseConnection) {
+    setup_state(ai, verifier, None).await
+}
+
+/// Limites de débit relâchées : les tests enchaînent les requêtes depuis la même adresse.
+pub fn relaxed_limits() -> shreddish_api::security::RateLimits {
+    use shreddish_api::security::Rate;
+    let many = Rate::per_minute(1_000_000);
+    shreddish_api::security::RateLimits {
+        admin: many,
+        login: Rate::per_minute(5),
+        login_global: many,
+        installs: many,
+        notifications: many,
+        app: many,
+        api: many,
+    }
+}
+
+/// Back-office monté (spec 028).
+pub async fn setup_admin(
+    admin: shreddish_api::config::AdminConfig,
+) -> (Router, DatabaseConnection) {
+    setup_state(None, Arc::new(DevVerifier), Some(admin)).await
+}
+
+/// Limites de débit choisies (tests de sécurité).
+pub async fn setup_limits(
+    limits: shreddish_api::security::RateLimits,
+    admin: Option<shreddish_api::config::AdminConfig>,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(None, Arc::new(DevVerifier), admin, limits, true).await
+}
+
+/// Sans proxy de confiance : `X-Real-IP` ignoré (tests de sécurité).
+pub async fn setup_untrusted(
+    limits: shreddish_api::security::RateLimits,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(None, Arc::new(DevVerifier), None, limits, false).await
+}
+
+async fn setup_state(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+    admin: Option<shreddish_api::config::AdminConfig>,
+) -> (Router, DatabaseConnection) {
+    setup_with_limits(ai, verifier, admin, relaxed_limits(), true).await
+}
+
+async fn setup_with_limits(
+    ai: Option<AiClient>,
+    verifier: Arc<dyn Verifier>,
+    admin: Option<shreddish_api::config::AdminConfig>,
+    rate_limits: shreddish_api::security::RateLimits,
+    trust_proxy: bool,
+) -> (Router, DatabaseConnection) {
     migrate_once();
     let db = Database::connect(database_url()).await.unwrap();
     let state = AppState {
@@ -58,7 +125,11 @@ pub async fn setup_with(ai: Option<AiClient>) -> (Router, DatabaseConnection) {
         limits: LIMITS,
         tickets: TicketPolicy::default(),
         ai,
-        verifier: Arc::new(DevVerifier),
+        verifier,
+        admin: admin.map(|admin| Arc::new(shreddish_api::admin::Admin::new(admin))),
+        rate_limits,
+        limiter: Arc::default(),
+        trust_proxy,
     };
     (router(state), db)
 }

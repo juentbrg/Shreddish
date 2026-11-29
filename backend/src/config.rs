@@ -82,12 +82,40 @@ impl OpenAiConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VerifierKind {
     /// Preuve de test acceptée (spec 022 FR-2210). Interdit en production.
     Dev,
     /// Aucune vérification d'achat possible.
     None,
+    /// Transactions signées par Apple (spec 028 FR-2801).
+    AppStore(AppStoreConfig),
+}
+
+/// Vérification App Store (spec 028 FR-2801).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppStoreConfig {
+    pub bundle_id: String,
+    pub production: bool,
+    /// Identifiant Apple de l'app, exigé en production.
+    pub app_apple_id: Option<i64>,
+    /// Fichiers des certificats racine (DER), Apple Root CA G3 en production.
+    pub root_certs: Vec<String>,
+}
+
+/// Back-office (spec 028 FR-2806). Absent : `/admin` non monté.
+#[derive(Clone, Debug)]
+pub struct AdminConfig {
+    /// Empreinte argon2 (PHC) du mot de passe.
+    pub password_hash: String,
+    /// Commission Apple pour le revenu net (FR-2807).
+    pub apple_commission: f64,
+    /// Secret TOTP (double authentification) ; exigé en production.
+    pub totp_secret: Option<Vec<u8>>,
+    /// Réseaux autorisés (`ADMIN_ALLOWED_IPS`) ; vide : toutes adresses.
+    pub allowed_networks: Vec<crate::security::Network>,
+    /// Environnement des abonnés affichés : `production` ou `sandbox` (`APPSTORE_ENVIRONMENT`).
+    pub environment: String,
 }
 
 pub struct Config {
@@ -97,6 +125,9 @@ pub struct Config {
     pub tickets: TicketPolicy,
     pub openai: Option<OpenAiConfig>,
     pub verifier: VerifierKind,
+    pub admin: Option<AdminConfig>,
+    /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS) : limites de débit, adresses autorisées.
+    pub trust_proxy: bool,
 }
 
 impl Config {
@@ -145,11 +176,84 @@ impl Config {
         let verifier = match var_or("ENTITLEMENT_VERIFIER", "none").as_str() {
             "dev" => VerifierKind::Dev,
             "none" => VerifierKind::None,
+            "appstore" => VerifierKind::AppStore(AppStoreConfig {
+                bundle_id: env::var("APPSTORE_BUNDLE_ID")
+                    .map_err(|_| "APPSTORE_BUNDLE_ID manquant".to_string())?,
+                production: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
+                    "production" => true,
+                    "sandbox" => false,
+                    other => return Err(format!("APPSTORE_ENVIRONMENT inconnu : {other}")),
+                },
+                app_apple_id: env::var("APPSTORE_APP_APPLE_ID")
+                    .ok()
+                    .filter(|id| !id.is_empty())
+                    .map(|id| {
+                        id.parse()
+                            .map_err(|e| format!("APPSTORE_APP_APPLE_ID invalide : {e}"))
+                    })
+                    .transpose()?,
+                root_certs: var_or("APPSTORE_ROOT_CERTS", "")
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|path| !path.is_empty())
+                    .map(str::to_owned)
+                    .collect(),
+            }),
             other => return Err(format!("ENTITLEMENT_VERIFIER inconnu : {other}")),
         };
         if verifier == VerifierKind::Dev && var_or("APP_ENV", "development") == "production" {
             return Err("ENTITLEMENT_VERIFIER=dev interdit en production".into());
         }
+        let admin = match env::var("ADMIN_PASSWORD_HASH")
+            .ok()
+            .filter(|hash| !hash.is_empty())
+        {
+            None => None,
+            Some(password_hash) => Some(AdminConfig {
+                password_hash,
+                apple_commission: var_or("APPLE_COMMISSION", "0.15")
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|rate| (0.0..1.0).contains(rate))
+                    .ok_or("APPLE_COMMISSION invalide (0 à 1)")?,
+                totp_secret: match env::var("ADMIN_TOTP_SECRET").ok().filter(|s| !s.is_empty()) {
+                    None => None,
+                    Some(secret) => Some(
+                        crate::totp::decode_base32(&secret)
+                            .filter(|bytes| bytes.len() >= 16)
+                            .ok_or("ADMIN_TOTP_SECRET invalide (base32, 128 bits au moins)")?,
+                    ),
+                },
+                allowed_networks: var_or("ADMIN_ALLOWED_IPS", "")
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|network| !network.is_empty())
+                    .map(|network| {
+                        crate::security::Network::parse(network)
+                            .ok_or_else(|| format!("ADMIN_ALLOWED_IPS : réseau invalide {network}"))
+                    })
+                    .collect::<Result<_, _>>()?,
+                environment: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
+                    "production" => "production".into(),
+                    _ => "sandbox".into(),
+                },
+            }),
+        };
+        if let Some(admin) = &admin {
+            // Empreinte invalide (souvent les `$` substitués dans un .env sans apostrophes) : refus au démarrage.
+            argon2::PasswordHash::new(&admin.password_hash).map_err(|_| {
+                "ADMIN_PASSWORD_HASH invalide (empreinte argon2 ; dans un .env, entre apostrophes)".to_string()
+            })?;
+            // Double authentification obligatoire, sauf dérogation explicite en développement.
+            let allow_no_totp = var_or("ADMIN_ALLOW_NO_TOTP", "false") == "true"
+                && var_or("APP_ENV", "development") != "production";
+            if admin.totp_secret.is_none() && !allow_no_totp {
+                return Err("ADMIN_TOTP_SECRET exigé (double authentification du back-office) ; en développement \
+                     seulement : ADMIN_ALLOW_NO_TOTP=true"
+                    .into());
+            }
+        }
+        let trust_proxy = var_or("TRUST_PROXY", &var_or("ADMIN_TRUST_PROXY", "false")) == "true";
         Ok(Self {
             database_url,
             bind_addr,
@@ -157,6 +261,8 @@ impl Config {
             tickets,
             openai,
             verifier,
+            admin,
+            trust_proxy,
         })
     }
 }

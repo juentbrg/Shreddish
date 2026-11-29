@@ -8,8 +8,9 @@ Shreddish (shred + dish) sert d'abord son auteur, sur son iPhone. Il peut être 
 d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
 - Aucun compte utilisateur tant qu'une exigence ne l'impose pas.
 - Backend propre (`backend/`) limité à ce que l'app ne peut pas faire seule : clé IA, quota IA,
-  vérification des abonnements (principe III, spec 017 FR-1715). Jamais de stockage des données
-  de santé ou du journal.
+  vérification et suivi des abonnements, back-office de l'auteur (abonnés, codes promo,
+  partenaires ; spec 028). Identifiants Apple pseudonymes seulement : jamais de nom, d'email, ni
+  de stockage des données de santé ou du journal.
 - Chaque fonctionnalité MUST servir directement l'objectif : manger simple, pas cher, rapide,
   aligné sur l'objectif physique (sèche, prise de masse, recomposition).
 - Aucune fonctionnalité sociale. Le foyer (plusieurs personnes, un appareil) est permis.
@@ -79,4 +80,4 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
   (MAJOR : principe retiré ou redéfini ; MINOR : principe ou section ajouté ; PATCH : wording).
 - Chaque plan (`/speckit-plan`) MUST passer le « Constitution Check » avant implémentation.
 
-**Version**: 2.1.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-27
+**Version**: 2.2.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-29

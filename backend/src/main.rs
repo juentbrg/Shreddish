@@ -2,14 +2,41 @@ use std::sync::Arc;
 
 use sea_orm::Database;
 use sea_orm_migration::MigratorTrait;
+use shreddish_api::admin::Admin;
 use shreddish_api::config::{Config, VerifierKind};
-use shreddish_api::entitlement::{DevVerifier, NoVerifier, Verifier};
+use shreddish_api::entitlement::{AppStoreVerifier, DevVerifier, NoVerifier, Verifier};
 use shreddish_api::migration::Migrator;
 use shreddish_api::{AiClient, AppState, router};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // `shreddish-api hash-password` : empreinte argon2 du mot de passe admin lu sur l'entrée standard.
+    if std::env::args().nth(1).as_deref() == Some("hash-password") {
+        use argon2::password_hash::{PasswordHasher, SaltString, rand_core::OsRng};
+        let mut password = String::new();
+        std::io::stdin().read_line(&mut password)?;
+        let password = password.trim_end_matches(['\r', '\n']);
+        if password.len() < 12 {
+            return Err("mot de passe trop court (12 caractères au moins)".into());
+        }
+        let salt = SaltString::generate(&mut OsRng);
+        let hash = argon2::Argon2::default()
+            .hash_password(password.as_bytes(), &salt)
+            .map_err(|e| e.to_string())?
+            .to_string();
+        println!("{hash}");
+        return Ok(());
+    }
+    // `shreddish-api totp-secret` : secret de double authentification (base32) et lien pour l'appli.
+    if std::env::args().nth(1).as_deref() == Some("totp-secret") {
+        let secret = shreddish_api::totp::encode_base32(&rand::random::<[u8; 20]>());
+        println!("ADMIN_TOTP_SECRET={secret}");
+        println!(
+            "otpauth://totp/Shreddish:admin?secret={secret}&issuer=Shreddish&digits=6&period=30"
+        );
+        return Ok(());
+    }
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
@@ -17,9 +44,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     let db = Database::connect(&config.database_url).await?;
     Migrator::up(&db, None).await?;
-    let verifier: Arc<dyn Verifier> = match config.verifier {
+    let verifier: Arc<dyn Verifier> = match &config.verifier {
         VerifierKind::Dev => Arc::new(DevVerifier),
         VerifierKind::None => Arc::new(NoVerifier),
+        VerifierKind::AppStore(appstore) => {
+            let roots = appstore
+                .root_certs
+                .iter()
+                .map(|path| {
+                    std::fs::read(path).map_err(|e| format!("certificat racine {path} : {e}"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            if roots.is_empty() {
+                return Err("APPSTORE_ROOT_CERTS vide".into());
+            }
+            Arc::new(AppStoreVerifier::new(
+                roots,
+                appstore.production,
+                appstore.bundle_id.clone(),
+                appstore.app_apple_id,
+            )?)
+        }
     };
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!("écoute sur {}", config.bind_addr);
@@ -33,11 +78,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tickets: config.tickets,
         ai,
         verifier,
+        admin: config
+            .admin
+            .clone()
+            .map(|admin| Arc::new(Admin::new(admin))),
+        rate_limits: shreddish_api::security::RateLimits::from_env()?,
+        limiter: Arc::default(),
+        trust_proxy: config.trust_proxy,
     };
-    axum::serve(listener, router(state))
-        .with_graceful_shutdown(async {
-            tokio::signal::ctrl_c().await.ok();
-        })
-        .await?;
+    if state.admin.is_none() {
+        tracing::info!("ADMIN_PASSWORD_HASH absent : back-office non monté");
+    }
+    axum::serve(
+        listener,
+        router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        tokio::signal::ctrl_c().await.ok();
+    })
+    .await?;
     Ok(())
 }
