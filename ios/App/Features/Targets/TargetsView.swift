@@ -17,7 +17,8 @@ struct TargetsView: View {
                     ContentUnavailableView("Profil incomplet", systemImage: "person.crop.circle.badge.exclamationmark")
                 }
             }
-            .themedList()
+            // Écran défilant à cartes (pas une liste) : fond papier, marges données par le contenu.
+            .paperBackground()
             .navigationTitle("Mon profil")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
