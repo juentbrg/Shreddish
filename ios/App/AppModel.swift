@@ -76,6 +76,8 @@ final class AppModel {
     let watch: WatchBridge
     /// Apple Santé, désactivé par défaut (spec 017).
     let health: HealthService
+    /// Actions IA interrompues faute de réseau, gardées entre deux lancements (FR-1702).
+    let pendingQueue: PendingAIQueue
     /// Produits emballés par code-barres (journal rapide, spec 017).
     let packagedFoods = OpenFoodFactsClient(transport: URLSessionTransport())
     let isUITest: Bool
@@ -129,6 +131,7 @@ final class AppModel {
         recipes = RecipeGenerator(client: client, keyStore: keyStore)
         notifications = NotificationService(enabled: !isUITest)
         health = HealthService(enabled: !isUITest)
+        pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
         network = NetworkMonitor(enabled: !isUITest)
         watch = WatchBridge(enabled: !isUITest)
         #if DEBUG
@@ -165,9 +168,10 @@ final class AppModel {
     /// Lance une action IA avec indicateur de chargement et message d'erreur lisible ; ensuite, recettes
     /// manquantes rédigées en arrière-plan (spec 010).
     /// `liveWeek` : génération d'une semaine, montrée sur l'écran dédié.
+    /// `queued` : description rejouable de l'action, gardée si le réseau manque (sinon : en mémoire seulement).
     func run(
         _ message: String, recipesIn context: ModelContext? = nil, liveWeek: LiveWeek? = nil,
-        _ action: @escaping () async throws(AIError) -> [ValidationIssue]
+        queued: PendingAIAction? = nil, _ action: @escaping () async throws(AIError) -> [ValidationIssue]
     ) async {
         guard !isBusy else { return }
         guard AIConsent.isGranted else {
@@ -207,8 +211,13 @@ final class AppModel {
             await notifications.reschedule()
         } catch {
             if error == .offline || (error == .timeout && !network.isOnline) {
-                // Hors ligne : rien n'est perdu, l'action repart au retour du réseau (spec 017, FR-1702).
-                pending = PendingRun(message: message, context: context, action: action)
+                // Hors ligne : rien n'est perdu, l'action repart au retour du réseau (spec 017, FR-1702), même
+                // après la fermeture de l'app quand elle est décrite.
+                if let queued {
+                    pendingQueue.enqueue(PendingAIRequest(action: queued, message: message, queuedAt: clock.now))
+                } else {
+                    pending = PendingRun(message: message, context: context, action: action)
+                }
                 let action = message.replacingOccurrences(of: "…", with: "")
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
             } else {
@@ -226,11 +235,20 @@ final class AppModel {
 
     private(set) var pending: PendingRun?
 
-    /// Réseau revenu : action en attente relancée.
-    func resumePending() async {
-        guard let pending, !isBusy else { return }
-        self.pending = nil
-        await run(pending.message, recipesIn: pending.context, pending.action)
+    /// Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre.
+    func resumePending(in context: ModelContext) async {
+        guard !isBusy else { return }
+        if let pending {
+            self.pending = nil
+            await run(pending.message, recipesIn: pending.context, pending.action)
+        }
+        for request in pendingQueue.drain(now: clock.now) {
+            guard network.isOnline else {
+                pendingQueue.enqueue(request)
+                continue
+            }
+            await replay(request, in: context)
+        }
     }
 
     /// Rappel pour le flux de la semaine : plats reçus publiés sur l'acteur principal.

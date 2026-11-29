@@ -19,11 +19,18 @@ public final class HouseholdMember {
     public var weightKg: Double?
     public var activityRaw: String?
     public var goalRaw: String?
+    /// Allergies du membre (SchemaV15) : mêmes plats pour tout le foyer, donc vérifiées sur chaque repas.
+    public var allergies: [String]?
 
     public init(name: String, portion: Double = 1, createdAt: Date = .now) {
         self.name = name
         self.portion = Self.clamp(portion)
         self.createdAt = createdAt
+    }
+
+    public var allergyList: [String] {
+        get { allergies ?? [] }
+        set { allergies = newValue.isEmpty ? nil : newValue }
     }
 
     public var hasProfile: Bool { profileInput(on: .now, calendar: .current) != nil }
@@ -54,6 +61,12 @@ public final class HouseholdMember {
 
 /// Foyer : utilisateur + membres.
 public enum Household {
+    /// Allergies de l'utilisateur et de tous les membres, sans doublon (forme de la première saisie).
+    public static func allergies(user: [String], members: [HouseholdMember]) -> [String] {
+        var seen = Set<String>()
+        return (user + members.flatMap(\.allergyList)).filter { seen.insert(TextNormalizer.basic($0)).inserted }
+    }
+
     /// Portions totales du foyer (1 = utilisateur seul).
     public static func portions(_ members: [HouseholdMember]) -> Double {
         1 + members.reduce(0) { $0 + $1.portion }

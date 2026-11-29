@@ -355,10 +355,12 @@ struct WeekShareCard: View {
 }
 
 /// Progrès des 30 derniers jours, photos avant / après seulement si l'utilisateur les ajoute.
+/// Sans donnée sensible par défaut (FR-1718) : courbe sans kilos ; chiffres seulement si l'utilisateur le choisit.
 struct ProgressShareCard: View {
     let report: MonthlyReport
     var before: UIImage?
     var after: UIImage?
+    var showNumbers = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -371,11 +373,12 @@ struct ProgressShareCard: View {
                     photo(after, label: "Maintenant")
                 }
             }
+            if report.curve.count >= 2 { curve }
             VStack(alignment: .leading, spacing: 10) {
-                if let change = report.weightChange {
+                if showNumbers, let change = report.weightChange {
                     stat("\(change > 0 ? "+" : "")\(Format.number(change)) kg", "sur la balance")
                 }
-                if let waist = report.waistChange {
+                if showNumbers, let waist = report.waistChange {
                     stat("\(waist > 0 ? "+" : "")\(Format.number(waist)) cm", "de tour de taille")
                 }
                 if let adherence = report.adherence {
@@ -391,6 +394,35 @@ struct ProgressShareCard: View {
         .padding(22)
         .frame(width: ShareCardSize.width, height: ShareCardSize.height, alignment: .topLeading)
         .background(Theme.accent)
+    }
+
+    /// Courbe du poids sur 30 jours, sans axe ni valeur.
+    private var curve: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Courbe de poids · 30 jours")
+                .font(Theme.text(.caption, .bold))
+                .foregroundStyle(Theme.muted)
+            GeometryReader { proxy in
+                let points = report.curve.map {
+                    CGPoint(x: $0.x * proxy.size.width, y: (1 - $0.y) * proxy.size.height)
+                }
+                Path { path in
+                    guard let first = points.first else { return }
+                    path.move(to: first)
+                    for point in points.dropFirst() { path.addLine(to: point) }
+                }
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                if let last = points.last {
+                    Circle().fill(Theme.accent).frame(width: 10, height: 10).position(last)
+                }
+            }
+            .frame(height: 110)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Courbe de poids sur 30 jours")
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

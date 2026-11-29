@@ -15,6 +15,7 @@ struct BodyProgressView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var sharing = false
     @State private var sharePhotos = false
+    @State private var shareNumbers = false
 
     private var report: MonthlyReport {
         let today = model.today
@@ -38,19 +39,27 @@ struct BodyProgressView: View {
             ShareCardSheet(title: "Mes progrès", card: ProgressShareCard(
                 report: report,
                 before: sharePhotos ? photos.first?.imageData.flatMap(UIImage.init(data:)) : nil,
-                after: sharePhotos && photos.count > 1 ? photos.last?.imageData.flatMap(UIImage.init(data:)) : nil
+                after: sharePhotos && photos.count > 1 ? photos.last?.imageData.flatMap(UIImage.init(data:)) : nil,
+                showNumbers: shareNumbers
             ))
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button("Partager mes chiffres", systemImage: "square.and.arrow.up") {
+                    Button("Partager ma courbe", systemImage: "chart.line.downtrend.xyaxis") {
                         sharePhotos = false
+                        shareNumbers = false
+                        sharing = true
+                    }
+                    Button("Partager avec mes chiffres", systemImage: "number") {
+                        sharePhotos = false
+                        shareNumbers = true
                         sharing = true
                     }
                     if photos.count > 1 {
                         Button("Partager avec mes photos", systemImage: "photo.on.rectangle") {
                             sharePhotos = true
+                            shareNumbers = false
                             sharing = true
                         }
                     }

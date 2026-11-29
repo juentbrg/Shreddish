@@ -28,6 +28,7 @@ struct RootView: View {
                     }
                     model.recipes.fillMissing(in: context)
                     model.calibrateIfDue(context: context)
+                    if model.network.isOnline, !model.pendingQueue.isEmpty { await model.resumePending(in: context) }
                     await model.notifications.requestAuthorizationIfNeeded()
                     await model.notifications.reschedule()
                     await model.health.sync(container: context.container, clock: model.clock)
@@ -52,7 +53,7 @@ struct RootView: View {
                 .onChange(of: model.network.isOnline) { _, online in
                     guard online else { return }
                     model.recipes.fillMissing(in: context)
-                    Task { await model.resumePending() }
+                    Task { await model.resumePending(in: context) }
                 }
         }
     }

@@ -319,8 +319,9 @@ public enum AIOutputValidator {
         }
         applyUnitPrices(&meal)
 
-        if let food = excludedFood(in: meal, excluded: constraints.allergies) {
-            result.fatal.append(.allergen(meal: name, food: food))
+        // Allergies : familles d'allergènes, produit acheté, aliment Ciqual et étapes (AllergyGuard).
+        if let conflict = AllergyGuard.conflict(in: meal, allergies: constraints.allergies) {
+            result.fatal.append(.allergen(meal: name, food: conflict.food))
         }
         if let food = excludedFood(in: meal, excluded: constraints.excludedFoods) {
             result.fatal.append(.excludedFood(meal: name, food: food))

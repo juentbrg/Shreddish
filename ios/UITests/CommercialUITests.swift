@@ -321,6 +321,46 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "member-weights")
     }
 
+    /// Allergie d'un membre du foyer ajoutée après la génération : plats concernés signalés ; journal du membre.
+    func testMemberAllergyAndJournal() {
+        let app = launch()
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+
+        app.tab("Profil").tap()
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
+        app.buttons["settings"].tap()
+        app.buttons["householdSettings"].tap()
+        app.buttons["addMember"].tap()
+        let name = app.textFields["memberName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap()
+        name.typeText("Léa")
+        let gluten = app.buttons["suggestion-Gluten"]
+        reveal(gluten, in: app)
+        gluten.tap()
+        Self.saveScreenshot(app, name: "member-allergies")
+        app.buttons["saveMember"].tap()
+
+        let journal = app.buttons["memberJournal-Léa"]
+        reveal(journal, in: app)
+        journal.tap()
+        let meal = app.buttons["memberMeal-0"]
+        XCTAssertTrue(meal.waitForExistence(timeout: 3))
+        meal.tap()
+        app.buttons["Mangé"].tap()
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mangé, 0 kcal'")).firstMatch.exists)
+        Self.saveScreenshot(app, name: "member-journal")
+
+        app.tab("Semaine").tap()
+        let warning = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allergène possible'")).firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "allergy-badge")
+    }
+
     /// Aliment banni par appui long dans la liste de courses : ajouté aux aliments bannis des préférences.
     func testBanFoodFromShoppingList() {
         let app = launch()

@@ -104,7 +104,8 @@ extension PlanGenerator {
             type: .lunch, name: "", ingredients: [PortionAdjuster.cookingOil], steps: [], prepMinutes: 0, costEur: 0,
             kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, prepSessionRef: nil
         )
-        let excluded = AIOutputValidator.excludedFood(in: probe, excluded: constraints.allergies + constraints.excludedFoods)
+        let excluded = AIOutputValidator.excludedFood(in: probe, excluded: constraints.excludedFoods)
+            ?? AllergyGuard.conflict(in: probe, allergies: constraints.allergies)?.food
         return excluded == nil ? PortionAdjuster.cookingOil : nil
     }
 

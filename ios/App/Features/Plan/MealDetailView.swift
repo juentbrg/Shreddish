@@ -31,6 +31,12 @@ struct MealDetailView: View {
             carbsG: meal.carbsG, fatG: meal.fatG, ingredientCount: meal.ingredients.count,
             steps: meal.needsRecipe ? [] : meal.steps
         ) {
+            if let conflict = AllergyGuard.conflict(in: meal.dto, preferences: allPreferences.first) {
+                AllergyWarning(conflict: conflict)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
             prepSessionLink
         } ingredients: {
             ingredients
