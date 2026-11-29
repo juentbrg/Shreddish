@@ -23,15 +23,21 @@ struct ShoppingBudgetCard: View {
                 .rollingNumber(summary.checkoutEur)
                 .monospacedDigit()
                 .accessibilityIdentifier("weekCost")
+            // Ce que l'on mange cette semaine (comparé au budget) et ce qui reste pour la suite.
+            if summary.keptEur >= 0.5 {
+                Text("\(Format.cost(cost)) mangés cette semaine · \(Format.cost(summary.keptEur)) de stock pour la suite")
+                    .font(Theme.text(.caption, .semibold))
+                    .foregroundStyle(Theme.ink)
+            }
             FrancePriceNote()
             if let preferences {
-                BudgetBar(franceCost: cost, preferences: preferences, days: days).frame(height: 10)
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Budget \(Format.money(preferences.budget(days: days))) · tolérance \(Format.percent(preferences.tolerance))")
-                    Spacer(minLength: 8)
-                    if summary.keptEur >= 0.5 {
-                        Text("\(Format.cost(summary.keptEur)) te resteront")
-                    }
+                BudgetBar(franceCost: cost, preferences: preferences, days: days, franceCheckout: summary.checkoutEur)
+                    .frame(height: 10)
+                    .padding(.vertical, 4)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    legend(Theme.line, String(localized: "Budget \(Format.money(preferences.budget(days: days), whole: true))"))
+                    let ceiling = Format.money(preferences.budgetCeiling(days: days), whole: true)
+                    legend(Theme.wheat, String(localized: "Tolérance jusqu'à \(ceiling)"))
                 }
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
@@ -49,6 +55,13 @@ struct ShoppingBudgetCard: View {
         .foregroundStyle(Theme.ink)
         .padding(18)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+
+    private func legend(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 12, height: 8)
+            Text(text)
+        }
     }
 
     private func badge(cost: Double, preferences: Preferences) -> some View {
@@ -128,24 +141,44 @@ struct BudgetStatus {
     var ink: Color { inBudget ? Theme.success : Theme.tomatoInk }
 }
 
-/// Coût de la semaine sur le plafond (budget + tolérance), repère au budget. `cost` : euros France.
+/// Coût de la semaine face au budget : zone du budget, zone de tolérance colorée jusqu'au plafond, repère entre
+/// les deux. Rempli : ce que l'on mange cette semaine (vert dans le budget, ambre dans la tolérance, rouge au-delà) ;
+/// en clair jusqu'au ticket : ce qui reste pour la suite (paquets entamés). Montants en euros France.
 struct BudgetBar: View {
     let franceCost: Double
     let preferences: Preferences
     let days: Int
+    /// Ticket payé (euros France) ; plus grand que `franceCost` quand des restes se gardent.
+    var franceCheckout: Double?
 
     var body: some View {
-        let cost = Prices.shared.level.local(franceCost)
-        let budget = preferences.budget(days: days)
-        let ceiling = max(preferences.budgetCeiling(days: days), 1)
-        let over = cost > budget + 0.005
+        let level = Prices.shared.level
+        let cost = level.local(franceCost)
+        let checkout = franceCheckout.map(level.local) ?? cost
+        let budget = max(preferences.budget(days: days), 1)
+        let ceiling = max(preferences.budgetCeiling(days: days), budget)
+        let scale = max(ceiling, checkout, cost) * 1.04
+        let fill = cost <= budget + 0.005 ? Theme.success : cost <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
         GeometryReader { proxy in
+            let width = proxy.size.width
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
-                FillingBar(fraction: min(cost / ceiling, 1), fill: over ? Theme.tomato : Theme.success)
+                // Zone de tolérance : du budget au plafond.
+                Rectangle()
+                    .fill(Theme.wheat)
+                    .frame(width: width * (ceiling - budget) / scale)
+                    .offset(x: width * budget / scale)
+                // Restes gardés pour la suite : jusqu'au ticket, en clair.
+                if checkout > cost + 0.5 {
+                    FillingBar(fraction: min(checkout / scale, 1), fill: fill.opacity(0.3))
+                }
+                FillingBar(fraction: min(cost / scale, 1), fill: fill)
+            }
+            .clipShape(Capsule())
+            .overlay(alignment: .leading) {
                 Rectangle().fill(Theme.ink)
                     .frame(width: 2, height: proxy.size.height + 8)
-                    .offset(x: proxy.size.width * min(budget / ceiling, 1) - 1)
+                    .offset(x: width * budget / scale - 1)
             }
         }
         .accessibilityHidden(true)
