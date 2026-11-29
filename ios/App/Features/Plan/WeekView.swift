@@ -397,7 +397,7 @@ struct WeekPlanList: View {
                         let days = plan.days.count
                         let status = BudgetStatus(cost: summary.weekCostEur, preferences: preferences, days: days)
                         WeekStat(title: "Ticket estimé", value: Format.cost(summary.checkoutEur)) {
-                            BudgetBar(franceCost: summary.weekCostEur, preferences: preferences, days: days)
+                            BudgetBar(franceCost: summary.weekCostEur, preferences: preferences, days: days, franceCheckout: summary.checkoutEur)
                                 .frame(height: 6)
                                 .padding(.vertical, 6)
                             Text(status.text).font(Theme.text(.caption, .bold)).foregroundStyle(status.ink)
