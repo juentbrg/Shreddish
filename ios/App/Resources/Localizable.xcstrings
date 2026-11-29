@@ -2500,34 +2500,6 @@
         }
       }
     },
-    "%lld étapes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Schritte"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld steps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pasos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld passaggi"
-          }
-        }
-      }
-    },
     "%lld €": {
       "localizations": {
         "de": {
@@ -6942,6 +6914,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Costo"
+          }
+        }
+      }
+    },
+    "Coût de la portion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kosten pro Portion"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost per serving"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coste por ración"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo a porzione"
           }
         }
       }
@@ -12228,6 +12228,34 @@
         }
       }
     },
+    "Nutrition": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrition"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrición"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrizione"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "de": {
@@ -16724,6 +16752,34 @@
         }
       }
     },
+    "Reprendre à l'étape %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bei Schritt %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume at step %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir en el paso %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprendi dal passaggio %lld"
+          }
+        }
+      }
+    },
     "Repères Santé publique France (Manger Bouger).": {
       "localizations": {
         "de": {
@@ -19843,6 +19899,34 @@
         }
       }
     },
+    "Touche une étape une fois faite.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Schritt, sobald er erledigt ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a step once it is done."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un paso cuando lo hayas hecho."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca un passaggio quando è fatto."
+          }
+        }
+      }
+    },
     "Touche « Pour la semaine prochaine » dans une recette : elle sera proposée en planifiant la suite.": {
       "extractionState": "stale",
       "localizations": {
@@ -20374,6 +20458,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unità"
+          }
+        }
+      }
+    },
+    "Valeurs Ciqual (ANSES), estimations, pas un avis médical.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciqual-Werte (ANSES), Schätzungen, keine medizinische Beratung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciqual values (ANSES), estimates, not medical advice."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores Ciqual (ANSES), estimaciones, no es consejo médico."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valori Ciqual (ANSES), stime, non un parere medico."
           }
         }
       }
@@ -21432,6 +21544,34 @@
         }
       }
     },
+    "kcal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal"
+          }
+        }
+      }
+    },
     "kcal / jour": {
       "localizations": {
         "de": {
@@ -21484,34 +21624,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "kcal al giorno in media"
-          }
-        }
-      }
-    },
-    "la portion": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pro Portion"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "per serving"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "la ración"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a porzione"
           }
         }
       }
@@ -21904,34 +22016,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "proteine / giorno"
-          }
-        }
-      }
-    },
-    "préparation": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zubereitung"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prep"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "preparación"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "preparazione"
           }
         }
       }
@@ -22589,6 +22673,34 @@
         }
       }
     },
+    "Étapes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passaggi"
+          }
+        }
+      }
+    },
     "Évolution": {
       "extractionState": "manual",
       "localizations": {
@@ -22670,34 +22782,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "da mangiare entro"
-          }
-        }
-      }
-    },
-    "énergie": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energie"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "energy"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "energía"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "energia"
           }
         }
       }

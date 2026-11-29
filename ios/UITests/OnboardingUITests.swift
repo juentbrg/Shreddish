@@ -141,6 +141,12 @@ final class OnboardingUITests: XCTestCase {
         reveal(cooking, in: app)
         XCTAssertTrue(cooking.waitForExistence(timeout: 15))
         Self.saveScreenshot(app, name: "meal-detail")
+        app.buttons["recipeTab-steps"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].waitForExistence(timeout: 3))
+        Self.saveScreenshot(app, name: "meal-steps")
+        app.buttons["recipeTab-nutrition"].tap()
+        Self.saveScreenshot(app, name: "meal-nutrition")
+        app.buttons["recipeTab-ingredients"].tap()
         cooking.tap()
         let card = app.descendants(matching: .any)["currentStep"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
@@ -264,7 +270,7 @@ final class OnboardingUITests: XCTestCase {
         let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["cookingMode"].waitForExistence(timeout: 15))
         let save = app.buttons["saveRecipe"]
         XCTAssertTrue(save.waitForExistence(timeout: 3))
         save.tap()
