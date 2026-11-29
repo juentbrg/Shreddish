@@ -1,0 +1,26 @@
+{% extends "site/base.html" %}
+{% import "site/icons.html" as icons %}
+{% block content %}
+    <article class="doc wrap-narrow">
+      <h1>Aide et contact</h1>
+      <p class="lead">Les réponses aux questions les plus fréquentes. Pour tout le reste, écris-nous.</p>
+      <p class="contact-card">{% call icons::icon("mail") %}<span>{% include "site/contact.html" %}</span></p>
+
+      <h2>Abonnement</h2>
+      <details><summary>Comment fonctionne l'essai gratuit ?</summary><p>7 jours d'accès complet, une fois par identifiant Apple. Sans résiliation au moins 24 heures avant la fin, l'abonnement choisi démarre.</p></details>
+      <details><summary>Comment résilier ou changer de formule ?</summary><p>Dans l'application : Réglages → Abonnement → Gérer mon abonnement. Ou dans Réglages de l'iPhone → ton nom → Abonnements. L'accès reste complet jusqu'à la fin de la période payée.</p></details>
+      <details><summary>Comment obtenir un remboursement ?</summary><p>Les paiements passent par Apple : la demande se fait sur reportaproblem.apple.com.</p></details>
+      <details><summary>J'ai un code, comment l'utiliser ?</summary><p>Dans l'écran d'abonnement ou dans Réglages → Abonnement, touche « J'ai un code » et saisis-le dans la fenêtre d'Apple.</p></details>
+      <details><summary>J'ai changé d'iPhone, je dois payer à nouveau ?</summary><p>Non. Connecte-toi avec le même identifiant Apple et touche « Restaurer mes achats » dans Réglages → Abonnement.</p></details>
+      <details><summary>Le foyer est-il compris ?</summary><p>Oui : un abonnement couvre tous les membres du foyer gérés dans l'application, et le partage familial d'Apple est accepté.</p></details>
+
+      <h2>Menus et courses</h2>
+      <details><summary>Comment sont calculées mes cibles ?</summary><p>Avec la formule de Mifflin-St Jeor à partir de ton profil et de ton activité, puis ajustées sur tes pesées réelles au fil des semaines. Ce sont des estimations, pas un avis médical.</p></details>
+      <details><summary>Un repas ne me plaît pas, je fais comment ?</summary><p>Remplace-le en un geste depuis le planning, ou régénère toute la journée : tes macros restent respectées.</p></details>
+      <details><summary>D'où viennent les prix ?</summary><p>De prix moyens observés en magasin, par région. Ils donnent une estimation du coût de la semaine ; les prix réels varient selon les enseignes.</p></details>
+
+      <h2>Données</h2>
+      <details><summary>Où sont mes données ?</summary><p>Sur ton iPhone uniquement. Détails dans la <a href="/confidentialite">politique de confidentialité</a>.</p></details>
+      <details><summary>Comment exporter ou supprimer mes données ?</summary><p>Réglages → Confidentialité → Exporter mes données, ou Réglages → Supprimer toutes mes données.</p></details>
+    </article>
+{% endblock %}

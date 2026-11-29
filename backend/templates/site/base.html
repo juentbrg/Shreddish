@@ -1,0 +1,59 @@
+{% import "site/icons.html" as icons %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ page.canonical() }}">
+  <meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131514" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Shreddish">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:url" content="{{ page.canonical() }}">
+  <meta property="og:image" content="{{ page.site.url }}/static/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/static/icon-32.png?v={{ page.assets }}">
+  <link rel="apple-touch-icon" href="/static/icon-192.png?v={{ page.assets }}">
+  <link rel="preload" href="/static/BricolageGrotesque.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/static/site.css?v={{ page.assets }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="/"><img src="/static/icon-192.png?v={{ page.assets }}" alt="" width="36" height="36"><span>Shreddish</span></a>
+      <nav aria-label="Navigation principale">
+        <a href="/#fonctionnalites">Fonctionnalités</a>
+        <a href="/#tarifs">Tarifs</a>
+        <a href="/aide" aria-current="{{ page.current("/aide") }}">Aide</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenu">
+{% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div>
+        <a class="brand" href="/"><img src="/static/icon-192.png?v={{ page.assets }}" alt="" width="28" height="28"><span>Shreddish</span></a>
+        <p class="muted">Estimations nutritionnelles, pas un avis médical.</p>
+      </div>
+      <nav aria-label="Informations">
+        <a href="/aide" aria-current="{{ page.current("/aide") }}">Aide et contact</a>
+        <a href="/confidentialite" aria-current="{{ page.current("/confidentialite") }}">Confidentialité</a>
+        <a href="/conditions" aria-current="{{ page.current("/conditions") }}">Conditions d'utilisation</a>
+        <a href="/mentions-legales" aria-current="{{ page.current("/mentions-legales") }}">Mentions légales</a>
+      </nav>
+      <p class="muted small">© {{ page.year }} Shreddish. Apple, iPhone et Apple Watch sont des marques d'Apple Inc.</p>
+    </div>
+  </footer>
+</body>
+</html>
