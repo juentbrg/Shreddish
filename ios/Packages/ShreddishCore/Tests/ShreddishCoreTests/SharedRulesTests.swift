@@ -89,6 +89,16 @@ struct SharedRulesTests {
             let found = AllergyGuard.conflict(in: dto, allergies: item["allergies"] as? [String] ?? [])?.food
             #expect(found == item["expected"] as? String, "\(item)")
         }
+        for case let item as [String: Any] in try #require(file["catalog_cases"] as? [Any]) {
+            let ingredients = (item["ingredients"] as? [[String: Any]] ?? []).map { entry in
+                var value = ingredient(entry["name"] as? String ?? "", 100)
+                value.foodCode = entry["food_code"] as? Int
+                return value
+            }
+            let dto = meal(name: item["dish"] as? String ?? "", ingredients: ingredients)
+            let found = AllergyGuard.conflict(in: dto, allergies: item["allergies"] as? [String] ?? [])?.food
+            #expect(found == item["expected"] as? String, "\(item)")
+        }
         for case let item as [String: Any] in try #require(file["family_cases"] as? [Any]) {
             let families = Allergen.families(for: item["input"] as? String ?? "").map(\.rawValue).sorted()
             #expect(families == (item["families"] as? [String] ?? []).sorted(), "\(item)")
