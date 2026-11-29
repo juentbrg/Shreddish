@@ -125,6 +125,7 @@ extension OnboardingUITests {
         app.buttons["weekMenu"].tap()
         app.buttons["shareWeek"].tap()
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "share-week")
     }
 
     /// Spec 026 : structure manuelle, un repas par ligne (nombre de repas par jour), heure modifiable.

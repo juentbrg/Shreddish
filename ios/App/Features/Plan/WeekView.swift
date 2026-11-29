@@ -75,7 +75,8 @@ struct WeekView: View {
                         title: "Ma semaine",
                         card: WeekShareCard(
                             plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).weekCostEur,
-                            budget: allPreferences.first?.budget(days: plan.days.count) ?? 0
+                            budget: allPreferences.first?.budget(days: plan.days.count) ?? 0,
+                            goal: profiles.first?.goal ?? .cut
                         )
                     )
                 }
@@ -129,14 +130,18 @@ struct WeekView: View {
                         .accessibilityIdentifier("newWeek")
                     Button("Partager ma semaine", systemImage: "square.and.arrow.up") { sharing = true }
                         .accessibilityIdentifier("shareWeek")
-                    Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                        .disabled(model.isBusy)
-                        .accessibilityIdentifier("deletePlan")
                 }
+                // Action destructive toujours en dernier.
                 NavigationLink {
                     PlanHistoryView()
                 } label: {
                     Label("Historique", systemImage: "clock.arrow.circlepath")
+                }
+                if !plans.isEmpty {
+                    Divider()
+                    Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                        .disabled(model.isBusy)
+                        .accessibilityIdentifier("deletePlan")
                 }
             } label: {
                 Label("Options", systemImage: "ellipsis.circle")
