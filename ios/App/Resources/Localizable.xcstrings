@@ -2196,6 +2196,34 @@
         }
       }
     },
+    "%lld repas à vérifier : allergène possible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Mahlzeiten prüfen: mögliches Allergen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld meals to check: possible allergen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld comidas que revisar: posible alérgeno"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pasti da controllare: possibile allergene"
+          }
+        }
+      }
+    },
     "%lld sem.": {
       "localizations": {
         "de": {

@@ -121,6 +121,9 @@ extension PlanGenerator {
             result += AIOutputValidator.budgetWarnings(cost: weekCost ?? 0, constraints: constraints)
         }
         if unverified > 0 { result.append(.unverifiedMeals(count: unverified)) }
+        // Couche Ciqual : visible seulement une fois les aliments reliés, après la validation de la réponse.
+        let flagged = days.flatMap(\.meals).filter { AllergyGuard.conflict(in: $0, allergies: constraints.allergies) != nil }
+        if !flagged.isEmpty { result.append(.allergyFlagged(count: flagged.count)) }
         return result
     }
 }

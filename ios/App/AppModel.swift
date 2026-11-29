@@ -168,24 +168,29 @@ final class AppModel {
     /// Lance une action IA avec indicateur de chargement et message d'erreur lisible ; ensuite, recettes
     /// manquantes rédigées en arrière-plan (spec 010).
     /// `liveWeek` : génération d'une semaine, montrée sur l'écran dédié.
+    /// Issue d'une action IA : faite, en échec (erreur affichée), ou remise à plus tard (hors ligne, accord ou
+    /// abonnement manquant, autre action en cours).
+    enum RunOutcome { case done, failed, deferred }
+
     /// `queued` : description rejouable de l'action, gardée si le réseau manque (sinon : en mémoire seulement).
+    @discardableResult
     func run(
         _ message: String, recipesIn context: ModelContext? = nil, liveWeek: LiveWeek? = nil,
         queued: PendingAIAction? = nil, _ action: @escaping () async throws(AIError) -> [ValidationIssue]
-    ) async {
-        guard !isBusy else { return }
+    ) async -> RunOutcome {
+        guard !isBusy else { return .deferred }
         guard AIConsent.isGranted else {
             // Laisse se fermer la feuille ou le menu qui a lancé l'action : une seule feuille à la fois.
             try? await Task.sleep(for: .milliseconds(700))
             needsAIConsent = true
-            return
+            return .deferred
         }
         // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
         if !subscriptions.hasAccess { await subscriptions.refresh() }
         guard subscriptions.hasAccess else {
             try? await Task.sleep(for: .milliseconds(700))
             needsPaywall = true
-            return
+            return .deferred
         }
         self.liveWeek = liveWeek
         busyMessage = message
@@ -209,6 +214,7 @@ final class AppModel {
             canReduceCost = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
             if let context { recipes.fillMissing(in: context) }
             await notifications.reschedule()
+            return .done
         } catch {
             if error == .offline || (error == .timeout && !network.isOnline) {
                 // Hors ligne : rien n'est perdu, l'action repart au retour du réseau (spec 017, FR-1702), même
@@ -220,8 +226,10 @@ final class AppModel {
                 }
                 let action = message.replacingOccurrences(of: "…", with: "")
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
+                return .deferred
             } else {
                 errorMessage = error.userMessage
+                return .failed
             }
         }
     }
@@ -242,12 +250,12 @@ final class AppModel {
             self.pending = nil
             await run(pending.message, recipesIn: pending.context, pending.action)
         }
-        for request in pendingQueue.drain(now: clock.now) {
-            guard network.isOnline else {
-                pendingQueue.enqueue(request)
-                continue
-            }
-            await replay(request, in: context)
+        // Retirée seulement une fois exécutée (ou abandonnée) : survit à une fermeture en cours de route ;
+        // remise à plus tard (hors ligne, accord, abonnement) : file gardée telle quelle.
+        for request in pendingQueue.pruned(now: clock.now) {
+            guard network.isOnline else { return }
+            if await replay(request, in: context) == .deferred { return }
+            pendingQueue.remove(request)
         }
     }
 
@@ -269,12 +277,14 @@ final class AppModel {
     static func describe(_ warnings: [ValidationIssue]) -> String? {
         var offTarget = 0
         var unverified = 0
+        var allergyFlagged = 0
         var overBudget: (cost: Double, budget: Double)?
         var overCeiling: (cost: Double, limit: Double)?
         for warning in warnings {
             switch warning {
             case .dayOffTarget: offTarget += 1
             case let .unverifiedMeals(count): unverified += count
+            case let .allergyFlagged(count): allergyFlagged += count
             case let .weekOverBudgetWithinTolerance(cost, budget): overBudget = (cost, budget)
             case let .weekOverBudget(cost, ceiling): overCeiling = (cost, ceiling)
             case let .overCostLimit(cost, limit): overCeiling = overCeiling ?? (cost, limit)
@@ -282,6 +292,7 @@ final class AppModel {
             }
         }
         var parts: [String] = []
+        if allergyFlagged > 0 { parts.append(String(localized: "\(allergyFlagged) repas à vérifier : allergène possible")) }
         if offTarget > 0 { parts.append(String(localized: "\(offTarget) jour(s) à plus de 10 % de ta cible")) }
         if unverified > 0 { parts.append(String(localized: "\(unverified) repas aux macros estimées par l'IA")) }
         if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) { parts.append(budget) }

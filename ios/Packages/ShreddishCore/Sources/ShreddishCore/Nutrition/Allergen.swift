@@ -168,7 +168,8 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             "pate de fruit", "pate a tartiner", "farine de riz", "farine de mais", "farine de sarrasin",
             "farine de pois chiche", "farine de coco", "farine d'amande", "farine de chataigne", "nouille de riz",
             "vermicelle de riz", "tortilla de mais", "pain de mie sans gluten", "galette de riz", "galette de sarrasin",
-            "flocon de quinoa", "semoule de mais", "biscuit sans gluten",
+            "flocon de quinoa", "semoule de mais", "biscuit sans gluten", "moule a cake", "moule a tarte",
+            "moule a gateau", "moule a muffin", "moule a pizza",
         ]
         case .milk: [
             "lait de coco", "lait d'amande", "lait de soja", "lait d'avoine", "lait de riz", "lait vegetal",
@@ -179,10 +180,12 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
         ]
         case .treeNuts: [
             "noix de coco", "noix de muscade", "noix de saint jacques", "noix de veau", "noix de beurre",
-            "beurre noisette", "lait de coco", "creme de coco", "farine de coco",
+            "beurre noisette", "noisette de beurre", "noisette de creme", "lait de coco", "creme de coco",
+            "farine de coco",
         ]
         case .fish: ["au lieu de", "en julienne", "julienne de legume"]
-        case .molluscs: ["oeuf a la coque", "oeufs a la coque"]
+        case .eggs: ["moule a cake", "moule a gateau", "moule a muffin"]
+        case .molluscs: ["fruit a coque", "oeuf a la coque", "moule a cake", "moule a tarte", "moule a gateau", "moule a muffin", "moule a manquer", "moule a charlotte"]
         default: []
         }
     }
@@ -202,7 +205,8 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
     /// Mots trop courants dans des étapes rédigées pour être lus comme un aliment (« au lieu de », « couteau »).
     static let ambiguousInProse: Set<String> = [
         "lieu", "bar", "julienne", "loup", "couteau", "coque", "perche", "raie", "sole", "colin", "vin", "pane",
-        "roux", "glace", "datte", "fumet", "flan", "creme", "gratin",
+        "roux", "glace", "datte", "fumet", "flan", "creme", "gratin", "moule", "pate", "croute", "cake", "tarte",
+        "gateau", "biscuit", "noisette", "coque", "pain", "beignet", "croquette",
     ]
 
     /// Groupe Ciqual « lait et produits laitiers » : laitier par défaut, sauf spécialités végétales.

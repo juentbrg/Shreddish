@@ -93,4 +93,26 @@ struct AllergenTests {
         #expect(AllergyGuard.conflict(product: "Pâte à tartiner aux noisettes", allergens: [], traces: [], allergies: ["Fruits à coque"]) != nil)
         #expect(AllergyGuard.conflict(product: "Eau minérale", allergens: [], traces: [], allergies: ["Lait"]) == nil)
     }
+
+    @Test func eachChipResolvesToExactlyItsFamily() {
+        let chips: [(String, Allergen)] = [
+            ("Gluten", .gluten), ("Crustacés", .crustaceans), ("Œufs", .eggs), ("Poisson", .fish),
+            ("Arachide", .peanuts), ("Soja", .soy), ("Lait", .milk), ("Fruits à coque", .treeNuts),
+            ("Céleri", .celery), ("Moutarde", .mustard), ("Sésame", .sesame), ("Sulfites", .sulphites),
+            ("Lupin", .lupin), ("Mollusques", .molluscs),
+        ]
+        for (chip, family) in chips { #expect(Allergen.families(for: chip) == [family], "\(chip)") }
+    }
+
+    @Test func kitchenWordsInStepsAreNotFoods() {
+        let steps = [
+            "Verse dans un moule à cake.", "Ajoute une noisette de beurre.", "Laisse former une croûte dorée.",
+            "Travaille jusqu'à obtenir une pâte lisse.", "Sers avec du pain si tu veux.",
+        ]
+        let allergies = ["Mollusques", "Œufs", "Gluten", "Fruits à coque"]
+        for step in steps { #expect(conflict(["Riz"], allergies, steps: [step]) == nil, "\(step)") }
+        // Ingrédient réel toujours refusé.
+        #expect(conflict(["Moules de bouchot"], ["Mollusques"]) == "Moules de bouchot")
+        #expect(conflict(["Pâte brisée"], ["Gluten"]) == "Pâte brisée")
+    }
 }
