@@ -343,7 +343,7 @@ private struct MealChip: View {
 }
 
 /// Étape de la frise : rond relié au suivant, étape en cours mise en avant, coche animée.
-private struct TimelineStep: View {
+struct TimelineStep: View {
     let number: Int
     let text: String
     let isDone: Bool

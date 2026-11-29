@@ -137,9 +137,15 @@ final class OnboardingUITests: XCTestCase {
         let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
+        let cooking = app.buttons["cookingMode"]
+        reveal(cooking, in: app)
+        XCTAssertTrue(cooking.waitForExistence(timeout: 15))
+        Self.saveScreenshot(app, name: "meal-detail")
+        cooking.tap()
         let card = app.descendants(matching: .any)["currentStep"]
-        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Étape 1 sur 4"].waitForExistence(timeout: 2))
+        Self.saveScreenshot(app, name: "cooking-mode")
         card.swipeLeft()
         XCTAssertTrue(app.staticTexts["Étape 2 sur 4"].waitForExistence(timeout: 2))
         app.descendants(matching: .any)["currentStep"].swipeRight()
@@ -258,7 +264,7 @@ final class OnboardingUITests: XCTestCase {
         let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["currentStep"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].waitForExistence(timeout: 15))
         let save = app.buttons["saveRecipe"]
         XCTAssertTrue(save.waitForExistence(timeout: 3))
         save.tap()

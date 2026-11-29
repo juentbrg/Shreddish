@@ -82,42 +82,56 @@ struct MealDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text([meal.type.label, meal.time].compactMap(\.self).joined(separator: " · "))
-                .font(Theme.text(.subheadline, .semibold))
-                .foregroundStyle(meal.type.tileColors.ink)
-            Text(meal.name)
-                .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.ink)
-            FlowPills(items: [
-                "\(meal.prepMinutes) min", Format.cost(meal.costEUR), Format.kcal(meal.kcal),
-            ])
-            Text("Protéines \(Format.grams(meal.proteinG)) · Glucides \(Format.grams(meal.carbsG)) · Lipides \(Format.grams(meal.fatG))")
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.ink)
-            FrancePriceNote()
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 14) {
+                MealTile(type: meal.type, size: 56)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text([meal.type.label, meal.time].compactMap(\.self).joined(separator: " · "))
+                        .font(Theme.text(.footnote, .bold))
+                        .foregroundStyle(meal.type.tileColors.ink)
+                    Text(meal.name)
+                        .font(Theme.display(26, .heavy, relativeTo: .title))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 8) {
+                RecipeStat(value: Format.shortDuration(meal.prepMinutes), label: String(localized: "préparation"), symbol: "timer")
+                RecipeStat(value: Format.cost(meal.costEUR), label: String(localized: "la portion"), symbol: "eurosign")
+                RecipeStat(value: Format.kcal(meal.kcal), label: String(localized: "énergie"), symbol: "flame.fill")
+            }
+            MacroSplit(proteinG: meal.proteinG, carbsG: meal.carbsG, fatG: meal.fatG)
             if let ref = meal.prepSessionRef, let plan = meal.day?.plan,
                let session = plan.prepSessions.first(where: { $0.index == ref }) {
                 // Spec 025, FR-2507 : repas préparé en session, étapes du jour J ; la session s'ouvre d'ici.
                 NavigationLink {
                     PrepSessionView(plan: plan, session: ref)
                 } label: {
-                    Label("Préparé pendant « \(session.title) »", systemImage: "frying.pan")
-                        .font(Theme.text(.footnote, .semibold))
-                        .foregroundStyle(Theme.wheatInk)
+                    HStack(spacing: 10) {
+                        Image(systemName: "frying.pan.fill")
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(width: 32, height: 32)
+                            .background(Theme.wheatInk, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        Text("Préparé pendant « \(session.title) »")
+                            .font(Theme.text(.footnote, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
+                    }
+                    .padding(10)
+                    .background(Theme.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+                .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("openPrepSession")
             }
+            FrancePriceNote()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 22)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                .fill(meal.type.tileColors.background)
-                .ignoresSafeArea(edges: .top)
-        )
+        .background(meal.type.tileColors.background, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
     }
 
     @ViewBuilder private var ingredients: some View {
@@ -166,7 +180,7 @@ struct MealDetailView: View {
         if meal.needsRecipe {
             pendingRecipe
         } else {
-            RecipeSteps(steps: meal.steps)
+            RecipeSteps(steps: meal.steps, title: meal.name)
         }
     }
 
@@ -195,150 +209,332 @@ struct MealDetailView: View {
     }
 }
 
-/// Ingrédients d'un repas sur deux colonnes.
+/// Chiffre clé de l'en-tête d'un repas : symbole, valeur, libellé.
+struct RecipeStat: View {
+    let value: String
+    let label: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: symbol)
+                .font(Theme.text(.caption, .semibold))
+                .foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
+            Text(value)
+                .font(Theme.display(17, .heavy, relativeTo: .headline))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(Theme.text(.caption2, .semibold))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Répartition des kcal entre protéines, glucides et lipides : barre segmentée et grammes.
+struct MacroSplit: View {
+    let proteinG: Double
+    let carbsG: Double
+    let fatG: Double
+
+    private struct Part {
+        let name: String
+        let grams: Double
+        let kcal: Double
+        let palette: MacroPalette
+    }
+
+    var body: some View {
+        let parts = [
+            Part(name: String(localized: "Protéines"), grams: proteinG, kcal: proteinG * 4, palette: Theme.protein),
+            Part(name: String(localized: "Glucides"), grams: carbsG, kcal: carbsG * 4, palette: Theme.carbs),
+            Part(name: String(localized: "Lipides"), grams: fatG, kcal: fatG * 9, palette: Theme.fat),
+        ]
+        let total = max(parts.reduce(0) { $0 + $1.kcal }, 1)
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { proxy in
+                HStack(spacing: 3) {
+                    ForEach(parts.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(parts[index].palette.bar)
+                            .frame(width: max(6, (proxy.size.width - 6) * parts[index].kcal / total))
+                    }
+                }
+            }
+            .frame(height: 8)
+            HStack(spacing: 6) {
+                ForEach(parts.indices, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Format.grams(parts[index].grams))
+                            .font(Theme.text(.subheadline, .bold).monospacedDigit())
+                            .foregroundStyle(parts[index].palette.ink)
+                        Text("\(parts[index].name) · \(Format.percent(parts[index].kcal / total))")
+                            .font(Theme.text(.caption2, .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Protéines \(Format.grams(proteinG)) · Glucides \(Format.grams(carbsG)) · Lipides \(Format.grams(fatG))"))
+    }
+}
+
+/// Ingrédients d'un repas : liste à cocher pour la mise en place (pastille du rayon, quantité, prix).
 struct IngredientGrid: View {
     let ingredients: [IngredientDTO]
     let owned: [String]
     /// Bannir un ingrédient (appui long) ; `nil` : pas de menu.
     var onBan: ((String) -> Void)?
+    /// Ingrédients sortis (mise en place), le temps de la page.
+    @State private var ready: Set<Int> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Ce qu'il te faut")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
-                ForEach(Array(ingredients.enumerated()), id: \.offset) { _, ingredient in
-                    let isOwned = AIOutputValidator.isOwnedSupplement(ingredient.name, owned: owned)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ingredient.name)
-                            .font(Theme.text(.subheadline, .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(
-                            (WholeProduce.pieces(of: ingredient).map(Format.pieces)
-                                ?? Format.quantity(ingredient.quantity, unit: ingredient.measureUnit ?? .g))
-                                + " · " + (isOwned ? String(localized: "possédé") : Format.cost(ingredient.costEur))
-                        )
-                        .font(Theme.text(.caption))
-                        .foregroundStyle(isOwned ? Theme.success : Theme.muted)
+            SectionTitle(
+                title: "Ce qu'il te faut",
+                trailing: ready.isEmpty ? String(localized: "\(ingredients.count) ingrédients")
+                    : String(localized: "\(ready.count) sur \(ingredients.count) sortis")
+            )
+            VStack(spacing: 0) {
+                ForEach(Array(ingredients.enumerated()), id: \.offset) { index, ingredient in
+                    row(index, ingredient)
+                    if index < ingredients.count - 1 {
+                        Divider().overlay(Theme.line).padding(.leading, 44)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .accessibilityElement(children: .combine)
-                    .contextMenu {
-                        if let onBan {
-                            Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) {
-                                onBan(ingredient.name)
-                            }
-                        }
-                    }
-                    .accessibilityAction(named: "Ne plus jamais proposer") { onBan?(ingredient.name) }
                 }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             if onBan != nil {
-                Text("Appui long sur un ingrédient pour ne plus jamais le voir dans tes plannings.")
+                Text("Touche un ingrédient une fois sorti. Appui long pour ne plus jamais le voir dans tes plannings.")
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
             }
         }
         .padding(.horizontal, 20)
+        .sensoryFeedback(.selection, trigger: ready)
+    }
+
+    private func row(_ index: Int, _ ingredient: IngredientDTO) -> some View {
+        let isOwned = AIOutputValidator.isOwnedSupplement(ingredient.name, owned: owned)
+        let isReady = ready.contains(index)
+        let quantity = WholeProduce.pieces(of: ingredient).map(Format.pieces)
+            ?? Format.quantity(ingredient.quantity, unit: ingredient.measureUnit ?? .g)
+        return Button {
+            withAnimation(Motion.snappy) {
+                if isReady { ready.remove(index) } else { ready.insert(index) }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().strokeBorder(isReady ? Theme.success : Theme.line, lineWidth: 2)
+                    if isReady {
+                        Circle().fill(Theme.success)
+                        Image(systemName: "checkmark").font(Theme.text(.caption2, .heavy)).foregroundStyle(.white)
+                    } else {
+                        Circle().fill(AisleClassifier.corrected(name: ingredient.name, aisle: ingredient.aisle).dotColor)
+                            .frame(width: 8, height: 8)
+                    }
+                }
+                .frame(width: 26, height: 26)
+                Text(ingredient.name)
+                    .font(Theme.text(.subheadline, .semibold))
+                    .foregroundStyle(isReady ? Theme.muted : Theme.ink)
+                    .strikethrough(isReady)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(quantity)
+                        .font(Theme.text(.subheadline, .bold).monospacedDigit())
+                        .foregroundStyle(isReady ? Theme.muted : Theme.ink)
+                    Text(isOwned ? String(localized: "possédé") : Format.cost(ingredient.costEur))
+                        .font(Theme.text(.caption2).monospacedDigit())
+                        .foregroundStyle(isOwned ? Theme.success : Theme.muted)
+                }
+            }
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isReady ? .isSelected : [])
+        .contextMenu {
+            if let onBan {
+                Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { onBan(ingredient.name) }
+            }
+        }
+        .accessibilityAction(named: "Ne plus jamais proposer") { onBan?(ingredient.name) }
     }
 }
 
-/// Étapes d'une recette : pas à pas en carrousel ou toutes (repas et recettes sauvegardées).
+/// Étapes d'une recette : frise à cocher (étape en cours mise en avant) et mode cuisine plein écran, une étape à
+/// la fois en grand (repas et recettes sauvegardées).
 struct RecipeSteps: View {
     let steps: [String]
-    @State private var step = 0
-    @State private var showAllSteps = false
-    /// Étape affichée dans le carrousel (défilement au doigt ou boutons).
-    @State private var scrolledStep: Int?
+    var title: String = ""
+    @State private var done: Set<Int> = []
+    @State private var cooking = false
 
     var body: some View {
-        let all = steps
+        let current = steps.indices.first { !done.contains($0) }
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                SectionTitle(title: showAllSteps
-                    ? String(localized: "Préparation")
-                    : String(localized: "Étape \(min(step, all.count - 1) + 1) sur \(all.count)"))
-                Button(showAllSteps ? String(localized: "Pas à pas") : String(localized: "Tout voir")) { showAllSteps.toggle() }
-                    .font(Theme.text(.subheadline, .semibold))
-                    .accessibilityIdentifier("toggleSteps")
+            SectionTitle(
+                title: "Préparation",
+                trailing: done.isEmpty ? String(localized: "\(steps.count) étapes")
+                    : String(localized: "\(done.count) sur \(steps.count) faites")
+            )
+            Button {
+                cooking = true
+            } label: {
+                Label("Mode cuisine", systemImage: "frying.pan.fill")
             }
-            if showAllSteps {
-                ForEach(Array(all.enumerated()), id: \.offset) { index, text in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text("\(index + 1)")
-                            .font(Theme.display(15, .bold, relativeTo: .headline))
-                            .foregroundStyle(Theme.onAccent)
-                            .frame(width: 28, height: 28)
-                            .background(Theme.accent, in: Circle())
-                        Text(text)
-                            .font(Theme.text(.body))
-                            .foregroundStyle(Theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .card()
-                }
-            } else if !all.isEmpty {
-                let index = min(step, all.count - 1)
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(all.indices, id: \.self) { position in
-                            Text(all[position])
-                                .font(Theme.text(.title3))
-                                .foregroundStyle(Theme.ink)
-                                .lineSpacing(3)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                                .card(padding: 18, radius: 22)
-                                .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
-                                .id(position)
+            .buttonStyle(PillButtonStyle())
+            .accessibilityIdentifier("cookingMode")
+            VStack(spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    TimelineStep(
+                        number: index + 1, text: step, isDone: done.contains(index), isCurrent: index == current,
+                        isLast: index == steps.count - 1
+                    ) {
+                        withAnimation(Motion.snappy) {
+                            if done.contains(index) { done.remove(index) } else { done.insert(index) }
                         }
                     }
-                    // Cartes à la hauteur de la plus longue étape.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .scrollTargetLayout()
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $scrolledStep)
-                .contentMargins(.horizontal, 20, for: .scrollContent)
-                .padding(.horizontal, -20)
-                // Grand écran : cartes coupées au bord, pas sous la barre latérale ; ombres gardées.
-                .mask(Rectangle().padding(.vertical, -40))
-                .onChange(of: scrolledStep) { _, new in step = new ?? 0 }
-                .accessibilityIdentifier("currentStep")
-                HStack(spacing: 6) {
-                    ForEach(all.indices, id: \.self) { dot in
-                        Capsule()
-                            .fill(dot == index ? Theme.accent : Theme.line)
-                            .frame(width: dot == index ? 22 : 6, height: 6)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-                HStack(spacing: 10) {
-                    Button("Précédente") { goToStep(index - 1, count: all.count) }
-                        .buttonStyle(PillButtonStyle(prominent: false))
-                        .disabled(index == 0)
-                    Button(index == all.count - 1 ? String(localized: "Terminé") : String(localized: "Étape suivante")) {
-                        if index == all.count - 1 { showAllSteps = true } else { goToStep(index + 1, count: all.count) }
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .accessibilityIdentifier("nextStep")
                 }
             }
+            .card(padding: 16, radius: 24)
+            .accessibilityIdentifier("recipeSteps")
         }
         .padding(.horizontal, 20)
+        .sensoryFeedback(.success, trigger: done.count == steps.count && !steps.isEmpty) { _, finished in finished }
+        .fullScreenCover(isPresented: $cooking) {
+            CookingModeView(steps: steps, title: title, start: current ?? 0) { finished in
+                done.formUnion(finished)
+            }
+        }
+    }
+}
+
+/// Mode cuisine : une étape à la fois en grand, au doigt ou aux boutons ; écran gardé allumé.
+struct CookingModeView: View {
+    let steps: [String]
+    let title: String
+    let start: Int
+    /// Étapes passées, cochées dans la frise au retour.
+    let onClose: (Set<Int>) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var scrolledStep: Int?
+    @State private var step = 0
+
+    var body: some View {
+        let count = steps.count
+        let index = min(step, max(count - 1, 0))
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Étape \(index + 1) sur \(count)")
+                        .font(Theme.text(.footnote, .bold))
+                        .foregroundStyle(Theme.accent)
+                    if !title.isEmpty {
+                        Text(title)
+                            .font(Theme.display(20, .heavy, relativeTo: .title3))
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(2)
+                    }
+                }
+                Spacer()
+                Button("Fermer", systemImage: "xmark") { close(upTo: index) }
+                    .labelStyle(.iconOnly)
+                    .font(Theme.text(.headline, .bold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.card, in: Circle())
+                    .accessibilityIdentifier("closeCookingMode")
+            }
+            HStack(spacing: 6) {
+                ForEach(steps.indices, id: \.self) { dot in
+                    Capsule()
+                        .fill(dot <= index ? Theme.accent : Theme.line)
+                        .frame(height: 5)
+                }
+            }
+            .accessibilityHidden(true)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(steps.indices, id: \.self) { position in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("\(position + 1)")
+                                    .font(Theme.display(72, .heavy, relativeTo: .largeTitle))
+                                    .foregroundStyle(Theme.accent.opacity(0.25))
+                                    .accessibilityHidden(true)
+                                Text(steps[position])
+                                    .font(Theme.display(26, .semibold, relativeTo: .title))
+                                    .foregroundStyle(Theme.ink)
+                                    .lineSpacing(6)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .padding(22)
+                        }
+                        .scrollIndicators(.hidden)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
+                        .id(position)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $scrolledStep)
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .padding(.horizontal, -20)
+            .onChange(of: scrolledStep) { _, new in step = new ?? 0 }
+            .accessibilityIdentifier("currentStep")
+            HStack(spacing: 10) {
+                Button("Précédente") { go(to: index - 1) }
+                    .buttonStyle(PillButtonStyle(prominent: false))
+                    .disabled(index == 0)
+                Button(index == count - 1 ? String(localized: "Terminé") : String(localized: "Étape suivante")) {
+                    if index == count - 1 { close(upTo: count) } else { go(to: index + 1) }
+                }
+                .buttonStyle(PillButtonStyle())
+                .accessibilityIdentifier("nextStep")
+            }
+        }
+        .padding(20)
+        .paperBackground()
         .motion(value: step)
-        .motion(value: showAllSteps)
-        .onChange(of: showAllSteps) { _, all in if !all { scrolledStep = step } }
+        .onAppear {
+            step = start
+            scrolledStep = start
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
-    /// Boutons : même défilement que le doigt.
-    private func goToStep(_ target: Int, count: Int) {
-        guard (0..<count).contains(target) else { return }
+    private func go(to target: Int) {
+        guard steps.indices.contains(target) else { return }
         withAnimation(Motion.snappy) { scrolledStep = target }
+    }
+
+    /// Étapes avant `upTo` comptées comme faites.
+    private func close(upTo: Int) {
+        onClose(Set(0..<min(upTo, steps.count)))
+        dismiss()
     }
 }
 
