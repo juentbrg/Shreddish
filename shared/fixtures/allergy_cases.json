@@ -1,55 +1,473 @@
 {
   "about": "Cas attendus des allergies (garde-fous), joués par les tests iOS et Android. expected : aliment, plat ou étape signalé (forme d'origine), null si aucun conflit.",
   "meal_cases": [
-    {"dish": "Plat", "ingredients": ["Amandes effilées", "Skyr"], "steps": [], "allergies": ["Fruits à coque"], "expected": "Amandes effilées"},
-    {"dish": "Plat", "ingredients": ["Skyr nature"], "steps": [], "allergies": ["Lait"], "expected": "Skyr nature"},
-    {"dish": "Plat", "ingredients": ["Spaghetti complets"], "steps": [], "allergies": ["Gluten"], "expected": "Spaghetti complets"},
-    {"dish": "Plat", "ingredients": ["Crevettes cuites"], "steps": [], "allergies": ["Crustacés"], "expected": "Crevettes cuites"},
-    {"dish": "Plat", "ingredients": ["Mayonnaise"], "steps": [], "allergies": ["Œufs"], "expected": "Mayonnaise"},
-    {"dish": "Plat", "ingredients": ["Pesto"], "steps": [], "allergies": ["Fruits à coque"], "expected": "Pesto"},
-    {"dish": "Plat", "ingredients": ["Sauce soja"], "steps": [], "allergies": ["Gluten"], "expected": "Sauce soja"},
-    {"dish": "Plat", "ingredients": ["Surimi"], "steps": [], "allergies": ["Crustacés"], "expected": "Surimi"},
-    {"dish": "Poulet satay", "ingredients": ["Riz"], "steps": [], "allergies": ["Arachide"], "expected": "Poulet satay"},
-    {"dish": "Plat", "ingredients": ["Riz", "Poulet"], "steps": ["Parsème de graines de sésame."], "allergies": ["Sésame"], "expected": "Parsème de graines de sésame."},
-    {"dish": "Plat", "ingredients": ["Riz"], "steps": ["Coupe en julienne au couteau au lieu de râper."], "allergies": ["Poisson", "Mollusques"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Riz"], "steps": ["Verse dans un moule à cake."], "allergies": ["Mollusques", "Œufs", "Gluten"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Riz"], "steps": ["Ajoute une noisette de beurre."], "allergies": ["Fruits à coque"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Lait de coco"], "steps": [], "allergies": ["Lait"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Lait d'amande"], "steps": [], "allergies": ["Fruits à coque"], "expected": "Lait d'amande"},
-    {"dish": "Plat", "ingredients": ["Noix de coco râpée", "Noix de muscade"], "steps": [], "allergies": ["Fruits à coque"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Lait sans lactose"], "steps": [], "allergies": ["Lait"], "expected": "Lait sans lactose"},
-    {"dish": "Plat", "ingredients": ["Pain sans gluten"], "steps": [], "allergies": ["Gluten"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Laitue", "Patate douce"], "steps": [], "allergies": ["Lait", "Gluten"], "expected": null},
-    {"dish": "Plat", "ingredients": ["Fromage blanc"], "steps": [], "allergies": ["dairy"], "expected": "Fromage blanc"},
-    {"dish": "Plat", "ingredients": ["Kiwi", "Banane"], "steps": [], "allergies": ["kiwi"], "expected": "Kiwi"},
-    {"dish": "Plat", "ingredients": ["Banane"], "steps": ["Ajoute le kiwi."], "allergies": ["kiwi"], "expected": "Ajoute le kiwi."}
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Amandes effilées",
+        "Skyr"
+      ],
+      "steps": [],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": "Amandes effilées"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Skyr nature"
+      ],
+      "steps": [],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": "Skyr nature"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Spaghetti complets"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": "Spaghetti complets"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Crevettes cuites"
+      ],
+      "steps": [],
+      "allergies": [
+        "Crustacés"
+      ],
+      "expected": "Crevettes cuites"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Mayonnaise"
+      ],
+      "steps": [],
+      "allergies": [
+        "Œufs"
+      ],
+      "expected": "Mayonnaise"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Pesto"
+      ],
+      "steps": [],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": "Pesto"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Sauce soja"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": "Sauce soja"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Surimi"
+      ],
+      "steps": [],
+      "allergies": [
+        "Crustacés"
+      ],
+      "expected": "Surimi"
+    },
+    {
+      "dish": "Poulet satay",
+      "ingredients": [
+        "Riz"
+      ],
+      "steps": [],
+      "allergies": [
+        "Arachide"
+      ],
+      "expected": "Poulet satay"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Riz",
+        "Poulet"
+      ],
+      "steps": [
+        "Parsème de graines de sésame."
+      ],
+      "allergies": [
+        "Sésame"
+      ],
+      "expected": "Parsème de graines de sésame."
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Riz"
+      ],
+      "steps": [
+        "Coupe en julienne au couteau au lieu de râper."
+      ],
+      "allergies": [
+        "Poisson",
+        "Mollusques"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Riz"
+      ],
+      "steps": [
+        "Verse dans un moule à cake."
+      ],
+      "allergies": [
+        "Mollusques",
+        "Œufs",
+        "Gluten"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Riz"
+      ],
+      "steps": [
+        "Ajoute une noisette de beurre."
+      ],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Lait de coco"
+      ],
+      "steps": [],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Lait d'amande"
+      ],
+      "steps": [],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": "Lait d'amande"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Noix de coco râpée",
+        "Noix de muscade"
+      ],
+      "steps": [],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Lait sans lactose"
+      ],
+      "steps": [],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": "Lait sans lactose"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Pain sans gluten"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Laitue",
+        "Patate douce"
+      ],
+      "steps": [],
+      "allergies": [
+        "Lait",
+        "Gluten"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Fromage blanc"
+      ],
+      "steps": [],
+      "allergies": [
+        "dairy"
+      ],
+      "expected": "Fromage blanc"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Kiwi",
+        "Banane"
+      ],
+      "steps": [],
+      "allergies": [
+        "kiwi"
+      ],
+      "expected": "Kiwi"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Banane"
+      ],
+      "steps": [
+        "Ajoute le kiwi."
+      ],
+      "allergies": [
+        "kiwi"
+      ],
+      "expected": "Ajoute le kiwi."
+    }
   ],
   "family_cases": [
-    {"input": "Gluten", "families": ["gluten"]},
-    {"input": "Crustacés", "families": ["crustaceans"]},
-    {"input": "Œufs", "families": ["eggs"]},
-    {"input": "Poisson", "families": ["fish"]},
-    {"input": "Arachide", "families": ["peanuts"]},
-    {"input": "Soja", "families": ["soy"]},
-    {"input": "Lait", "families": ["milk"]},
-    {"input": "Fruits à coque", "families": ["tree_nuts"]},
-    {"input": "Céleri", "families": ["celery"]},
-    {"input": "Moutarde", "families": ["mustard"]},
-    {"input": "Sésame", "families": ["sesame"]},
-    {"input": "Sulfites", "families": ["sulphites"]},
-    {"input": "Lupin", "families": ["lupin"]},
-    {"input": "Mollusques", "families": ["molluscs"]},
-    {"input": "Peanuts", "families": ["peanuts"]},
-    {"input": "Milch", "families": ["milk"]},
-    {"input": "frutta a guscio", "families": ["tree_nuts"]},
-    {"input": "amandes", "families": ["tree_nuts"]},
-    {"input": "noix de coco", "families": []},
-    {"input": "kiwi", "families": []}
+    {
+      "input": "Gluten",
+      "families": [
+        "gluten"
+      ]
+    },
+    {
+      "input": "Crustacés",
+      "families": [
+        "crustaceans"
+      ]
+    },
+    {
+      "input": "Œufs",
+      "families": [
+        "eggs"
+      ]
+    },
+    {
+      "input": "Poisson",
+      "families": [
+        "fish"
+      ]
+    },
+    {
+      "input": "Arachide",
+      "families": [
+        "peanuts"
+      ]
+    },
+    {
+      "input": "Soja",
+      "families": [
+        "soy"
+      ]
+    },
+    {
+      "input": "Lait",
+      "families": [
+        "milk"
+      ]
+    },
+    {
+      "input": "Fruits à coque",
+      "families": [
+        "tree_nuts"
+      ]
+    },
+    {
+      "input": "Céleri",
+      "families": [
+        "celery"
+      ]
+    },
+    {
+      "input": "Moutarde",
+      "families": [
+        "mustard"
+      ]
+    },
+    {
+      "input": "Sésame",
+      "families": [
+        "sesame"
+      ]
+    },
+    {
+      "input": "Sulfites",
+      "families": [
+        "sulphites"
+      ]
+    },
+    {
+      "input": "Lupin",
+      "families": [
+        "lupin"
+      ]
+    },
+    {
+      "input": "Mollusques",
+      "families": [
+        "molluscs"
+      ]
+    },
+    {
+      "input": "Peanuts",
+      "families": [
+        "peanuts"
+      ]
+    },
+    {
+      "input": "Milch",
+      "families": [
+        "milk"
+      ]
+    },
+    {
+      "input": "frutta a guscio",
+      "families": [
+        "tree_nuts"
+      ]
+    },
+    {
+      "input": "amandes",
+      "families": [
+        "tree_nuts"
+      ]
+    },
+    {
+      "input": "noix de coco",
+      "families": []
+    },
+    {
+      "input": "kiwi",
+      "families": []
+    }
   ],
   "product_cases": [
-    {"name": "Biscuit", "allergen_tags": ["en:milk", "en:unknown"], "trace_tags": [], "allergies": ["Lait"], "expected": "Biscuit", "trace": false},
-    {"name": "Barre céréales", "allergen_tags": [], "trace_tags": ["en:nuts"], "allergies": ["amande"], "expected": "Barre céréales", "trace": true},
-    {"name": "Pâte à tartiner aux noisettes", "allergen_tags": [], "trace_tags": [], "allergies": ["Fruits à coque"], "expected": "Pâte à tartiner aux noisettes", "trace": false},
-    {"name": "Eau minérale", "allergen_tags": [], "trace_tags": [], "allergies": ["Lait"], "expected": null, "trace": false}
+    {
+      "name": "Biscuit",
+      "allergen_tags": [
+        "en:milk",
+        "en:unknown"
+      ],
+      "trace_tags": [],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": "Biscuit",
+      "trace": false
+    },
+    {
+      "name": "Barre céréales",
+      "allergen_tags": [],
+      "trace_tags": [
+        "en:nuts"
+      ],
+      "allergies": [
+        "amande"
+      ],
+      "expected": "Barre céréales",
+      "trace": true
+    },
+    {
+      "name": "Pâte à tartiner aux noisettes",
+      "allergen_tags": [],
+      "trace_tags": [],
+      "allergies": [
+        "Fruits à coque"
+      ],
+      "expected": "Pâte à tartiner aux noisettes",
+      "trace": false
+    },
+    {
+      "name": "Eau minérale",
+      "allergen_tags": [],
+      "trace_tags": [],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": null,
+      "trace": false
+    }
+  ],
+  "catalog_cases": [
+    {
+      "dish": "Assiette",
+      "ingredients": [
+        {
+          "name": "Spécialité du terroir",
+          "food_code": 12001
+        }
+      ],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": "Spécialité du terroir"
+    },
+    {
+      "dish": "Assiette",
+      "ingredients": [
+        {
+          "name": "Dessert du jour",
+          "food_code": 1027
+        }
+      ],
+      "allergies": [
+        "Lait"
+      ],
+      "expected": "Dessert du jour",
+      "note": "Nom Ciqual « type fromage » : refusé pour le lait par prudence, même végétal."
+    },
+    {
+      "dish": "Assiette",
+      "ingredients": [
+        {
+          "name": "Dessert du jour",
+          "food_code": 1027
+        }
+      ],
+      "allergies": [
+        "Soja"
+      ],
+      "expected": "Dessert du jour"
+    }
   ]
 }
