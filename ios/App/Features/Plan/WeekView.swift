@@ -334,6 +334,17 @@ struct WeekPlanList: View {
         }
     }
 
+    /// Courses estimées au-dessus du plafond, tant qu'elles ne sont pas validées (planning en cours ou à venir).
+    private var overCeilingText: String? {
+        guard plan.endDay >= model.today, let preferences = allPreferences.first,
+              !PlanStore.isShoppingValidated(plan, in: context) else { return nil }
+        let cost = PlanStore.fullShoppingSummary(for: plan, in: context).budgetCostEur(budgetBasis)
+        let ceiling = preferences.budgetCeiling(days: plan.days.count)
+        guard Prices.shared.level.local(cost) > ceiling + 0.005 else { return nil }
+        let limit = Format.money(ceiling)
+        return String(localized: "Courses estimées à \(Format.cost(cost)), au-dessus du plafond de \(limit).")
+    }
+
     private var days: [DayPlan] { plan.sortedDays }
 
     private var selectedDay: DayPlan? {
@@ -349,6 +360,9 @@ struct WeekPlanList: View {
                         text: warning, actionTitle: model.canReduceCost ? "Réduire le coût" : nil,
                         action: model.canReduceCost ? { reduceCost() } : nil
                     )
+                } else if let overCeiling = overCeilingText {
+                    // Courses au-dessus du plafond, vu à chaque ouverture et pas seulement après la génération (spec 027).
+                    WarningBanner(text: overCeiling, actionTitle: "Réduire le coût") { reduceCost() }
                 }
                 if plan.isCurrent {
                     // Ajustement auto des cibles (spec 002, US2) : vu à l'ouverture, pas seulement dans Profil.
