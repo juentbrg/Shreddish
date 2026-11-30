@@ -22,6 +22,8 @@ data class GenerationConstraints(
     val dayStructure: List<DaySlot>? = null,
     /** Libellés des produits achetés (allergies), branché sur le catalogue de prix. */
     val labels: PurchaseLabels = PurchaseLabels { PriceCatalog.shared.purchase(it)?.product?.label },
+    /** Ce que couvre le budget (spec 027). */
+    val budgetBasis: BudgetBasis = BudgetBasis.CHECKOUT,
 ) {
     val budgetCeilingEur get() = weeklyBudgetEur * (1 + budgetTolerance)
 }

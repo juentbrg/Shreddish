@@ -1,3 +1,5 @@
+// Lecture des fichiers de référence JSON : formes connues, conversions forcées voulues (échec = test rouge).
+// swiftlint:disable force_cast
 import Foundation
 import Testing
 @testable import ShreddishCore
@@ -740,7 +742,7 @@ struct SharedGenerationGoldenTests {
             let scale = [1.0, 1.05, 0.91, 1.2, 0.85][index % 5]
             let planned = source.enumerated().map { offset, m -> MealDTO in
                 var m = m
-                if index % 4 == 1 { m.name = m.name + "s" }
+                if index % 4 == 1 { m.name += "s" }
                 if index % 4 == 2 { m.name = m.name.uppercased() }
                 m.ingredients = m.ingredients.map { var i = $0; i.quantity *= scale; return i }
                 if index % 6 == 3, offset == 0 { m.ingredients.removeLast() }

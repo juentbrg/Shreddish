@@ -33,6 +33,16 @@ data class Packing(
 /** Ticket estimé de la semaine (spec 013). */
 data class ShoppingSummary(val checkoutEur: Double, val keptEur: Double, val wastedEur: Double) {
     val weekCostEur get() = maxOf(0.0, checkoutEur - keptEur)
+
+    /** Montant comparé au budget : ticket, ou ce qui est mangé dans la semaine. */
+    fun budgetCostEur(basis: BudgetBasis) = if (basis == BudgetBasis.CHECKOUT) checkoutEur else weekCostEur
+}
+
+/** Ce que couvre le budget (spec 027) : le ticket de caisse, ou ce que l'on mange (ticket moins le stock gardé). */
+enum class BudgetBasis(val raw: String) {
+    CHECKOUT("checkout"), EATEN("eaten");
+
+    companion object { fun of(raw: String?) = entries.firstOrNull { it.raw == raw } ?: CHECKOUT }
 }
 
 /** Liste de courses (portage de `ShoppingListBuilder.swift`). `accepted` : achats malins acceptés (spec 027). */
