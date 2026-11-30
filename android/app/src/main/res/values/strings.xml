@@ -4,4 +4,7 @@
     <string name="android_height_weight_numbers">Taille et poids doivent être des nombres.</string>
     <string name="android_missing_api_key">Clé API absente du build : renseigne openai.apiKey dans local.properties.</string>
     <string name="android_invalid_api_key">Clé API refusée par OpenAI : remplace-la dans local.properties.</string>
+    <string name="android_back">Retour</string>
+    <string name="android_settings_footer">Pas un avis médical. Données sur cet appareil ; seules cibles et préférences vont à OpenAI.</string>
+    <string name="android_data_stays">Tes données restent sur ton téléphone</string>
 </resources>

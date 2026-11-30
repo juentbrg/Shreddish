@@ -36,7 +36,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import android.net.Uri
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import app.shreddish.data.DeviceSettings
 import app.shreddish.data.PlanStore
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.ui.settings.HouseholdScreen
+import app.shreddish.ui.settings.MemberEditScreen
+import app.shreddish.ui.settings.PreferencesScreen
+import app.shreddish.ui.settings.PrivacyScreen
+import app.shreddish.ui.settings.SettingsActions
+import app.shreddish.ui.settings.SettingsScreen
+import app.shreddish.ui.settings.SupplementScreen
 import app.shreddish.ui.week.AIConsentScreen
 import app.shreddish.ui.week.BusyOverlay
 import app.shreddish.ui.week.WeekActions
@@ -56,11 +73,19 @@ class MainActivity : ComponentActivity() {
         val app = application as ShreddishApplication
         // Debug : réponses simulées, aucun appel réseau (`adb shell am start … --ez stub true`).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("stub", false)) app.model.stub = true
-        setContent { ShreddishTheme { Root(app.database, app.model) } }
+        setContent {
+            val appearance by app.model.appearance.collectAsState()
+            val dark = when (appearance) {
+                DeviceSettings.Appearance.SYSTEM -> isSystemInDarkTheme()
+                DeviceSettings.Appearance.LIGHT -> false
+                DeviceSettings.Appearance.DARK -> true
+            }
+            ShreddishTheme(dark) { Root(app.database, app.model) }
+        }
     }
 }
 
-/** Accueil tant qu'aucun profil n'existe, puis les onglets. */
+/** Accueil tant qu'aucun profil n'existe, puis l'app. */
 @Composable
 private fun Root(database: ShreddishDatabase, model: AppModel) {
     val profiles = database.profiles()
@@ -84,15 +109,92 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                     profiles.saveWeight(WeightEntryEntity(today.key, input.weightKg, System.currentTimeMillis()))
                 }
             }
-            else -> Tabs(database, model, current, today)
+            else -> AppNavigation(database, model, current, today)
         }
+    }
+}
+
+/** Écrans de l'app : onglets, puis écrans poussés (réglages…). */
+private object Route {
+    const val TABS = "tabs"
+    const val SETTINGS = "settings"
+    const val PREFERENCES = "settings/preferences"
+    const val SUPPLEMENT = "settings/supplement/{name}"
+    const val HOUSEHOLD = "settings/household"
+    const val MEMBER = "settings/member?id={id}"
+    const val PRIVACY = "settings/privacy"
+}
+
+@Composable
+private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate) {
+    val nav = rememberNavController()
+    val state by model.state.collectAsState()
+    val preferences by remember { database.preferences().observe() }.collectAsState(initial = null)
+    val members by remember { database.members().observe() }.collectAsState(initial = emptyList())
+    val prefs = preferences ?: PreferencesEntity()
+    val back: () -> Unit = { nav.popBackStack() }
+    NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
+        composable(Route.TABS) { Tabs(database, model, profile, today, openSettings = { nav.navigate(Route.SETTINGS) }) }
+        composable(Route.SETTINGS) {
+            val appearance by model.appearance.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                SettingsScreen(
+                    profile, prefs, members, appearance, model::setAppearance,
+                    SettingsActions(
+                        preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
+                        privacy = { nav.navigate(Route.PRIVACY) }, profile = {}, macros = {},
+                        eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
+                    ),
+                    back,
+                )
+            }
+        }
+        composable(Route.PREFERENCES) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                PreferencesScreen(prefs, model::savePreferences, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+            }
+        }
+        composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                SupplementScreen(entry.arguments?.getString("name").orEmpty(), prefs, model::savePreferences, back)
+            }
+        }
+        composable(Route.HOUSEHOLD) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                HouseholdScreen(members, edit = { id -> nav.navigate("settings/member" + (id?.let { "?id=$it" } ?: "")) }, back)
+            }
+        }
+        composable(Route.MEMBER, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+            val id = entry.arguments?.getString("id")
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back)
+            }
+        }
+        composable(Route.PRIVACY) {
+            val consent by model.consentGranted.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { PrivacyScreen(consent, model::setConsent, back) }
+        }
+    }
+    val week = state.liveWeek
+    when {
+        week != null && state.busyMessage != null -> WeekGenerationScreen(week, state.liveMeals, state.weekReady)
+        state.busyMessage != null -> BusyOverlay(state.busyMessage!!)
+    }
+    if (state.needsConsent) AIConsentScreen(accept = model::grantConsent, later = model::dismissConsent)
+    state.errorMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = model::dismissError,
+            title = { Text(stringResource(R.string.generation_impossible)) },
+            text = { Text(message, modifier = Modifier.testTag("errorMessage")) },
+            confirmButton = { TextButton(onClick = model::dismissError) { Text(stringResource(R.string.ok)) } },
+        )
     }
 }
 
 private enum class Tab { WEEK, PROFILE }
 
 @Composable
-private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate) {
+private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, openSettings: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
     val store = remember { PlanStore(database) }
@@ -118,23 +220,9 @@ private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileE
                     plans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
                     WeekActions(plan = { start -> model.generateWeek(start) }, delete = model::deletePlan),
                 )
-                Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it) }
+                Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
             }
         }
-    }
-    val week = state.liveWeek
-    when {
-        week != null && state.busyMessage != null -> WeekGenerationScreen(week, state.liveMeals, state.weekReady)
-        state.busyMessage != null -> BusyOverlay(state.busyMessage!!)
-    }
-    if (state.needsConsent) AIConsentScreen(accept = model::grantConsent, later = model::dismissConsent)
-    state.errorMessage?.let { message ->
-        AlertDialog(
-            onDismissRequest = model::dismissError,
-            title = { Text(stringResource(R.string.generation_impossible)) },
-            text = { Text(message, modifier = Modifier.testTag("errorMessage")) },
-            confirmButton = { TextButton(onClick = model::dismissError) { Text(stringResource(R.string.ok)) } },
-        )
     }
 }
 

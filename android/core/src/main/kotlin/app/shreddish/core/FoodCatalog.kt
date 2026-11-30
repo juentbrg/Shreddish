@@ -28,6 +28,8 @@ class FoodCatalog(val foods: List<Food>) {
     internal fun candidatePositions(words: List<String>): Set<Int> = words.flatMap { index[it] ?: emptyList() }.toSet()
 
     companion object {
+        const val ATTRIBUTION = "Valeurs nutritionnelles : table Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0)."
+
         val shared: FoodCatalog by lazy {
             val text = FoodCatalog::class.java.getResourceAsStream("/ciqual.json")?.bufferedReader()?.readText()
             if (text == null) FoodCatalog(emptyList()) else parse(text)

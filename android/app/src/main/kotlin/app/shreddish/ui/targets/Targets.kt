@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,12 +40,17 @@ import kotlin.math.roundToInt
 
 /** Profil : cibles kcal et macros, détail du calcul (US1, FR-002 à FR-005), comme `TargetsView` iOS. */
 @Composable
-fun TargetsScreen(profile: ProfileEntity, targets: NutritionTargets) {
+fun TargetsScreen(profile: ProfileEntity, targets: NutritionTargets, openSettings: () -> Unit = {}) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(stringResource(R.string.mon_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.mon_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
+            androidx.compose.material3.IconButton(onClick = openSettings, modifier = Modifier.testTag("settings")) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), tint = Theme.palette.ink)
+            }
+        }
         Hero(profile.goal, targets)
         for (warning in targets.warnings) {
             val text = when (warning) {
