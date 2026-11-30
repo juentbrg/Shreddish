@@ -396,3 +396,52 @@ struct SharedValidatorGoldenTests {
         try SharedGoldenTests.check("validation", ["about": "AIOutputValidator (Swift) : semaine, premier jour, premier repas.", "cases": cases])
     }
 }
+
+/// Liste de courses (spec 030) : semaines du jeu « pipeline », restes, compléments possédés, achats malins acceptés.
+struct SharedShoppingGoldenTests {
+    static func ingredient(_ o: [String: Any]) -> IngredientDTO {
+        IngredientDTO(
+            name: o["name"] as! String, quantity: (o["quantity"] as! NSNumber).doubleValue, unit: o["unit"] as! String,
+            aisle: Aisle(rawValue: o["aisle"] as! String)!, costEur: (o["cost_eur"] as! NSNumber).doubleValue,
+            unitPriceEur: (o["unit_price_eur"] as? NSNumber)?.doubleValue, pieceG: (o["piece_g"] as? NSNumber)?.doubleValue,
+            foodCode: o["food_code"] as? Int
+        )
+    }
+
+    static func lineJSON(_ l: ShoppingLine) -> [String: Any] {
+        ["key": l.key, "name": l.name, "total": l.totalQuantity, "unit": l.unit.rawValue, "aisle": l.aisle.rawValue, "cost_eur": l.costEur,
+         "from_pantry": l.fromPantry]
+    }
+
+    @Test func shopping() throws {
+        let file = try JSONSerialization.jsonObject(with: Data(contentsOf: SharedGoldenTests.root.appending(path: "pipeline.json"))) as! [String: Any]
+        let days = file["days"] as! [[String: Any]]
+        let prices = PriceCatalog.shared
+        let smart = prices.productsById.keys.filter { prices.smartBuy(productId: $0) != nil }.sorted()
+        var weeks: [[String: Any]] = []
+        for start in stride(from: 0, to: days.count, by: 6) {
+            let ingredients = days[start..<min(start + 6, days.count)].flatMap { day in
+                (day["adjusted"] as! [[String: Any]]).flatMap { ($0["ingredients"] as! [[String: Any]]).map(Self.ingredient) }
+            }
+            let owned = start % 12 == 0 ? ["whey", "huile"] : []
+            let first = ShoppingListBuilder.build(from: ingredients, owned: owned, accepted: [])
+            let pantry = ShoppingListBuilder.leftovers(first).prefix(4).map { $0 }
+            let accepted = Set(smart.enumerated().filter { $0.offset % 2 == start / 6 % 2 }.map(\.element))
+            let lines = ShoppingListBuilder.build(from: ingredients, owned: owned, pantry: pantry, accepted: accepted)
+            let summary = ShoppingListBuilder.summary(lines)
+            weeks.append([
+                "ingredients": ingredients.map(SharedPipelineGoldenTests.ingredientJSON), "owned": owned,
+                "accepted": accepted.sorted(), "pantry": pantry.map(SharedPipelineGoldenTests.ingredientJSON),
+                "first": first.map(Self.lineJSON),
+                "lines": lines.map(Self.lineJSON),
+                "packings": lines.map { line -> [String: Any] in
+                    let p = ShoppingListBuilder.packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, accepted: accepted)
+                    return ["packs": p.packs.map { [$0.size, $0.count] as [Any] }, "bought": p.bought, "leftover": p.leftover,
+                            "perishable": p.perishable, "leftover_value": p.leftoverValue]
+                },
+                "summary": ["checkout": summary.checkoutEur, "kept": summary.keptEur, "wasted": summary.wastedEur],
+            ])
+        }
+        try SharedGoldenTests.check("shopping", ["about": "ShoppingListBuilder (Swift).", "weeks": weeks])
+    }
+}
