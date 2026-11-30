@@ -24,4 +24,7 @@
     <string name="android_photos_private">Private: kept on your phone, never sent to the AI. Same light and pose each time.</string>
     <string name="android_allow_in_settings">Allow in settings</string>
     <string name="android_reminders_channel">Reminders</string>
+    <string name="android_on_scale">on the scale</string>
+    <string name="android_waist_change">off the waist</string>
+    <string name="android_meals_followed">of meals followed</string>
 </resources>

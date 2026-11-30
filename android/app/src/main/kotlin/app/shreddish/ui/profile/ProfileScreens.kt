@@ -1,5 +1,6 @@
 package app.shreddish.ui.profile
 
+import androidx.compose.material.icons.outlined.Share
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -226,7 +227,30 @@ fun BodyProgressScreen(
     addMeasurement: () -> Unit, deleteMeasurement: (String) -> Unit, addPhoto: (android.net.Uri) -> Unit, deletePhoto: (PhotoEntity) -> Unit, back: () -> Unit,
 ) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(addPhoto) }
-    PushedScreen(stringResource(R.string.mes_progres), back) {
+    // Partage : courbe seule par défaut ; chiffres ou photos sur choix (FR-1718).
+    var menu by remember { mutableStateOf(false) }
+    var share by remember { mutableStateOf<Pair<Boolean, Boolean>?>(null) }
+    share?.let { (numbers, withPhotos) ->
+        val sorted = photos.sortedBy { it.dayKey }
+        val images = remember(withPhotos, sorted) {
+            if (withPhotos && sorted.size > 1) listOf(sorted.first(), sorted.last()).map { android.graphics.BitmapFactory.decodeFile(File(photosDir, it.fileName).path) } else listOf(null, null)
+        }
+        app.shreddish.ui.share.ShareCardDialog(stringResource(R.string.mes_progres), listOf({
+            app.shreddish.ui.share.ProgressShareCard(report, images[0], images[1], numbers)
+        }), close = { share = null })
+    }
+    PushedScreen(stringResource(R.string.mes_progres), back, actions = {
+        Box {
+            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("shareProgress")) {
+                Icon(Icons.Outlined.Share, stringResource(R.string.partager), tint = Theme.palette.ink)
+            }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text(stringResource(R.string.partager_ma_courbe)) }, { menu = false; share = false to false })
+                DropdownMenuItem({ Text(stringResource(R.string.partager_avec_mes_chiffres)) }, { menu = false; share = true to false })
+                if (photos.size > 1) DropdownMenuItem({ Text(stringResource(R.string.partager_avec_mes_photos)) }, { menu = false; share = false to true })
+            }
+        }
+    }) {
         FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
             FormRow(stringResource(R.string.poids)) {
                 Text(report.weightChange?.let { "${if (it > 0) "+" else ""}${Format.number(it)} kg" } ?: stringResource(R.string.android_weigh_ins, report.weighIns), color = Theme.palette.muted)

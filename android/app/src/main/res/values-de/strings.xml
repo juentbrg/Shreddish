@@ -24,4 +24,7 @@
     <string name="android_photos_private">Privat: bleiben auf deinem Handy, nie an die KI gesendet. Jedes Mal gleiches Licht und gleiche Pose.</string>
     <string name="android_allow_in_settings">In den Einstellungen erlauben</string>
     <string name="android_reminders_channel">Erinnerungen</string>
+    <string name="android_on_scale">auf der Waage</string>
+    <string name="android_waist_change">Taillenumfang</string>
+    <string name="android_meals_followed">der Mahlzeiten eingehalten</string>
 </resources>
