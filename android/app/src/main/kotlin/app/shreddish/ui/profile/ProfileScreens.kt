@@ -1,5 +1,6 @@
 package app.shreddish.ui.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -168,14 +169,18 @@ fun ProfileEditScreen(
         )
     }
     val valid = state.value.input(today) != null && profileFormError(state.value, today) == null
-    PushedScreen(stringResource(R.string.modifier_mon_profil), back, actions = {
-        app.shreddish.ui.ToolbarTextButton(enabled = valid, onClick = { save(state.value); back() }) { Text(stringResource(R.string.enregistrer), color = if (valid) Theme.palette.accent else Theme.palette.muted) }
-    }) {
-        PageHero(Icons.Filled.FitnessCenter, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.pesees_mensurations_et_profil_tes_cibles_se))
+    PushedScreen(stringResource(R.string.modifier_mon_profil), back) {
+        PageHero(app.shreddish.ui.ShreddishIcons.Strength, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.pesees_mensurations_et_profil_tes_cibles_se))
         WeightEntrySection(entries, profile, saveWeight, recalc)
         WeightTrendSection(entries, profile.goal)
         FormSection { ChevronRow(stringResource(R.string.courbe_et_historique_des_pesees), Modifier.testTag("weightHistory"), leading = Icons.Outlined.ShowChart, onClick = openWeight) }
         ProfileForm(state, today)
+        // « Enregistrer » en bas du formulaire, comme iOS.
+        FormSection {
+            Box(Modifier.fillMaxWidth().clickable(enabled = valid) { save(state.value); back() }.padding(vertical = 14.dp).testTag("saveProfile"), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.enregistrer), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (valid) Theme.palette.accent else Theme.palette.muted)
+            }
+        }
     }
 }
 

@@ -68,7 +68,7 @@ fun TargetsScreen(
         app.shreddish.ui.CircleButton(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), Modifier.testTag("settings"), onClick = actions.settings)
     }) { scroll ->
     Column(
-        scroll.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp),
+        scroll.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ){
         Hero(profile.goal, targets)

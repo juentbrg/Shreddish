@@ -1,5 +1,13 @@
 package app.shreddish.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -156,12 +164,20 @@ fun LargeTitleLayout(
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
+    // Dans une feuille : titre en ligne, « Annuler » à la place du retour (`.sheet` iOS).
+    val inSheet = LocalInSheet.current
+    val sheetClose = LocalSheetClose.current
+    @Suppress("NAME_SHADOWING") val inline = inline || inSheet
     val titleHeight = if (title.isBlank() || inline) 0.dp else 52.dp
     state.max = with(density) { titleHeight.toPx() }
     val fraction = if (inline) 1f else state.fraction
     Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
         Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)) {
-            back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
+            if (inSheet) back?.let { cancel ->
+                ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
+                    Text(stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+                }
+            } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
             Text(
                 title, Modifier.align(Alignment.Center).widthIn(max = 240.dp).graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
@@ -191,7 +207,7 @@ fun LargeTitleColumn(
 ) {
     LargeTitleLayout(title, modifier, back, actions, inline = inline) { scroll ->
         Column(
-            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom),
+            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content,
         )
     }
@@ -238,7 +254,7 @@ fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String
 /** Compteur iOS : capsule grise « − | + ». */
 @Composable
 fun StepperCapsule(canDecrease: Boolean, canIncrease: Boolean, decrease: () -> Unit, increase: () -> Unit) {
-    Row(Modifier.size(96.dp, 34.dp).background(controlTrack(), CircleShape), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.size(100.dp, 36.dp).background(controlTrack(), CircleShape), verticalAlignment = Alignment.CenterVertically) {
         StepHalf("−", canDecrease, Modifier.weight(1f).testTag("stepDown"), decrease)
         Box(Modifier.width(1.dp).height(18.dp).background(Theme.palette.muted.copy(alpha = 0.3f)))
         StepHalf("+", canIncrease, Modifier.weight(1f).testTag("stepUp"), increase)
@@ -248,7 +264,7 @@ fun StepperCapsule(canDecrease: Boolean, canIncrease: Boolean, decrease: () -> U
 @Composable
 private fun StepHalf(symbol: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.fillMaxHeight().clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(symbol, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Normal), color = if (enabled) Theme.palette.ink else Theme.palette.muted.copy(alpha = 0.35f))
+        Text(symbol, style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.Normal), color = if (enabled) Theme.palette.ink else Theme.palette.muted.copy(alpha = 0.35f))
     }
 }
 
@@ -337,4 +353,105 @@ fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
 fun Modifier.pressScaleClick(onClick: () -> Unit): Modifier = this.then(Modifier.composed {
     val interaction = remember { MutableInteractionSource() }
     Modifier.pressScale(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)
+})
+
+/** Hauteur d'une feuille (`presentationDetents` iOS). */
+enum class SheetDetent(val fraction: Float) { MEDIUM(0.56f), LARGE(0.94f) }
+
+/** Contenu affiché dans une feuille : titre en ligne, « Annuler » en capsule à la place du retour. */
+val LocalInSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * Feuille iOS (`.sheet`) : voile sur l'écran d'en dessous, carte papier aux coins arrondis qui monte du bas, poignée ;
+ * glisser vers le bas ferme (ou repasse en demi-hauteur), vers le haut agrandit. `dismiss` : après l'animation de sortie.
+ */
+@Composable
+fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit, content: @Composable () -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduce = reduceMotion()
+    var current by remember { androidx.compose.runtime.mutableStateOf(detent) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val full = with(LocalDensity.current) { maxHeight.toPx() }
+        val height = full * current.fraction
+        val offset = remember { androidx.compose.animation.core.Animatable(full) }
+        val shown = 1f - (offset.value / full).coerceIn(0f, 1f)
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (reduce) offset.snapTo(0f) else offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+        }
+        fun close() = scope.launch {
+            if (!reduce) offset.animateTo(full, androidx.compose.animation.core.tween(260))
+            dismiss()
+        }
+        androidx.activity.compose.BackHandler { close() }
+        // Voile : touché, ferme la feuille.
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f * shown))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
+        )
+        val sheetHeight by animateDpAsState(with(LocalDensity.current) { height.toDp() }, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "detent")
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 640.dp).height(sheetHeight)
+                .graphicsLayer { translationY = offset.value }
+                .shadow(16.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(Theme.palette.paper, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .clipToBounds()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        ) {
+            // Poignée : glisser pour agrandir, réduire ou fermer.
+            Box(
+                Modifier.fillMaxWidth().height(22.dp).androidxDrag(
+                    onDrag = { dy -> scope.launch { offset.snapTo((offset.value + dy).coerceAtLeast(0f)) } },
+                    onEnd = { velocity ->
+                        scope.launch {
+                            when {
+                                offset.value > height * 0.3f || velocity > 1500f ->
+                                    if (current == SheetDetent.LARGE && detent == SheetDetent.MEDIUM && offset.value < height * 0.6f) { current = SheetDetent.MEDIUM; offset.animateTo(0f) } else close()
+                                velocity < -1200f && current == SheetDetent.MEDIUM -> { current = SheetDetent.LARGE; offset.animateTo(0f) }
+                                else -> offset.animateTo(0f, spring(dampingRatio = 0.8f))
+                            }
+                        }
+                    },
+                ),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalInSheet provides true, LocalSheetClose provides { close() }) {
+                Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPaddingCompat()) { content() }
+            }
+        }
+    }
+}
+
+/** Fermeture animée de la feuille en cours (bouton « Annuler »). */
+val LocalSheetClose = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+private fun Modifier.navigationBarsPaddingCompat() = this.navigationBarsPadding().imePadding()
+
+/** Glisser vertical : déplacement en pixels, puis vitesse de lâcher (px/s). */
+private fun Modifier.androidxDrag(onDrag: (Float) -> Unit, onEnd: (Float) -> Unit): Modifier = this.then(Modifier.composed {
+    val state = androidx.compose.foundation.gestures.rememberDraggableState { onDrag(it) }
+    Modifier.draggable(state, androidx.compose.foundation.gestures.Orientation.Vertical, onDragStopped = { onEnd(it) })
+})
+
+/** Marge du bas sous laquelle passe la barre d'onglets flottante (0 hors des onglets). */
+val LocalBottomInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
+
+/** Portée des transitions partagées (zoom carte → fiche, `navigationTransition(.zoom)` iOS). */
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+val LocalSharedScope = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.animation.SharedTransitionScope?> { null }
+
+/** Portée animée de l'écran de navigation courant. */
+val LocalNavScope = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.animation.AnimatedVisibilityScope?> { null }
+
+/** Source ou cible d'un zoom : même `key` sur la carte et sur l'écran ouvert. */
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+fun Modifier.zoom(key: String, corner: Dp = 20.dp): Modifier = this.then(Modifier.composed {
+    val shared = LocalSharedScope.current
+    val nav = LocalNavScope.current
+    if (shared == null || nav == null || reduceMotion()) Modifier
+    else with(shared) {
+        Modifier.sharedBounds(
+            rememberSharedContentState(key), nav,
+            clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(corner)),
+        )
+    }
 })

@@ -68,4 +68,26 @@ object ShreddishIcons {
             moveTo(19.6f, 10.2f); lineTo(21.6f, 10.2f)
         }
     }
+
+    /** Objectif (`figure.strengthtraining.traditional`) : silhouette qui soulève une barre au-dessus de la tête. */
+    val Strength: ImageVector by lazy {
+        ImageVector.Builder("Strength", 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = SolidColor(Color.Black)) {
+                // Tête.
+                moveTo(12f, 3.2f); arcToRelative(1.9f, 1.9f, 0f, true, true, 0f, 3.8f); arcToRelative(1.9f, 1.9f, 0f, true, true, 0f, -3.8f); close()
+            }
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2.1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                // Barre et disques.
+                moveTo(3.2f, 4.6f); lineTo(20.8f, 4.6f)
+                moveTo(3.2f, 2.8f); lineTo(3.2f, 6.4f)
+                moveTo(20.8f, 2.8f); lineTo(20.8f, 6.4f)
+                // Bras levés vers la barre.
+                moveTo(7.2f, 4.8f); lineTo(8.6f, 9.4f); lineTo(12f, 9.8f); lineTo(15.4f, 9.4f); lineTo(16.8f, 4.8f)
+                // Tronc et jambes.
+                moveTo(12f, 9.8f); lineTo(12f, 14.6f)
+                moveTo(12f, 14.6f); lineTo(8.8f, 17.6f); lineTo(8.8f, 21.2f)
+                moveTo(12f, 14.6f); lineTo(15.2f, 17.6f); lineTo(15.2f, 21.2f)
+            }
+        }.build()
+    }
 }

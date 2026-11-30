@@ -72,7 +72,7 @@ fun HistoryScreen(plans: List<PlanWithDays>, today: LocalDate, open: (String) ->
                         HistoryCard(plan, today)
                     }
                 }
-                item { Spacer(Modifier.size(24.dp)) }
+                item { Spacer(Modifier.size(24.dp + app.shreddish.ui.LocalBottomInset.current)) }
             }
         }
     }

@@ -167,7 +167,7 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).background(Theme.palette.accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.FitnessCenter, null, tint = Theme.palette.onAccent, modifier = Modifier.size(30.dp))
+            Icon(app.shreddish.ui.ShreddishIcons.Strength, null, tint = Theme.palette.onAccent, modifier = Modifier.size(32.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(Labels.goal(profile.goal), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
