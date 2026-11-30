@@ -202,6 +202,23 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun recordReceipt(planId: String, amount: Double) { scope.launch { shopping.recordReceipt(planId, amount); prices.refresh() } }
     fun resetPriceCalibration() { scope.launch { prices.resetCalibration() } }
 
+    /**
+     * Coût minimum estimé de `days` jours pour le profil et le foyer (spec 027, FR-2709), devise locale ; null sans profil
+     * ou sans repères de prix. `preferences` : réglages en cours d'édition, sinon ceux enregistrés.
+     */
+    suspend fun budgetMinimum(days: Int, preferences: PreferencesEntity? = null): Double? = kotlinx.coroutines.withContext(Dispatchers.Default) {
+        val profile = database.profiles().observe().first() ?: return@withContext null
+        val targets = profile.targets(LocalDate.now()) ?: return@withContext null
+        val prefs = preferences ?: database.preferences().read() ?: return@withContext null
+        val members = database.members().all()
+        val settings = prefs.settings(members.flatMap { it.allergies })
+        val guide = app.shreddish.core.BudgetGuide.make(
+            targets.macros, settings.excludedFoods, app.shreddish.core.AllergyGuard.promptAllergies(settings.allergies), settings.diets,
+        )
+        if (guide.floorPerDayEur <= 0) return@withContext null
+        guide.minimumEur(days, app.shreddish.data.Household.portions(members) * prices.level.value.factor, settings.budgetBasis)
+    }
+
     /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
     fun eraseAll() {
         scope.launch {

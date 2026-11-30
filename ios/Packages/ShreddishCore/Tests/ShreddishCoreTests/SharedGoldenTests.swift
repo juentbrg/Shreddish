@@ -521,8 +521,8 @@ struct SharedPromptsGoldenTests {
                 "over_budget_feedback": feedback,
                 "variety_feedback": PromptBuilder.varietyFeedback([["poulet", "riz"], ["thon", "pâtes"]]),
                 "week_over_budget_feedback": PromptBuilder.weekOverBudgetFeedback(
-                    weekCostEur: 88.456, budgetEur: 60, mealCostEur: 7.1, limitEur: 3.5,
-                    expensive: Array(meals.flatMap(\.ingredients).prefix(2)), weekIngredients: meals.flatMap(\.ingredients).map(\.name)
+                    weekCostEur: 88.456, budgetEur: 60, mealCostEur: 7.1,
+                    drop: meals.flatMap(\.ingredients).prefix(2).map(\.name), weekIngredients: meals.flatMap(\.ingredients).map(\.name)
                 ),
             ])
         }

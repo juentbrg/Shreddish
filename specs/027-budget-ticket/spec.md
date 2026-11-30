@@ -13,14 +13,31 @@ dans le prompt.
   (RGPD), effacé par « Supprimer toutes mes données ».
 - FR-2702 Le montant comparé au budget suit le réglage partout : avertissements de génération, reprise des
   jours trop chers, pastille et barre de l'onglet Courses, carte de la semaine, carte de partage.
-- FR-2703 Courses au-dessus du plafond après génération : les repas les plus chers (assez pour combler l'écart
-  au budget en divisant leur coût par deux, 6 au plus ; recettes sauvegardées et repas de session exclus)
-  renvoyés à l'IA en parallèle, avec le total des courses, le budget, le coût du repas et ses ingrédients
-  chers, un plafond pour le remplaçant et les ingrédients déjà achetés pour la semaine (à réutiliser).
-  Remplaçant gardé si la semaine coûte moins, sans s'écarter des cibles du jour ni répéter un plat. Visée :
-  le budget, pas le plafond. Jamais la semaine entière.
+- FR-2703 Courses au-dessus du plafond après génération (amendé le 2026-11-30) : 3 tours au plus, 6 repas au
+  plus par tour. Chaque tour part des lignes de courses (paquets entiers) classées par coût par repas qui les
+  utilise, la plus haute d'abord (une ligne chère utilisée par peu de repas disparaît du ticket en peu
+  d'appels), et prend leurs repas du plus cher au moins cher jusqu'à couvrir l'écart au budget ; recettes
+  sauvegardées, repas de session et repas verrouillés exclus. Chaque repas est renvoyé à l'IA en parallèle avec
+  le total des courses, le budget, son coût, les produits à retirer (« Sans : … ») et les ingrédients déjà
+  achetés pour la semaine. Les remplaçants d'une même ligne sont essayés ensemble (un paquet ne quitte le ticket
+  que si tous ses repas changent), puis un par un ; gardés si la semaine coûte moins, sans s'écarter des
+  cibles du jour ni répéter un plat. Arrêt sous le plafond ou quand un tour gagne moins de 1 €. Visée : le
+  budget, pas le plafond. Jamais la semaine entière. Choix des repas partagé iOS / Android
+  (`BudgetReduction`, `shared/golden/budget.json`).
 - FR-2703b Encore au-dessus du plafond : l'avertissement (pleine largeur) propose « Réduire le coût », même
   reprise sur le planning enregistré, repas mangés ou sautés gardés.
+- FR-2707 Repères de prix (`BudgetGuide`) tirés du catalogue : sources de protéines (au moins 7 g pour 100 g et
+  un quart des kcal ; boissons et aides culinaires écartées) avec leur prix pour 100 g de protéines mangées,
+  hors produits exclus, allergies et régimes ; coût minimum d'un jour pour les cibles (protéines par les 4
+  sources les moins chères, reste des kcal par les 3 sources d'énergie les moins chères, 400 g de fruits et
+  légumes au prix médian), × 1,3 sur le ticket (paquets entiers) ou × 1,1 sur ce qui est mangé.
+- FR-2708 Dès la première demande (semaine, jour, remplacement), l'IA reçoit `budget_guide` : les sources
+  chiffrées, un prix plafond des protéines tiré du budget (ce qui reste du budget du jour après féculents et
+  légumes, réparti sur la cible de protéines, × 1,5, jamais sous les 4 moins chères) et le minimum de la tâche.
+  Consigne : protéine principale sous ce plafond, les plus chères jamais ; peu de produits différents,
+  réutilisés pour finir les paquets. Les listes de produits « bon marché » écrites en dur sont retirées.
+- FR-2709 Avant de générer : plafond de la période sous le minimum estimé (foyer et niveau de prix compris)
+  → note « Budget sous le minimum estimé… » dans « Planifier » et sous le budget dans Préférences.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).
@@ -41,6 +58,15 @@ dans le prompt.
 ## Hors champ
 - Consigne à l'IA sur le ticket (partage d'ingrédients entre jours) : la règle « finis le paquet » existe déjà.
 - Étape de parage dans la session de batch cooking.
+
+## Évaluation (2026-11-30)
+Banc `android/core/src/test/kotlin/app/shreddish/core/BudgetEval.kt` (vraies générations, `SHREDDISH_EVAL=3`) :
+sèche 2 172 kcal / 174 g de protéines, 4 repas, 20 min, budget 55 € sur le ticket, tolérance 10 % (plafond
+60,50 €). Avant : tickets 81,06 / 96,11 / 91,39 €, 8 appels.
+Après (FR-2703, FR-2707 à FR-2709) : tickets 69,99 / 49,38 / 68,98 € (moyenne 62,78 € contre 89,52 €, −30 %),
+protéines 171 à 178 g chaque jour (premier essai sans sources maigres : jusqu'à 143 g, corrigé), 20 à 29 appels,
+3,5 à 6 min. Minimum estimé pour ce profil : 64,61 € ; 55 € déclenche la note FR-2709. Lignes restantes : poulet
+entier et fromage blanc (utilisés partout, inamovibles), huile d'olive (bouteille entière, 6,23 €).
 
 ## Statut au 2026-11-29
 Implémenté : `BudgetBasis`, `Cut`, `SmartBuy`, `SmartBuyChoices` (ShreddishCore, testés), réglage, barre,

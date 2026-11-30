@@ -159,7 +159,7 @@ class PlanGeneratorTest {
         val client = Scripted { call, _ -> if (call.kind == ResponseKind.MEAL) cheap(StubAI.response(call.input)) else null }
         val result = PlanGenerator(client).generateWeek(context(budget = 20.0))
         weekOk(result)
-        assertEquals(PlanGenerator.MAX_COST_RETRIES, client.count(ResponseKind.MEAL))
+        assertTrue(client.count(ResponseKind.MEAL) in 1..BudgetReduction.MAX_ROUNDS * BudgetReduction.MAX_MEALS_PER_ROUND)
         val feedback = client.calls.first { it.kind == ResponseKind.MEAL }.input["previous_attempt_feedback"]!!.jsonPrimitive.content
         assertTrue(feedback.contains("Courses de la semaine") && feedback.contains("déjà achetés"), feedback)
         val reference = PlanGenerator(Scripted { _, _ -> null }).generateWeek(context())
@@ -291,13 +291,5 @@ class PlanGeneratorTest {
         assertTrue(client.count(ResponseKind.MEAL) > 0)
         assertEquals(week.days[0], result.days[0])
         assertTrue(result.days.flatMap { it.meals }.any { it.name.contains("remplacé") })
-    }
-
-    @Test
-    fun costlyMealsBreakTiesByDayThenRank() {
-        val meal = StubAI.meal(MealType.LUNCH, 0.25, targets, "x")
-        val days = (0..2).map { DayPlanDTO(it, listOf(meal.copy(costEur = 3.0), meal.copy(costEur = 3.0))) }
-        val picked = PlanGenerator.costlyMeals(days, excess = 4.0, locked = setOf("0-0"), recipeNames = emptySet())
-        assertEquals(listOf(PlanGenerator.MealSlot(0, 1, 3.0), PlanGenerator.MealSlot(1, 0, 3.0), PlanGenerator.MealSlot(1, 1, 3.0)), picked)
     }
 }

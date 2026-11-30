@@ -149,6 +149,7 @@ private struct BudgetSection: View {
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
     @AppStorage(BudgetBasis.storageKey) private var basis = BudgetBasis.checkout
+    @Query private var profiles: [Profile]
 
     var body: some View {
         let budget = Binding(
@@ -209,6 +210,17 @@ private struct BudgetSection: View {
             ListFooter {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Plafond \(Format.money(preferences.budgetCeiling)).")
+                    if let minimum = BudgetFloor.minimum(
+                        days: 7, profile: profiles.first, preferences: preferences, clock: model.clock, in: context, basis: basis
+                    ), preferences.budgetCeiling < minimum {
+                        let amount = Format.money(minimum, whole: true)
+                        Text("""
+                        Minimum estimé pour tes cibles : environ \(amount) par semaine. En dessous, les courses \
+                        dépasseront probablement le plafond.
+                        """)
+                            .foregroundStyle(Theme.tomato)
+                            .accessibilityIdentifier("budgetFloorNote")
+                    }
                     Text(basis == .checkout
                         ? LocalizedStringKey("Ticket de caisse : tout ce que tu paies, stock pour la suite compris.")
                         : "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.")

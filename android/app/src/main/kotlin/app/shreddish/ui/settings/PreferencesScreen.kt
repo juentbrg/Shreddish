@@ -66,7 +66,7 @@ private val TOLERANCES = listOf(0.0, 0.05, 0.10, 0.15, 0.20)
 @Composable
 fun PreferencesScreen(
     preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit,
-    openSupplement: (String) -> Unit, back: () -> Unit,
+    openSupplement: (String) -> Unit, back: () -> Unit, budgetMinimum: Double? = null,
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
@@ -92,7 +92,7 @@ fun PreferencesScreen(
                 }
             }
         }
-        BudgetSection(p, save, level, resetPrices)
+        BudgetSection(p, save, level, resetPrices, budgetMinimum)
         FormSection(stringResource(R.string.ingredients_e753), Labels.availabilityDetail(p.availability)) {
             PickerRow(stringResource(R.string.ingredients_e753), p.availability, IngredientAvailability.entries, { Labels.availability(it) }, Modifier.testTag("availability")) {
                 save(p.copy(availabilityRaw = it.name.lowercase()))
@@ -188,7 +188,7 @@ private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
 
 /** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
 @Composable
-private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit) {
+private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?) {
     val BUDGET_RANGE = level.localBudget(20.0)..level.localBudget(300.0)
     val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(level::localBudget)
     fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))
@@ -196,6 +196,9 @@ private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Uni
     FormSection(stringResource(R.string.budget_courses), footerContent = {
         val note = androidx.compose.material3.MaterialTheme.typography.bodySmall
         Text(stringResource(R.string.plafond, Format.money(p.budgetCeiling)), style = note, color = Theme.palette.muted)
+        if (minimum != null && p.budgetCeiling < minimum) {
+            Text(stringResource(R.string.minimum_estime_pour_tes_cibles_environ_par, Format.money(minimum, whole = true)), style = note, color = Theme.palette.tomato, modifier = Modifier.testTag("budgetFloorNote"))
+        }
         Text(stringResource(if (basis == BudgetBasis.CHECKOUT) R.string.ticket_de_caisse_tout_ce_que_tu else R.string.ce_que_je_mange_le_ticket_moins), style = note, color = Theme.palette.muted)
         Text(
             when {

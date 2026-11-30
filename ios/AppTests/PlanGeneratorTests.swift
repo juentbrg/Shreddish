@@ -282,14 +282,16 @@ struct PlanGeneratorTests {
             .replacingOccurrences(of: "Thon, au naturel, appertisé, égoutté", with: "Poulet, filet sans peau cru")
     }
 
+    static let maxReductionCalls = BudgetReduction.maxRounds * BudgetReduction.maxMealsPerRound
+
     /// Spec 027 : courses au-dessus du plafond : repas les plus chers renvoyés à l'IA avec le total des courses,
     /// gardés s'ils font baisser la semaine.
     @Test func overBudgetMealsAreReplacedCheaper() async throws {
         preferences.weeklyBudgetEUR = 20
-        let meals = (0..<PlanGenerator.maxCostRetries).map { _ in Step.inputOutput(Self.cheapMealText) }
+        let meals = (0..<Self.maxReductionCalls).map { _ in Step.inputOutput(Self.cheapMealText) }
         let transport = ScriptedTransport([.output(try weekText())] + meals)
         try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
-        #expect(transport.requestCount == 1 + PlanGenerator.maxCostRetries)
+        #expect((2...1 + Self.maxReductionCalls).contains(transport.requestCount))
         let input = ScriptedTransport.input(of: transport.requests[1])
         #expect(input["task"] as? String == "replace_meal")
         let feedback = try #require(input["previous_attempt_feedback"] as? String)
@@ -310,7 +312,7 @@ struct PlanGeneratorTests {
         eaten.status = .eaten
         let eatenName = eaten.name
         preferences.weeklyBudgetEUR = 20
-        let meals = (0..<PlanGenerator.maxCostRetries).map { _ in Step.inputOutput(Self.cheapMealText) }
+        let meals = (0..<Self.maxReductionCalls).map { _ in Step.inputOutput(Self.cheapMealText) }
         let transport = ScriptedTransport(meals)
         try await generator(transport).reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
         #expect(transport.requestCount > 0)
