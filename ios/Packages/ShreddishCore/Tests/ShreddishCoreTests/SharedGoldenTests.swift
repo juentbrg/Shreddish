@@ -662,6 +662,11 @@ private struct PrepSessionEcho: Encodable {
 
 /// Aides de la génération (spec 030) : `VarietyCheck`, `RecipeConsistency`, `SavedRecipeMatcher`.
 struct SharedGenerationGoldenTests {
+    /** Allergies saisies : familles, synonymes, fruits de mer, aliment hors des 14, saisie vide. */
+    static let allergyInputs = Allergen.allCases.flatMap { [$0.synonyms.first ?? "", $0.words.first ?? ""] } + [
+        "Lait (lait, fromage, etc.)", "fruits de mer", "Fruits à coque", "noix de coco", "fraise", "", "Arachides et gluten",
+    ]
+
     static func meals(_ day: [String: Any], key: String = "adjusted") -> [MealDTO] {
         (day[key] as! [[String: Any]]).map { o in
             MealDTO(
@@ -766,6 +771,7 @@ struct SharedGenerationGoldenTests {
         }
         let spellings = [70, 52.5, 33.333333, 0.1, 1234567.0, 12.25, 5, 7.0001, 1e-5, 999999.5].map { ["quantity": $0, "spellings": RecipeConsistency.spellings($0)] }
         try SharedGoldenTests.check("generation", ["about": "VarietyCheck, RecipeConsistency, SavedRecipeMatcher (Swift).", "meals": meals,
-                                                  "weeks": weeks, "restores": restores, "recipes_per_day": perDay, "spellings": spellings])
+                                                  "weeks": weeks, "restores": restores, "recipes_per_day": perDay, "spellings": spellings,
+                                                  "prompt_allergies": Self.allergyInputs.map { ["allergy": $0, "prompt": AllergyGuard.promptAllergies([$0])[0]] }])
     }
 }

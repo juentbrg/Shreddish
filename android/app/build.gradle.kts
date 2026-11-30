@@ -16,6 +16,12 @@ val localProps = Properties().apply {
     rootDir.resolve("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
+/** Clé OpenAI de développement : local.properties, sinon celle de l'app iOS (Config/Secrets.xcconfig, non commitée). */
+val openAIKey: String = localProps.getProperty("openai.apiKey")
+    ?: repo.resolve("ios/Config/Secrets.xcconfig").takeIf { it.exists() }?.readLines()
+        ?.firstNotNullOfOrNull { Regex("""^\s*OPENAI_API_KEY\s*=\s*(\S+)\s*$""").find(it)?.groupValues?.get(1) }
+    ?: ""
+
 android {
     namespace = "app.shreddish"
     compileSdk = 35
@@ -27,13 +33,14 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Clé OpenAI de développement (spec 009), jusqu'au branchement du serveur : local.properties, jamais commitée.
-        buildConfigField("String", "OPENAI_API_KEY", "\"${localProps.getProperty("openai.apiKey", "")}\"")
         buildConfigField("String", "BACKEND_URL", "\"${localProps.getProperty("backend.url", "")}\"")
     }
 
     buildTypes {
+        // Clé OpenAI de développement (spec 009) en debug seulement, jusqu'au serveur : jamais dans un APK publié.
+        debug { buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"") }
         release {
+            buildConfigField("String", "OPENAI_API_KEY", "\"\"")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -61,13 +68,20 @@ ksp {
  * une seule source de traduction. Nom de ressource : texte français normalisé (`ajouter_un_ecart`).
  */
 val iosStrings by tasks.registering {
-    val source = repo.resolve("ios/App/Resources/Localizable.xcstrings")
+    // Textes de l'app et de ShreddishCore (erreurs de l'IA, validation…) : l'app l'emporte sur un même texte.
+    val sources = listOf(
+        repo.resolve("ios/Packages/ShreddishCore/Sources/ShreddishCore/Resources/Localizable.xcstrings"),
+        repo.resolve("ios/App/Resources/Localizable.xcstrings"),
+    )
     val out = layout.buildDirectory.dir("generated/strings")
-    inputs.file(source)
+    inputs.files(sources)
     outputs.dir(out)
     doLast {
-        @Suppress("UNCHECKED_CAST")
-        val strings = (JsonSlurper().parse(source) as Map<String, Any>)["strings"] as Map<String, Map<String, Any>>
+        val strings = LinkedHashMap<String, Map<String, Any>>()
+        for (source in sources) {
+            @Suppress("UNCHECKED_CAST")
+            strings.putAll((JsonSlurper().parse(source) as Map<String, Any>)["strings"] as Map<String, Map<String, Any>>)
+        }
         fun base(text: String): String {
             val words = Normalizer.normalize(text.replace("%lld", " ").replace("%@", " ").replace("œ", "oe"), Normalizer.Form.NFD)
                 .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()

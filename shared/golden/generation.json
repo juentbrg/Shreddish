@@ -17821,6 +17821,148 @@
       ]
     }
   ],
+  "prompt_allergies" : [
+    {
+      "allergy" : "gluten",
+      "prompt" : "gluten (ble, froment, pate, spaghetti, penne, tagliatelle, fusilli, macaroni, lasagne, ravioli, etc.)"
+    },
+    {
+      "allergy" : "ble",
+      "prompt" : "ble (ble, froment, pate, spaghetti, penne, tagliatelle, fusilli, macaroni, lasagne, ravioli, etc.)"
+    },
+    {
+      "allergy" : "crustace",
+      "prompt" : "crustace (crevette, gamba, gambas, langoustine, homard, langouste, crabe, ecrevisse, tourteau, araignee de mer, etc.)"
+    },
+    {
+      "allergy" : "crevette",
+      "prompt" : "crevette (crevette, gamba, gambas, langoustine, homard, langouste, crabe, ecrevisse, tourteau, araignee de mer, etc.)"
+    },
+    {
+      "allergy" : "oeuf",
+      "prompt" : "oeuf (oeuf, omelette, mayonnaise, aioli, meringue, quiche, flan, brioche, crepe, gaufre, etc.)"
+    },
+    {
+      "allergy" : "oeuf",
+      "prompt" : "oeuf (oeuf, omelette, mayonnaise, aioli, meringue, quiche, flan, brioche, crepe, gaufre, etc.)"
+    },
+    {
+      "allergy" : "poisson",
+      "prompt" : "poisson (poisson, thon, saumon, cabillaud, colin, lieu, merlu, sardine, maquereau, truite, etc.)"
+    },
+    {
+      "allergy" : "poisson",
+      "prompt" : "poisson (poisson, thon, saumon, cabillaud, colin, lieu, merlu, sardine, maquereau, truite, etc.)"
+    },
+    {
+      "allergy" : "arachide",
+      "prompt" : "arachide (arachide, cacahuete, cacahouete, satay, mafe, peanut, etc.)"
+    },
+    {
+      "allergy" : "arachide",
+      "prompt" : "arachide (arachide, cacahuete, cacahouete, satay, mafe, peanut, etc.)"
+    },
+    {
+      "allergy" : "soja",
+      "prompt" : "soja (soja, tofu, tempeh, edamame, miso, tamari, natto, yuba, proteine vegetale texturee, pvt, etc.)"
+    },
+    {
+      "allergy" : "soja",
+      "prompt" : "soja (soja, tofu, tempeh, edamame, miso, tamari, natto, yuba, proteine vegetale texturee, pvt, etc.)"
+    },
+    {
+      "allergy" : "lait",
+      "prompt" : "lait (lait, fromage, yaourt, yogourt, yoghourt, skyr, beurre, creme, mozzarella, emmental, etc.)"
+    },
+    {
+      "allergy" : "lait",
+      "prompt" : "lait (lait, fromage, yaourt, yogourt, yoghourt, skyr, beurre, creme, mozzarella, emmental, etc.)"
+    },
+    {
+      "allergy" : "fruit a coque",
+      "prompt" : "fruit a coque (amande, noisette, noix, cajou, anacarde, pistache, pecan, macadamia, noix du bresil, praline, etc.)"
+    },
+    {
+      "allergy" : "amande",
+      "prompt" : "amande (amande, noisette, noix, cajou, anacarde, pistache, pecan, macadamia, noix du bresil, praline, etc.)"
+    },
+    {
+      "allergy" : "celeri",
+      "prompt" : "celeri (celeri, celeri rave, celeri branche, bouillon, court bouillon, mirepoix, etc.)"
+    },
+    {
+      "allergy" : "celeri",
+      "prompt" : "celeri (celeri, celeri rave, celeri branche, bouillon, court bouillon, mirepoix, etc.)"
+    },
+    {
+      "allergy" : "moutarde",
+      "prompt" : "moutarde (moutarde, vinaigrette, mayonnaise, dijonnaise, remoulade, sauce gribiche, etc.)"
+    },
+    {
+      "allergy" : "moutarde",
+      "prompt" : "moutarde (moutarde, vinaigrette, mayonnaise, dijonnaise, remoulade, sauce gribiche, etc.)"
+    },
+    {
+      "allergy" : "sesame",
+      "prompt" : "sesame (sesame, tahini, tahin, tahine, houmous, hummus, gomasio, halva, zaatar, baba ganoush, etc.)"
+    },
+    {
+      "allergy" : "sesame",
+      "prompt" : "sesame (sesame, tahini, tahin, tahine, houmous, hummus, gomasio, halva, zaatar, baba ganoush, etc.)"
+    },
+    {
+      "allergy" : "sulfite",
+      "prompt" : "sulfite (vin, vinaigre, abricot sec, raisin sec, pruneau, figue seche, datte, cornichon, biere, cidre, etc.)"
+    },
+    {
+      "allergy" : "vin",
+      "prompt" : "vin (vin, vinaigre, abricot sec, raisin sec, pruneau, figue seche, datte, cornichon, biere, cidre, etc.)"
+    },
+    {
+      "allergy" : "lupin",
+      "prompt" : "lupin (lupin, etc.)"
+    },
+    {
+      "allergy" : "lupin",
+      "prompt" : "lupin (lupin, etc.)"
+    },
+    {
+      "allergy" : "mollusque",
+      "prompt" : "mollusque (moule, huitre, saint jacques, noix de saint jacques, calamar, calmar, encornet, seiche, poulpe, pieuvre, etc.)"
+    },
+    {
+      "allergy" : "moule",
+      "prompt" : "moule (moule, huitre, saint jacques, noix de saint jacques, calamar, calmar, encornet, seiche, poulpe, pieuvre, etc.)"
+    },
+    {
+      "allergy" : "Lait (lait, fromage, etc.)",
+      "prompt" : "Lait (lait, fromage, etc.) (lait, fromage, yaourt, yogourt, yoghourt, skyr, beurre, creme, mozzarella, emmental, etc.)"
+    },
+    {
+      "allergy" : "fruits de mer",
+      "prompt" : "fruits de mer (crevette, gamba, gambas, langoustine, homard, langouste, crabe, ecrevisse, tourteau, araignee de mer, moule, huitre, saint jacques, noix de saint jacques, calamar, calmar, encornet, seiche, poulpe, pieuvre, etc.)"
+    },
+    {
+      "allergy" : "Fruits à coque",
+      "prompt" : "Fruits à coque (amande, noisette, noix, cajou, anacarde, pistache, pecan, macadamia, noix du bresil, praline, etc.)"
+    },
+    {
+      "allergy" : "noix de coco",
+      "prompt" : "noix de coco"
+    },
+    {
+      "allergy" : "fraise",
+      "prompt" : "fraise"
+    },
+    {
+      "allergy" : "",
+      "prompt" : ""
+    },
+    {
+      "allergy" : "Arachides et gluten",
+      "prompt" : "Arachides et gluten (ble, froment, pate, spaghetti, penne, tagliatelle, fusilli, macaroni, lasagne, ravioli, arachide, cacahuete, cacahouete, satay, mafe, peanut, etc.)"
+    }
+  ],
   "recipes_per_day" : [
     {
       "count" : 0,

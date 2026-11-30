@@ -108,6 +108,13 @@ fun interface PurchaseLabels {
 
 /** Vérification des allergies sur un plat (portage de `AllergyGuard`). */
 object AllergyGuard {
+    /** Allergies envoyées à l'IA, avec des exemples de chaque famille visée : « Lait (lait, fromage, …, etc.) ». */
+    fun promptAllergies(allergies: List<String>): List<String> = allergies.map { allergy ->
+        val families = Allergens.families(allergy)
+        val examples = Allergens.all.filter { it in families }.flatMap { it.words.take(10) }
+        if (examples.isEmpty()) allergy else "$allergy (${examples.joinToString(", ")}, etc.)"
+    }
+
     private data class Text(val text: String, val shown: String, val secondary: Boolean)
 
     fun conflict(
