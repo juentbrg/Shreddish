@@ -27,6 +27,9 @@ import androidx.compose.material.icons.outlined.LunchDining
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -64,13 +67,25 @@ import app.shreddish.ui.PillButton
 import app.shreddish.ui.theme.Theme
 import java.time.LocalDate
 
-/** Actions de l'onglet Semaine. */
-class WeekActions(val plan: (LocalDate) -> Unit, val delete: (String) -> Unit)
+/** Actions de l'onglet Semaine. `plan` : ouvre « Planifier » à partir d'un jour. */
+class WeekActions(
+    val plan: (LocalDate) -> Unit,
+    val delete: (String) -> Unit,
+    val openMeal: (Long) -> Unit = {},
+    val replaceMeal: (Long) -> Unit = {},
+    val regenerateDay: (Long) -> Unit = {},
+    val undo: () -> Unit = {},
+    val dismissUndo: () -> Unit = {},
+)
+
+/** Données de la journée affichée en plus du planning. */
+class DayExtras(val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0)
 
 /** Onglet Semaine (portage de `WeekView` iOS) : planning du jour et de la semaine, ou invitation à planifier. */
 @Composable
 fun WeekScreen(
     plans: List<PlanWithDays>, today: LocalDate, hasKey: Boolean, busy: Boolean, warning: String?, actions: WeekActions,
+    extras: DayExtras = DayExtras(),
 ) {
     val focus = app.shreddish.data.PlanStore.focusPlan(plans, today)
     val hasPlanAhead = plans.any { !it.endDay.isBefore(today) }
@@ -102,7 +117,7 @@ fun WeekScreen(
             }
         }
         if (focus != null && hasPlanAhead) {
-            PlanContent(focus, today, warning, planNext = if (hasKey && !busy && focus.plan.id == plans.maxByOrNull { it.plan.startDayKey }?.plan?.id) {
+            PlanContent(focus, today, warning, busy, actions, extras, planNext = if (hasKey && !busy && focus.plan.id == plans.maxByOrNull { it.plan.startDayKey }?.plan?.id) {
                 { actions.plan(focus.endDay.plusDays(1)) }
             } else null)
         } else {
@@ -157,7 +172,8 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
 }
 
 @Composable
-private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, planNext: (() -> Unit)?) {
+private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?) {
+    var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
@@ -171,12 +187,36 @@ private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, 
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
             DayHero(day, targets)
+            extras.undoable?.takeIf { u -> u.dayId == day.day.id && day.meals.any { it.id == u.replacementId } }?.let {
+                app.shreddish.ui.meal.UndoReplacementCard(it.previous.name, actions.undo, actions.dismissUndo)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle(stringResource(R.string.au_menu), stringResource(R.string.la_journee, Format.cost(day.plannedCostEur)))
-                day.meals.forEach { MealCard(it) }
+                SectionTitle(
+                    stringResource(R.string.au_menu),
+                    if (extras.portions == 1.0) stringResource(R.string.la_journee, Format.cost(day.plannedCostEur))
+                    else stringResource(R.string.pour_le_foyer, Format.cost(day.plannedCostEur * extras.portions)),
+                )
+                day.meals.forEach { meal ->
+                    MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (plan.plan.isCurrent) ({ toReplace = meal }) else null)
+                }
+            }
+            if (plan.plan.isCurrent) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { actions.regenerateDay(day.day.id) }, enabled = !busy, shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth().testTag("regenerateDay"),
+                ) { Text(stringResource(R.string.regenerer_cette_journee_92eb), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp)) }
             }
         }
         WeekCard(plan, targets)
+        toReplace?.let { meal ->
+            AlertDialog(
+                onDismissRequest = { toReplace = null },
+                title = { Text(stringResource(R.string.remplacer_ce_repas_46da)) },
+                text = { Text(stringResource(R.string.et_sa_recette_seront_remplaces_par_une, meal.name)) },
+                confirmButton = { TextButton(onClick = { toReplace = null; actions.replaceMeal(meal.id) }) { Text(stringResource(R.string.remplacer), color = Theme.palette.tomatoInk) } },
+                dismissButton = { TextButton(onClick = { toReplace = null }) { Text(stringResource(R.string.annuler)) } },
+            )
+        }
         planNext?.let {
             PillButton(
                 stringResource(R.string.planifier_la_suite) + " · " + stringResource(R.string.des_le, Format.weekdayLong(plan.endDay.plusDays(1))),
@@ -330,11 +370,13 @@ fun MealTile(type: MealType, size: Int = 44) {
     }
 }
 
-/** Carte d'un repas : icône, heure, nom, kcal, durée, coût. */
+/** Carte d'un repas : icône, heure, nom, kcal, durée, coût ; allergène possible, mangé ou sauté. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MealCard(meal: MealEntity) {
+fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(10.dp).testTag("meal"),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card).combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(10.dp).testTag("meal"),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         MealTile(meal.type)
@@ -343,11 +385,23 @@ private fun MealCard(meal: MealEntity) {
                 listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = tile(meal.type).ink(),
             )
-            Text(meal.name, style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
+            Text(
+                meal.name, style = MaterialTheme.typography.titleSmall,
+                color = if (meal.status == app.shreddish.core.MealStatus.SKIPPED) Theme.palette.muted else Theme.palette.ink,
+                textDecoration = if (meal.status == app.shreddish.core.MealStatus.SKIPPED) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+            )
             Text(
                 "${Format.kcal(meal.kcal)} · ${meal.prepMinutes} min · ${Format.cost(meal.costEur)}",
                 style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
             )
+        }
+        if (app.shreddish.core.AllergyGuard.conflict(meal.dto, allergies) != null) {
+            Icon(Icons.Outlined.WarningAmber, stringResource(R.string.allergene_possible_c087), tint = Theme.palette.tomato)
+        }
+        when (meal.status) {
+            app.shreddish.core.MealStatus.EATEN -> Icon(Icons.Outlined.CheckCircle, stringResource(R.string.mange_8e1d), tint = Theme.palette.success)
+            app.shreddish.core.MealStatus.SKIPPED -> Icon(Icons.Outlined.Cancel, stringResource(R.string.saute), tint = Theme.palette.muted)
+            app.shreddish.core.MealStatus.PLANNED -> Unit
         }
     }
 }

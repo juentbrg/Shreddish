@@ -57,6 +57,12 @@ import app.shreddish.ui.settings.SupplementScreen
 import app.shreddish.ui.week.AIConsentScreen
 import app.shreddish.ui.week.BusyOverlay
 import app.shreddish.ui.week.WeekActions
+import app.shreddish.ui.week.DayExtras
+import app.shreddish.ui.week.NewWeekScreen
+import app.shreddish.ui.week.RegenerateDayScreen
+import app.shreddish.ui.meal.MealActions
+import app.shreddish.ui.meal.MealDetailScreen
+import androidx.compose.runtime.LaunchedEffect
 import app.shreddish.ui.week.WeekGenerationScreen
 import app.shreddish.ui.week.WeekScreen
 import app.shreddish.ui.onboarding.OnboardingScreen
@@ -123,6 +129,9 @@ private object Route {
     const val HOUSEHOLD = "settings/household"
     const val MEMBER = "settings/member?id={id}"
     const val PRIVACY = "settings/privacy"
+    const val MEAL = "meal/{id}"
+    const val NEW_WEEK = "plan/new?from={from}"
+    const val REGENERATE = "day/{id}/regenerate"
 }
 
 @Composable
@@ -132,9 +141,69 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val preferences by remember { database.preferences().observe() }.collectAsState(initial = null)
     val members by remember { database.members().observe() }.collectAsState(initial = emptyList())
     val prefs = preferences ?: PreferencesEntity()
-    val back: () -> Unit = { nav.popBackStack() }
+    // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
+    val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
     NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
-        composable(Route.TABS) { Tabs(database, model, profile, today, openSettings = { nav.navigate(Route.SETTINGS) }) }
+        composable(Route.TABS) {
+            Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
+                plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") })
+        }
+        composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = null)
+            val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+            val preparing by model.recipes.preparing.collectAsState()
+            val sessions by model.recipes.sessions.collectAsState()
+            val plan = plans?.firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == id } } }
+            val meal = plan?.days?.flatMap { it.meals }?.firstOrNull { it.id == id }
+            val scope = rememberCoroutineScope()
+            if (plans != null && meal == null) LaunchedEffect(Unit) { if (nav.currentBackStackEntry?.id == entry.id) back() }
+            if (meal != null && plan != null) {
+                val session = meal.prepSessionRef?.let { ref -> plan.plan.prepSessions.firstOrNull { it.index == ref } }
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealDetailScreen(
+                        meal, plan.plan.isCurrent, state.isBusy,
+                        meal.id in preparing || (meal.prepSessionRef != null && "${plan.plan.id}-${meal.prepSessionRef}" in sessions),
+                        saved, members, prefs.settings(members.flatMap { it.allergies }).allergies, prefs.supplements, session?.title,
+                        MealActions(
+                            replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = {},
+                            prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
+                            openSession = null,
+                        ),
+                        back,
+                    )
+                }
+            }
+        }
+        composable(Route.NEW_WEEK, listOf(navArgument("from") { type = NavType.LongType; defaultValue = -1L })) { entry ->
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+            val leftovers = remember(plans) {
+                plans.maxByOrNull { it.plan.startDayKey }?.let { last ->
+                    app.shreddish.core.ShoppingListBuilder.leftovers(app.shreddish.core.ShoppingListBuilder.buildFromDays(last.days.map { it.dto }, pantry = last.plan.pantry))
+                } ?: emptyList()
+            }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
+                    back()
+                    model.generateWeek(start, days, pantry, recipes)
+                }, back)
+            }
+        }
+        composable(Route.REGENERATE, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            val store = remember { PlanStore(database) }
+            var suggestions by remember { mutableStateOf(emptyList<app.shreddish.core.IngredientDTO>()) }
+            LaunchedEffect(id) {
+                val plan = store.active().firstOrNull { p -> p.days.any { it.day.id == id } } ?: return@LaunchedEffect
+                suggestions = store.uneatenIngredients(listOfNotNull(store.previousPlan(plan.plan), plan), today)
+            }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                RegenerateDayScreen(suggestions, start = { pantry -> back(); model.regenerateDay(id, pantry) }, back)
+            }
+        }
         composable(Route.SETTINGS) {
             val appearance by model.appearance.collectAsState()
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -194,7 +263,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
 private enum class Tab { WEEK, PROFILE }
 
 @Composable
-private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, openSettings: () -> Unit) {
+private fun Tabs(
+    database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
+    preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
     val store = remember { PlanStore(database) }
@@ -218,7 +290,11 @@ private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileE
             when (tab) {
                 Tab.WEEK -> WeekScreen(
                     plans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
-                    WeekActions(plan = { start -> model.generateWeek(start) }, delete = model::deletePlan),
+                    WeekActions(
+                        plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
+                        regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo,
+                    ),
+                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
                 )
                 Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
             }
