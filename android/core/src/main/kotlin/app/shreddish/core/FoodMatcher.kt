@@ -108,3 +108,11 @@ object FoodMatcher {
     private val RAW = setOf("cru")
     private val NEUTRAL = setOf("chair", "peau", "viande", "standard", "entier", "entiere", "frai", "fraiche", "sec", "nature")
 }
+
+/** Recherche d'un aliment dans la table Ciqual (portage de `FoodSearch`) : les plus proches d'abord. */
+object FoodSearch {
+    fun search(query: String, catalog: FoodCatalog = FoodCatalog.shared, limit: Int = 30): List<Food> {
+        if (query.trim().length < 2) return emptyList()
+        return FoodMatcher.rank(query, catalog).take(limit).map { it.first }
+    }
+}

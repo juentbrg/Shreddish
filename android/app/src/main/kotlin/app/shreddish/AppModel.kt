@@ -337,6 +337,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
         return store.upcomingMeals(listOf(name), LocalDate.now())
     }
 
+    /** Résolveur Ciqual de l'appareil (éditeur de repas). */
+    fun resolver(preferences: PreferencesEntity) = app.shreddish.core.NutritionResolver(cache = matchCache, supplements = preferences.settings().supplements)
+
     fun toggleSaved(meal: app.shreddish.core.MealDTO) { scope.launch { database.recipes().toggle(meal) } }
 
     fun updateMeal(mealId: Long, meal: app.shreddish.core.MealDTO) { scope.launch { store.updateMeal(mealId, meal) } }

@@ -62,6 +62,7 @@ import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.meal.MealActions
 import app.shreddish.ui.meal.MealDetailScreen
+import app.shreddish.ui.meal.MealEditScreen
 import androidx.compose.runtime.LaunchedEffect
 import app.shreddish.ui.week.WeekGenerationScreen
 import app.shreddish.ui.week.WeekScreen
@@ -130,6 +131,7 @@ private object Route {
     const val MEMBER = "settings/member?id={id}"
     const val PRIVACY = "settings/privacy"
     const val MEAL = "meal/{id}"
+    const val MEAL_EDIT = "meal/{id}/edit"
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
 }
@@ -167,11 +169,24 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         meal.id in preparing || (meal.prepSessionRef != null && "${plan.plan.id}-${meal.prepSessionRef}" in sessions),
                         saved, members, prefs.settings(members.flatMap { it.allergies }).allergies, prefs.supplements, session?.title,
                         MealActions(
-                            replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = {},
+                            replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = null,
                         ),
                         back,
+                    )
+                }
+            }
+        }
+        composable(Route.MEAL_EDIT, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
+            LaunchedEffect(id) { meal = database.plans().meal(id) }
+            meal?.let { current ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealEditScreen(
+                        current.dto, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
+                        stringResource(R.string.modifier_le_repas), save = { model.updateMeal(id, it) }, back,
                     )
                 }
             }
