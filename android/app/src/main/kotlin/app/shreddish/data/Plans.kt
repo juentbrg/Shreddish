@@ -142,6 +142,9 @@ interface PlanDao {
     @Query("SELECT * FROM plan WHERE isCurrent = 1 ORDER BY startDayKey")
     suspend fun activePlans(): List<PlanEntity>
 
+    @Query("SELECT * FROM plan ORDER BY createdAtMillis DESC")
+    fun observeAllPlans(): Flow<List<PlanEntity>>
+
     @Query("SELECT * FROM plan WHERE isCurrent = 0 ORDER BY createdAtMillis DESC")
     suspend fun pastPlans(): List<PlanEntity>
 
@@ -319,7 +322,12 @@ class PlanStore(private val database: ShreddishDatabase) {
     }
 
     /** Plannings actifs avec leurs jours et repas, relus à chaque changement. */
-    fun observeActive(): Flow<List<PlanWithDays>> = combine(dao.observeActivePlans(), dao.observeDays(), dao.observeMeals(), database.journal().observeExtras()) { plans, days, meals, extras ->
+    fun observeActive(): Flow<List<PlanWithDays>> = observe(dao.observeActivePlans())
+
+    /** Tous les plannings, historique compris, du plus récent au plus ancien. */
+    fun observeAll(): Flow<List<PlanWithDays>> = observe(dao.observeAllPlans())
+
+    private fun observe(source: Flow<List<PlanEntity>>): Flow<List<PlanWithDays>> = combine(source, dao.observeDays(), dao.observeMeals(), database.journal().observeExtras()) { plans, days, meals, extras ->
         val mealsByDay = meals.groupBy { it.dayId }
         val extrasByDay = extras.groupBy { it.dayId }
         val daysByPlan = days.groupBy { it.planId }
@@ -396,6 +404,20 @@ class PlanStore(private val database: ShreddishDatabase) {
     companion object {
         /** Repas par moment de la journée, ordre de l'IA gardé à moment égal. */
         fun sortedMeals(meals: List<MealDTO>) = meals.withIndex().sortedWith(compareBy({ it.value.type.sortIndex }, { it.index })).map { it.value }
+
+        /** Semaines parcourables : historique (sans chevauchement, avant les plannings actifs) puis plannings actifs. */
+        fun browsableWeeks(active: List<PlanWithDays>, history: List<PlanWithDays>): List<PlanWithDays> {
+            val sortedActive = active.sortedBy { it.plan.startDayKey }
+            val firstActive = sortedActive.firstOrNull()?.plan?.startDay
+            val kept = mutableListOf<PlanWithDays>()
+            for (plan in history.sortedByDescending { it.plan.createdAtMillis }) {
+                if (plan.days.isEmpty()) continue
+                if (firstActive != null && !plan.endDay.isBefore(firstActive)) continue
+                if (kept.any { !it.plan.startDay.isAfter(plan.endDay) && !plan.plan.startDay.isAfter(it.endDay) }) continue
+                kept += plan
+            }
+            return kept.sortedBy { it.plan.startDayKey } + sortedActive
+        }
 
         /** Planning à montrer : celui qui contient aujourd'hui, sinon le prochain, sinon le dernier. */
         fun focusPlan(plans: List<PlanWithDays>, today: LocalDate): PlanWithDays? {

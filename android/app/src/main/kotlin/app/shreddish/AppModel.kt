@@ -501,6 +501,16 @@ class AppModel(private val context: Context, private val database: ShreddishData
             result.warnings
         }
 
+    /** Repas à venir qui contiennent un aliment banni. */
+    suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
+        store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
+
+    /** Ticket d'un planning (tous les repas, mangés compris) face au budget. */
+    suspend fun weekBudget(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.WeekBudget? {
+        val preferences = database.preferences().read() ?: return null
+        return app.shreddish.ui.week.WeekBudget(shopping.fullSummary(plan), preferences, app.shreddish.core.BudgetBasis.of(preferences.budgetBasisRaw))
+    }
+
     /** Courses estimées au-dessus du plafond, tant qu'elles ne sont pas validées (planning en cours ou à venir). */
     suspend fun overCeilingText(plan: app.shreddish.data.PlanWithDays): String? {
         if (plan.endDay.isBefore(LocalDate.now())) return null
