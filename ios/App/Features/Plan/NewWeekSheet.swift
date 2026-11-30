@@ -200,12 +200,19 @@ struct BudgetFloorNote: View {
     var body: some View {
         Label {
             let amount = Format.money(minimum, whole: true)
-            Text("""
-            Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement le \
-            plafond. Les repas viseront les produits les moins chers.
-            """)
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("""
+                Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement \
+                le plafond. Les repas viseront les produits les moins chers.
+                """)
+                    .foregroundStyle(Theme.ink)
+                Text("""
+                Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance \
+                absorbe l'écart, et tes tickets de caisse ajustent les prix.
+                """)
+                    .foregroundStyle(Theme.muted)
+            }
+            .font(Theme.text(.footnote))
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.tomato)
         }

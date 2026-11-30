@@ -42,7 +42,7 @@ final class Prices {
     /// Raccourcis de budget dans la devise locale.
     var budgetPresets: [Double] { [40.0, 50, 60, 80, 100].map(level.localBudget) }
 
-    /// Préférences neuves : budget par défaut converti (56 € en France, 75 CHF en Suisse).
+    /// Préférences neuves : budget par défaut converti (60 € en France, 80 CHF en Suisse).
     func newPreferences() -> Preferences {
         let preferences = Preferences()
         preferences.weeklyBudget = level.localBudget(preferences.weeklyBudget)

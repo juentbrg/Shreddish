@@ -72,7 +72,7 @@ public final class Preferences {
         equipment = []
         batchCooking = false
         aiModel = Self.defaultAIModel
-        weeklyBudgetEUR = 56
+        weeklyBudgetEUR = 60
         budgetTolerance = Self.defaultTolerance
     }
 

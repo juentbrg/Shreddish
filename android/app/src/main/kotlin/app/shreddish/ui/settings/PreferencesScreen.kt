@@ -208,13 +208,14 @@ private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Uni
             },
             style = note, color = Theme.palette.muted,
         )
+        Text(stringResource(R.string.estimation_sur_des_prix_moyens_nationaux_souvent), style = note, color = Theme.palette.muted)
         if (level.isCalibrated) androidx.compose.material3.TextButton(onClick = resetPrices, modifier = Modifier.testTag("resetPriceCalibration")) {
             Text(stringResource(R.string.revenir_aux_prix_moyens), color = Theme.palette.accent)
         }
     }) {
         var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
         FormRow(stringResource(R.string.par_semaine)) {
-            InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "56",
+            InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "60",
                 Modifier.width(110.dp).testTag("weeklyBudget"), number = true, align = TextAlign.End)
             Text(java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault()), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
         }

@@ -13,17 +13,16 @@ dans le prompt.
   (RGPD), effacé par « Supprimer toutes mes données ».
 - FR-2702 Le montant comparé au budget suit le réglage partout : avertissements de génération, reprise des
   jours trop chers, pastille et barre de l'onglet Courses, carte de la semaine, carte de partage.
-- FR-2703 Courses au-dessus du plafond après génération (amendé le 2026-11-30) : 3 tours au plus, 6 repas au
+- FR-2703 Courses au-dessus du plafond après génération (amendé le 2026-11-30) : avertissement seulement, aucun
+  appel de plus ; la reprise passe par « Réduire le coût » (FR-2703b). Reprise : 3 tours au plus, 6 repas au
   plus par tour. Chaque tour part des lignes de courses (paquets entiers) classées par coût par repas qui les
-  utilise, la plus haute d'abord (une ligne chère utilisée par peu de repas disparaît du ticket en peu
-  d'appels), et prend leurs repas du plus cher au moins cher jusqu'à couvrir l'écart au budget ; recettes
-  sauvegardées, repas de session et repas verrouillés exclus. Chaque repas est renvoyé à l'IA en parallèle avec
-  le total des courses, le budget, son coût, les produits à retirer (« Sans : … ») et les ingrédients déjà
-  achetés pour la semaine. Les remplaçants d'une même ligne sont essayés ensemble (un paquet ne quitte le ticket
-  que si tous ses repas changent), puis un par un ; gardés si la semaine coûte moins, sans s'écarter des
-  cibles du jour ni répéter un plat. Arrêt sous le plafond ou quand un tour gagne moins de 1 €. Visée : le
-  budget, pas le plafond. Jamais la semaine entière. Choix des repas partagé iOS / Android
-  (`BudgetReduction`, `shared/golden/budget.json`).
+  utilise, la plus haute d'abord, et prend leurs repas du plus cher au moins cher jusqu'à couvrir l'écart au
+  budget ; recettes sauvegardées, repas de session et repas verrouillés exclus. Chaque repas est renvoyé à l'IA
+  en parallèle (brouillon sans étapes) avec le total des courses, le budget, son coût, les produits à retirer
+  (« Sans : … ») et les ingrédients déjà achetés. Remplaçants d'une même ligne essayés ensemble, puis un par un ;
+  gardés si la semaine coûte moins, sans s'écarter des cibles du jour (protéines : 5 g au plus sous la cible)
+  ni répéter un plat. Arrêt sous le plafond ou quand un tour gagne moins de 1 €. Choix des repas partagé
+  iOS / Android (`BudgetReduction`, `shared/golden/budget.json`).
 - FR-2703b Encore au-dessus du plafond : l'avertissement (pleine largeur) propose « Réduire le coût », même
   reprise sur le planning enregistré, repas mangés ou sautés gardés.
 - FR-2707 Repères de prix (`BudgetGuide`) tirés du catalogue : sources de protéines (au moins 7 g pour 100 g et
@@ -36,6 +35,13 @@ dans le prompt.
   légumes, réparti sur la cible de protéines, × 1,5, jamais sous les 4 moins chères) et le minimum de la tâche.
   Consigne : protéine principale sous ce plafond, les plus chères jamais ; peu de produits différents,
   réutilisés pour finir les paquets. Les listes de produits « bon marché » écrites en dur sont retirées.
+- FR-2710 Génération rapide (2026-11-30) : réponse compacte de l'IA, ingrédient en une ligne « nom | quantité
+  unité » (« Œuf | 2 piece (60 g) », motif imposé par le schéma, rayon déduit par l'application) ; plat répété
+  jamais motif de rejet de la semaine : les déjeuners et dîners en trop (même composition plus de 2 fois)
+  remplacés un par un par un repas brouillon sans étapes (`MealDraftResponse`), jours hors cible régénérés ;
+  ingrédients ambigus de toutes les reprises demandés en un seul appel. Consigne de variété alignée sur la
+  composition comptée par l'application. Raisonnement « low » (« none » mesuré : semaine rejetée, kcal +7 %,
+  protéines sous la cible).
 - FR-2709 Avant de générer : plafond de la période sous le minimum estimé (foyer et niveau de prix compris)
   → note « Budget sous le minimum estimé… » dans « Planifier » et sous le budget dans Préférences.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
@@ -67,6 +73,12 @@ Après (FR-2703, FR-2707 à FR-2709) : tickets 69,99 / 49,38 / 68,98 € (moyenn
 protéines 171 à 178 g chaque jour (premier essai sans sources maigres : jusqu'à 143 g, corrigé), 20 à 29 appels,
 3,5 à 6 min. Minimum estimé pour ce profil : 64,61 € ; 55 € déclenche la note FR-2709. Lignes restantes : poulet
 entier et fromage blanc (utilisés partout, inamovibles), huile d'olive (bouteille entière, 6,23 €).
+
+Génération (mêmes conditions, 2026-11-30) : avant 118 s, 31 appels (semaine 56 s, réduction 3 tours 36 s,
+reprises par jour) ; après FR-2710 : 32 à 37 s, 4 à 7 appels, 4 400 à 6 800 jetons en sortie, protéines 171 à
+176 g, tickets 58,62 / 64,09 / 69,73 € sans reprise du coût. Budget par défaut : 60 € + 10 %, note « prix moyens
+nationaux » sous le budget. Semaine jour par jour en parallèle mesurée : 33 s mais 13 à 16 appels et 1,5 fois
+les jetons ; écartée.
 
 ## Statut au 2026-11-29
 Implémenté : `BudgetBasis`, `Cut`, `SmartBuy`, `SmartBuyChoices` (ShreddishCore, testés), réglage, barre,

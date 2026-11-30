@@ -163,7 +163,7 @@ private struct BudgetSection: View {
             HStack {
                 Text("Par semaine")
                 Spacer()
-                TextField("56", value: budget, format: .number.precision(.fractionLength(0...2)).locale(Format.locale))
+                TextField("60", value: budget, format: .number.precision(.fractionLength(0...2)).locale(Format.locale))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 90)
@@ -225,6 +225,7 @@ private struct BudgetSection: View {
                         ? LocalizedStringKey("Ticket de caisse : tout ce que tu paies, stock pour la suite compris.")
                         : "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.")
                     Text(Self.priceNote(Prices.shared.level))
+                    Text(Self.estimateNote)
                     if Prices.shared.level.isCalibrated {
                         Button("Revenir aux prix moyens") {
                             Prices.shared.resetCalibration(at: model.clock.now, in: context)
@@ -236,6 +237,12 @@ private struct BudgetSection: View {
             }
         }
     }
+
+    /// Limite de l'estimation, visible sous le budget (spec 027).
+    private static let estimateNote: LocalizedStringKey = """
+    Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance absorbe \
+    l'écart, et tes tickets de caisse ajustent les prix.
+    """
 
     /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets
     /// (automatique, discret).

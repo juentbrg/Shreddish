@@ -21,9 +21,10 @@ pub struct Ticket {
 /// Schémas de réponse admis par type de ticket (FR-2303).
 pub fn allows(kind: Kind, schema: &str) -> bool {
     let allowed: &[&str] = match kind {
-        Kind::Week => &["WeekPlanResponse", "DayPlanResponse", "FoodMatchResponse"],
-        Kind::Day => &["DayPlanResponse", "FoodMatchResponse"],
-        Kind::Meal => &["MealReplacementResponse", "FoodMatchResponse"],
+        // Repas brouillon : plat répété remplacé pendant la génération, ou « Réduire le coût » (spec 027).
+        Kind::Week => &["WeekPlanResponse", "DayPlanResponse", "MealDraftResponse", "FoodMatchResponse"],
+        Kind::Day => &["DayPlanResponse", "MealDraftResponse", "FoodMatchResponse"],
+        Kind::Meal => &["MealReplacementResponse", "MealDraftResponse", "FoodMatchResponse"],
         // Déroulé de batch cooking : à la place des recettes des repas préparés (spec 025, FR-2505).
         Kind::Recipe => &["RecipeResponse", "PrepSessionResponse"],
     };

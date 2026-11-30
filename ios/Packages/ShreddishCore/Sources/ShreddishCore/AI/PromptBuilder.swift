@@ -381,8 +381,8 @@ public enum PromptBuilder {
         semoule et pommes de terre se cuisent à la casserole : aucun cuiseur nécessaire, varie les féculents \
         (riz au moins 2 fois par semaine sauf si exclu).
         - owned_supplements : compléments déjà possédés, coût 0. kind "macro" (whey, gainer…) : utilise-le pour \
-        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g, \
-        aisle "autre". Si serving_g et les valeurs par dose sont présents, \
+        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g. \
+        Si serving_g et les valeurs par dose sont présents, \
         macros du complément = quantité ÷ serving_g × kcal_per_serving, protein_g_per_serving, \
         carbs_g_per_serving, fat_g_per_serving ; indique la dose en scoops (ex. « 1 scoop de 30 g »). \
         kind "dose" (créatine, vitamines, oméga-3…) : ni macro ni ingrédient, la prise est ajoutée par \
@@ -392,12 +392,15 @@ public enum PromptBuilder {
         - time : heure conseillée « HH:mm » de chaque repas, cohérente sur la journée (petit-déjeuner 7:00-9:00, \
         déjeuner 12:00-13:30, dîner 19:00-21:00, collation selon l'entraînement).
         \(fastingRules)
-        - Quantités en g, ml ou piece, pesées crues / non cuites. unit "piece" seulement pour ce qui se compte \
-        (œufs, fruits, tortillas), avec piece_g = poids d'une pièce en g ; sinon piece_g = null.
+        - Ingrédient = une ligne « nom | quantité unité », unité g, ml ou piece, pesée crue / non cuite (ex. « Riz \
+        basmati cru | 80 g », « Lait demi-écrémé | 200 ml »). piece seulement pour ce qui se compte (œufs, fruits, \
+        tortillas), suivi du poids d'une pièce (ex. « Œuf | 2 piece (60 g) »).
         - Semaine et jour : pas d'étapes, les recettes sont rédigées ensuite.
         - Variété : un même plat principal au plus 2 fois par semaine, sauf préparation batch cooking. Change \
-        vraiment de plat, pas seulement de nom : la même association protéine principale + féculent (ex. \
-        poulet + riz, thon + pâtes) au plus 2 fois par semaine sur les déjeuners et dîners.
+        vraiment de plat, pas seulement de nom : sur les déjeuners et dîners, la même composition au plus 2 fois \
+        par semaine. Composition = aliments de plus de 30 g hors légumes et matières grasses (protéines, \
+        féculents, légumineuses, pommes de terre) : poulet + riz, poulet + lentilles, poulet + pommes de terre \
+        sont 3 compositions différentes, chacune 2 fois au plus. Compte-les avant de répondre.
         - Privilégie liked_foods. Avocat, banane, pomme, citron, poivron, oignon et autre fruit ou légume entamé : ½ pièce minimum.
         - task "week" : toujours day_count jours, day_offset 0 à day_count - 1 (0 = jour de génération), \
         weekly_budget_eur couvre ces jours. La période est fixe : jamais un motif d'infeasible.

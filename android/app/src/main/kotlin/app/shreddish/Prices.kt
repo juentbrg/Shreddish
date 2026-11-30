@@ -49,7 +49,7 @@ class Prices(context: Context, private val database: ShreddishDatabase) {
     val budgetPresets get() = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(_level.value::localBudget)
 
     /** Budget par défaut converti (55 € en France, 75 CHF en Suisse). */
-    val defaultBudget get() = _level.value.localBudget(56.0)
+    val defaultBudget get() = _level.value.localBudget(60.0)
 
     private companion object { const val CALIBRATION_START = "priceCalibrationStart" }
 }

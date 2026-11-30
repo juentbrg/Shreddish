@@ -11075,6 +11075,13 @@
               "Chili sin carne"
             ],
             "case" : "kcalRecomputed"
+          },
+          {
+            "args" : [
+              "poulet riz brocoli",
+              3
+            ],
+            "case" : "repetitiveMeal"
           }
         ],
         "fatal" : [
@@ -11083,13 +11090,6 @@
               "fruits rouges surgeles"
             ],
             "case" : "implausiblePrice"
-          },
-          {
-            "args" : [
-              "poulet riz brocoli",
-              3
-            ],
-            "case" : "repetitiveMeal"
           }
         ],
         "warnings" : [
@@ -63042,6 +63042,13 @@
               "Plat 70-5-2"
             ],
             "case" : "kcalRecomputed"
+          },
+          {
+            "args" : [
+              "poulet riz brocoli",
+              3
+            ],
+            "case" : "repetitiveMeal"
           }
         ],
         "fatal" : [
@@ -63050,13 +63057,6 @@
               "Herbes de Provence  séchées"
             ],
             "case" : "implausiblePrice"
-          },
-          {
-            "args" : [
-              "poulet riz brocoli",
-              3
-            ],
-            "case" : "repetitiveMeal"
           }
         ],
         "warnings" : [
@@ -129499,9 +129499,7 @@
               6
             ],
             "case" : "mealTimesFitted"
-          }
-        ],
-        "fatal" : [
+          },
           {
             "args" : [
               "poulet riz brocoli",
@@ -129510,6 +129508,727 @@
             "case" : "repetitiveMeal"
           }
         ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "days" : [
+            {
+              "day_offset" : 0,
+              "meals" : [
+                {
+                  "carbs_g" : 81,
+                  "cost_eur" : 1.8200000000000001,
+                  "fat_g" : 14,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Thon en conserve",
+                      "quantity" : 40,
+                      "unit" : "ml"
+                    }
+                  ],
+                  "kcal" : 674,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 12,
+                  "protein_g" : 56,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 25,
+                  "cost_eur" : 33.850000000000001,
+                  "fat_g" : 24,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 2.6200000000000001,
+                      "name" : "Pain de mie",
+                      "quantity" : 260,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 3.0899999999999999,
+                      "name" : "Crevette  élevage",
+                      "quantity" : 70,
+                      "unit" : "ml",
+                      "unit_price_eur" : 44.200000000000003
+                    },
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 28.140000000000001,
+                      "name" : "Eau minérale Puits St-Georges  embouteillée",
+                      "quantity" : 650,
+                      "unit" : "g",
+                      "unit_price_eur" : 43.299999999999997
+                    }
+                  ],
+                  "kcal" : 468,
+                  "name" : "Plat 146-0-1",
+                  "prep_minutes" : 44,
+                  "protein_g" : 38,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 64,
+                  "cost_eur" : 0.46999999999999997,
+                  "fat_g" : 7,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "pommes de terre",
+                      "quantity" : 350.00000000000006,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 399,
+                  "name" : "Bowl saumon",
+                  "prep_minutes" : 41,
+                  "protein_g" : 20,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 1,
+              "meals" : [
+                {
+                  "carbs_g" : 73,
+                  "cost_eur" : 21.52,
+                  "fat_g" : 30,
+                  "ingredients" : [
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 21.52,
+                      "name" : "Céleri-rave  cru",
+                      "quantity" : 800,
+                      "unit" : "g",
+                      "unit_price_eur" : 26.899999999999999
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Laurier  feuille",
+                      "quantity" : 1350,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Carottes",
+                      "piece_g" : 291,
+                      "quantity" : 1.8,
+                      "unit" : "piece"
+                    },
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Carottes",
+                      "piece_g" : 110,
+                      "quantity" : 2.9000000000000004,
+                      "unit" : "piece"
+                    }
+                  ],
+                  "kcal" : 662,
+                  "name" : "Plat 146-1-0",
+                  "prep_minutes" : 6,
+                  "protein_g" : 25,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 72,
+                  "cost_eur" : 4.0099999999999998,
+                  "fat_g" : 10,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "pois chiches conserve",
+                      "quantity" : 1150.0000000000002,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Skyr nature",
+                      "quantity" : 300,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "autre",
+                      "cost_eur" : 0,
+                      "name" : "Oignon  cru",
+                      "piece_g" : 117,
+                      "quantity" : 0.60000000000000009,
+                      "unit" : "piece"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "Chocolat noir fourré praliné  tablette",
+                      "quantity" : 20,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 442,
+                  "name" : "Plat 146-1-1",
+                  "prep_minutes" : 27,
+                  "protein_g" : 16,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 50,
+                  "cost_eur" : 4.25,
+                  "fat_g" : 2,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Sauce vinaigrette allégée en matière grasse (25 à 50% d'huile)  préemballée",
+                      "quantity" : 1450.0000000000002,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "fruits_legumes",
+                      "cost_eur" : 0.19,
+                      "name" : "pomme",
+                      "quantity" : 280,
+                      "unit" : "ml"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "Filet de poulet",
+                      "quantity" : 1000,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "fruits_legumes",
+                      "cost_eur" : 0,
+                      "name" : "Bonbon dur  au caramel",
+                      "quantity" : 210,
+                      "unit" : "ml"
+                    }
+                  ],
+                  "kcal" : 334,
+                  "name" : "Plat 146-1-2",
+                  "prep_minutes" : 8,
+                  "protein_g" : 29,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 2,
+              "meals" : [
+                {
+                  "carbs_g" : 73,
+                  "cost_eur" : 6.0899999999999999,
+                  "fat_g" : 25,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Avocats",
+                      "quantity" : 700.00000000000011,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Emmental",
+                      "quantity" : 600.00000000000011,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Yaourt nature 0 %",
+                      "quantity" : 160,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Thon  à la catalane ou à l'escabèche (sauce tomate)",
+                      "piece_g" : 42,
+                      "quantity" : 1.3,
+                      "unit" : "piece"
+                    }
+                  ],
+                  "kcal" : 749,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 35,
+                  "protein_g" : 58,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 74,
+                  "cost_eur" : 29.460000000000001,
+                  "fat_g" : 13,
+                  "ingredients" : [
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 29.460000000000001,
+                      "name" : "brocoli",
+                      "quantity" : 600.00000000000011,
+                      "unit" : "g",
+                      "unit_price_eur" : 49.100000000000001
+                    },
+                    {
+                      "aisle" : "autre",
+                      "cost_eur" : 0,
+                      "name" : "Poivre de Cayenne ou piment de Cayenne  poudre",
+                      "quantity" : 150,
+                      "unit" : "ml"
+                    },
+                    {
+                      "aisle" : "autre",
+                      "cost_eur" : 0,
+                      "name" : "Confiture de fraise (extra ou classique)",
+                      "piece_g" : 257,
+                      "quantity" : 1.2000000000000002,
+                      "unit" : "piece"
+                    }
+                  ],
+                  "kcal" : 473,
+                  "name" : "Plat 146-2-1",
+                  "prep_minutes" : 32,
+                  "protein_g" : 15,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 76,
+                  "cost_eur" : 2.4300000000000002,
+                  "fat_g" : 4,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Pomme  sèche",
+                      "quantity" : 140,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Chocolat noir fourré praliné  tablette",
+                      "quantity" : 1300,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 536,
+                  "name" : "Plat 146-2-2",
+                  "prep_minutes" : 23,
+                  "protein_g" : 49,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 3,
+              "meals" : [
+                {
+                  "carbs_g" : 58,
+                  "cost_eur" : 0.14999999999999999,
+                  "fat_g" : 19,
+                  "ingredients" : [
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0,
+                      "name" : "Salsifis  surgelé",
+                      "quantity" : 220,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0.14999999999999999,
+                      "name" : "legumes surgeles",
+                      "piece_g" : 253,
+                      "quantity" : 1.5,
+                      "unit" : "piece",
+                      "unit_price_eur" : 0.10000000000000001
+                    }
+                  ],
+                  "kcal" : 407,
+                  "name" : "Plat 146-3-0",
+                  "prep_minutes" : 0,
+                  "protein_g" : 1,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 50,
+                  "cost_eur" : 2.8500000000000001,
+                  "fat_g" : 11,
+                  "ingredients" : [
+                    {
+                      "aisle" : "autre",
+                      "cost_eur" : 0,
+                      "name" : "Abricot au sirop léger  appertisé",
+                      "quantity" : 230,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0,
+                      "name" : "noix de cajou",
+                      "quantity" : 200,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Pâte brisée  pur beurre",
+                      "quantity" : 110,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 311,
+                  "name" : "Plat 146-3-1",
+                  "prep_minutes" : 5,
+                  "protein_g" : 3,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 35,
+                  "cost_eur" : 6.7000000000000002,
+                  "fat_g" : 25,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Fève à écosser  fraîche",
+                      "quantity" : 70,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "lentilles conserve",
+                      "quantity" : 170,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 577,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 8,
+                  "protein_g" : 53,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 4,
+              "meals" : [
+                {
+                  "carbs_g" : 69,
+                  "cost_eur" : 4.6799999999999997,
+                  "fat_g" : 23,
+                  "ingredients" : [
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "Pomme  sèche",
+                      "quantity" : 160,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0,
+                      "name" : "Chocolat blanc  tablette",
+                      "quantity" : 1450.0000000000002,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0,
+                      "name" : "Lentilles",
+                      "quantity" : 270,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "fruits_legumes",
+                      "cost_eur" : 4.6799999999999997,
+                      "name" : "Noix",
+                      "quantity" : 240,
+                      "unit" : "g",
+                      "unit_price_eur" : 19.5
+                    }
+                  ],
+                  "kcal" : 703,
+                  "name" : "Pâtes au thon",
+                  "prep_minutes" : 42,
+                  "protein_g" : 55,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 75,
+                  "cost_eur" : 2.04,
+                  "fat_g" : 13,
+                  "ingredients" : [
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0.46999999999999997,
+                      "name" : "beurre cacahuete",
+                      "quantity" : 1450.0000000000002,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "Wrap jambon crudités",
+                      "quantity" : 550,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 645,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 26,
+                  "protein_g" : 57,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 47,
+                  "cost_eur" : 8.0399999999999991,
+                  "fat_g" : 32,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Sardine  à l'huile d'olive",
+                      "piece_g" : 207,
+                      "quantity" : 0.80000000000000004,
+                      "unit" : "piece"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "tournesol graines",
+                      "quantity" : 160,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Base de pizza (pâte et sauce à la tomate)  crue",
+                      "quantity" : 90,
+                      "unit" : "ml"
+                    },
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 8.0399999999999991,
+                      "name" : "Semoule",
+                      "quantity" : 400,
+                      "unit" : "g",
+                      "unit_price_eur" : 20.100000000000001
+                    }
+                  ],
+                  "kcal" : 564,
+                  "name" : "Plat 146-4-2",
+                  "prep_minutes" : 11,
+                  "protein_g" : 22,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 5,
+              "meals" : [
+                {
+                  "carbs_g" : 27,
+                  "cost_eur" : 1.6599999999999999,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Riz basmati",
+                      "quantity" : 250,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 403,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 23,
+                  "protein_g" : 40,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 24,
+                  "cost_eur" : 4.4500000000000002,
+                  "fat_g" : 11,
+                  "ingredients" : [
+                    {
+                      "aisle" : "surgeles",
+                      "cost_eur" : 0,
+                      "name" : "Fruits rouges surgelés",
+                      "piece_g" : 121,
+                      "quantity" : 0.20000000000000001,
+                      "unit" : "piece"
+                    }
+                  ],
+                  "kcal" : 211,
+                  "name" : "Bowl saumon",
+                  "prep_minutes" : 35,
+                  "protein_g" : 4,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 37,
+                  "cost_eur" : 0.41999999999999998,
+                  "fat_g" : 31,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Confiture de fraise (extra ou classique)",
+                      "quantity" : 250,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0.41999999999999998,
+                      "name" : "pates completes",
+                      "quantity" : 10,
+                      "unit" : "g",
+                      "unit_price_eur" : 42.299999999999997
+                    },
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Vin blanc sec",
+                      "quantity" : 950.00000000000011,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 567,
+                  "name" : "Plat 146-5-2",
+                  "prep_minutes" : 1,
+                  "protein_g" : 35,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 6,
+              "meals" : [
+                {
+                  "carbs_g" : 51,
+                  "cost_eur" : 4.6699999999999999,
+                  "fat_g" : 27,
+                  "ingredients" : [
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Noix du Brésil ou noix d'Amazonie  sans sel ajouté",
+                      "quantity" : 110,
+                      "unit" : "ml"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "boeuf hache 5",
+                      "quantity" : 120,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 667,
+                  "name" : "Plat 146-6-0",
+                  "prep_minutes" : 24,
+                  "protein_g" : 55,
+                  "time" : "08:00",
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 40,
+                  "cost_eur" : 3.5600000000000001,
+                  "fat_g" : 11,
+                  "ingredients" : [
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 0,
+                      "name" : "porc filet mignon",
+                      "piece_g" : 225,
+                      "quantity" : 2.9000000000000004,
+                      "unit" : "piece"
+                    }
+                  ],
+                  "kcal" : 355,
+                  "name" : "Plat 146-6-1",
+                  "prep_minutes" : 18,
+                  "protein_g" : 24,
+                  "time" : "12:30",
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 19,
+                  "cost_eur" : 4.7000000000000002,
+                  "fat_g" : 11,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 1.76,
+                      "name" : "Salade de carottes râpées  avec sauce",
+                      "piece_g" : 109,
+                      "quantity" : 1.3,
+                      "unit" : "piece"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Céréales pour petit déjeuner fourrées au lait ou à la vanille  enrichies en vitamines et minéraux",
+                      "quantity" : 280,
+                      "unit" : "ml"
+                    },
+                    {
+                      "aisle" : "cremerie",
+                      "cost_eur" : 0,
+                      "name" : "Crème d'Isigny  >= 35% MG",
+                      "quantity" : 180,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "boulangerie",
+                      "cost_eur" : 0,
+                      "name" : "Chocolat noir",
+                      "quantity" : 300.00000000000006,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 291,
+                  "name" : "Poulet riz brocolis",
+                  "prep_minutes" : 13,
+                  "protein_g" : 29,
+                  "time" : "19:30",
+                  "type" : "dinner"
+                }
+              ]
+            }
+          ],
+          "prep_sessions" : [
+
+          ]
+        },
         "warnings" : [
           {
             "args" : [
@@ -129559,6 +130278,13 @@
               -0.44411515664690943
             ],
             "case" : "dayOffTarget"
+          },
+          {
+            "args" : [
+              147.81999999999999,
+              67
+            ],
+            "case" : "weekOverBudget"
           }
         ]
       }

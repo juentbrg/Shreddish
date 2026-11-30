@@ -148,31 +148,16 @@ class PlanGeneratorTest {
         assertEquals(1, client.calls.size)
     }
 
-    private fun beefAndTuna(days: List<DayPlanDTO>) =
-        days.flatMap { it.meals }.flatMap { it.ingredients }.count { it.name.startsWith("Boeuf") || it.name.startsWith("Thon") }
-
     private fun cheap(text: String) = text.replace("Boeuf, steak haché 5% MG cru", "Poulet, filet sans peau cru")
         .replace("Thon, au naturel, appertisé, égoutté", "Poulet, filet sans peau cru")
 
+    /** Spec 027 : courses au-dessus du plafond à la génération : avertissement seulement, aucun appel de plus. */
     @Test
-    fun overBudgetMealsAreReplacedCheaper() = runTest {
-        val client = Scripted { call, _ -> if (call.kind == ResponseKind.MEAL) cheap(StubAI.response(call.input)) else null }
+    fun overBudgetWeekIsOnlyFlagged() = runTest {
+        val client = Scripted { _, _ -> null }
         val result = PlanGenerator(client).generateWeek(context(budget = 20.0))
         weekOk(result)
-        assertTrue(client.count(ResponseKind.MEAL) in 1..BudgetReduction.MAX_ROUNDS * BudgetReduction.MAX_MEALS_PER_ROUND)
-        val feedback = client.calls.first { it.kind == ResponseKind.MEAL }.input["previous_attempt_feedback"]!!.jsonPrimitive.content
-        assertTrue(feedback.contains("Courses de la semaine") && feedback.contains("déjà achetés"), feedback)
-        val reference = PlanGenerator(Scripted { _, _ -> null }).generateWeek(context())
-        assertTrue(beefAndTuna(result.plan.days) < beefAndTuna(reference.plan.days))
-    }
-
-    @Test
-    fun weekStillAboveCeilingIsKeptWithWarning() = runTest {
-        // Remplaçants refusés (réponse illisible) : semaine gardée et signalée, pas d'échec.
-        val client = Scripted { call, _ -> if (call.kind == ResponseKind.MEAL) "{}" else null }
-        val result = PlanGenerator(client).generateWeek(context(budget = 20.0))
-        weekOk(result)
-        assertTrue(client.count(ResponseKind.MEAL) > 0)
+        assertEquals(0, client.count(ResponseKind.MEAL_DRAFT))
         assertTrue(result.warnings.any { it is ValidationIssue.WeekOverBudget }, result.warnings.toString())
     }
 
@@ -196,6 +181,28 @@ class PlanGeneratorTest {
         assertEquals(listOf(2), dayCalls.map { it.input["day_offset"]!!.jsonPrimitive.int })
         assertTrue(dayCalls[0].input["previous_attempt_feedback"]!!.jsonPrimitive.content.isNotEmpty())
         assertTrue(result.plan.days[2].meals.all { it.name.endsWith("bis") })
+    }
+
+    /** Semaine du stub au déjeuner identique tous les jours (même nom, mêmes ingrédients). */
+    private fun weekWithSameLunch(input: JsonObject): String {
+        val days = AIResponseDecoder.decodeWeek(StubAI.response(input)).days
+        val lunch = days[0].meals.first { it.type == MealType.LUNCH }
+        val same = days.map { day -> day.copy(meals = day.meals.map { if (it.type == MealType.LUNCH) lunch else it }) }
+        return Json { explicitNulls = false; encodeDefaults = true }.encodeToString(WeekPlanDTO.serializer(), WeekPlanDTO(emptyList(), same))
+    }
+
+    /** Spec 027 : déjeuner répété sur des jours dans la cible : semaine gardée, seuls les repas en trop remplacés. */
+    @Test
+    fun repeatedLunchesAreReplacedOneByOne() = runTest {
+        val client = Scripted { call, _ -> if (call.kind == ResponseKind.WEEK) weekWithSameLunch(call.input) else null }
+        val result = PlanGenerator(client).generateWeek(context())
+        weekOk(result)
+        assertEquals(1, client.count(ResponseKind.WEEK))
+        assertEquals(0, client.count(ResponseKind.DAY))
+        assertTrue(client.count(ResponseKind.MEAL_DRAFT) in 5..7, client.count(ResponseKind.MEAL_DRAFT).toString())
+        val feedback = client.calls.first { it.kind == ResponseKind.MEAL_DRAFT }.input["previous_attempt_feedback"]!!.jsonPrimitive.content
+        assertTrue(feedback.startsWith("Déjeuner ou dîner trop proche"), feedback)
+        assertTrue(VarietyCheck.repeatedDays(result.plan.days).size < 5)
     }
 
     @Test
@@ -285,10 +292,10 @@ class PlanGeneratorTest {
     @Test
     fun reduceCostKeepsLockedMeals() = runTest {
         val week = PlanGenerator(Scripted()).generateWeek(context()).plan
-        val client = Scripted { call, _ -> if (call.kind == ResponseKind.MEAL) cheap(StubAI.response(call.input)) else null }
+        val client = Scripted { call, _ -> if (call.kind == ResponseKind.MEAL_DRAFT) cheap(StubAI.response(call.input)) else null }
         val locked = week.days.flatMap { d -> d.meals.indices.map { "${d.dayOffset}-$it" } }.filter { it.startsWith("0-") }.toSet()
         val result = PlanGenerator(client).reduceCost(context(budget = 20.0), week.days, locked, periodBudget = 20.0)
-        assertTrue(client.count(ResponseKind.MEAL) > 0)
+        assertTrue(client.count(ResponseKind.MEAL_DRAFT) > 0)
         assertEquals(week.days[0], result.days[0])
         assertTrue(result.days.flatMap { it.meals }.any { it.name.contains("remplacé") })
     }

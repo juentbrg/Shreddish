@@ -265,16 +265,6 @@ struct PlanGeneratorTests {
         #expect(inputs.filter { $0.contains("Créatine : 5 g") }.allSatisfy { $0.contains("\"type\":\"snack\"") })
     }
 
-    /// Jours simulés à la viande la moins chère (poulet) : moins chers que bœuf et thon aux prix de la table.
-    func cheapDayText(_ offset: Int) throws -> String {
-        try dayText(offset).replacingOccurrences(of: "Boeuf, steak haché 5% MG cru", with: "Poulet, filet sans peau cru")
-            .replacingOccurrences(of: "Thon, au naturel, appertisé, égoutté", with: "Poulet, filet sans peau cru")
-    }
-
-    static func beefAndTuna(_ plan: WeeklyPlan) -> Int {
-        plan.sortedDays.flatMap(\.meals).flatMap(\.ingredients).filter { $0.name.hasPrefix("Boeuf") || $0.name.hasPrefix("Thon") }.count
-    }
-
     /// Repas simulé à la viande la moins chère (poulet), pour le moment demandé.
     nonisolated static func cheapMealText(_ input: [String: Any]) throws -> String {
         try UITestAITransport.response(for: input)
@@ -284,23 +274,15 @@ struct PlanGeneratorTests {
 
     static let maxReductionCalls = BudgetReduction.maxRounds * BudgetReduction.maxMealsPerRound
 
-    /// Spec 027 : courses au-dessus du plafond : repas les plus chers renvoyés à l'IA avec le total des courses,
-    /// gardés s'ils font baisser la semaine.
-    @Test func overBudgetMealsAreReplacedCheaper() async throws {
+    /// Spec 027 : courses au-dessus du plafond à la génération : avertissement seulement, aucun appel de plus
+    /// (la reprise passe par « Réduire le coût »).
+    @Test func overBudgetWeekIsOnlyFlagged() async throws {
         preferences.weeklyBudgetEUR = 20
-        let meals = (0..<Self.maxReductionCalls).map { _ in Step.inputOutput(Self.cheapMealText) }
-        let transport = ScriptedTransport([.output(try weekText())] + meals)
-        try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
-        #expect((2...1 + Self.maxReductionCalls).contains(transport.requestCount))
-        let input = ScriptedTransport.input(of: transport.requests[1])
-        #expect(input["task"] as? String == "replace_meal")
-        let feedback = try #require(input["previous_attempt_feedback"] as? String)
-        #expect(feedback.contains("Courses de la semaine"))
-        #expect(feedback.contains("déjà achetés"))
-        let plan = try #require(PlanStore.currentPlan(in: context))
-        let week = try weekText()
-        let reference = week.components(separatedBy: "Boeuf, steak").count + week.components(separatedBy: "Thon, au").count - 2
-        #expect(Self.beefAndTuna(plan) < reference)
+        let transport = ScriptedTransport([.output(try weekText())])
+        let warnings = try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
+        #expect(transport.requestCount == 1)
+        #expect(warnings.contains { if case .weekOverBudget = $0 { true } else { false } })
+        #expect(PlanStore.currentPlan(in: context) != nil)
     }
 
     /// Spec 027 : « Réduire le coût » sur un planning enregistré ; repas déjà mangés jamais remplacés.
@@ -318,17 +300,6 @@ struct PlanGeneratorTests {
         #expect(transport.requestCount > 0)
         #expect(plan.sortedDays.first?.sortedMeals.first?.name == eatenName)
         #expect(plan.sortedDays.flatMap(\.meals).contains { $0.name.contains("remplacé") })
-    }
-
-    @Test func weekStillAboveCeilingIsKeptWithWarning() async throws {
-        // Régénération pas moins chère : semaine gardée et signalée, pas d'échec.
-        preferences.weeklyBudgetEUR = 20
-        let days = try (0..<7).map { Step.output(try dayText($0)) }
-        let transport = ScriptedTransport([.output(try weekText())] + days)
-        let warnings = try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
-        #expect(transport.requestCount > 1)
-        #expect(warnings.contains { if case .weekOverBudget = $0 { true } else { false } })
-        #expect(PlanStore.currentPlan(in: context) != nil)
     }
 
     @Test func upcomingWeekStartsOnChosenDayAndKeepsCurrentWeek() async throws {

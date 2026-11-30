@@ -122,7 +122,8 @@ object AIOutputValidator {
             dayResult.sanitized?.let { days += it }
         }
         if (constraints.enforceVariety) {
-            mostRepeatedMeal(days)?.let { if (it.second > MAX_REPEATS) result.fatal += ValidationIssue.RepetitiveMeal(it.first, it.second) }
+            // Jamais un rejet de la semaine : le générateur remplace les repas en trop un par un (spec 027).
+            mostRepeatedMeal(days)?.let { if (it.second > MAX_REPEATS) result.corrected += ValidationIssue.RepetitiveMeal(it.first, it.second) }
         }
         if (result.fatal.isEmpty()) {
             val cost = BudgetMath.cents(days.flatMap { it.meals }.fold(0.0) { acc, m -> acc + m.costEur })
