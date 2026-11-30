@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
+import android.content.Intent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.navigation.NavType
@@ -53,6 +54,7 @@ import app.shreddish.data.DeviceSettings
 import app.shreddish.data.PlanStore
 import app.shreddish.data.PreferencesEntity
 import app.shreddish.ui.settings.HouseholdScreen
+import app.shreddish.ui.settings.NotificationsScreen
 import app.shreddish.ui.settings.MemberEditScreen
 import app.shreddish.ui.settings.PreferencesScreen
 import app.shreddish.ui.settings.PrivacyScreen
@@ -93,6 +95,22 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private fun readDeepLink(intent: Intent?) {
+        val kind = intent?.getStringExtra("reminderKind") ?: return
+        (application as ShreddishApplication).model.deepLink.value = AppModel.DeepLink(kind, intent.getIntExtra("dayKey", -1), intent.getIntExtra("order", -1))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readDeepLink(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Rappels recalculés à la sortie : plannings, coches et pesées à jour.
+        (application as ShreddishApplication).model.reschedule()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -100,6 +118,12 @@ class MainActivity : ComponentActivity() {
         // Debug : réponses simulées, aucun appel réseau (`adb shell am start … --ez stub true`).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("stub", false)) app.model.stub = true
         app.model.onLaunch()
+        readDeepLink(intent)
+        // Rappels : autorisation demandée au premier lancement (Android 13+).
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { app.model.reschedule() }
+                .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             val appearance by app.model.appearance.collectAsState()
             val dark = when (appearance) {
@@ -156,6 +180,7 @@ private object Route {
     const val MEAL_EDIT = "meal/{id}/edit"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
+    const val NOTIFICATIONS = "settings/notifications"
     const val PROFILE_EDIT = "profile/edit"
     const val WEIGHT = "profile/weight"
     const val PROGRESS = "profile/progress"
@@ -179,11 +204,29 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val prefs = preferences ?: model.newPreferences()
     // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
     val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
+    val tabState = rememberSaveable { mutableStateOf(Tab.WEEK) }
+    // Rappel touché : recette du repas, session, planification, pesée ou courses.
+    val link by model.deepLink.collectAsState()
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        model.deepLink.value = null
+        nav.popBackStack(Route.TABS, false)
+        val plans = PlanStore(database).active()
+        when (l.kind) {
+            "MEAL" -> plans.flatMap { it.days }.firstOrNull { it.day.dayKey == l.dayKey }?.meals?.firstOrNull { it.order == l.order }?.let { tabState.value = Tab.WEEK; nav.navigate("meal/${it.id}") }
+            "PREP" -> plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { nav.navigate("prep/${it.plan.id}") }
+            "PLAN_NEXT" -> { tabState.value = Tab.WEEK; nav.navigate("plan/new") }
+            "WEIGH_IN" -> nav.navigate(Route.PROFILE_EDIT)
+            "SHOPPING" -> tabState.value = Tab.SHOPPING
+            "RECAP" -> plans.maxByOrNull { it.plan.startDayKey }?.let { nav.navigate("journal/summary/${it.plan.id}") }
+        }
+    }
     NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
         composable(Route.TABS) {
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
+                tabState = tabState,
                 profileActions = ProfileActions(
                     settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
                     macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.PROFILE_EDIT) },
@@ -311,6 +354,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     recalibrate = model::recalibrate, reset = model::resetCalibration, back)
             }
         }
+        composable(Route.NOTIFICATIONS) {
+            val settings by model.notificationSettings.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, model.reminders.areAllowed, model::saveNotificationSettings, back) }
+        }
         composable(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
             val day = entry.arguments?.getLong("day") ?: 0
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -365,6 +412,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 SettingsScreen(
                     profile, prefs, members, appearance, model::setAppearance,
                     SettingsActions(
+                        notifications = { nav.navigate(Route.NOTIFICATIONS) }, notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled,
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
                         privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
                         eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
@@ -416,15 +464,16 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     }
 }
 
-private enum class Tab { WEEK, JOURNAL, SHOPPING, RECIPES, PROFILE }
+enum class Tab { WEEK, JOURNAL, SHOPPING, RECIPES, PROFILE }
 
 @Composable
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
     openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, profileActions: ProfileActions,
+    tabState: androidx.compose.runtime.MutableState<Tab>,
 ) {
-    var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
+    var tab by tabState
     val state by model.state.collectAsState()
     val store = remember { PlanStore(database) }
     val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())

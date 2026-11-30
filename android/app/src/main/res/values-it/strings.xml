@@ -22,4 +22,6 @@
     <string name="android_underweight">IMC sotto 18,5: nessun deficit calorico, obiettivo di mantenimento. Parlane con un medico prima di una definizione.</string>
     <string name="android_measure_cm">%s (cm)</string>
     <string name="android_photos_private">Private: restano sul tuo telefono, mai inviate all\'IA. Stessa luce e stessa posa ogni volta.</string>
+    <string name="android_allow_in_settings">Consenti nelle impostazioni</string>
+    <string name="android_reminders_channel">Promemoria</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AlertDialog
@@ -55,6 +56,8 @@ import java.time.LocalDate
 
 /** Destinations des Réglages. */
 class SettingsActions(
+    val notifications: () -> Unit = {},
+    val notificationsOn: Boolean = true,
     val preferences: () -> Unit,
     val household: () -> Unit,
     val privacy: () -> Unit,
@@ -95,6 +98,11 @@ fun SettingsScreen(
             )
         }
         Group(stringResource(R.string.application)) {
+            SettingRow(
+                stringResource(R.string.notifications), stringResource(if (actions.notificationsOn) R.string.activees else R.string.desactivees),
+                androidx.compose.material.icons.Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk, "notificationSettings", actions.notifications,
+            )
+            RowDivider()
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
                 IconTile(Icons.Outlined.Contrast, Theme.palette.ink)
                 PickerRow(
