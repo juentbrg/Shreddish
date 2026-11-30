@@ -173,6 +173,7 @@ struct SharedPipelineGoldenTests {
             "cost_eur": m.costEur, "kcal": m.kcal, "protein_g": m.proteinG, "carbs_g": m.carbsG, "fat_g": m.fatG,
         ]
         if let v = m.time { item["time"] = v }
+        if let v = m.prepSessionRef { item["prep_session_ref"] = v }
         return item
     }
 
@@ -267,5 +268,131 @@ struct SharedPipelineGoldenTests {
             ])
         }
         try SharedGoldenTests.check("pipeline", ["about": "Résolution Ciqual, pièces entières, portions ajustées (Swift).", "days": days])
+    }
+}
+
+/// Validation des réponses de l'IA (spec 030) : réponses bruitées, contraintes variées, issues et résultat attendus.
+struct SharedValidatorGoldenTests {
+    static func issueJSON(_ issue: ValidationIssue) -> [String: Any] {
+        let mirror = Mirror(reflecting: issue)
+        guard let child = mirror.children.first, let name = child.label else { return ["case": "\(issue)", "args": [Any]()] }
+        let payload = Mirror(reflecting: child.value)
+        let values: [Any] = payload.displayStyle == .tuple ? payload.children.map(\.value) : [child.value]
+        return ["case": name, "args": values]
+    }
+
+    static func resultJSON<T>(_ result: ValidationResult<T>, sanitized: Any?) -> [String: Any] {
+        var item: [String: Any] = [
+            "fatal": result.fatal.map(issueJSON), "corrected": result.corrected.map(issueJSON), "warnings": result.warnings.map(issueJSON),
+        ]
+        if let sanitized { item["sanitized"] = sanitized }
+        return item
+    }
+
+    static func dayJSON(_ day: DayPlanDTO) -> [String: Any] {
+        ["day_offset": day.dayOffset, "meals": day.meals.map { meal -> [String: Any] in
+            var item = SharedPipelineGoldenTests.mealJSON(meal)
+            if let ref = meal.prepSessionRef { item["prep_session_ref"] = ref }
+            return item
+        }]
+    }
+
+    @Test func validation() throws {
+        var random = SharedPipelineGoldenTests.Seeded(state: 7)
+        let names = SharedPipelineGoldenTests.corpus
+        let units = ["g", "g", "g", "kg", "cl", "L", "ml", "pièces", "pcs", "piece", "tasse", "G", "gr."]
+        let types: [MealType] = [.breakfast, .lunch, .snack, .dinner]
+        let dishes = ["Poulet riz brocolis", "Pâtes au thon", "Bowl saumon", "Omelette", "Salade composée", "Chili sin carne"]
+        let times = ["08:00", "12:30", "16:30", "19:30", "7:30", "25:00", "midi", "13:05", nil] as [String?]
+        let allergyPool = [[], [], ["Lait"], ["Gluten"], ["Fruits à coque", "Arachide"], ["Poisson"], ["Œufs"], ["kiwi"]]
+        let dietPool: [[Diet]] = [[], [], [.vegetarian], [.vegan], [.kosher], [.glutenFree], [.halal, .lactoseFree], [.pescatarian]]
+        var cases: [[String: Any]] = []
+        for caseIndex in 0..<200 {
+            // Un cas sur deux propre : semaine acceptée, budgets, répétitions et sessions vérifiés.
+            let noisy = caseIndex % 2 == 1
+            func noise(_ odds: UInt64) -> Bool { noisy && random.next() % odds == 0 }
+            let dayCount = 1 + Int(random.next() % 7)
+            let mealsPerDay = 3 + Int(random.next() % 2)
+            let batch = random.next() % 4 == 0
+            var days: [DayPlanDTO] = []
+            for offset in 0..<dayCount {
+                let count = noise(15) ? mealsPerDay + 1 : mealsPerDay
+                let meals = (0..<count).map { index -> MealDTO in
+                    let ingredients = (0..<(1 + Int(random.next() % 4))).map { _ -> IngredientDTO in
+                        let unit = noisy ? random.pick(units) : random.pick(["g", "g", "kg", "ml", "piece"])
+                        var quantity = Double(1 + random.next() % 30) * (unit == "kg" || unit == "L" ? 0.05 : unit.hasPrefix("p") ? 0.1 : 10)
+                        if noise(40) { quantity = random.next() % 2 == 0 ? 0 : 5000 }
+                        return IngredientDTO(
+                            name: random.pick(names), quantity: quantity, unit: unit, aisle: random.pick(Aisle.allCases),
+                            costEur: random.next() % 10 == 0 ? Double(random.next() % 300) / 100 : 0,
+                            unitPriceEur: random.next() % 6 == 0 ? Double(random.next() % (noisy ? 1500 : 500)) / 10 : nil,
+                            pieceG: unit.hasPrefix("p") ? Double(random.next() % (noisy ? 2000 : 300) + 20) : nil
+                        )
+                    }
+                    let protein = Double(random.next() % 60)
+                    let carbs = Double(random.next() % 90)
+                    let fat = Double(random.next() % 35)
+                    let exact = 4 * protein + 4 * carbs + 9 * fat
+                    return MealDTO(
+                        type: index < types.count ? types[index] : .snack,
+                        name: noise(12) ? "  " : (random.next() % 3 == 0 ? random.pick(dishes) : "Plat \(caseIndex)-\(offset)-\(index)"),
+                        ingredients: noise(30) ? [] : ingredients, steps: [],
+                        prepMinutes: noise(20) ? 200 : Int(random.next() % 45),
+                        costEur: Double(random.next() % 800) / 100, kcal: random.next() % 4 == 0 ? exact * 1.3 : exact,
+                        proteinG: noise(50) ? -1 : protein, carbsG: carbs, fatG: fat,
+                        prepSessionRef: batch && random.next() % 3 == 0 ? Int(random.next() % 3) : nil,
+                        time: noisy ? random.pick(times) : random.pick(["08:00", "12:30", "16:30", "19:30", nil] as [String?])
+                    )
+                }
+                days.append(DayPlanDTO(dayOffset: noise(25) ? offset + 1 : offset, meals: meals))
+            }
+            let sessions = batch ? (0..<(noisy ? Int(random.next() % 3) : 1 + Int(random.next() % 2))).map {
+                PrepSessionDTO(index: $0, dayOffset: Int(random.next() % UInt64(dayCount)), title: "Session \($0)", durationMinutes: 90, steps: [])
+            } : []
+            var constraints = GenerationConstraints(
+                targets: MacroTotals(kcal: Double(1500 + random.next() % 1500), proteinG: 140, carbsG: 200, fatG: 70),
+                mealsPerDay: mealsPerDay, maxPrepMinutes: 45 + Int(random.next() % 60), weeklyBudgetEur: Double(30 + random.next() % 90),
+                budgetTolerance: Double(random.next() % 21) / 100, batchCooking: batch, allergies: noisy ? random.pick(allergyPool) : [],
+                excludedFoods: noise(4) ? [random.pick(["thon", "brocoli", "riz", "oeuf", "banane"])] : [],
+                costLimitEur: random.next() % 5 == 0 ? Double(random.next() % 40) : nil,
+                ownedSupplements: random.next() % 6 == 0 ? ["whey"] : []
+            )
+            constraints.diets = noisy ? random.pick(dietPool) : []
+            constraints.dayCount = dayCount
+            if random.next() % 4 == 0 { constraints.eatingWindow = EatingWindow(startMinutes: 11 * 60 + Int(random.next() % 90), endMinutes: 19 * 60) }
+            if random.next() % 4 == 0 { constraints.dayStructure = DayStructure.suggested(count: mealsPerDay, window: constraints.eatingWindow) }
+            if random.next() % 5 == 0 { constraints.enforceVariety = false }
+            let week = WeekPlanDTO(prepSessions: sessions, days: days)
+            let weekResult = AIOutputValidator.validate(week: week, constraints: constraints)
+            let first = days[0]
+            let dayResult = AIOutputValidator.validate(day: first, constraints: constraints, expectedOffset: first.dayOffset,
+                                                       prepSessionIndexes: Set(sessions.map(\.index)), strictPrepRefs: caseIndex % 2 == 0)
+            let mealResult = AIOutputValidator.validate(meal: first.meals[0], constraints: constraints, expectedType: .dinner)
+            var constraintJSON: [String: Any] = [
+                "targets": ["kcal": constraints.targets.kcal, "protein_g": constraints.targets.proteinG, "carbs_g": constraints.targets.carbsG,
+                            "fat_g": constraints.targets.fatG],
+                "meals_per_day": constraints.mealsPerDay, "max_prep_minutes": constraints.maxPrepMinutes,
+                "weekly_budget_eur": constraints.weeklyBudgetEur, "budget_tolerance": constraints.budgetTolerance,
+                "batch_cooking": constraints.batchCooking, "allergies": constraints.allergies, "excluded_foods": constraints.excludedFoods,
+                "owned_supplements": constraints.ownedSupplements, "enforce_variety": constraints.enforceVariety,
+                "diets": constraints.diets.map(\.rawValue), "day_count": constraints.dayCount,
+            ]
+            if let v = constraints.costLimitEur { constraintJSON["cost_limit_eur"] = v }
+            if let w = constraints.eatingWindow { constraintJSON["eating_window"] = [w.startMinutes, w.endMinutes] }
+            if let s = constraints.dayStructure { constraintJSON["day_structure"] = s.map { [$0.type.rawValue, $0.minutes] as [Any] } }
+            cases.append([
+                "constraints": constraintJSON,
+                "week": ["prep_sessions": sessions.map { ["index": $0.index, "day_offset": $0.dayOffset, "title": $0.title,
+                                                          "duration_minutes": $0.durationMinutes] as [String: Any] },
+                         "days": days.map(Self.dayJSON)] as [String: Any],
+                "strict_prep_refs": caseIndex % 2 == 0,
+                "week_result": Self.resultJSON(weekResult, sanitized: weekResult.sanitized.map { week in
+                    ["prep_sessions": week.prepSessions.map(\.index), "days": week.days.map(Self.dayJSON)] as [String: Any]
+                }),
+                "day_result": Self.resultJSON(dayResult, sanitized: dayResult.sanitized.map(Self.dayJSON)),
+                "meal_result": Self.resultJSON(mealResult, sanitized: mealResult.sanitized.map(SharedPipelineGoldenTests.mealJSON)),
+            ])
+        }
+        try SharedGoldenTests.check("validation", ["about": "AIOutputValidator (Swift) : semaine, premier jour, premier repas.", "cases": cases])
     }
 }
