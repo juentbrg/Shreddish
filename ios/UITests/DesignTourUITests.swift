@@ -170,4 +170,11 @@ final class DesignTourUITests: XCTestCase {
         tapIfExists("privacySettings")
         shot("39-privacy", wait: 1)
     }
+
+    /// Objectif du formulaire de profil (segments longs) sur l'écran courant.
+    func testProfileFormGoal() {
+        app.buttons["acceptDisclaimer"].tap()
+        for _ in 0..<4 { app.swipeUp() }
+        shot("40-profile-goal", wait: 1)
+    }
 }
