@@ -1,5 +1,6 @@
 package app.shreddish.data
 
+import androidx.room.Index
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
@@ -79,8 +80,58 @@ object Household {
     fun portions(members: List<MemberEntity>) = 1 + members.sumOf { it.portion }
 }
 
+/** Journal d'un membre du foyer (spec 017, FR-1704) : repas du planning mangé à sa portion, ou écart libre. */
+@Entity(tableName = "member_intake", indices = [Index("memberId")])
+data class MemberIntakeEntity(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val memberId: String,
+    val dayKey: Int,
+    val name: String,
+    val kcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val loggedAtMillis: Long,
+    /** Repas du planning (rang dans la journée) ; null pour un écart libre. */
+    val mealOrder: Int? = null,
+) {
+    val macros get() = app.shreddish.core.MacroTotals(kcal, proteinG, carbsG, fatG)
+
+    companion object {
+        /** Repas du planning mangé par le membre : macros de l'assiette de l'utilisateur × sa portion × part mangée. */
+        fun meal(meal: app.shreddish.core.MealDTO, order: Int, member: MemberEntity, dayKey: Int, fraction: Double, at: Long): MemberIntakeEntity {
+            val factor = member.portion * fraction.coerceIn(0.0, 1.0)
+            return MemberIntakeEntity(memberId = member.id, dayKey = dayKey, name = meal.name, kcal = meal.kcal * factor, proteinG = meal.proteinG * factor,
+                carbsG = meal.carbsG * factor, fatG = meal.fatG * factor, loggedAtMillis = at, mealOrder = order)
+        }
+    }
+}
+
+/** Pesée d'un membre du foyer (une par jour). */
+@Entity(tableName = "member_weight", indices = [Index("memberId")])
+data class MemberWeightEntity(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val memberId: String,
+    val dayKey: Int,
+    val weightKg: Double,
+    val recordedAtMillis: Long,
+)
+
 @Dao
 interface MemberDao {
+    @Query("SELECT * FROM member_intake ORDER BY loggedAtMillis") fun observeIntakes(): Flow<List<MemberIntakeEntity>>
+    @Query("SELECT * FROM member_intake ORDER BY loggedAtMillis") suspend fun allIntakes(): List<MemberIntakeEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveIntake(entry: MemberIntakeEntity)
+    @Query("DELETE FROM member_intake WHERE id = :id") suspend fun deleteIntake(id: String)
+    @Query("DELETE FROM member_intake WHERE memberId = :memberId AND dayKey = :dayKey AND mealOrder = :order") suspend fun deleteMealIntake(memberId: String, dayKey: Int, order: Int)
+    @Query("DELETE FROM member_intake WHERE memberId = :memberId") suspend fun deleteIntakes(memberId: String)
+
+    @Query("SELECT * FROM member_weight ORDER BY dayKey") fun observeWeights(): Flow<List<MemberWeightEntity>>
+    @Query("SELECT * FROM member_weight ORDER BY dayKey") suspend fun allWeights(): List<MemberWeightEntity>
+    @Query("SELECT * FROM member_weight WHERE memberId = :memberId ORDER BY dayKey") suspend fun weights(memberId: String): List<MemberWeightEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveWeight(entry: MemberWeightEntity)
+    @Query("DELETE FROM member_weight WHERE memberId = :memberId") suspend fun deleteWeights(memberId: String)
+
     @Query("SELECT * FROM household_member ORDER BY createdAtMillis")
     fun observe(): Flow<List<MemberEntity>>
 

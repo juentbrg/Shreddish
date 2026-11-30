@@ -105,7 +105,7 @@ interface ProfileDao {
  * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
  */
 @Database(
-    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class],
+    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class, MemberIntakeEntity::class, MemberWeightEntity::class],
     version = 1,
     exportSchema = true,
 )

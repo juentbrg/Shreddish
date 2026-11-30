@@ -206,6 +206,7 @@ private object Route {
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
     const val HISTORY = "plan/history"
+    const val MEMBER_JOURNAL = "settings/member/{id}/journal"
     const val PLAN_VIEW = "plan/view/{id}"
 }
 
@@ -475,13 +476,39 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
         composable(Route.HOUSEHOLD) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                HouseholdScreen(members, edit = { id -> nav.navigate("settings/member" + (id?.let { "?id=$it" } ?: "")) }, back)
+                val intakes by remember { database.members().observeIntakes() }.collectAsState(initial = emptyList())
+                val todayKey = today.year * 10_000 + today.monthValue * 100 + today.dayOfMonth
+                HouseholdScreen(members, edit = { id -> nav.navigate("settings/member" + (id?.let { "?id=$it" } ?: "")) }, back,
+                    todayKcal = intakes.filter { it.dayKey == todayKey }.groupBy { it.memberId }.mapValues { (_, list) -> list.sumOf { it.kcal } },
+                    openJournal = { nav.navigate("settings/member/$it/journal") })
             }
         }
         composable(Route.MEMBER, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
             val id = entry.arguments?.getString("id")
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back)
+                val weights by remember { database.members().observeWeights() }.collectAsState(initial = emptyList())
+                MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back,
+                    weights = weights.filter { it.memberId == id })
+            }
+        }
+        composable(Route.MEMBER_JOURNAL, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val intakes by remember { database.members().observeIntakes() }.collectAsState(initial = emptyList())
+            members.firstOrNull { it.id == id }?.let { member ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    app.shreddish.ui.settings.MemberJournalScreen(
+                        member, intakes, plans.flatMap { it.days }, today,
+                        app.shreddish.ui.settings.MemberJournalActions(
+                            logMeal = { meal, day, fraction -> model.logMemberMeal(member, meal, day, fraction) },
+                            unlogMeal = { day, order -> model.unlogMemberMeal(member.id, day, order) },
+                            addExtra = { day, name, kcal, protein -> model.addMemberExtra(member.id, day, name, kcal, protein) },
+                            delete = model::deleteMemberIntake,
+                        ),
+                        back,
+                    )
+                }
             }
         }
         composable(Route.PRIVACY) {
