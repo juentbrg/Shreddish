@@ -107,6 +107,29 @@ struct PlanStoreTests {
         #expect(oats.totalQuantity == 4 * 80)
     }
 
+    /// Période au milieu d'un planning : chaque morceau garde les sessions de batch cooking de ses propres jours.
+    @Test func splitPlanKeepsSessionsWithTheirCookingDay() throws {
+        let (container, context, targets) = try Self.setup()
+        _ = container
+        var week = try Fixture.week()
+        week.prepSessions = [
+            PrepSessionDTO(index: 0, dayOffset: 0, title: "Début", durationMinutes: 45, steps: ["Cuire"]),
+            PrepSessionDTO(index: 1, dayOffset: 5, title: "Fin", durationMinutes: 60, steps: ["Cuire"]),
+        ]
+        let current = try PlanStore.saveWeek(week, startDay: Self.start, targets: targets, createdAt: .now, in: context)
+        // Jours 2 et 3 remplacés : jours 0-1 gardés, jours 4-6 dans leur propre planning.
+        var short = try Fixture.week()
+        short.days = Array(short.days.prefix(2))
+        _ = try PlanStore.saveWeek(
+            short, startDay: Self.start.adding(days: 2), targets: targets, createdAt: .now.addingTimeInterval(60),
+            today: Self.start, in: context
+        )
+        let tail = try #require(PlanStore.activePlans(in: context).first { $0.startDay == Self.start.adding(days: 4) })
+        #expect(current.prepSessions.map(\.title) == ["Début"])
+        #expect(tail.prepSessions.map(\.title) == ["Fin"])
+        #expect(tail.prepSessions.map(\.dayOffset) == [1])
+    }
+
     /// Sélecteur de semaine : semaines passées puis actives ; un planning remplacé le même jour n'apparaît pas.
     @Test func browsableWeeksListPastThenActive() throws {
         let (container, context, targets) = try Self.setup()
