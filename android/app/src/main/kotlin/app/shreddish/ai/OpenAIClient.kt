@@ -6,9 +6,9 @@ import app.shreddish.core.AIError
 import app.shreddish.core.FoodMatchCache
 import app.shreddish.core.OpenAIProtocol
 import app.shreddish.core.ResponseKind
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -27,21 +27,27 @@ import kotlin.coroutines.coroutineContext
  * server-sent events quand `onText` est fourni. La clé n'est jamais journalisée ; aucun journal de requête ni de
  * réponse. Appels sur le fil réseau ; connexion coupée à l'annulation.
  */
-class OpenAIClient(private val apiKey: String, private val readTimeoutMs: Int = 90_000) : AIClient {
+class OpenAIClient(
+    private val apiKey: String,
+    private val baseURL: String = OpenAIProtocol.BASE_URL,
+    private val connectTimeoutMs: Int = 15_000,
+    private val readTimeoutMs: Int = 90_000,
+) : AIClient {
     override suspend fun generate(kind: ResponseKind, instructions: String, input: String, onText: ((String) -> Unit)?): String {
         if (apiKey.isBlank()) throw AIError.MissingKey
         return withContext(Dispatchers.IO) {
-            val connection = (URL("${OpenAIProtocol.BASE_URL}/responses").openConnection() as HttpURLConnection).apply {
+            val connection = (URL("$baseURL/responses").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
-                connectTimeout = 15_000
+                connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
                 useCaches = false
                 setRequestProperty("Authorization", "Bearer $apiKey")
                 setRequestProperty("Content-Type", "application/json")
                 if (onText != null) setRequestProperty("Accept", "text/event-stream")
             }
-            val cancel = coroutineContext[Job]?.invokeOnCompletion { if (it is CancellationException) connection.disconnect() }
+            // Lecture bloquante : à l'annulation, connexion coupée tout de suite (la lecture lève alors une erreur).
+            val guard = launch { try { awaitCancellation() } finally { connection.disconnect() } }
             try {
                 connection.outputStream.use {
                     it.write(OpenAIProtocol.requestBody(kind, instructions, input, stream = onText != null).toByteArray())
@@ -66,7 +72,7 @@ class OpenAIClient(private val apiKey: String, private val readTimeoutMs: Int = 
                 coroutineContext.ensureActive()
                 throw map(e)
             } finally {
-                cancel?.dispose()
+                guard.cancel()
                 connection.disconnect()
             }
         }
