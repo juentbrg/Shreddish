@@ -604,7 +604,25 @@ class AppModel(private val context: Context, private val database: ShreddishData
     /** Résolveur Ciqual de l'appareil (éditeur de repas). */
     fun resolver(preferences: PreferencesEntity) = app.shreddish.core.NutritionResolver(cache = matchCache, supplements = preferences.settings().supplements)
 
-    fun setStatus(mealId: Long, status: app.shreddish.core.MealStatus, fraction: Double?) { scope.launch { store.setStatus(mealId, status, fraction) } }
+    fun setStatus(mealId: Long, status: app.shreddish.core.MealStatus, fraction: Double?) {
+        scope.launch {
+            store.setStatus(mealId, status, fraction)
+            if (status == app.shreddish.core.MealStatus.EATEN) askForReviewIfDeserved()
+        }
+    }
+
+    /** Demande de note Google Play, une fois l'app utilisée plusieurs jours (`ReviewPrompt`). */
+    val reviewRequests = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private suspend fun askForReviewIfDeserved() {
+        if (stub) return
+        val prefs = context.getSharedPreferences("review", Context.MODE_PRIVATE)
+        val last = prefs.getLong("lastAskedAt", 0L).takeIf { it > 0 }
+        val now = System.currentTimeMillis()
+        if (!app.shreddish.core.ReviewPrompt.shouldAsk(database.plans().trackedDays(), last, now)) return
+        prefs.edit().putLong("lastAskedAt", now).apply()
+        reviewRequests.tryEmit(Unit)
+    }
 
     fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
         scope.launch {
