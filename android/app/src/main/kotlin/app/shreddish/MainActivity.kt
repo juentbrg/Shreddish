@@ -607,7 +607,7 @@ private fun Tabs(
                     indicatorColor = Theme.palette.tomatoSoft, unselectedIconColor = Theme.palette.muted, unselectedTextColor = Theme.palette.muted,
                 )
                 NavigationBarItem(tab == Tab.WEEK, { tab = Tab.WEEK }, { Icon(Icons.Outlined.CalendarMonth, null) },
-                    label = { Text(stringResource(R.string.semaine)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
+                    label = { Text(stringResource(R.string.semaine_3370)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
                 NavigationBarItem(tab == Tab.JOURNAL, { tab = Tab.JOURNAL }, { Icon(Icons.Outlined.Checklist, null) },
                     label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
                 NavigationBarItem(tab == Tab.SHOPPING, { tab = Tab.SHOPPING }, { Icon(Icons.Outlined.ShoppingCart, null) },
