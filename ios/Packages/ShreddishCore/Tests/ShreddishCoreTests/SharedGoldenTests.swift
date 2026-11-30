@@ -657,3 +657,113 @@ private struct PrepSessionEcho: Encodable {
     var steps: [String]
     var meals: [Meal]
 }
+
+/// Aides de la génération (spec 030) : `VarietyCheck`, `RecipeConsistency`, `SavedRecipeMatcher`.
+struct SharedGenerationGoldenTests {
+    static func meals(_ day: [String: Any], key: String = "adjusted") -> [MealDTO] {
+        (day[key] as! [[String: Any]]).map { o in
+            MealDTO(
+                type: MealType(rawValue: o["type"] as! String)!, name: o["name"] as! String,
+                ingredients: (o["ingredients"] as! [[String: Any]]).map(SharedShoppingGoldenTests.ingredient), steps: [],
+                prepMinutes: o["prep_minutes"] as! Int, costEur: (o["cost_eur"] as! NSNumber).doubleValue,
+                kcal: (o["kcal"] as! NSNumber).doubleValue, proteinG: (o["protein_g"] as! NSNumber).doubleValue,
+                carbsG: (o["carbs_g"] as! NSNumber).doubleValue, fatG: (o["fat_g"] as! NSNumber).doubleValue,
+                prepSessionRef: o["prep_session_ref"] as? Int, time: o["time"] as? String
+            )
+        }
+    }
+
+    static func mealJSON(_ m: MealDTO) -> [String: Any] {
+        var item = SharedPipelineGoldenTests.mealJSON(m)
+        item["steps"] = m.steps
+        return item
+    }
+
+    @Test func generation() throws {
+        var random = SharedPipelineGoldenTests.Seeded(state: 2026)
+        let file = try JSONSerialization.jsonObject(with: Data(contentsOf: SharedGoldenTests.root.appending(path: "pipeline.json"))) as! [String: Any]
+        let days = (file["days"] as! [[String: Any]]).map { Self.meals($0) }
+
+        // Signatures et cohérence des étapes : étapes exactes, une quantité décalée, quantités écrites « 52,5 » ou « 52.5g ».
+        var meals: [[String: Any]] = []
+        for (index, meal) in days.flatMap(\.self).enumerated() {
+            var variants: [[String]] = []
+            let quantities = meal.ingredients.map { i -> String in
+                let spellings = RecipeConsistency.spellings(i.quantity)
+                let unit = i.unit == "ml" ? "ml" : "g"
+                return "\(spellings[index % spellings.count])\(index % 3 == 0 ? "" : "\u{202F}")\(unit) de \(i.name)"
+            }
+            variants.append(["Mélanger " + quantities.joined(separator: ", ") + "."])
+            if let first = meal.ingredients.firstIndex(where: { $0.measureUnit != .piece && $0.quantity >= 5 }) {
+                var shifted = quantities
+                shifted[first] = "\(Int(meal.ingredients[first].quantity) + 1) g de \(meal.ingredients[first].name)"
+                variants.append(["Cuire " + shifted.joined(separator: " puis ")])
+            }
+            variants.append([])
+            meals.append([
+                "meal": SharedPipelineGoldenTests.mealJSON(meal), "signature": VarietyCheck.signature(meal),
+                "steps": variants.map { steps -> [String: Any] in
+                    var m = meal
+                    m.steps = steps
+                    return ["steps": steps, "match": RecipeConsistency.stepsMatch(m)]
+                },
+            ])
+        }
+
+        // Variété sur des semaines tirées au hasard (jours répétés, repas de session).
+        var weeks: [[String: Any]] = []
+        for _ in 0..<20 {
+            let pool = (0..<3).map { _ in random.pick(days) }
+            let week = (0..<7).map { offset -> DayPlanDTO in
+                var meals = random.next() % 3 == 0 ? random.pick(days) : random.pick(pool)
+                if random.next() % 5 == 0, !meals.isEmpty { meals[Int(random.next() % UInt64(meals.count))].prepSessionRef = 0 }
+                return DayPlanDTO(dayOffset: offset, meals: meals)
+            }
+            // Ordre mélangé (tirage maison : `shuffled` de la bibliothèque standard peut changer d'une version à l'autre).
+            .map { (random.next(), $0) }.sorted { $0.0 < $1.0 }.map(\.1)
+            let repeated = VarietyCheck.repeatedDays(week)
+            weeks.append([
+                "days": week.map { ["day_offset": $0.dayOffset, "meals": $0.meals.map(SharedPipelineGoldenTests.mealJSON)] },
+                "repeated": Dictionary(uniqueKeysWithValues: repeated.map { (String($0.key), $0.value) }),
+            ])
+        }
+
+        // Recettes sauvegardées replacées : nom au pluriel, quantités à ±10 % ou plus, étapes déjà écrites.
+        var restores: [[String: Any]] = []
+        for index in 0..<20 {
+            let source = days[index % days.count]
+            let recipes = source.prefix(2).map { m -> MealDTO in
+                var m = m
+                m.steps = ["Étape \(m.name)", "Servir"]
+                return m
+            }
+            let scale = [1.0, 1.05, 0.91, 1.2, 0.85][index % 5]
+            let planned = source.enumerated().map { offset, m -> MealDTO in
+                var m = m
+                if index % 4 == 1 { m.name = m.name + "s" }
+                if index % 4 == 2 { m.name = m.name.uppercased() }
+                m.ingredients = m.ingredients.map { var i = $0; i.quantity *= scale; return i }
+                if index % 6 == 3, offset == 0 { m.ingredients.removeLast() }
+                if index % 7 == 4, offset == 1 { m.steps = ["Déjà écrit"] }
+                return m
+            }
+            let restored = SavedRecipeMatcher.restoreSteps([DayPlanDTO(dayOffset: 0, meals: planned)], recipes: index % 9 == 8 ? [] : recipes)
+            restores.append([
+                "recipes": index % 9 == 8 ? [] : recipes.map(Self.mealJSON), "planned": planned.map(Self.mealJSON),
+                "steps": restored[0].meals.map(\.steps),
+            ])
+        }
+        var perDay: [[String: Any]] = []
+        for count in [0, 1, 3, 7, 9] {
+            for dayCount in [1, 3, 7] {
+                let recipes = (0..<count).map { i in MealDTO(type: .lunch, name: "R\(i)", ingredients: [], steps: [], prepMinutes: 0, costEur: 0,
+                                                             kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, prepSessionRef: nil) }
+                perDay.append(["count": count, "day_count": dayCount,
+                               "days": (0..<dayCount).map { SavedRecipeMatcher.recipes(recipes, forDay: $0, dayCount: dayCount).map(\.name) }])
+            }
+        }
+        let spellings = [70, 52.5, 33.333333, 0.1, 1234567.0, 12.25, 5, 7.0001, 1e-5, 999999.5].map { ["quantity": $0, "spellings": RecipeConsistency.spellings($0)] }
+        try SharedGoldenTests.check("generation", ["about": "VarietyCheck, RecipeConsistency, SavedRecipeMatcher (Swift).", "meals": meals,
+                                                  "weeks": weeks, "restores": restores, "recipes_per_day": perDay, "spellings": spellings])
+    }
+}
