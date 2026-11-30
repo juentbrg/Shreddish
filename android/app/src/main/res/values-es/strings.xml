@@ -4,4 +4,7 @@
     <string name="android_height_weight_numbers">La altura y el peso deben ser números.</string>
     <string name="android_missing_api_key">Falta la clave API en la compilación: indica openai.apiKey en local.properties.</string>
     <string name="android_invalid_api_key">OpenAI ha rechazado la clave API: sustitúyela en local.properties.</string>
+    <string name="android_back">Atrás</string>
+    <string name="android_settings_footer">No es consejo médico. Los datos se quedan en este dispositivo; solo los objetivos y las preferencias van a OpenAI.</string>
+    <string name="android_data_stays">Tus datos se quedan en tu teléfono</string>
 </resources>

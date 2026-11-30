@@ -55,6 +55,12 @@ data class AIState(
 class AppModel(private val context: Context, private val database: ShreddishDatabase, private val apiKey: String) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val consent = AIConsent(context)
+    private val device = app.shreddish.data.DeviceSettings(context)
+    private val _consentGranted = MutableStateFlow(consent.isGranted)
+    /** Accord pour l'envoi à OpenAI, observé par les Réglages. */
+    val consentGranted: StateFlow<Boolean> = _consentGranted
+    private val _appearance = MutableStateFlow(device.appearance)
+    val appearance: StateFlow<app.shreddish.data.DeviceSettings.Appearance> = _appearance
     private val matchCache: FoodMatchCache = StoredFoodMatchCache(context)
     private val store = PlanStore(database)
     private val _state = MutableStateFlow(AIState())
@@ -78,7 +84,35 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun dismissConsent() = _state.update { it.copy(needsConsent = false) }
     fun grantConsent() {
         consent.grant()
+        _consentGranted.value = true
         _state.update { it.copy(needsConsent = false) }
+    }
+
+    fun setConsent(on: Boolean) {
+        if (on) consent.grant() else consent.revoke()
+        _consentGranted.value = on
+    }
+
+    fun setAppearance(value: app.shreddish.data.DeviceSettings.Appearance) {
+        device.appearance = value
+        _appearance.value = value
+    }
+
+    /** Préférences enregistrées (créées aux valeurs par défaut au premier changement). */
+    fun savePreferences(preferences: PreferencesEntity) { scope.launch { database.preferences().save(preferences) } }
+
+    fun saveMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().save(member) } }
+    fun deleteMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().delete(member) } }
+
+    /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
+    fun eraseAll() {
+        scope.launch {
+            kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables() }
+            setConsent(false)
+            context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
+            setAppearance(app.shreddish.data.DeviceSettings.Appearance.SYSTEM)
+            _state.value = AIState()
+        }
     }
 
     /** Génère et enregistre `dayCount` jours à partir de `startDay` (aujourd'hui au plus tôt). */
@@ -88,7 +122,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
             val today = LocalDate.now()
             val targets = profile.targets(today) ?: return@launch
             val preferences = database.preferences().read() ?: PreferencesEntity().also { database.preferences().save(it) }
-            val settings = preferences.settings()
+            // Portions des membres avec profil recalculées ; allergies du foyer entier (mêmes plats pour tous).
+            val members = database.members().all().map { it.refreshedPortion(targets.targetKcal, today).also { m -> database.members().save(m) } }
+            val settings = preferences.settings(members.flatMap { it.allergies })
+            val share = app.shreddish.data.Household.portions(members)
             val start = maxOf(startDay, today)
             val live = LiveWeek(start, dayCount.coerceIn(1, 7), settings.effectiveMealsPerDay, targets.targetKcal)
             val reader = LiveMeals.Reader()
@@ -96,7 +133,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             run(context.getString(R.string.preparation_de_ta_semaine), live) {
                 val ctx = settings.context(
                     targets.macros, profile.goal, profile.training?.sessionsPerWeek,
-                    app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache,
+                    app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
                 )
                 val result = PlanGenerator(client).generateWeek(ctx, live.dayCount, onText = { text ->
                     // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.

@@ -12,6 +12,30 @@ import kotlin.math.roundToLong
 object Format {
     private val locale get() = Locale.getDefault()
 
+    /** Contexte de l'application, pour les textes traduits (posé au lancement). */
+    lateinit var context: android.content.Context
+    private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
+
+    /** « 1,5 portions ». */
+    fun portion(value: Double): String =
+        text(if (value > 1) app.shreddish.R.string.portions else app.shreddish.R.string.portion, number(value, 2))
+
+    /** « 19:30 » depuis des minutes après minuit. */
+    fun clock(minutes: Int) = String.format(Locale.ROOT, "%02d:%02d", minutes / 60 % 24, minutes % 60)
+
+    /** « 16 h 30 », « 16 h ». */
+    fun duration(minutes: Int): String =
+        if (minutes % 60 == 0) text(app.shreddish.R.string.h, minutes / 60) else "${minutes / 60} h ${String.format(Locale.ROOT, "%02d", minutes % 60)}"
+
+    /** « 45 min », « 1 h 20 ». */
+    fun shortDuration(minutes: Int): String = if (minutes < 60) text(app.shreddish.R.string.min_b619, minutes) else duration(minutes)
+
+    /** Montant dans la devise de l'utilisateur ; `whole` : sans centimes. */
+    fun money(amount: Double, whole: Boolean = false): String = NumberFormat.getCurrencyInstance(locale).apply {
+        currency = Currency.getInstance("EUR")
+        if (whole) { maximumFractionDigits = 0; minimumFractionDigits = 0 }
+    }.format(amount)
+
     fun number(value: Double, digits: Int = 1): String = NumberFormat.getNumberInstance(locale).apply {
         maximumFractionDigits = digits
         minimumFractionDigits = 0

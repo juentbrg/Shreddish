@@ -1,0 +1,299 @@
+package app.shreddish.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.BudgetBasis
+import app.shreddish.core.DaySlot
+import app.shreddish.core.DayStructure
+import app.shreddish.core.Diets
+import app.shreddish.core.EatingWindow
+import app.shreddish.core.IngredientAvailability
+import app.shreddish.core.MealType
+import app.shreddish.core.SupplementInfo
+import app.shreddish.core.SupplementKind
+import app.shreddish.core.SupplementUnit
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.data.PreferencesEntity.ListField
+import app.shreddish.ui.EditableListSection
+import app.shreddish.ui.Format
+import app.shreddish.ui.FormRow
+import app.shreddish.ui.FormSection
+import app.shreddish.ui.InlineField
+import app.shreddish.ui.Labels
+import app.shreddish.ui.NumberRow
+import app.shreddish.ui.PageHero
+import app.shreddish.ui.PickerRow
+import app.shreddish.ui.PushedScreen
+import app.shreddish.ui.RowDivider
+import app.shreddish.ui.Segmented
+import app.shreddish.ui.StepperRow
+import app.shreddish.ui.Suggestions
+import app.shreddish.ui.TimeRow
+import app.shreddish.ui.ToggleRow
+import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.week.mealTypeLabel
+
+private val TOLERANCES = listOf(0.0, 0.05, 0.10, 0.15, 0.20)
+private val BUDGET_RANGE = 20.0..300.0
+private val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0)
+
+/** Préférences de génération (portage de `PreferencesView` iOS). Chaque changement est enregistré. */
+@Composable
+fun PreferencesScreen(preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, openSupplement: (String) -> Unit, back: () -> Unit) {
+    val p = preferences
+    PushedScreen(stringResource(R.string.preferences_repas), back) {
+        PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, stringResource(R.string.repas_par_jour, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
+        FormSection(stringResource(R.string.repas_12ab), stringResource(R.string.collations_incluses_4_3_repas_1_collation)) {
+            StepperRow(stringResource(R.string.repas_par_jour, p.mealsPerDay), p.mealsPerDay, 2..5) { count ->
+                // Structure manuelle recalée sur le nouveau nombre de repas.
+                save(if (p.dayStructure != null) p.copy(mealsPerDay = count).withDayStructure(DayStructure.suggested(count, p.eatingWindow)) else p.copy(mealsPerDay = count))
+            }
+            RowDivider()
+            StepperRow(stringResource(R.string.min_max_par_repas, p.maxPrepMinutes), p.maxPrepMinutes, 5..90, step = 5) { save(p.copy(maxPrepMinutes = it)) }
+            RowDivider()
+            ToggleRow(stringResource(R.string.batch_cooking_31e9), p.batchCooking, Modifier.testTag("batchCookingToggle")) { save(p.copy(batchCooking = it)) }
+        }
+        DayStructureSection(p, save)
+        FastingSection(p, save)
+        FormSection(stringResource(R.string.regime), stringResource(R.string.cumulables_respectes_dans_chaque_ingredient_comme_les)) {
+            Diets.all.forEachIndexed { index, diet ->
+                if (index > 0) RowDivider()
+                ToggleRow(Labels.diet(diet), diet.id in p.dietIds, Modifier.testTag("diet-${diet.id}")) { on ->
+                    val chosen = (p.dietIds - diet.id + if (on) listOf(diet.id) else emptyList()).toSet()
+                    save(p.withList(ListField.DIETS, Diets.all.map { it.id }.filter { it in chosen }))
+                }
+            }
+        }
+        BudgetSection(p, save)
+        FormSection(stringResource(R.string.ingredients_e753), Labels.availabilityDetail(p.availability)) {
+            PickerRow(stringResource(R.string.ingredients_e753), p.availability, IngredientAvailability.entries, { Labels.availability(it) }, Modifier.testTag("availability")) {
+                save(p.copy(availabilityRaw = it.name.lowercase()))
+            }
+        }
+        EditableListSection(
+            stringResource(R.string.allergies), stringResource(R.string.ex_arachide), p.allergies,
+            stringResource(R.string.verifiees_sur_chaque_plat_ingredients_recette_produits), Suggestions.allergens,
+        ) { save(p.withList(ListField.ALLERGIES, it)) }
+        EditableListSection(
+            stringResource(R.string.aliments_bannis), stringResource(R.string.ex_baguette), p.excludedFoods,
+            stringResource(R.string.jamais_proposes_ajoute_en_aussi_par_appui), Suggestions.foods,
+        ) { save(p.withList(ListField.EXCLUDED, it)) }
+        EditableListSection(stringResource(R.string.aliments_apprecies), stringResource(R.string.ex_poulet), p.likedFoods, null, Suggestions.foods) {
+            save(p.withList(ListField.LIKED, it))
+        }
+        EditableListSection(
+            stringResource(R.string.equipement), stringResource(R.string.ex_airfryer), p.equipment,
+            stringResource(R.string.plaques_casserole_poele_et_four_inclus), Suggestions.equipment,
+        ) { save(p.withList(ListField.EQUIPMENT, it)) }
+        val summaries = p.supplements.associateWith { supplementSummary(p.supplementInfo(it), it) }
+        EditableListSection(
+            stringResource(R.string.complements_possedes), stringResource(R.string.ex_whey), p.supplements,
+            stringResource(R.string.touche_pour_preciser_comptes_a_0_hors), Suggestions.supplements,
+            detail = { summaries[it] }, open = openSupplement,
+        ) { save(p.withList(ListField.SUPPLEMENTS, it)) }
+        FormSection(stringResource(R.string.entrainement), stringResource(R.string.pour_placer_la_collation_proteinee)) {
+            ToggleRow(stringResource(R.string.heure_fixe), p.trainingTimeMinutes != null, Modifier.testTag("trainingTimeToggle")) {
+                save(p.copy(trainingTimeMinutes = if (it) 18 * 60 else null))
+            }
+            p.trainingTimeMinutes?.let { minutes ->
+                RowDivider()
+                TimeRow(stringResource(R.string.seance_vers), minutes) { save(p.copy(trainingTimeMinutes = it)) }
+            }
+        }
+    }
+}
+
+/** Structure de la journée (spec 026) : automatique ou manuelle, un repas par ligne. */
+@Composable
+private fun DayStructureSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit) {
+    val slots = p.dayStructure
+    FormSection(
+        stringResource(R.string.structure_de_la_journee),
+        stringResource(if (slots != null) R.string.calee_sur_ton_nombre_de_repas_et else R.string.l_ia_choisit_les_repas_et_leurs),
+    ) {
+        Segmented(slots != null, listOf(false, true), { stringResource(if (it) R.string.manuel else R.string.automatique) }, Modifier.testTag("dayStructureMode")) { manual ->
+            save(p.withDayStructure(if (manual) DayStructure.suggested(p.mealsPerDay, p.eatingWindow) else null))
+        }
+        slots?.forEachIndexed { index, slot ->
+            RowDivider()
+            Row(Modifier.fillMaxWidth().testTag("daySlot-$index"), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    PickerRow("", slot.type, MealType.entries, { mealTypeLabel(it) }) { type ->
+                        save(p.withDayStructure(slots.toMutableList().also { it[index] = slot.copy(type = type) }))
+                    }
+                }
+                Box(Modifier.width(140.dp)) {
+                    TimeRow(stringResource(R.string.heure), slot.minutes) { minutes ->
+                        save(p.withDayStructure(slots.toMutableList().also { it[index] = DaySlot(slot.type, minutes) }))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Jeûne intermittent (spec 015) : premier et dernier repas. */
+@Composable
+private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit) {
+    val window = p.eatingWindow
+    fun update(next: EatingWindow?): PreferencesEntity {
+        val updated = p.withEatingWindow(next)
+        // Structure manuelle recalée sur la nouvelle fenêtre.
+        return if (p.dayStructure != null) updated.withDayStructure(DayStructure.suggested(p.mealsPerDay, next)) else updated
+    }
+    FormSection(
+        stringResource(R.string.jeune_2558),
+        if (window != null) stringResource(R.string.repas_entre_et_de_jeune_s_applique, Format.clock(window.startMinutes), Format.clock(window.endMinutes), Format.duration(window.fastingMinutes))
+        else stringResource(R.string.tous_les_repas_dans_une_fenetre_horaire),
+    ) {
+        ToggleRow(stringResource(R.string.jeune_intermittent), window != null, Modifier.testTag("fastingToggle")) {
+            save(update(if (it) EatingWindow(12 * 60, 19 * 60 + 30) else null))
+        }
+        if (window != null) {
+            RowDivider()
+            TimeRow(stringResource(R.string.premier_repas), window.startMinutes, Modifier.testTag("fastingStart")) { save(update(EatingWindow(it, window.endMinutes))) }
+            RowDivider()
+            TimeRow(stringResource(R.string.dernier_repas), window.endMinutes, Modifier.testTag("fastingEnd")) { save(update(EatingWindow(window.startMinutes, it))) }
+        }
+    }
+}
+
+/** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
+@Composable
+private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit) {
+    fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))
+    val basis = BudgetBasis.of(p.budgetBasisRaw)
+    FormSection(stringResource(R.string.budget_courses), footerContent = {
+        val note = androidx.compose.material3.MaterialTheme.typography.bodySmall
+        Text(stringResource(R.string.plafond, Format.money(p.budgetCeiling)), style = note, color = Theme.palette.muted)
+        Text(stringResource(if (basis == BudgetBasis.CHECKOUT) R.string.ticket_de_caisse_tout_ce_que_tu else R.string.ce_que_je_mange_le_ticket_moins), style = note, color = Theme.palette.muted)
+        Text(stringResource(R.string.prix_moyens_releves_en_france_open_prices_c90a), style = note, color = Theme.palette.muted)
+    }) {
+        var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
+        FormRow(stringResource(R.string.par_semaine)) {
+            InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "56",
+                Modifier.width(110.dp).testTag("weeklyBudget"), number = true, align = TextAlign.End)
+            Text("€", style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+        }
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Format.money(BUDGET_RANGE.start, whole = true), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            Slider(
+                p.weeklyBudget.toFloat(), { budget(Math.rint(it.toDouble())) }, Modifier.weight(1f).padding(horizontal = 8.dp),
+                valueRange = BUDGET_RANGE.start.toFloat()..BUDGET_RANGE.endInclusive.toFloat(),
+                colors = SliderDefaults.colors(thumbColor = Theme.palette.accent, activeTrackColor = Theme.palette.accent, inactiveTrackColor = Theme.palette.line, inactiveTickColor = Theme.palette.line),
+            )
+            Text(Format.money(BUDGET_RANGE.endInclusive, whole = true), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (preset in BUDGET_PRESETS) {
+                val selected = p.weeklyBudget == preset
+                Box(
+                    Modifier.weight(1f).heightIn(min = 40.dp).background(if (selected) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(50))
+                        .clickable { budget(preset) }.testTag("budgetPreset-${preset.toInt()}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(Format.money(preset, whole = true), fontWeight = FontWeight.SemiBold, color = if (selected) Theme.palette.onAccent else Theme.palette.ink)
+                }
+            }
+        }
+        RowDivider()
+        PickerRow(stringResource(R.string.depassement_tolere), p.tolerance, TOLERANCES,
+            { if (it == 0.0) stringResource(R.string.aucun) else "+" + Format.percent(it) }, Modifier.testTag("budgetTolerance")) { save(p.copy(tolerance = it)) }
+        RowDivider()
+        PickerRow(stringResource(R.string.le_budget_couvre), basis, BudgetBasis.entries,
+            { stringResource(if (it == BudgetBasis.CHECKOUT) R.string.le_ticket_de_caisse else R.string.ce_que_je_mange) }, Modifier.testTag("budgetBasis")) {
+            save(p.copy(budgetBasisRaw = it.raw))
+        }
+    }
+}
+
+/** « Chocolat · Dose de 30 g · … » (`SupplementsSection.summary` iOS). */
+@Composable
+private fun supplementSummary(info: SupplementInfo, name: String): String {
+    val values = when (info.resolvedKind(name)) {
+        SupplementKind.MACRO -> {
+            val serving = info.servingG
+            if (serving == null) {
+                info.proteinPerServingG?.let { "${Format.number(it)} g de protéines par dose" } ?: stringResource(R.string.preciser_les_valeurs_par_dose)
+            } else listOfNotNull(
+                "Dose de ${Format.number(serving)} g", info.kcalPerServing?.let { "${Format.number(it, 0)} kcal" },
+                info.proteinPerServingG?.let { "P ${Format.number(it)} g" }, info.carbsPerServingG?.let { "G ${Format.number(it)} g" },
+                info.fatPerServingG?.let { "L ${Format.number(it)} g" },
+            ).joinToString(" · ")
+        }
+        SupplementKind.DOSE -> info.doseAmount?.let {
+            stringResource(R.string.par_prise_fois_par_jour, Format.number(it), Labels.unit(info.doseUnit ?: SupplementUnit.G), info.dosesPerDay ?: 1)
+        } ?: stringResource(R.string.preciser_la_dose)
+    }
+    val flavor = info.flavor?.takeIf { it.isNotEmpty() } ?: return values
+    return Format.capitalizedFirst(flavor) + " · " + values
+}
+
+/** Détail d'un complément selon sa nature (spec 007), enregistré à la saisie. */
+@Composable
+fun SupplementScreen(name: String, preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, back: () -> Unit) {
+    val info = preferences.supplementInfo(name)
+    fun update(next: SupplementInfo) = save(preferences.withSupplementInfo(name, next))
+    val kind = info.resolvedKind(name)
+    PushedScreen(name, back) {
+        FormSection(
+            footer = stringResource(if (kind == SupplementKind.MACRO) R.string.calories_et_macros_comptees_gout_respecte_dans else R.string.aucune_calorie_prise_placee_dans_un_repas),
+        ) {
+            PickerRow(stringResource(R.string.type), kind, SupplementKind.entries,
+                { stringResource(if (it == SupplementKind.MACRO) R.string.apporte_des_macros else R.string.dose_simple) }, Modifier.testTag("supplementKind")) { update(info.copy(kind = it)) }
+            RowDivider()
+            var flavor by remember { mutableStateOf(info.flavor ?: "") }
+            InlineField(flavor, { flavor = it; update(info.copy(flavor = it.ifEmpty { null })) }, stringResource(R.string.gout_ex_chocolat_vanille),
+                Modifier.fillMaxWidth().testTag("supplementFlavor"))
+        }
+        if (kind == SupplementKind.MACRO) {
+            FormSection(stringResource(R.string.par_dose), stringResource(R.string.valeurs_de_l_etiquette)) {
+                NumberRow(stringResource(R.string.taille_d_une_dose), info.servingG, "g", Modifier.testTag("servingSize")) { update(info.copy(servingG = it)) }
+                RowDivider()
+                NumberRow(stringResource(R.string.calories), info.kcalPerServing, "kcal", Modifier.testTag("kcalPerServing")) { update(info.copy(kcalPerServing = it)) }
+                RowDivider()
+                NumberRow(stringResource(R.string.proteines_3171), info.proteinPerServingG, "g", Modifier.testTag("proteinPerServing")) { update(info.copy(proteinPerServingG = it)) }
+                RowDivider()
+                NumberRow(stringResource(R.string.glucides_5e60), info.carbsPerServingG, "g", Modifier.testTag("carbsPerServing")) { update(info.copy(carbsPerServingG = it)) }
+                RowDivider()
+                NumberRow(stringResource(R.string.lipides_ad09), info.fatPerServingG, "g", Modifier.testTag("fatPerServing")) { update(info.copy(fatPerServingG = it)) }
+            }
+        } else {
+            FormSection(stringResource(R.string.dose)) {
+                NumberRow(stringResource(R.string.par_prise), info.doseAmount, "", Modifier.testTag("doseAmount"), digits = 2) { update(info.copy(doseAmount = it)) }
+                RowDivider()
+                PickerRow(stringResource(R.string.unite), info.doseUnit ?: SupplementUnit.G, SupplementUnit.entries, { Labels.unit(it) }) { update(info.copy(doseUnit = it)) }
+                RowDivider()
+                val perDay = info.dosesPerDay ?: 1
+                StepperRow(stringResource(R.string.prise_s_par_jour, perDay), perDay, 1..4) { update(info.copy(dosesPerDay = it)) }
+            }
+        }
+    }
+}

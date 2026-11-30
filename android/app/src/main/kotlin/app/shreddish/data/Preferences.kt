@@ -49,6 +49,44 @@ data class PreferencesEntity(
     val dayStructureJson: String? = null,
     val budgetBasisRaw: String = "checkout",
 ) {
+    fun withList(field: ListField, values: List<String>): PreferencesEntity {
+        val json = storeJson.encodeToString(ListSerializer(String.serializer()), values)
+        return when (field) {
+            ListField.EXCLUDED -> copy(excludedFoodsJson = json)
+            ListField.LIKED -> copy(likedFoodsJson = json)
+            ListField.EQUIPMENT -> copy(equipmentJson = json)
+            ListField.ALLERGIES -> copy(allergiesJson = json)
+            ListField.SUPPLEMENTS -> copy(supplementsJson = json)
+            ListField.DIETS -> copy(dietsJson = json)
+        }
+    }
+
+    enum class ListField { EXCLUDED, LIKED, EQUIPMENT, ALLERGIES, SUPPLEMENTS, DIETS }
+
+    val dietIds get() = list(dietsJson)
+
+    fun supplementInfo(name: String) = supplementInfoMap[TextNormalizer.singular(name)] ?: SupplementInfo()
+
+    fun withSupplementInfo(name: String, info: SupplementInfo): PreferencesEntity {
+        val map = supplementInfoMap.toMutableMap()
+        if (info == SupplementInfo()) map.remove(TextNormalizer.singular(name)) else map[TextNormalizer.singular(name)] = info
+        return copy(supplementInfoJson = storeJson.encodeToString(MapSerializer(String.serializer(), SupplementInfo.serializer()), map))
+    }
+
+    fun withDayStructure(slots: List<DaySlot>?) = copy(
+        dayStructureJson = slots?.takeIf { it.isNotEmpty() }?.let { storeJson.encodeToString(ListSerializer(DaySlot.serializer()), it) },
+        mealsPerDay = slots?.takeIf { it.isNotEmpty() }?.size ?: mealsPerDay,
+    )
+
+    val eatingWindow get() = if (eatingWindowStartMinutes != null && eatingWindowEndMinutes != null) EatingWindow(eatingWindowStartMinutes, eatingWindowEndMinutes) else null
+
+    fun withEatingWindow(window: EatingWindow?) = copy(eatingWindowStartMinutes = window?.startMinutes, eatingWindowEndMinutes = window?.endMinutes)
+
+    val availability get() = IngredientAvailability.entries.firstOrNull { it.name.lowercase() == availabilityRaw } ?: IngredientAvailability.EVERYWHERE
+
+    /** Plafond : budget × (1 + tolérance). */
+    val budgetCeiling get() = weeklyBudget * (1 + tolerance)
+
     private fun list(json: String) = runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), json) }.getOrDefault(emptyList())
 
     val excludedFoods get() = list(excludedFoodsJson)
@@ -57,7 +95,7 @@ data class PreferencesEntity(
     val allergies get() = list(allergiesJson)
     val supplements get() = list(supplementsJson)
 
-    private val supplementInfo: Map<String, SupplementInfo>
+    private val supplementInfoMap: Map<String, SupplementInfo>
         get() = runCatching { storeJson.decodeFromString(MapSerializer(String.serializer(), SupplementInfo.serializer()), supplementInfoJson) }
             .getOrDefault(emptyMap())
 
@@ -66,16 +104,16 @@ data class PreferencesEntity(
 
     /** Réglages tels qu'utilisés par la génération ; `householdAllergies` : allergies des membres en plus. */
     fun settings(householdAllergies: List<String> = emptyList()): GenerationSettings {
-        val info = supplementInfo
+        val info = supplementInfoMap
         val seen = HashSet<String>()
         return GenerationSettings(
             mealsPerDay = mealsPerDay, maxPrepMinutes = maxPrepMinutes, weeklyBudget = weeklyBudget, tolerance = tolerance,
             excludedFoods = excludedFoods, likedFoods = likedFoods, equipment = equipment, batchCooking = batchCooking,
             allergies = (allergies + householdAllergies).filter { seen.add(TextNormalizer.basic(it)) },
-            availability = IngredientAvailability.entries.firstOrNull { it.name.lowercase() == availabilityRaw } ?: IngredientAvailability.EVERYWHERE,
+            availability = availability,
             supplements = supplements.map { OwnedSupplement.of(it, info[TextNormalizer.singular(it)] ?: SupplementInfo()) },
             trainingTimeMinutes = trainingTimeMinutes,
-            eatingWindow = if (eatingWindowStartMinutes != null && eatingWindowEndMinutes != null) EatingWindow(eatingWindowStartMinutes, eatingWindowEndMinutes) else null,
+            eatingWindow = eatingWindow,
             diets = list(dietsJson).mapNotNull(Diets::of),
             dayStructure = dayStructure,
             budgetBasis = BudgetBasis.of(budgetBasisRaw),
@@ -104,4 +142,17 @@ class AIConsent(context: Context) {
     fun revoke() = store.edit().remove(KEY).apply()
 
     private companion object { const val KEY = "aiConsentAt" }
+}
+
+/** Réglages de l'appareil hors base : apparence (`AppAppearance` iOS). */
+class DeviceSettings(context: Context) {
+    private val store = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+
+    enum class Appearance { SYSTEM, LIGHT, DARK }
+
+    var appearance: Appearance
+        get() = Appearance.entries.firstOrNull { it.name == store.getString("appearance", null) } ?: Appearance.SYSTEM
+        set(value) = store.edit().putString("appearance", value.name).apply()
+
+    fun clear() = store.edit().clear().apply()
 }

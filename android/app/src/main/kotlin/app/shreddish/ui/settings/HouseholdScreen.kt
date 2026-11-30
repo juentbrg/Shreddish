@@ -1,0 +1,181 @@
+package app.shreddish.ui.settings
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.ActivityLevel
+import app.shreddish.core.Goal
+import app.shreddish.core.Sex
+import app.shreddish.data.Household
+import app.shreddish.data.MemberEntity
+import app.shreddish.ui.EditableListSection
+import app.shreddish.ui.Format
+import app.shreddish.ui.FormRow
+import app.shreddish.ui.FormSection
+import app.shreddish.ui.InlineField
+import app.shreddish.ui.Labels
+import app.shreddish.ui.PageHero
+import app.shreddish.ui.PickerRow
+import app.shreddish.ui.PushedScreen
+import app.shreddish.ui.RowDivider
+import app.shreddish.ui.StepButton
+import app.shreddish.ui.Suggestions
+import app.shreddish.ui.ToggleRow
+import app.shreddish.ui.theme.Theme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Foyer (portage de `HouseholdView`, spec 017 FR-1704) : mêmes plats, une portion par personne. */
+@Composable
+fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: () -> Unit) {
+    PushedScreen(stringResource(R.string.mon_foyer), back) {
+        PageHero(
+            Icons.Outlined.People, Theme.palette.carbsInk,
+            if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
+            stringResource(R.string.memes_plats_pour_tout_le_monde_quantites),
+        )
+        FormSection(
+            stringResource(R.string.personnes_357b),
+            stringResource(R.string.memes_plats_pour_tout_le_monde_courses, Format.portion(Household.portions(members))),
+        ) {
+            FormRow(stringResource(R.string.toi)) { Text(Format.portion(1.0), color = Theme.palette.muted) }
+            for (member in members) {
+                RowDivider()
+                FormRow(member.name.ifEmpty { stringResource(R.string.sans_nom) }, Modifier.testTag("member-${member.name}"), onClick = { edit(member.id) }) {
+                    Text(Format.portion(member.portion), color = Theme.palette.muted)
+                }
+            }
+            RowDivider()
+            TextButton(onClick = { edit(null) }, modifier = Modifier.fillMaxWidth().testTag("addMember")) {
+                Icon(Icons.Outlined.PersonAdd, null, tint = Theme.palette.accent)
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.ajouter_une_personne), color = Theme.palette.accent)
+            }
+        }
+    }
+}
+
+/** Ajout ou modification d'une personne : portion choisie, ou calculée depuis son profil. */
+@Composable
+fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) -> Unit, delete: (MemberEntity) -> Unit, back: () -> Unit) {
+    val base = member ?: MemberEntity()
+    var name by rememberSaveable { mutableStateOf(base.name) }
+    var portion by rememberSaveable { mutableStateOf(base.portion) }
+    var useProfile by rememberSaveable { mutableStateOf(base.hasProfile) }
+    var sex by rememberSaveable { mutableStateOf(Sex.entries.firstOrNull { it.raw == base.sexRaw } ?: Sex.FEMALE) }
+    var birth by rememberSaveable { mutableStateOf(base.birthEpochDay ?: LocalDate.now().minusYears(30).toEpochDay()) }
+    var height by rememberSaveable { mutableStateOf(base.heightCm?.let { Format.number(it, 0) } ?: "") }
+    var weight by rememberSaveable { mutableStateOf(base.weightKg?.let { Format.number(it) } ?: "") }
+    var activity by rememberSaveable { mutableStateOf(base.activityRaw?.let(ActivityLevel::of) ?: ActivityLevel.MODERATE) }
+    var goal by rememberSaveable { mutableStateOf(base.goalRaw?.let(Goal::of) ?: Goal.RECOMP) }
+    var allergies by rememberSaveable { mutableStateOf(base.allergies) }
+    val today = LocalDate.now()
+    fun filled(target: MemberEntity) = target.copy(
+        sexRaw = sex.raw, birthEpochDay = birth, heightCm = Format.parse(height), weightKg = Format.parse(weight),
+        activityRaw = activity.raw, goalRaw = goal.raw,
+    )
+    val draft = filled(base).takeIf { it.targets(today) != null }
+    val canSave = name.isNotBlank() && (!useProfile || draft != null)
+    PushedScreen(
+        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back,
+        actions = {
+            TextButton(enabled = canSave, modifier = Modifier.testTag("saveMember"), onClick = {
+                val named = base.copy(name = name.trim()).withAllergies(allergies)
+                save(if (useProfile) filled(named).refreshedPortion(mainKcal, today) else named.copy(sexRaw = null, heightCm = null, weightKg = null, portion = portion))
+                back()
+            }) { Text(stringResource(R.string.enregistrer), color = if (canSave) Theme.palette.accent else Theme.palette.muted) }
+        },
+    ) {
+        FormSection {
+            InlineField(name, { name = it }, stringResource(R.string.prenom), Modifier.fillMaxWidth().testTag("memberName"))
+            RowDivider()
+            ToggleRow(stringResource(R.string.calculer_sa_portion), useProfile, Modifier.testTag("memberUseProfile")) { useProfile = it }
+        }
+        EditableListSection(
+            stringResource(R.string.ses_allergies), stringResource(R.string.ex_arachide), allergies,
+            stringResource(R.string.memes_plats_pour_tout_le_foyer_ses), Suggestions.allergens,
+        ) { allergies = it }
+        if (useProfile) {
+            FormSection(footer = draft?.targets(today)?.let {
+                stringResource(R.string.par_jour_ed50, Format.kcal(it.targetKcal.toDouble()), Format.portion(draft.refreshedPortion(mainKcal, today).portion))
+            } ?: stringResource(R.string.taille_et_poids_pour_calculer_sa_portion)) {
+                PickerRow(stringResource(R.string.genre), sex, listOf(Sex.FEMALE, Sex.MALE), { stringResource(if (it == Sex.FEMALE) R.string.femme else R.string.homme) }) { sex = it }
+                RowDivider()
+                BirthRow(birth) { birth = it }
+                RowDivider()
+                FormRow(stringResource(R.string.taille_cm)) { InlineField(height, { height = it }, "170", Modifier.fillMaxWidth(0.4f), number = true, align = TextAlign.End) }
+                RowDivider()
+                FormRow(stringResource(R.string.poids_kg)) { InlineField(weight, { weight = it }, "65", Modifier.fillMaxWidth(0.4f), number = true, align = TextAlign.End) }
+                RowDivider()
+                PickerRow(stringResource(R.string.activite), activity, ActivityLevel.entries, { Labels.activity(it) }) { activity = it }
+                RowDivider()
+                PickerRow(stringResource(R.string.objectif), goal, Goal.entries, { Labels.goal(it) }) { goal = it }
+            }
+        } else {
+            FormSection(footer = stringResource(R.string.t_1_meme_assiette_que_toi_0_5)) {
+                FormRow(Format.portion(portion), Modifier.testTag("memberPortion")) {
+                    StepButton("−", portion - 0.25 >= MemberEntity.PORTION_RANGE.start) { portion = MemberEntity.clamp(portion - 0.25) }
+                    StepButton("+", portion + 0.25 <= MemberEntity.PORTION_RANGE.endInclusive) { portion = MemberEntity.clamp(portion + 0.25) }
+                }
+            }
+        }
+        if (member != null) {
+            TextButton(onClick = { delete(member); back() }, modifier = Modifier.fillMaxWidth().testTag("deleteMember")) {
+                Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk)
+            }
+        }
+    }
+}
+
+/** Date de naissance : sélecteur de date Material. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val date = LocalDate.ofEpochDay(epochDay)
+    FormRow(stringResource(R.string.naissance), onClick = { open = true }) {
+        Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
+    }
+    if (open) {
+        val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = epochDay * 86_400_000L)
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = { open = false; state.selectedDateMillis?.let { onChange(it / 86_400_000L) } }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.annuler)) } },
+        ) { androidx.compose.material3.DatePicker(state) }
+    }
+}
+
+/** Confidentialité (portage de `PrivacySettingsView`) : retrait du consentement. Export et textes : à venir. */
+@Composable
+fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit) {
+    PushedScreen(stringResource(R.string.confidentialite), back) {
+        PageHero(Icons.Outlined.Lock, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_preferences_partent_a))
+        FormSection(footer = stringResource(R.string.desactive_plus_aucun_envoi_les_menus_et)) {
+            ToggleRow(stringResource(R.string.envoi_a_openai_autorise), consent, Modifier.testTag("aiConsentToggle"), onChange = setConsent)
+        }
+    }
+}
+

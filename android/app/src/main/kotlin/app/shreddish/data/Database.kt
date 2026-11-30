@@ -96,7 +96,7 @@ interface ProfileDao {
  * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
  */
 @Database(
-    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class],
+    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class],
     version = 1,
     exportSchema = true,
 )
@@ -104,6 +104,7 @@ abstract class ShreddishDatabase : RoomDatabase() {
     abstract fun profiles(): ProfileDao
     abstract fun preferences(): PreferencesDao
     abstract fun plans(): PlanDao
+    abstract fun members(): MemberDao
 
     companion object {
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
