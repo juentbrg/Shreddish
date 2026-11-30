@@ -14,9 +14,11 @@ junit = "4.13.2"
 androidxTestRunner = "1.6.2"
 codeScanner = "16.1.0"
 billing = "7.1.1"
+review = "2.0.2"
 androidxTestJunit = "1.2.1"
 
 [libraries]
+play-review = { module = "com.google.android.play:review-ktx", version.ref = "review" }
 billing = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

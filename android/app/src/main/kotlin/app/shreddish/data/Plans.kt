@@ -168,6 +168,9 @@ interface PlanDao {
     @Update suspend fun update(meal: MealEntity)
 
     @Query("SELECT * FROM meal WHERE id = :id") suspend fun meal(id: Long): MealEntity?
+
+    /** Jours avec au moins un repas mangé (note demandée après plusieurs jours suivis). */
+    @Query("SELECT COUNT(DISTINCT d.dayKey) FROM meal m JOIN day_plan d ON d.id = m.dayId WHERE m.statusRaw = 'eaten'") suspend fun trackedDays(): Int
     @Query("SELECT * FROM day_plan WHERE id = :id") suspend fun day(id: Long): DayEntity?
     @Query("SELECT * FROM plan WHERE id = :id") suspend fun plan(id: String): PlanEntity?
 

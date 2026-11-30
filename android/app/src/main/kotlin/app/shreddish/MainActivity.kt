@@ -20,6 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.google.android.play.core.ktx.launchReview
+import com.google.android.play.core.ktx.requestReview
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -135,6 +139,13 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { app.model.reschedule() }
                 .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Note Google Play : feuille du système, jamais garantie (quota de Google).
+        lifecycleScope.launch {
+            app.model.reviewRequests.collect {
+                val manager = com.google.android.play.core.review.ReviewManagerFactory.create(this@MainActivity)
+                runCatching { manager.launchReview(this@MainActivity, manager.requestReview()) }
+            }
         }
         setContent {
             val appearance by app.model.appearance.collectAsState()
