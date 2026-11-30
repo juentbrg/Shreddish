@@ -33,7 +33,7 @@ struct BudgetValidationTests {
     @Test func allergenIsFatalAndReportedSeparately() {
         let peanuts = meal(name: "Salade thaï", ingredients: [ingredient("Arachides grillées", 20)])
         let result = AIOutputValidator.validate(meal: peanuts, constraints: constraints(allergies: ["arachide"]))
-        #expect(result.fatal.contains(.allergen(meal: "Salade thaï", food: "arachide")))
+        #expect(result.fatal.contains(.allergen(meal: "Salade thaï", food: "Arachides grillées")))
     }
 
     @Test func dislikedFoodIsFatal() {

@@ -37,6 +37,7 @@ struct HouseholdView: View {
                 .onDelete { offsets in
                     for index in offsets {
                         MemberWeight.deleteAll(of: members[index].id, in: context)
+                        MemberIntake.deleteAll(of: members[index].id, in: context)
                         context.delete(members[index])
                     }
                     saveAndRebuild()
@@ -54,6 +55,25 @@ struct HouseholdView: View {
                         \(Format.portion(Household.portions(members))) au total ; tes macros restent calculées pour ta \
                         portion.
                         """)
+                }
+            }
+            if !members.isEmpty {
+                Section {
+                    ForEach(members) { member in
+                        NavigationLink {
+                            MemberJournalView(member: member)
+                        } label: {
+                            LabeledContent(
+                                member.name.isEmpty ? String(localized: "Sans nom") : member.name,
+                                value: Format.kcal(MemberIntake.total(of: member.id, on: model.today, in: context).kcal)
+                            )
+                        }
+                        .accessibilityIdentifier("memberJournal-\(member.name)")
+                    }
+                } header: {
+                    ListHeader { Text("Journal du foyer") }
+                } footer: {
+                    ListFooter { Text("Ce que chacun a mangé aujourd'hui, à sa portion.") }
                 }
             }
         }
@@ -97,6 +117,7 @@ private struct MemberEditView: View {
     @State private var weight = ""
     @State private var activity = ActivityLevel.moderate
     @State private var goal = Goal.recomp
+    @State private var allergies: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -107,6 +128,11 @@ private struct MemberEditView: View {
                     Toggle("Calculer sa portion", isOn: $useProfile)
                         .accessibilityIdentifier("memberUseProfile")
                 }
+                EditableListSection(
+                    title: "Ses allergies", placeholder: "ex. arachide", items: $allergies,
+                    footer: "Mêmes plats pour tout le foyer : ses allergies sont vérifiées sur chaque repas, comme les tiennes.",
+                    suggestions: Suggestions.allergens
+                )
                 if useProfile {
                     profileSection
                     if let member { MemberWeightSection(memberID: member.id) }
@@ -202,11 +228,13 @@ private struct MemberEditView: View {
         weight = member.weightKg.map { Format.number($0) } ?? ""
         if let raw = member.activityRaw, let value = ActivityLevel(rawValue: raw) { activity = value }
         if let raw = member.goalRaw, let value = Goal(rawValue: raw) { goal = value }
+        allergies = member.allergyList
     }
 
     private func save() {
         let target = member ?? HouseholdMember(name: "", createdAt: model.clock.now)
         target.name = name.trimmingCharacters(in: .whitespaces)
+        target.allergyList = allergies
         if useProfile {
             let previous = target.weightKg
             fill(target, heightCm: Format.parse(height), weightKg: Format.parse(weight))

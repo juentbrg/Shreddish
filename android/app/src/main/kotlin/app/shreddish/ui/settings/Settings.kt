@@ -1,0 +1,206 @@
+package app.shreddish.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.FoodCatalog
+import app.shreddish.core.PriceCatalog
+import app.shreddish.data.DeviceSettings
+import app.shreddish.data.MemberEntity
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.data.ProfileEntity
+import app.shreddish.ui.Format
+import app.shreddish.ui.Labels
+import app.shreddish.ui.PickerRow
+import app.shreddish.ui.PushedScreen
+import app.shreddish.ui.RowDivider
+import app.shreddish.ui.SectionHeader
+import app.shreddish.ui.theme.Theme
+import java.time.LocalDate
+
+/** Destinations des Réglages. */
+class SettingsActions(
+    val notifications: () -> Unit = {},
+    val notificationsOn: Boolean = true,
+    val preferences: () -> Unit,
+    val household: () -> Unit,
+    val privacy: () -> Unit,
+    val profile: () -> Unit,
+    val macros: () -> Unit,
+    val eraseAll: () -> Unit,
+    val subscription: () -> Unit = {},
+    /** Détail de la ligne Abonnement. */
+    val subscriptionDetail: String = "",
+)
+
+/** Réglages (portage de `SettingsView` iOS) : profil, programme, application, compte. */
+@Composable
+fun SettingsScreen(
+    profile: ProfileEntity?, preferences: PreferencesEntity?, members: List<MemberEntity>, appearance: DeviceSettings.Appearance,
+    setAppearance: (DeviceSettings.Appearance) -> Unit, actions: SettingsActions, back: () -> Unit,
+) {
+    var confirmErase by remember { mutableStateOf(false) }
+    PushedScreen(stringResource(R.string.reglages), back) {
+        profile?.let { ProfileCard(it, actions.profile) }
+        Group(stringResource(R.string.mon_programme)) {
+            val meals = preferences?.let {
+                listOfNotNull(
+                    stringResource(R.string.repas_f580, it.mealsPerDay), stringResource(R.string.min_max, it.maxPrepMinutes),
+                    if (it.batchCooking) stringResource(R.string.batch_cooking_931a) else null,
+                    if (it.eatingWindow != null) stringResource(R.string.jeune_37a0) else null,
+                ).joinToString(" · ")
+            } ?: ""
+            SettingRow(stringResource(R.string.preferences_repas), meals, Icons.Outlined.Restaurant, Theme.palette.accent, "preferencesSettings", actions.preferences)
+            RowDivider()
+            val targets = profile?.targets(LocalDate.now())
+            SettingRow(
+                stringResource(R.string.ajuster_les_macros), targets?.let { "P ${it.proteinG} g · G ${it.carbsG} g · L ${it.fatG} g" } ?: "",
+                Icons.Outlined.FitnessCenter, Theme.palette.proteinInk, "macroSettings", actions.macros,
+            )
+            RowDivider()
+            SettingRow(
+                stringResource(R.string.mon_foyer),
+                if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
+                Icons.Outlined.People, Theme.palette.carbsInk, "householdSettings", actions.household,
+            )
+        }
+        Group(stringResource(R.string.application)) {
+            SettingRow(
+                stringResource(R.string.notifications), stringResource(if (actions.notificationsOn) R.string.activees else R.string.desactivees),
+                androidx.compose.material.icons.Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk, "notificationSettings", actions.notifications,
+            )
+            RowDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
+                IconTile(Icons.Outlined.Contrast, Theme.palette.ink)
+                PickerRow(
+                    stringResource(R.string.apparence), appearance, DeviceSettings.Appearance.entries,
+                    text = {
+                        stringResource(
+                            when (it) {
+                                DeviceSettings.Appearance.SYSTEM -> R.string.automatique
+                                DeviceSettings.Appearance.LIGHT -> R.string.clair
+                                DeviceSettings.Appearance.DARK -> R.string.sombre
+                            },
+                        )
+                    },
+                    modifier = Modifier.testTag("appearancePicker"), onChange = setAppearance,
+                )
+            }
+        }
+        Group(stringResource(R.string.compte)) {
+            SettingRow(stringResource(R.string.abonnement), actions.subscriptionDetail, Icons.Outlined.AutoAwesome, Theme.palette.wheatInk, "subscriptionSettings", actions.subscription)
+            RowDivider()
+            SettingRow(
+                stringResource(R.string.confidentialite), stringResource(R.string.export_consentement_conditions),
+                Icons.Outlined.Lock, Theme.palette.success, "privacySettings", actions.privacy,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 50.dp).background(Theme.palette.tomatoSoft, RoundedCornerShape(18.dp))
+                .clickable { confirmErase = true }.testTag("eraseAll"),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Delete, null, tint = Theme.palette.tomatoInk)
+            Text(stringResource(R.string.supprimer_toutes_mes_donnees), color = Theme.palette.tomatoInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+        }
+        Text(
+            stringResource(R.string.android_settings_footer) + " " + FoodCatalog.ATTRIBUTION + " " + PriceCatalog.ATTRIBUTION,
+            style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+        )
+    }
+    if (confirmErase) {
+        AlertDialog(
+            onDismissRequest = { confirmErase = false },
+            title = { Text(stringResource(R.string.supprimer_toutes_tes_donnees)) },
+            text = { Text(stringResource(R.string.irreversible)) },
+            confirmButton = { TextButton(onClick = { confirmErase = false; actions.eraseAll() }) { Text(stringResource(R.string.tout_supprimer), color = Theme.palette.tomatoInk) } },
+            dismissButton = { TextButton(onClick = { confirmErase = false }) { Text(stringResource(R.string.annuler)) } },
+        )
+    }
+}
+
+@Composable
+private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).clickable(onClick = open).padding(16.dp).testTag("profileSettings"),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(56.dp).background(Theme.palette.accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.FitnessCenter, null, tint = Theme.palette.onAccent)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(Labels.goal(profile.goal), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+            val target = profile.targets(LocalDate.now())?.let { Format.kcal(it.targetKcal.toDouble()) }
+            Text(listOfNotNull(target, "${Format.number(profile.weightKg)} kg").joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+            Text(stringResource(R.string.modifier_mon_profil), style = MaterialTheme.typography.labelMedium, color = Theme.palette.accent)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
+    }
+}
+
+@Composable
+private fun Group(title: String, content: @Composable () -> Unit) {
+    Column {
+        SectionHeader(title)
+        Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp))) { content() }
+    }
+}
+
+@Composable
+private fun IconTile(icon: ImageVector, tint: Color) {
+    Box(Modifier.size(32.dp).background(tint, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, detail: String, icon: ImageVector, tint: Color, tag: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp).testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(icon, tint)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, maxLines = 1)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
+    }
+}

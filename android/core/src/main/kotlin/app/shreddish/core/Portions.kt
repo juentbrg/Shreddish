@@ -1,0 +1,203 @@
+package app.shreddish.core
+
+import kotlin.math.abs
+
+/** Fruits et légumes par moitié de pièce au moins (portage de `WholeProduce.swift`). */
+object WholeProduce {
+    private data class Rule(val wholeG: Double? = null, val step: Double)
+
+    private val RULES = mapOf(
+        "avocat" to Rule(step = 0.5), "banane" to Rule(step = 0.5), "pomme" to Rule(step = 0.5), "poire" to Rule(step = 0.5),
+        "orange" to Rule(step = 0.5), "kiwi" to Rule(step = 1.0), "citron" to Rule(step = 0.5),
+        "courgette" to Rule(250.0, 0.5), "poivron" to Rule(150.0, 0.5), "oignon" to Rule(100.0, 0.5),
+        "aubergine" to Rule(300.0, 0.5), "concombre" to Rule(300.0, 0.5),
+    )
+    private val PROCESSED = listOf(
+        "seche", "deshydrate", "zeste", "vinaigre", "jus", "confit", "sirop", "poudre", "chips", "frit",
+        "puree", "compote", "surgele", "congele", "conserve", "appertise",
+    )
+
+    private fun isProcessed(ingredient: IngredientDTO): Boolean {
+        val names = listOfNotNull(ingredient.name, ingredient.foodCode?.let { FoodCatalog.shared.food(it)?.name })
+        return names.any { name -> PROCESSED.any { TextNormalizer.containsWords(name, it) } }
+    }
+
+    private fun portion(ingredient: IngredientDTO, catalog: PriceCatalog = PriceCatalog.shared): Pair<Double, Double>? {
+        if (isProcessed(ingredient)) return null
+        val link = catalog.purchase(ingredient) ?: return null
+        val rule = RULES[link.product.id] ?: return null
+        val whole = rule.wholeG ?: link.product.pieceG ?: return null
+        if (whole <= 0) return null
+        val yield = if (ingredient.foodCode == null) catalog.purchasedFood(link.product.id)?.second ?: 1.0 else link.edibleYield
+        return whole * minOf(yield, 1.0) to rule.step
+    }
+
+    fun isWhole(ingredient: IngredientDTO) = portion(ingredient) != null
+
+    fun pieces(ingredient: IngredientDTO): Double? {
+        val (edibleG, step) = portion(ingredient) ?: return null
+        val count = when (ingredient.measureUnit) {
+            MeasureUnit.PIECE -> ingredient.quantity
+            MeasureUnit.G, MeasureUnit.ML -> ingredient.quantity / edibleG
+            null -> 0.0
+        }
+        return maxOf(step, (count / step).roundedSwift() * step)
+    }
+
+    fun snapped(ingredient: IngredientDTO): IngredientDTO {
+        val (edibleG, _) = portion(ingredient) ?: return ingredient
+        val pieces = pieces(ingredient) ?: return ingredient
+        val quantity = when (ingredient.measureUnit) {
+            MeasureUnit.PIECE -> pieces
+            MeasureUnit.G, MeasureUnit.ML -> (pieces * edibleG).roundedSwift()
+            null -> return ingredient
+        }
+        return Pricing.withUnitPrice(ingredient.copy(quantity = quantity))
+    }
+
+    fun snap(meal: MealDTO) = meal.copy(ingredients = meal.ingredients.map(::snapped))
+}
+
+/** Totaux et écarts à la cible (portage de `Totals.swift`, partie planification). */
+object Totals {
+    const val OFF_TARGET_THRESHOLD = 0.10
+
+    fun planned(meals: List<MealDTO>) = meals.map { it.macros }.sum()
+
+    fun deviation(totals: MacroTotals, targetKcal: Double) = if (targetKcal <= 0) 0.0 else (totals.kcal - targetKcal) / targetKcal
+
+    fun isOffTarget(deviation: Double) = abs(deviation) > OFF_TARGET_THRESHOLD + 1e-9
+
+    fun needsRegeneration(totals: MacroTotals, targets: MacroTotals): Boolean {
+        fun far(value: Double, target: Double) = target > 0 && abs(value - target) / target > 0.25
+        return isOffTarget(deviation(totals, targets.kcal)) || totals.proteinG < 0.9 * targets.proteinG ||
+            far(totals.carbsG, targets.carbsG) || far(totals.fatG, targets.fatG)
+    }
+
+    fun targetDistance(totals: MacroTotals, targets: MacroTotals): Double = listOf(
+        totals.kcal to targets.kcal, totals.proteinG to targets.proteinG, totals.carbsG to targets.carbsG, totals.fatG to targets.fatG,
+    ).fold(0.0) { acc, (v, t) -> acc + if (t > 0) abs(v - t) / t else 0.0 }
+}
+
+/** Portions ajustées pour atteindre les cibles (portage de `PortionAdjuster.swift`). */
+object PortionAdjuster {
+    val FACTOR = 0.6..1.6
+    val FAT_FACTOR = 0.5..3.0
+    private const val LOW_ENERGY_KCAL = 60.0
+    private const val MAX_OIL_PER_MEAL_ML = 20.0
+    private const val FAT_GAP_TOLERANCE = 5.0
+
+    private enum class Lever { PROTEIN, CARBS, FAT }
+
+    /** Huile ajoutée quand aucun ingrédient ne permet d'atteindre les lipides (Ciqual 17130, colza). */
+    val COOKING_OIL = IngredientDTO("Huile de colza", 0.0, "ml", Aisle.EPICERIE, 0.0, unitPriceEur = 3.5, foodCode = 17130)
+
+    fun adjust(meals: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver, oil: IngredientDTO? = COOKING_OIL): List<MealDTO> {
+        val scaled = scale(meals, targets, resolver)
+        return if (oil == null) scaled else topUpFat(scaled, targets, oil, resolver)
+    }
+
+    private fun scale(meals: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver): List<MealDTO> {
+        var fixed = MacroTotals.ZERO
+        val levers = MutableList(Lever.entries.size) { MacroTotals.ZERO }
+        for (meal in meals) {
+            val parts = parts(meal, resolver)
+            if (parts == null) { fixed += meal.macros; continue }
+            for ((macros, lever) in parts) if (lever != null) levers[lever.ordinal] = levers[lever.ordinal] + macros else fixed += macros
+        }
+        val factors = solve(fixed, levers, targets)
+        if (factors.none { abs(it - 1) > 0.02 }) return meals
+        return meals.map { apply(factors, it, resolver) }
+    }
+
+    private fun topUpFat(meals: List<MealDTO>, targets: MacroTotals, oil: IngredientDTO, resolver: NutritionResolver): List<MealDTO> {
+        val gap = targets.fatG - Totals.planned(meals).fatG
+        val perMl = resolver.macrosPerGram(oil)
+        if (gap <= FAT_GAP_TOLERANCE || perMl == null || perMl.fatG <= 0) return meals
+        var hosts = meals.indices.filter { meals[it].type == MealType.LUNCH || meals[it].type == MealType.DINNER }
+        if (hosts.isEmpty()) hosts = meals.indices.filter { meals[it].type != MealType.SNACK }
+        if (hosts.isEmpty()) return meals
+        val share = minOf(MAX_OIL_PER_MEAL_ML, gap / perMl.fatG / hosts.size.toDouble())
+        val quantity = maxOf(5.0, (share / 5).roundedSwift() * 5)
+        val result = meals.toMutableList()
+        for (index in hosts) {
+            val meal = result[index]
+            val existing = meal.ingredients.indexOfFirst { NutritionResolver.key(it.name).startsWith("huile") }
+            val ingredients = meal.ingredients.toMutableList()
+            if (existing >= 0) {
+                ingredients[existing] = Pricing.withUnitPrice(ingredients[existing].let { it.copy(quantity = it.quantity + quantity) })
+            } else {
+                ingredients += resolver.priced(oil.copy(quantity = quantity))
+            }
+            val added = perMl * quantity
+            result[index] = meal.copy(ingredients = ingredients).withMacros((meal.macros + added).rounded)
+                .copy(costEur = BudgetMath.cents(ingredients.fold(0.0) { acc, i -> acc + i.costEur }))
+        }
+        return result
+    }
+
+    private fun adjustable(ingredient: IngredientDTO, resolver: NutritionResolver) =
+        ingredient.measureUnit != MeasureUnit.PIECE && resolver.supplement(ingredient.name) == null && !WholeProduce.isWhole(ingredient)
+
+    private fun parts(meal: MealDTO, resolver: NutritionResolver): List<Pair<MacroTotals, Lever?>>? = meal.ingredients.map { ingredient ->
+        val perGram = resolver.macrosPerGram(ingredient) ?: return null
+        val grams = ingredient.grams ?: return null
+        (perGram * grams) to (if (adjustable(ingredient, resolver)) lever(perGram) else null)
+    }
+
+    private fun lever(perGram: MacroTotals): Lever? {
+        val kcal = perGram.kcal * 100
+        if (kcal < LOW_ENERGY_KCAL) return null
+        val protein = 4 * perGram.proteinG * 100 / kcal
+        val carbs = 4 * perGram.carbsG * 100 / kcal
+        val fat = 9 * perGram.fatG * 100 / kcal
+        if (protein >= 0.4) return Lever.PROTEIN
+        return if (carbs >= fat) Lever.CARBS else Lever.FAT
+    }
+
+    private fun solve(fixed: MacroTotals, levers: List<MacroTotals>, targets: MacroTotals): List<Double> {
+        val goals = listOf(targets.proteinG, targets.carbsG, targets.fatG, targets.kcal)
+        val weights = listOf(3.0, 1.0, 1.0, 2.0)
+        fun vector(m: MacroTotals) = listOf(m.proteinG, m.carbsG, m.fatG, m.kcal)
+        val base = vector(fixed)
+        val columns = levers.map(::vector)
+        val factors = MutableList(levers.size) { 1.0 }
+        repeat(60) {
+            for (lever in factors.indices) {
+                var numerator = 0.0
+                var denominator = 0.0
+                for (index in goals.indices) {
+                    if (goals[index] <= 0) continue
+                    val others = base[index] + factors.indices.filter { it != lever }.fold(0.0) { acc, other -> acc + factors[other] * columns[other][index] }
+                    val scale = weights[index] / (goals[index] * goals[index])
+                    numerator += scale * (goals[index] - others) * columns[lever][index]
+                    denominator += scale * columns[lever][index] * columns[lever][index]
+                }
+                if (denominator <= 0) continue
+                val range = if (lever == Lever.FAT.ordinal) FAT_FACTOR else FACTOR
+                factors[lever] = (numerator / denominator).coerceIn(range.start, range.endInclusive)
+            }
+        }
+        return factors
+    }
+
+    private fun apply(factors: List<Double>, meal: MealDTO, resolver: NutritionResolver): MealDTO {
+        if (parts(meal, resolver) == null) return meal
+        var total = MacroTotals.ZERO
+        val ingredients = meal.ingredients.map { original ->
+            val perGram = resolver.macrosPerGram(original) ?: return@map original
+            var ingredient = original
+            val lever = if (adjustable(ingredient, resolver)) lever(perGram) else null
+            if (lever != null) {
+                ingredient = Pricing.withUnitPrice(ingredient.copy(quantity = roundedQuantity(ingredient.quantity * factors[lever.ordinal])))
+            }
+            total += perGram * (ingredient.grams ?: 0.0)
+            ingredient
+        }
+        return meal.copy(ingredients = ingredients).withMacros(total.rounded)
+            .copy(costEur = BudgetMath.cents(ingredients.fold(0.0) { acc, i -> acc + i.costEur }))
+    }
+
+    /** Au gramme sous 20 g, aux 5 g au-delà. */
+    internal fun roundedQuantity(quantity: Double) = if (quantity < 20) maxOf(1.0, quantity.roundedSwift()) else (quantity / 5).roundedSwift() * 5
+}

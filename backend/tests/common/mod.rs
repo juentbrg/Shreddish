@@ -24,6 +24,9 @@ pub const LIMITS: Limits = Limits {
     recipe: 50,
 };
 
+/// Secret des notifications Google Play des tests.
+pub const PLAY_PUSH_TOKEN: &str = "test-push-token-0123456789abcdef";
+
 pub fn database_url() -> String {
     dotenvy::from_filename(concat!(env!("CARGO_MANIFEST_DIR"), "/.env.example")).ok();
     std::env::var("TEST_DATABASE_URL")
@@ -126,6 +129,9 @@ async fn setup_with_limits(
         tickets: TicketPolicy::default(),
         ai,
         verifier,
+        play: Arc::new(shreddish_api::google_play::DevPlayVerifier),
+        play_push_token: Some(PLAY_PUSH_TOKEN.into()),
+        play_package: Some("app.shreddish".into()),
         admin: admin.map(|admin| Arc::new(shreddish_api::admin::Admin::new(admin))),
         rate_limits,
         limiter: Arc::default(),

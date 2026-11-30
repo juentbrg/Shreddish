@@ -24,6 +24,24 @@ struct ProgressTests {
         #expect(report.weighIns == 2)
     }
 
+    @Test func curveIsNormalizedWithoutKilos() {
+        let today = LocalDay(key: 20_261_130)
+        let weights = [
+            WeightPoint(day: today.adding(days: -29), weightKg: 82), WeightPoint(day: today.adding(days: -14), weightKg: 81),
+            WeightPoint(day: today, weightKg: 80),
+        ]
+        let curve = MonthlyReport.make(today: today, weights: weights, measurements: [], meals: []).curve
+        #expect(curve.map(\.x) == [0, 15.0 / 29, 1])
+        #expect(curve.first?.y == 1 && curve.last?.y == 0)
+        #expect(curve.allSatisfy { (0...1).contains($0.y) })
+        // 200 g d'écart : courbe presque plate, pas un précipice.
+        let flat = MonthlyReport.make(
+            today: today, weights: [WeightPoint(day: today.adding(days: -2), weightKg: 80.2), WeightPoint(day: today, weightKg: 80)],
+            measurements: [], meals: []
+        ).curve
+        #expect(abs((flat.first?.y ?? 0) - (flat.last?.y ?? 0) - 0.2) < 0.001)
+    }
+
     @Test func singleWeighInHasNoChange() {
         let report = MonthlyReport.make(today: today, weights: [WeightPoint(day: today, weightKg: 80)], measurements: [], meals: [])
         #expect(report.weightChange == nil)

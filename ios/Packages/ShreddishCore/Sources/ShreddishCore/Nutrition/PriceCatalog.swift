@@ -155,7 +155,8 @@ public final class PriceCatalog: Sendable {
         aisleMedians = byAisle.mapValues { $0.sorted()[$0.count / 2] }
         var byName: [String: PurchaseProduct] = [:]
         var byId: [String: PurchaseProduct] = [:]
-        for product in links.values.map(\.product) {
+        // Ordre des codes : même libellé pour deux produits, le dernier gagne, identique à chaque lancement.
+        for product in links.sorted(by: { $0.key < $1.key }).map(\.value.product) {
             byName[TextNormalizer.singular(product.label)] = product
             byName[TextNormalizer.singular(product.id)] = product
             byId[product.id] = product

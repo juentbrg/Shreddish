@@ -10,6 +10,7 @@ public enum DataExport {
         func fetch<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
         let plans = fetch(WeeklyPlan.self).sorted { $0.startDayKey < $1.startDayKey }
         let memberWeights = fetch(MemberWeight.self).sorted { $0.dayKey < $1.dayKey }
+        let memberIntakes = fetch(MemberIntake.self).sorted { $0.loggedAt < $1.loggedAt }
         return [
             "exportedAt": date(now),
             "prices": [
@@ -33,6 +34,10 @@ public enum DataExport {
                     "weightKg": opt(member.weightKg), "activity": opt(member.activityRaw), "goal": opt(member.goalRaw),
                     "weights": memberWeights.filter { $0.memberID == member.id }
                         .map { ["day": day($0.dayKey), "kg": $0.weightKg] },
+                    "allergies": member.allergyList,
+                    "journal": memberIntakes.filter { $0.memberID == member.id }.map { entry in
+                        ["day": day(entry.dayKey), "name": entry.name, "macros": macros(entry.macros)] as [String: Any]
+                    },
                 ] as [String: Any]
             },
             "receipts": fetch(ShoppingReceipt.self).sorted { $0.recordedAt < $1.recordedAt }.map { receipt in

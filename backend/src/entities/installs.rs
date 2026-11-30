@@ -15,6 +15,8 @@ pub struct Model {
     pub subscription_expires_at: Option<DateTimeUtc>,
     pub created_at: DateTimeUtc,
     pub revoked_at: Option<DateTimeUtc>,
+    /// `ios` ou `android` (spec 030).
+    pub platform: String,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

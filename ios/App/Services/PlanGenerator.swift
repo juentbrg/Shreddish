@@ -102,7 +102,8 @@ final class PlanGenerator {
         ctx.constraints.weeklyBudgetEur *= Double(dayCount) / 7
         ctx.constraints.dayCount = dayCount
         ctx.pantry = Self.resolvedPantry(pantry, resolver: ctx.resolver)
-        ctx.recipes = recipes
+        // Recette sauvegardée qui touche une allergie du foyer (ajoutée depuis) : jamais replacée.
+        ctx.recipes = recipes.filter { AllergyGuard.conflict(in: $0, allergies: ctx.constraints.allergies) == nil }
         ctx.onText = onText
         let week: ValidationResult<WeekPlanDTO>
         do {

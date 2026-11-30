@@ -1,4 +1,4 @@
-//! Abonnements App Store (spec 028) : enregistrement ordonné par date signée, liaisons aux installations,
+//! Abonnements App Store et Google Play (spec 028, 030) : enregistrement ordonné par date signée, liaisons aux installations,
 //! reflet des droits dans `installs` (FR-2804), notifications idempotentes (FR-2803).
 
 use chrono::{DateTime, Utc};
@@ -28,9 +28,9 @@ pub async fn upsert(
         .execute(statement(
             "INSERT INTO subscriptions (original_transaction_id, environment, product_id, last_transaction_id,
                 first_purchase_at, purchase_at, expires_at, grace_expires_at, revoked_at, billing_retry, auto_renew,
-                offer_type, offer_identifier, price_milli, currency, last_signed_at, acquisition_offer)
+                offer_type, offer_identifier, price_milli, currency, last_signed_at, acquisition_offer, store)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, false), COALESCE($11, true), $12, $13, $14,
-                $15, $16, $13)
+                $15, $16, $13, $18)
              ON CONFLICT (original_transaction_id) DO UPDATE SET
                 -- Champs de la transaction : seulement si elle n'est pas plus ancienne que celle enregistrée
                 -- (remboursement d'une période passée signé après un renouvellement).
@@ -71,6 +71,7 @@ pub async fn upsert(
                 tx.currency.clone().into(),
                 tx.signed_at.into(),
                 renewal.is_some().into(),
+                tx.store.into(),
             ],
         ))
         .await?;
@@ -156,11 +157,12 @@ pub async fn apply_proof(
     db: &DatabaseConnection,
     install_id: Uuid,
     tx: &VerifiedTransaction,
+    renewal: Option<&RenewalState>,
 ) -> Result<Option<DateTime<Utc>>, AppError> {
     // `appAccountToken` (installation de l'achat) n'est pas comparé : Apple le garde pour les renouvellements et
     // les restaurations, un autre appareil du foyer en présente donc un différent. Le plafond limite le partage.
     let txn = db.begin().await?;
-    upsert(&txn, tx, None).await?;
+    upsert(&txn, tx, renewal).await?;
     let touched = link(&txn, install_id, &tx.original_transaction_id).await?;
     refresh(&txn, &touched).await?;
     let row = txn

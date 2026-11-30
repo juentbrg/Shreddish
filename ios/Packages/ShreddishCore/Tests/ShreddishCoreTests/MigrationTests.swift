@@ -288,7 +288,7 @@ struct MigrationTests {
             let measurement = BodyMeasurement(day: LocalDay(key: 20_261_120), recordedAt: .now)
             measurement.waistCm = 84
             container.mainContext.insert(measurement)
-            container.mainContext.insert(HouseholdMember(name: "Léa", portion: 0.75))
+            container.mainContext.insert(SchemaV10.HouseholdMember(name: "Léa", portion: 0.75))
             try container.mainContext.save()
         }
         let container = try ShreddishStore.makeContainer(url: url)
@@ -297,6 +297,48 @@ struct MigrationTests {
         #expect(try context.fetch(FetchDescriptor<HouseholdMember>()).first?.portion == 0.75)
         #expect(try context.fetch(FetchDescriptor<ShoppingReceipt>()).isEmpty)
         #expect(try context.fetch(FetchDescriptor<MemberWeight>()).isEmpty)
+    }
+
+    @Test func v14StoreMigratesToV15WithoutDataLoss() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "shreddish-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "store.sqlite")
+        let memberID: UUID
+        do {
+            let schema = Schema(versionedSchema: SchemaV14.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let member = SchemaV10.HouseholdMember(name: "Léa", portion: 0.75)
+            member.weightKg = 58
+            memberID = member.id
+            container.mainContext.insert(member)
+            container.mainContext.insert(MemberWeight(memberID: member.id, day: LocalDay(key: 20_261_120), weightKg: 58, recordedAt: .now))
+            Self.insertV11Plan(mealName: "Poulet riz", in: container.mainContext)
+            try container.mainContext.save()
+        }
+        let container = try ShreddishStore.makeContainer(url: url)
+        let context = container.mainContext
+        let member = try #require(try context.fetch(FetchDescriptor<HouseholdMember>()).first)
+        #expect(member.id == memberID && member.portion == 0.75 && member.weightKg == 58)
+        #expect(member.allergyList.isEmpty)
+        #expect(try context.fetch(FetchDescriptor<MemberWeight>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<MemberIntake>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Meal>()).first?.name == "Poulet riz")
+        member.allergyList = ["Arachide"]
+        let entry = MemberIntake.logMeal(
+            meal(name: "Poulet riz", kcal: 600), order: 0, member: member, day: LocalDay(key: 20_261_121), at: .now, in: context
+        )
+        #expect(abs(entry.kcal - 450) < 0.01)
+        try context.save()
+    }
+
+    /// Planning à la forme V11 et suivantes (classes actuelles) : un jour, un repas.
+    static func insertV11Plan(mealName: String, in context: ModelContext) {
+        let plan = WeeklyPlan(startDay: LocalDay(key: 20_261_115), createdAt: .now, targetsData: Data())
+        context.insert(plan)
+        let day = DayPlan(day: LocalDay(key: 20_261_115), offset: 0)
+        plan.days.append(day)
+        day.meals.append(Meal(dto: meal(name: mealName), order: 0))
     }
 
     /// Planning à la forme V7 à V10 (figée) : un jour, un repas, une ligne de courses.

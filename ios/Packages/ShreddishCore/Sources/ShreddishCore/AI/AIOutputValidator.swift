@@ -100,6 +100,9 @@ public enum ValidationIssue: Equatable, Sendable {
     case unverifiedMeals(count: Int)
     /// Semaine faite jour par jour (repli) : batch cooking demandé mais aucune session (spec 001, FR-014).
     case batchCookingSkipped
+    /// Repas signalés après le rapprochement Ciqual (aliment relié laitier, produit acheté) : allergène possible,
+    /// alerte sur le repas (garde-fous allergies).
+    case allergyFlagged(count: Int)
 
     /// Écart à la cible : recalculé après les macros Ciqual et l'ajustement des portions (spec 010).
     public var isRecomputed: Bool {
@@ -226,7 +229,8 @@ public enum AIOutputValidator {
             .filter { [.lunch, .dinner].contains($0.type) && $0.prepSessionRef == nil }
             .map { TextNormalizer.singular($0.name) }
         let counts = Dictionary(names.map { ($0, 1) }, uniquingKeysWith: +)
-        return counts.max { $0.value < $1.value }.map { (name: $0.key, count: $0.value) }
+        // Égalité : premier nom dans l'ordre alphabétique (résultat stable, identique sur Android).
+        return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }.map { (name: $0.key, count: $0.value) }
     }
 
     // MARK: Jour
@@ -319,8 +323,9 @@ public enum AIOutputValidator {
         }
         applyUnitPrices(&meal)
 
-        if let food = excludedFood(in: meal, excluded: constraints.allergies) {
-            result.fatal.append(.allergen(meal: name, food: food))
+        // Allergies : familles d'allergènes, produit acheté, aliment Ciqual et étapes (AllergyGuard).
+        if let conflict = AllergyGuard.conflict(in: meal, allergies: constraints.allergies) {
+            result.fatal.append(.allergen(meal: name, food: conflict.food))
         }
         if let food = excludedFood(in: meal, excluded: constraints.excludedFoods) {
             result.fatal.append(.excludedFood(meal: name, food: food))

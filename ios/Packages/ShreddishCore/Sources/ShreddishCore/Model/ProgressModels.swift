@@ -52,6 +52,9 @@ public struct MonthlyReport: Equatable, Sendable {
     public var mealsEaten: Int
     public var mealsPlanned: Int
     public var weighIns: Int
+    /// Courbe des pesées du mois ramenée à [0, 1] sur les deux axes (FR-1718) : forme seule, sans kilos,
+    /// partageable sans donnée sensible. Vide sous 2 pesées.
+    public var curve: [CurvePoint] = []
 
     public var weightChange: Double? {
         guard let firstWeight, let lastWeight else { return nil }
@@ -73,7 +76,36 @@ public struct MonthlyReport: Equatable, Sendable {
             firstWeight: monthWeights.first?.weightKg, lastWeight: monthWeights.count > 1 ? monthWeights.last?.weightKg : nil,
             waistChange: waists.count > 1 ? waists.last! - waists.first! : nil,
             adherence: pastMeals.isEmpty ? nil : Double(eaten) / Double(pastMeals.count),
-            mealsEaten: eaten, mealsPlanned: pastMeals.count, weighIns: monthWeights.count
+            mealsEaten: eaten, mealsPlanned: pastMeals.count, weighIns: monthWeights.count,
+            curve: CurvePoint.normalized(monthWeights, from: start, days: 29)
         )
+    }
+}
+
+/// Point d'une courbe normalisée : `x` jour dans la période, `y` valeur, tous deux dans [0, 1].
+public struct CurvePoint: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    /// Pesées placées par jour ; écart vertical d'au moins 1 kg pour qu'une variation de 200 g ne paraisse pas
+    /// spectaculaire.
+    static func normalized(_ points: [WeightPoint], from start: LocalDay, days: Int) -> [CurvePoint] {
+        guard points.count >= 2, days > 0 else { return [] }
+        let values = points.map(\.weightKg)
+        let low = values.min() ?? 0
+        let high = values.max() ?? 0
+        let span = max(high - low, 1)
+        let middle = (high + low) / 2
+        return points.map { point in
+            CurvePoint(
+                x: min(max(Double(point.day.days(since: start)) / Double(days), 0), 1),
+                y: min(max((point.weightKg - middle) / span + 0.5, 0), 1)
+            )
+        }
     }
 }

@@ -1,0 +1,186 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.text.Normalizer
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+}
+
+val repo = rootDir.parentFile
+val localProps = Properties().apply {
+    rootDir.resolve("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+
+/** Clé OpenAI de développement : local.properties, sinon celle de l'app iOS (Config/Secrets.xcconfig, non commitée). */
+val openAIKey: String = localProps.getProperty("openai.apiKey")
+    ?: repo.resolve("ios/Config/Secrets.xcconfig").takeIf { it.exists() }?.readLines()
+        ?.firstNotNullOfOrNull { Regex("""^\s*OPENAI_API_KEY\s*=\s*(\S+)\s*$""").find(it)?.groupValues?.get(1) }
+    ?: ""
+
+android {
+    namespace = "app.shreddish"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "app.shreddish"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "BACKEND_URL", "\"${localProps.getProperty("backend.url", "")}\"")
+    }
+
+    buildTypes {
+        // Clé OpenAI de développement (spec 009) en debug seulement, jusqu'au serveur : jamais dans un APK publié.
+        debug { buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"") }
+        release {
+            buildConfigField("String", "OPENAI_API_KEY", "\"\"")
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/strings"))
+    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/fonts"))
+}
+
+ksp {
+    // Schéma Room exporté à chaque version : migrations testées depuis la première publiée (SC-3004).
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+/**
+ * Textes de l'app iOS (`Localizable.xcstrings`, source en français) convertis en ressources Android, 5 langues :
+ * une seule source de traduction. Nom de ressource : texte français normalisé (`ajouter_un_ecart`).
+ */
+val iosStrings by tasks.registering {
+    // Textes de l'app et de ShreddishCore (erreurs de l'IA, validation…) : l'app l'emporte sur un même texte.
+    val sources = listOf(
+        repo.resolve("ios/Packages/ShreddishCore/Sources/ShreddishCore/Resources/Localizable.xcstrings"),
+        repo.resolve("ios/App/Resources/Localizable.xcstrings"),
+    )
+    val out = layout.buildDirectory.dir("generated/strings")
+    inputs.files(sources)
+    outputs.dir(out)
+    doLast {
+        val strings = LinkedHashMap<String, Map<String, Any>>()
+        for (source in sources) {
+            @Suppress("UNCHECKED_CAST")
+            strings.putAll((JsonSlurper().parse(source) as Map<String, Any>)["strings"] as Map<String, Map<String, Any>>)
+        }
+        fun base(text: String): String {
+            val words = Normalizer.normalize(text.replace("%lld", " ").replace("%@", " ").replace("œ", "oe"), Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+                .split(" ").filter { it.isNotEmpty() }.take(7).joinToString("_").ifEmpty { "texte" }
+            return if (words.first().isDigit()) "t_$words" else words
+        }
+        // Noms stables : base partagée par plusieurs textes → suffixe tiré du texte lui-même, jamais d'un rang.
+        val bases = strings.keys.groupBy(::base)
+        fun slug(text: String): String {
+            val b = base(text)
+            if (bases[b]!!.size == 1) return b
+            val digest = MessageDigest.getInstance("SHA-1").digest(text.toByteArray())
+            return b + "_" + digest.take(2).joinToString("") { "%02x".format(it) }
+        }
+        fun android(text: String): Pair<String, Boolean> {
+            // %@, %lld, et leurs formes positionnelles des traductions (%1$@, %2$lld).
+            val placeholder = Regex("%(\\d+\\$)?(@|lld|ld|d)")
+            val count = placeholder.findAll(text).count()
+            var i = 0
+            var converted = Regex("%(\\d+\\$)?(@|lld|ld|d)|%%").replace(text) { m ->
+                if (m.value == "%%") return@replace "%%"
+                i++
+                val type = if (m.groupValues[2] == "@") "s" else "d"
+                val position = m.groupValues[1].ifEmpty { if (count > 1) "$i$" else "" }
+                "%$position$type"
+            }
+            converted = converted.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n")
+            if (converted.startsWith("@") || converted.startsWith("?")) converted = "\\" + converted
+            return converted to (count == 0 && text.contains('%'))
+        }
+        val names = strings.keys.sorted().associateWith(::slug)
+        val languages = mapOf("values" to null, "values-en" to "en", "values-es" to "es", "values-de" to "de", "values-it" to "it")
+        for ((folder, language) in languages) {
+            val lines = mutableListOf("<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<!-- Généré depuis ios/App/Resources/Localizable.xcstrings : ne pas modifier. -->", "<resources>")
+            for ((key, name) in names) {
+                @Suppress("UNCHECKED_CAST")
+                val locs = strings[key]?.get("localizations") as? Map<String, Map<String, Map<String, Any>>>
+                val value = if (language == null) key else locs?.get(language)?.get("stringUnit")?.get("value") as? String ?: continue
+                // Traduction aux arguments différents du français : écartée (repli sur le français), jamais de plantage.
+                val args = Regex("%(\\d+\\$)?(@|lld|ld|d)")
+                if (language != null && args.findAll(value).count() != args.findAll(key).count()) {
+                    logger.warn("Traduction $language ignorée (arguments) : $key")
+                    continue
+                }
+                val (text, literal) = android(value)
+                if (!literal) {
+                    // Chaque texte doit se formater sans erreur avec des arguments du bon type.
+                    val sample = Regex("%(\\d+\\$)?([sd])").findAll(text).map { if (it.groupValues[2] == "d") 1 else "x" }.toList()
+                    val raw = text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
+                    runCatching { String.format(raw, *sample.toTypedArray()) }
+                        .onFailure { throw GradleException("Texte non formatable ($folder) : $value → $text : ${it.message}") }
+                }
+                lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}>$text</string>"
+            }
+            lines += "</resources>"
+            val dir = out.get().asFile.resolve(folder).apply { mkdirs() }
+            dir.resolve("strings_ios.xml").writeText(lines.joinToString("\n") + "\n")
+        }
+        // Table texte français → nom de ressource, pour écrire les écrans.
+        out.get().asFile.resolve("strings-index.tsv").writeText(names.entries.joinToString("\n") { "${it.value}\t${it.key.replace("\n", "\\n")}" })
+    }
+}
+/** Polices de l'app iOS (DM Sans, Bricolage Grotesque, SIL OFL), mêmes fichiers. */
+val iosFonts by tasks.registering(Copy::class) {
+    from(repo.resolve("ios/App/Resources/Fonts")) { include("*.ttf") }
+    into(layout.buildDirectory.dir("generated/fonts/font"))
+    rename("DMSans.ttf", "dm_sans.ttf")
+    rename("BricolageGrotesque.ttf", "bricolage_grotesque.ttf")
+}
+tasks.named("preBuild") { dependsOn(iosStrings, iosFonts) }
+
+dependencies {
+    implementation(project(":core"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.code.scanner)
+    implementation(libs.billing)
+    implementation(libs.play.review)
+    debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.junit)
+    testImplementation(libs.room.testing)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+}
