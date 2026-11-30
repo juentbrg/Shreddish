@@ -73,22 +73,15 @@ fun PushedScreen(
     title: String, back: () -> Unit, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {},
     /** Faux : contenu qui défile lui-même (liste paresseuse, planning). */
     scrolls: Boolean = true,
+    /** Titre en ligne dès l'ouverture (`.inline` iOS). */
+    inline: Boolean = false,
+    /** Feuille : libellé du bouton de fermeture (« Fermer » ou « Annuler »). */
+    closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back, modifier = Modifier.testTag("back")) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.android_back), tint = Theme.palette.ink)
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f), maxLines = 1)
-            actions()
-        }
-        if (scrolls) Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            content = content,
-        ) else Column(Modifier.fillMaxSize(), content = content)
-    }
+    // Écran poussé iOS : retour rond, grand titre qui se replie au défilement.
+    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, content = content)
+    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel) { scroll -> Column(scroll.fillMaxSize(), content = content) }
 }
 
 /** En-tête de page : pictogramme, titre, message (`PageHero` iOS). */
@@ -128,12 +121,13 @@ fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Th
 
 /** Ligne : libellé à gauche, contenu à droite. */
 @Composable
-fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null, onClick: (() -> Unit)? = null, leading: ImageVector? = null, trailing: @Composable () -> Unit = {}) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        leading?.let { Icon(it, null, tint = Theme.palette.ink, modifier = Modifier.padding(end = 6.dp)) }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
@@ -142,9 +136,21 @@ fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null
     }
 }
 
+/** Ligne-bouton iOS : icône et libellé à l'encre, sans chevron (Ajouter, Exporter, Restaurer…). */
 @Composable
-fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = null, value: String? = null, onClick: () -> Unit) {
-    FormRow(label, modifier, detail, onClick) {
+fun ActionRow(label: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = if (enabled) Theme.palette.ink else Theme.palette.muted, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Theme.palette.ink else Theme.palette.muted)
+    }
+}
+
+@Composable
+fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = null, value: String? = null, leading: ImageVector? = null, onClick: () -> Unit) {
+    FormRow(label, modifier, detail, onClick, leading) {
         value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
     }
@@ -153,10 +159,7 @@ fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = n
 @Composable
 fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, detail: String? = null, onChange: (Boolean) -> Unit) {
     FormRow(label, modifier, detail, onClick = { onChange(!checked) }) {
-        Switch(
-            checked, onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = Theme.palette.success, checkedThumbColor = Color.White),
-        )
+        IOSSwitch(checked, onChange)
     }
 }
 
@@ -164,8 +167,7 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, de
 @Composable
 fun StepperRow(label: String, value: Int, range: IntRange, modifier: Modifier = Modifier, step: Int = 1, onChange: (Int) -> Unit) {
     FormRow(label, modifier) {
-        StepButton("−", value - step >= range.first) { onChange((value - step).coerceIn(range)) }
-        StepButton("+", value + step <= range.last) { onChange((value + step).coerceIn(range)) }
+        StepperCapsule(value - step >= range.first, value + step <= range.last, { onChange((value - step).coerceIn(range)) }, { onChange((value + step).coerceIn(range)) })
     }
 }
 
@@ -181,13 +183,15 @@ fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** Choix dans une liste déroulante (`Picker` iOS, style menu). */
 @Composable
-fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
+fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, muted: Boolean = false, onChange: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     FormRow(label, modifier, onClick = { open = true }) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text(value), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.accent)
-                Icon(Icons.Outlined.UnfoldMore, null, tint = Theme.palette.accent, modifier = Modifier.size(16.dp))
+                // Menu iOS : valeur à la couleur de l'app (grise pour l'apparence, `.tint(Theme.muted)`).
+                val tint = if (muted) Theme.palette.muted else Theme.palette.accent
+                Text(text(value), style = MaterialTheme.typography.bodyLarge, color = tint)
+                Icon(Icons.Outlined.UnfoldMore, null, tint = tint, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 for (option in options) DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onChange(option) })
@@ -197,19 +201,9 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
 }
 
 /** Choix segmenté (`.pickerStyle(.segmented)`). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> Segmented(value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == value, onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = Theme.palette.accent, activeContentColor = Theme.palette.onAccent),
-                icon = {},
-            ) { Text(text(option), maxLines = 1, style = MaterialTheme.typography.labelMedium, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
-        }
-    }
+    IOSSegmented(value, options, text, modifier.padding(horizontal = 16.dp, vertical = 10.dp), onChange)
 }
 
 /** Heure « HH:mm » choisie au cadran (`DatePicker(.hourAndMinute)`). */
@@ -235,22 +229,25 @@ fun TimeRow(label: String, minutes: Int, modifier: Modifier = Modifier, onChange
     }
 }
 
-/** Champ texte sans cadre, dans une ligne de formulaire. */
+/** Champ texte sans cadre, dans une ligne de formulaire (`TextField` iOS : texte simple, indication grise). */
 @Composable
 fun InlineField(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, number: Boolean = false,
     align: TextAlign = TextAlign.Start, onDone: (() -> Unit)? = null,
 ) {
-    TextField(
-        value, onChange, modifier,
-        placeholder = { Text(placeholder, color = Theme.palette.muted, textAlign = align, modifier = Modifier.fillMaxWidth()) },
-        singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align),
+    val style = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align)
+    androidx.compose.foundation.text.BasicTextField(
+        // Champ seul sur sa ligne : marge de ligne ; champ en fin de ligne : déjà dans la marge de la ligne.
+        value, onChange, modifier.padding(vertical = 10.dp).padding(horizontal = if (align == TextAlign.Start) 16.dp else 0.dp),
+        singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.palette.accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Theme.palette.accent,
-        ),
+        decorationBox = { inner ->
+            Box(contentAlignment = if (align == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart) {
+                if (value.isEmpty()) Text(placeholder, style = style.copy(color = Theme.palette.muted.copy(alpha = 0.55f)), modifier = Modifier.fillMaxWidth())
+                inner()
+            }
+        },
     )
 }
 
@@ -307,11 +304,11 @@ fun EditableListSection(
                 for (suggestion in matches) {
                     Row(
                         Modifier.background(Theme.palette.tomatoSoft, RoundedCornerShape(50)).clickable { add(suggestion) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp).testTag("suggestion-$suggestion"),
+                            .padding(horizontal = 14.dp, vertical = 8.dp).testTag("suggestion-$suggestion"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Outlined.Add, null, tint = Theme.palette.ink, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(suggestion, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
                     }
                 }

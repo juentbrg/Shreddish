@@ -1,5 +1,8 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,9 +104,11 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
             lookingUp = false
         }
     }
-    PushedScreen(stringResource(R.string.ajouter_au_journal), back) {
-        Box(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(14.dp))) {
-            InlineField(query, { query = it }, stringResource(R.string.chercher_un_aliment), Modifier.fillMaxWidth().testTag("quickSearch"))
+    PushedScreen(stringResource(R.string.ajouter_au_journal), back, inline = true, closeLabel = stringResource(R.string.fermer)) {
+        // Recherche iOS : capsule avec loupe.
+        Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).border(0.5.dp, Theme.palette.line, RoundedCornerShape(50)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Search, null, tint = Theme.palette.ink, modifier = Modifier.size(20.dp))
+            InlineField(query, { query = it }, stringResource(R.string.chercher_un_aliment), Modifier.weight(1f).testTag("quickSearch"))
         }
         if (query.trim().length < 2) {
             FormSection {
@@ -154,8 +159,8 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
 @Composable
 private fun Option(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tag: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Theme.palette.accent)
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.accent)
+        Icon(icon, null, tint = Theme.palette.ink)
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
     }
 }
 
@@ -215,8 +220,8 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.extra), back, actions = {
-        TextButton(enabled = valid, modifier = Modifier.testTag("saveExtra"), onClick = { save(name.trim(), quantity.ifEmpty { null }, macros) }) {
+    PushedScreen(stringResource(R.string.extra), back, inline = true, actions = {
+        app.shreddish.ui.ToolbarTextButton(enabled = valid, modifier = Modifier.testTag("saveExtra"), onClick = { save(name.trim(), quantity.ifEmpty { null }, macros) }) {
             Text(stringResource(R.string.ajouter), color = if (valid) Theme.palette.accent else Theme.palette.muted)
         }
     }) {

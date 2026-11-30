@@ -69,6 +69,14 @@ object Format {
     fun weekdayLong(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
 
     /** « 15 nov. ». */
+    /** « lundi 30 nov. » (`Format.day` iOS). */
+    fun day(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
+
+    /** « Du lundi 30 nov. au dimanche 6 déc. » (`Format.range` iOS). */
+    @androidx.compose.runtime.Composable
+    fun range(start: LocalDate, end: LocalDate): String =
+        androidx.compose.ui.res.stringResource(app.shreddish.R.string.du_au_c90b, day(start).lowercase(locale), day(end).lowercase(locale))
+
     fun shortDate(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMM", locale))
 
     fun capitalizedFirst(text: String) = text.replaceFirstChar { it.titlecase(locale) }

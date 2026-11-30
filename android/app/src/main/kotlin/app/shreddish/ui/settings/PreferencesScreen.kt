@@ -275,7 +275,7 @@ fun SupplementScreen(name: String, preferences: PreferencesEntity, save: (Prefer
     val info = preferences.supplementInfo(name)
     fun update(next: SupplementInfo) = save(preferences.withSupplementInfo(name, next))
     val kind = info.resolvedKind(name)
-    PushedScreen(name, back) {
+    PushedScreen(name, back, inline = true) {
         FormSection(
             footer = stringResource(if (kind == SupplementKind.MACRO) R.string.calories_et_macros_comptees_gout_respecte_dans else R.string.aucune_calorie_prise_placee_dans_un_repas),
         ) {

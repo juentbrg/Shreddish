@@ -1,5 +1,6 @@
 package app.shreddish.ui.shopping
 
+import androidx.compose.ui.unit.sp
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.Verified
@@ -131,18 +133,15 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val accepted = data.choices.filter { it.accepted }.map { it.productId }.toSet()
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ma_liste), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-            if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
-                val text = exportText(plan, items, accepted)
-                IconButton(onClick = {
-                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                }, modifier = Modifier.testTag("shareShoppingList")) {
-                    Icon(Icons.Outlined.Share, stringResource(R.string.partager_la_liste), tint = Theme.palette.ink)
-                }
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.ma_liste), actions = {
+        if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
+            val text = exportText(plan, items, accepted)
+            app.shreddish.ui.CircleButton(Icons.Outlined.IosShare, stringResource(R.string.partager_la_liste), Modifier.testTag("shareShoppingList")) {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
             }
         }
+    }) { scroll ->
+        Column(scroll.fillMaxSize()) {
         if (plan == null || items.isEmpty()) {
             plan?.let { p -> LaunchedEffect(p.plan.id) { store.rebuildIfStale(p) } }
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -159,7 +158,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
         val carried by produceState(emptyList<String>(), plan.plan.id, data.items) { value = store.carriedStock(plan.plan).map { it.name } }
         val checked = items.count { it.isChecked }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
             BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), checked, items.size) else null)
@@ -186,6 +185,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             }
             ReceiptSection(plan, data, (data.preferences?.let { it.weeklyBudget * plan.days.size.coerceIn(1, 7) / 7 } ?: 0.0), items, actions)
         }
+    }
     }
     banned?.let { (food, meals) ->
         AlertDialog(
@@ -242,7 +242,7 @@ private fun WeekSwitcher(plans: List<PlanWithDays>, selected: PlanWithDays, toda
 private fun Subtitle(plan: PlanWithDays, count: Int) {
     var help by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val range = stringResource(R.string.du_au_c90b, Format.weekdayLong(plan.plan.startDay), Format.weekdayLong(plan.endDay))
+        val range = Format.range(plan.plan.startDay, plan.endDay)
         Text(stringResource(R.string.articles_prix_moyens, range, count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
         IconButton(onClick = { help = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.comment_sont_calcules_les_prix), tint = Theme.palette.muted) }
     }
@@ -264,7 +264,7 @@ private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?
             Text(stringResource(R.string.ticket_estime), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             preferences?.let { BudgetBadge(summary.budgetCostEur(basis), it, days) }
         }
-        Text(Format.cost(summary.checkoutEur), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink, modifier = Modifier.testTag("weekCost"))
+        app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
         if (summary.keptEur >= 0.5) Text(stringResource(R.string.manges_cette_semaine_de_stock_pour_la, Format.cost(summary.weekCostEur), Format.cost(summary.keptEur)), style = MaterialTheme.typography.labelMedium, color = Theme.palette.ink)
         if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         preferences?.let { p ->
@@ -313,6 +313,20 @@ fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int) {
     Text(
         text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (inBudget) Theme.palette.success else Theme.palette.tomatoInk,
         modifier = Modifier.background(if (inBudget) Theme.palette.successSoft else Theme.palette.tomatoSoft, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+/** Position face au budget en texte gras coloré (carte semaine, `BudgetStatus.text` iOS). */
+@Composable
+fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: Int) {
+    val cost = Format.level.local(franceCost)
+    val gap = cost - budget(preferences, days)
+    val inBudget = gap <= 0.005
+    val over = cost > budget(preferences, days) * (1 + preferences.tolerance) + 0.005
+    Text(
+        when { inBudget -> stringResource(R.string.dans_le_budget_120e); over -> stringResource(R.string.au_dessus_du_budget, Format.money(gap)); else -> stringResource(R.string.dans_la_tolerance) },
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+        color = if (inBudget) Theme.palette.success else if (over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
     )
 }
 
@@ -461,9 +475,7 @@ private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolea
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { PillButton(stringResource(R.string.oui_je_prends), Modifier.testTag("acceptSmartBuy")) { decide(true) } }
             Box(Modifier.weight(1f)) {
-                OutlinedButton(onClick = { decide(false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("declineSmartBuy"), shape = RoundedCornerShape(50)) {
-                    Text(stringResource(R.string.non_merci), color = Theme.palette.ink)
-                }
+                PillButton(stringResource(R.string.non_merci), Modifier.testTag("declineSmartBuy"), prominent = false) { decide(false) }
             }
         }
     }

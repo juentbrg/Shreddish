@@ -73,6 +73,10 @@ enum Theme {
             .font: uiFont("BricolageGrotesque-96ptExtraBold_Bold", size: 17),
         ]
         UINavigationBar.appearance().standardAppearance = navigation
+        // Contrôles segmentés sur petit écran (« Prise de masse », « Recomposition ») : texte réduit plutôt que tronqué.
+        let segmentLabel = UILabel.appearance(whenContainedInInstancesOf: [UISegmentedControl.self])
+        segmentLabel.adjustsFontSizeToFitWidth = true
+        segmentLabel.minimumScaleFactor = 0.7
     }
 
     /// Instance nommée de la police variable (nom PostScript), repli sur la police système.

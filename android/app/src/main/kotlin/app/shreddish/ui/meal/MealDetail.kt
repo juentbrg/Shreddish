@@ -1,5 +1,9 @@
 package app.shreddish.ui.meal
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Autorenew
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -98,14 +102,13 @@ fun MealDetailScreen(
             meal.kcal, meal.proteinG, meal.carbsG, meal.fatG, meal.ingredients.size, meal.steps,
         ),
         back,
+        zoomKey = "meal-${meal.id}",
         actions = {
             if (editable) {
-                IconButton(onClick = actions.edit, enabled = meal.steps.isNotEmpty(), modifier = Modifier.testTag("editMeal")) {
-                    Icon(Icons.Outlined.Edit, stringResource(R.string.modifier), tint = if (meal.steps.isNotEmpty()) Theme.palette.ink else Theme.palette.muted)
-                }
+                app.shreddish.ui.ClusterIcon(Icons.Outlined.Edit, stringResource(R.string.modifier), Modifier.testTag("editMeal"), enabled = meal.steps.isNotEmpty(), onClick = actions.edit)
             }
             val view = rememberHapticView()
-            IconButton(onClick = { if (!isSaved) Haptics.confirm(view); actions.toggleSaved() }, enabled = meal.steps.isNotEmpty(), modifier = Modifier.testTag("saveRecipe")) {
+            Box(Modifier.size(40.dp).clickable(enabled = meal.steps.isNotEmpty()) { if (!isSaved) Haptics.confirm(view); actions.toggleSaved() }.testTag("saveRecipe"), contentAlignment = Alignment.Center) {
                 Icon(
                     if (isSaved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     stringResource(if (isSaved) R.string.retirer_des_recettes else R.string.sauvegarder_la_recette),
@@ -158,10 +161,10 @@ fun MealDetailScreen(
         },
         bottom = {
             if (editable) {
-                OutlinedButton(
-                    onClick = { confirmReplace = true }, enabled = !busy, shape = RoundedCornerShape(50),
-                    modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().testTag("replaceMeal"),
-                ) { Text(stringResource(R.string.autre_idee_de_repas), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp)) }
+                app.shreddish.ui.PillButton(
+                    stringResource(R.string.autre_idee_de_repas), Modifier.padding(horizontal = 20.dp).testTag("replaceMeal"), enabled = !busy,
+                    prominent = false, icon = Icons.Outlined.Autorenew,
+                ) { confirmReplace = true }
             }
         },
     )

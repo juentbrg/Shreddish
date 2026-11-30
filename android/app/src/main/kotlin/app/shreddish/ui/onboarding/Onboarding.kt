@@ -1,5 +1,12 @@
 package app.shreddish.ui.onboarding
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import app.shreddish.ui.cascadeIn
 import app.shreddish.core.MealType
 import androidx.compose.foundation.background
@@ -185,15 +192,16 @@ private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
     val state = rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
     val draft by state
     val message = validationMessage(draft, today)
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(stringResource(R.string.ton_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
-        ProfileForm(state, today)
-        Spacer(Modifier.height(8.dp))
-        PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.testTag("computeTargets"),
-            enabled = draft.input(today) != null && message == null) { onSave(draft) }
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        app.shreddish.ui.LargeTitleColumn(stringResource(R.string.ton_profil), spacing = 14.dp) {
+            ProfileForm(state, today)
+            app.shreddish.ui.FormSection {
+                Box(Modifier.fillMaxWidth().clickable(enabled = draft.input(today) != null && message == null) { onSave(draft) }.padding(vertical = 14.dp).testTag("computeTargets"), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.calculer_mes_besoins), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                        color = if (draft.input(today) != null && message == null) Theme.palette.accent else Theme.palette.muted)
+                }
+            }
+        }
     }
 }
 
@@ -203,68 +211,94 @@ private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
 fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, today: LocalDate) {
     var draft by state
     val message = validationMessage(draft, today)
-        SectionHeader(stringResource(R.string.toi))
-        Card {
-            Choice(listOf(Sex.MALE to stringResource(R.string.homme), Sex.FEMALE to stringResource(R.string.femme)), draft.sex) {
-                draft = draft.copy(sex = it)
-            }
-            BirthDateField(draft.birthDate, today) { draft = draft.copy(birthEpochDay = it.toEpochDay()) }
-            Field(stringResource(R.string.taille_cm), draft.height, "180", "height") { draft = draft.copy(height = it) }
-            Field(stringResource(R.string.poids_kg), draft.weight, "80", "weight") { draft = draft.copy(weight = it) }
+    app.shreddish.ui.FormSection(stringResource(R.string.toi)) {
+        app.shreddish.ui.Segmented(draft.sex, listOf(Sex.MALE, Sex.FEMALE), { stringResource(if (it == Sex.MALE) R.string.homme else R.string.femme) }) { draft = draft.copy(sex = it) }
+        app.shreddish.ui.RowDivider()
+        BirthDateField(draft.birthDate, today) { draft = draft.copy(birthEpochDay = it.toEpochDay()) }
+        app.shreddish.ui.RowDivider()
+        app.shreddish.ui.FormRow(stringResource(R.string.taille_cm)) {
+            app.shreddish.ui.InlineField(draft.height, { draft = draft.copy(height = it) }, "180", Modifier.width(120.dp).testTag("height"), number = true, align = androidx.compose.ui.text.style.TextAlign.End)
         }
-        SectionHeader(stringResource(R.string.activite_hors_sport))
-        Card {
-            val labels = mapOf(
-                DailyActivity.SEDENTARY to (R.string.sedentaire to R.string.bureau_moins_de_5_000_pas),
-                DailyActivity.LIGHT to (R.string.peu_actif to R.string.t_5_000_a_7_500_pas),
-                DailyActivity.ACTIVE to (R.string.actif to R.string.t_7_500_a_10_000_pas_ou),
-                DailyActivity.VERY_ACTIVE to (R.string.tres_actif to R.string.plus_de_10_000_pas_ou_metier),
-            )
-            for ((level, texts) in labels) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = draft.dailyActivity == level, onClick = { draft = draft.copy(dailyActivity = level) },
-                        label = { Text(stringResource(texts.first)) }, colors = app.shreddish.ui.chipColors())
-                    Spacer(Modifier.size(10.dp))
-                    Text(stringResource(texts.second), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        app.shreddish.ui.RowDivider()
+        app.shreddish.ui.FormRow(stringResource(R.string.poids_kg)) {
+            app.shreddish.ui.InlineField(draft.weight, { draft = draft.copy(weight = it) }, "80", Modifier.width(120.dp).testTag("weight"), number = true, align = androidx.compose.ui.text.style.TextAlign.End)
+        }
+    }
+    val labels = mapOf(
+        DailyActivity.SEDENTARY to (R.string.sedentaire to R.string.bureau_moins_de_5_000_pas),
+        DailyActivity.LIGHT to (R.string.peu_actif to R.string.t_5_000_a_7_500_pas),
+        DailyActivity.ACTIVE to (R.string.actif to R.string.t_7_500_a_10_000_pas_ou),
+        DailyActivity.VERY_ACTIVE to (R.string.tres_actif to R.string.plus_de_10_000_pas_ou_metier),
+    )
+    app.shreddish.ui.FormSection(stringResource(R.string.activite_hors_sport)) {
+        var open by remember { mutableStateOf(false) }
+        Box {
+            app.shreddish.ui.FormRow(stringResource(R.string.au_quotidien), Modifier.testTag("dailyActivity"), onClick = { open = true }) {
+                labels[draft.dailyActivity]?.let { (label, detail) ->
+                    Column(horizontalAlignment = Alignment.Start, modifier = Modifier.widthIn(max = 190.dp)) {
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+                        Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
+            }
+            DropdownMenu(open, { open = false }, containerColor = Theme.palette.card) {
+                for ((level, texts) in labels) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+                                Text(stringResource(texts.second), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                            }
+                        },
+                        trailingIcon = { if (level == draft.dailyActivity) Icon(Icons.Outlined.Check, null, tint = Theme.palette.accent) },
+                        onClick = { open = false; draft = draft.copy(dailyActivity = level) },
+                    )
                 }
             }
         }
-        SectionHeader(stringResource(R.string.entrainement))
-        Card {
-            val t = draft.training
-            val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine, t.sessionsPerWeek)
-            else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
-            Stepper(sessions, onMinus = { if (t.sessionsPerWeek > 0) draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) },
-                onPlus = { if (t.sessionsPerWeek < 14) draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })
-            if (t.sessionsPerWeek > 0) {
-                Stepper(stringResource(R.string.min_par_seance, t.minutesPerSession),
-                    onMinus = { if (t.minutesPerSession > 15) draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession - 15)) },
-                    onPlus = { if (t.minutesPerSession < 240) draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession + 15)) })
-                Choice(listOf(TrainingIntensity.LIGHT to stringResource(R.string.legere),
-                    TrainingIntensity.MODERATE to stringResource(R.string.moderee), TrainingIntensity.INTENSE to stringResource(R.string.intense)),
-                    t.intensity) { draft = draft.copy(training = t.copy(intensity = it)) }
-                val detail = when (t.intensity) {
-                    TrainingIntensity.LIGHT -> R.string.yoga_mobilite_muscu_legere
-                    TrainingIntensity.MODERATE -> R.string.muscu_classique_velo_course_tranquille
-                    TrainingIntensity.INTENSE -> R.string.muscu_a_l_echec_escalade_hiit_combat
-                }
-                Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                Format.parse(draft.weight)?.let {
-                    Text(stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                }
+    }
+    val t = draft.training
+    val detail = when (t.intensity) {
+        TrainingIntensity.LIGHT -> R.string.yoga_mobilite_muscu_legere
+        TrainingIntensity.MODERATE -> R.string.muscu_classique_velo_course_tranquille
+        TrainingIntensity.INTENSE -> R.string.muscu_a_l_echec_escalade_hiit_combat
+    }
+    val footer = if (t.sessionsPerWeek > 0) listOfNotNull(
+        stringResource(detail),
+        Format.parse(draft.weight)?.let { stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))) },
+    ).joinToString("\n") else null
+    app.shreddish.ui.FormSection(stringResource(R.string.entrainement), footer) {
+        val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine, t.sessionsPerWeek) else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
+        app.shreddish.ui.FormRow(sessions) {
+            app.shreddish.ui.StepperCapsule(t.sessionsPerWeek > 0, t.sessionsPerWeek < 14,
+                { draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) }, { draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })
+        }
+        if (t.sessionsPerWeek > 0) {
+            app.shreddish.ui.RowDivider()
+            app.shreddish.ui.FormRow(stringResource(R.string.min_par_seance, t.minutesPerSession)) {
+                app.shreddish.ui.StepperCapsule(t.minutesPerSession > 15, t.minutesPerSession < 240,
+                    { draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession - 15)) }, { draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession + 15)) })
             }
+            app.shreddish.ui.RowDivider()
+            app.shreddish.ui.Segmented(t.intensity, listOf(TrainingIntensity.LIGHT, TrainingIntensity.MODERATE, TrainingIntensity.INTENSE), {
+                stringResource(when (it) { TrainingIntensity.LIGHT -> R.string.legere; TrainingIntensity.MODERATE -> R.string.moderee; TrainingIntensity.INTENSE -> R.string.intense })
+            }) { draft = draft.copy(training = t.copy(intensity = it)) }
         }
-        SectionHeader(stringResource(R.string.objectif))
-        Card {
-            Choice(listOf(Goal.CUT to stringResource(R.string.seche), Goal.BULK to stringResource(R.string.prise_de_masse),
-                Goal.RECOMP to stringResource(R.string.recomposition)), draft.goal) { draft = draft.copy(goal = it) }
-        }
-        if (message != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("validationError")) {
+    }
+    app.shreddish.ui.FormSection(stringResource(R.string.objectif)) {
+        app.shreddish.ui.Segmented(draft.goal, listOf(Goal.CUT, Goal.BULK, Goal.RECOMP), {
+            stringResource(when (it) { Goal.CUT -> R.string.seche; Goal.BULK -> R.string.prise_de_masse; Goal.RECOMP -> R.string.recomposition })
+        }) { draft = draft.copy(goal = it) }
+    }
+    if (message != null) {
+        app.shreddish.ui.FormSection {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp).testTag("validationError")) {
                 Icon(Icons.Outlined.ErrorOutline, null, tint = Theme.palette.tomato)
                 Text(message, color = Theme.palette.tomato, style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
 }
 
 /** Profil invalide : message affiché sous le formulaire. */
@@ -277,9 +311,13 @@ fun profileFormError(draft: ProfileDraft, today: LocalDate) = validationMessage(
 private fun BirthDateField(value: LocalDate, today: LocalDate, onChange: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shown = value.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.date_de_naissance), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
-        TextButton(onClick = { open = true }, modifier = Modifier.testTag("birthDate")) { Text(shown) }
+    val short = value.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+    app.shreddish.ui.FormRow(stringResource(R.string.date_de_naissance)) {
+        Text(
+            short, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink,
+            modifier = Modifier.background(app.shreddish.ui.controlTrack(), RoundedCornerShape(50)).clickable { open = true }
+                .padding(horizontal = 14.dp, vertical = 7.dp).testTag("birthDate"),
+        )
     }
     if (!open) return
     val utc = java.time.ZoneOffset.UTC

@@ -1,5 +1,8 @@
 package app.shreddish.ui.week
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import app.shreddish.ui.pressScale
+import app.shreddish.ui.cascadeIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,12 +66,13 @@ fun HistoryScreen(plans: List<PlanWithDays>, today: LocalDate, open: (String) ->
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(plans.sortedByDescending { it.plan.createdAtMillis }, key = { it.plan.id }) { plan ->
-                    Box(Modifier.combinedClickable(onClick = { open(plan.plan.id) }, onLongClick = { pending = plan }).testTag("history-${plan.plan.id}")) {
+                itemsIndexed(plans.sortedByDescending { it.plan.createdAtMillis }, key = { _, it -> it.plan.id }) { index, plan ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Box(Modifier.cascadeIn(minOf(index, 6)).pressScale(interaction).combinedClickable(interactionSource = interaction, indication = null, onClick = { open(plan.plan.id) }, onLongClick = { pending = plan }).testTag("history-${plan.plan.id}")) {
                         HistoryCard(plan, today)
                     }
                 }
-                item { Spacer(Modifier.size(24.dp)) }
+                item { Spacer(Modifier.size(24.dp + app.shreddish.ui.LocalBottomInset.current)) }
             }
         }
     }
@@ -95,7 +99,7 @@ private fun HistoryCard(plan: PlanWithDays, today: LocalDate) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            Text(Format.range(plan.plan.startDay, plan.endDay), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
             if (plan.plan.isCurrent && !plan.endDay.isBefore(today)) {
                 Text(
                     stringResource(if (plan.plan.startDay.isAfter(today)) R.string.a_venir_5ae4 else R.string.en_cours),
@@ -129,7 +133,7 @@ private fun Stat(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 /** Planning ouvert depuis l'historique : semaine passée en lecture seule, ou planning en cours. */
 @Composable
 fun HistoryPlanScreen(plan: PlanWithDays, today: LocalDate, actions: WeekActions, extras: DayExtras, back: () -> Unit) {
-    PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false) {
+    PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false, inline = true) {
         PlanContent(plan, today, null, true, actions, extras, null, showHeader = true)
     }
 }
