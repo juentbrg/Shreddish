@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -181,15 +182,28 @@ private fun androidx.compose.foundation.layout.RowScope.TabButton(title: String,
 
 /** Couleur de la pastille d'un rayon (`Aisle.dotColor` iOS). */
 @Composable
-fun aisleColor(aisle: Aisle): Color = when (aisle) {
-    Aisle.FRUITS_LEGUMES -> Theme.palette.success
-    Aisle.VIANDE_POISSON -> Theme.palette.tomato
-    Aisle.CREMERIE -> Theme.palette.fatBar
-    Aisle.EPICERIE -> Theme.palette.carbsBar
-    Aisle.BOULANGERIE -> Theme.palette.wheatInk
-    Aisle.SURGELES -> Theme.palette.fatInk
-    else -> Theme.palette.muted
+fun aisleColor(aisle: Aisle): Color {
+    val dark = Theme.palette.paper.luminance() < 0.5f
+    fun pick(light: Long, darkHex: Long) = Color(0xFF000000 or if (dark) darkHex else light)
+    return when (aisle) {
+        Aisle.FRUITS_LEGUMES -> pick(0xD9A441, 0xE9C27A)
+        Aisle.VIANDE_POISSON -> Theme.palette.tomato
+        Aisle.CREMERIE -> pick(0x4E7BA6, 0x8DB4DA)
+        Aisle.EPICERIE -> Theme.palette.wheatInk
+        Aisle.SURGELES -> pick(0x3E8FB0, 0x7CC3DE)
+        Aisle.BOULANGERIE -> pick(0xB07A2E, 0xDDAA62)
+        Aisle.AUTRE -> Theme.palette.muted
+    }
 }
+
+@Composable
+fun aisleLabel(aisle: Aisle) = stringResource(
+    when (aisle) {
+        Aisle.FRUITS_LEGUMES -> R.string.fruits_et_legumes; Aisle.VIANDE_POISSON -> R.string.viande_et_poisson
+        Aisle.CREMERIE -> R.string.cremerie; Aisle.EPICERIE -> R.string.epicerie; Aisle.SURGELES -> R.string.surgeles
+        Aisle.BOULANGERIE -> R.string.boulangerie; Aisle.AUTRE -> R.string.autre
+    },
+)
 
 /** « 250 g », « 1,2 kg », « × 2 ». */
 @Composable

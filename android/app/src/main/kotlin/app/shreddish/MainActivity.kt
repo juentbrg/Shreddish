@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -63,6 +64,9 @@ import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.week.PrepSessionScreen
 import app.shreddish.ui.journal.JournalActions
+import app.shreddish.ui.shopping.ShoppingActions
+import app.shreddish.ui.shopping.ShoppingData
+import app.shreddish.ui.shopping.ShoppingScreen
 import app.shreddish.ui.journal.JournalScreen
 import app.shreddish.ui.journal.QuickAddScreen
 import app.shreddish.ui.journal.AddExtraScreen
@@ -153,7 +157,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val state by model.state.collectAsState()
     val preferences by remember { database.preferences().observe() }.collectAsState(initial = null)
     val members by remember { database.members().observe() }.collectAsState(initial = emptyList())
-    val prefs = preferences ?: PreferencesEntity()
+    val prefs = preferences ?: model.newPreferences()
     // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
     val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
     NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
@@ -241,9 +245,9 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val store = remember { PlanStore(database) }
             val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
             val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
-            val leftovers = remember(plans) {
-                plans.maxByOrNull { it.plan.startDayKey }?.let { last ->
-                    app.shreddish.core.ShoppingListBuilder.leftovers(app.shreddish.core.ShoppingListBuilder.buildFromDays(last.days.map { it.dto }, pantry = last.plan.pantry))
+            val leftovers by androidx.compose.runtime.produceState(emptyList<app.shreddish.core.IngredientDTO>(), plans) {
+                value = plans.maxByOrNull { it.plan.startDayKey }?.let { last ->
+                    app.shreddish.core.ShoppingListBuilder.leftovers(database.shopping().items(last.plan.id).map { it.line })
                 } ?: emptyList()
             }
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -281,7 +285,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
         composable(Route.PREFERENCES) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                PreferencesScreen(prefs, model::savePreferences, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+                val level by model.prices.level.collectAsState()
+                PreferencesScreen(prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
             }
         }
         composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
@@ -321,7 +326,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     }
 }
 
-private enum class Tab { WEEK, JOURNAL, PROFILE }
+private enum class Tab { WEEK, JOURNAL, SHOPPING, PROFILE }
 
 @Composable
 private fun Tabs(
@@ -345,6 +350,8 @@ private fun Tabs(
                     label = { Text(stringResource(R.string.semaine)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
                 NavigationBarItem(tab == Tab.JOURNAL, { tab = Tab.JOURNAL }, { Icon(Icons.Outlined.Checklist, null) },
                     label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
+                NavigationBarItem(tab == Tab.SHOPPING, { tab = Tab.SHOPPING }, { Icon(Icons.Outlined.ShoppingCart, null) },
+                    label = { Text(stringResource(R.string.courses)) }, colors = colors, modifier = Modifier.testTag("tab-shopping"))
                 NavigationBarItem(tab == Tab.PROFILE, { tab = Tab.PROFILE }, { Icon(Icons.Outlined.AccountCircle, null) },
                     label = { Text(stringResource(R.string.profil)) }, colors = colors, modifier = Modifier.testTag("tab-profile"))
             }
@@ -361,6 +368,23 @@ private fun Tabs(
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
                 )
                 Tab.JOURNAL -> JournalScreen(plans, today, journal)
+                Tab.SHOPPING -> {
+                    val shopping = database.shopping()
+                    val items by remember { shopping.observeItems() }.collectAsState(initial = emptyList())
+                    val validations by remember { shopping.observeValidations() }.collectAsState(initial = emptyList())
+                    val receipts by remember { shopping.observeReceipts() }.collectAsState(initial = emptyList())
+                    val choices by remember { shopping.observeChoices() }.collectAsState(initial = emptyList())
+                    val level by model.prices.level.collectAsState()
+                    ShoppingScreen(
+                        plans, today, ShoppingData(items, validations, receipts, choices, preferences, level), model.shopping, state.isBusy,
+                        ShoppingActions(
+                            toggle = { item, plan -> model.toggleItem(item, plan.plan) }, uncheckAll = { model.uncheckAll(it.plan) },
+                            validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decideSmartBuy,
+                            ban = { model.ban(it) }, replaceAll = model::replaceAll, recordReceipt = model::recordReceipt,
+                            comparedLevel = { model.prices.level(it) },
+                        ),
+                    )
+                }
                 Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
             }
         }

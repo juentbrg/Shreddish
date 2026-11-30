@@ -32,7 +32,7 @@ object Format {
 
     /** Montant dans la devise de l'utilisateur ; `whole` : sans centimes. */
     fun money(amount: Double, whole: Boolean = false): String = NumberFormat.getCurrencyInstance(locale).apply {
-        currency = Currency.getInstance("EUR")
+        currency = Currency.getInstance(level.region.currency)
         if (whole) { maximumFractionDigits = 0; minimumFractionDigits = 0 }
     }.format(amount)
 
@@ -53,8 +53,14 @@ object Format {
 
     fun grams(value: Double) = "${value.roundToLong()} g"
 
-    /** Coût calculé par l'app, en euros France (niveau de prix local : spec 024, pas encore porté). */
-    fun cost(euros: Double): String = NumberFormat.getCurrencyInstance(locale).apply { currency = Currency.getInstance("EUR") }.format(euros)
+    /** Niveau de prix de l'appareil (spec 024), posé par `Prices`. */
+    @Volatile var level: app.shreddish.core.PriceLevel = app.shreddish.core.PriceLevel.FRANCE
+
+    /** Coût calculé par l'app (euros France), converti dans la devise de l'utilisateur. */
+    fun cost(euros: Double): String = money(level.local(euros))
+
+    /** Prix affichés en euros France hors des régions gérées : « estimation France ». */
+    val pricesAreForeign get() = !level.region.isSupported
 
     /** « LUN ». */
     fun weekdayShort(day: LocalDate) = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replace(".", "").uppercase(locale)

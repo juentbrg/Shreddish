@@ -61,12 +61,13 @@ import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.week.mealTypeLabel
 
 private val TOLERANCES = listOf(0.0, 0.05, 0.10, 0.15, 0.20)
-private val BUDGET_RANGE = 20.0..300.0
-private val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0)
 
 /** Préférences de génération (portage de `PreferencesView` iOS). Chaque changement est enregistré. */
 @Composable
-fun PreferencesScreen(preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, openSupplement: (String) -> Unit, back: () -> Unit) {
+fun PreferencesScreen(
+    preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit,
+    openSupplement: (String) -> Unit, back: () -> Unit,
+) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
         PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, stringResource(R.string.repas_par_jour, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
@@ -91,7 +92,7 @@ fun PreferencesScreen(preferences: PreferencesEntity, save: (PreferencesEntity) 
                 }
             }
         }
-        BudgetSection(p, save)
+        BudgetSection(p, save, level, resetPrices)
         FormSection(stringResource(R.string.ingredients_e753), Labels.availabilityDetail(p.availability)) {
             PickerRow(stringResource(R.string.ingredients_e753), p.availability, IngredientAvailability.entries, { Labels.availability(it) }, Modifier.testTag("availability")) {
                 save(p.copy(availabilityRaw = it.name.lowercase()))
@@ -187,20 +188,32 @@ private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
 
 /** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
 @Composable
-private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit) {
+private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit) {
+    val BUDGET_RANGE = level.localBudget(20.0)..level.localBudget(300.0)
+    val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(level::localBudget)
     fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))
     val basis = BudgetBasis.of(p.budgetBasisRaw)
     FormSection(stringResource(R.string.budget_courses), footerContent = {
         val note = androidx.compose.material3.MaterialTheme.typography.bodySmall
         Text(stringResource(R.string.plafond, Format.money(p.budgetCeiling)), style = note, color = Theme.palette.muted)
         Text(stringResource(if (basis == BudgetBasis.CHECKOUT) R.string.ticket_de_caisse_tout_ce_que_tu else R.string.ce_que_je_mange_le_ticket_moins), style = note, color = Theme.palette.muted)
-        Text(stringResource(R.string.prix_moyens_releves_en_france_open_prices_c90a), style = note, color = Theme.palette.muted)
+        Text(
+            when {
+                level.isCalibrated -> stringResource(R.string.prix_ajustes_a_tes_derniers_tickets_de, level.receiptCount, Format.percent(level.adjustmentPercent / 100.0, signed = true))
+                level.region.baseFactor != 1.0 -> stringResource(R.string.prix_moyens_releves_en_france_open_prices_00fa)
+                else -> stringResource(R.string.prix_moyens_releves_en_france_open_prices_c90a)
+            },
+            style = note, color = Theme.palette.muted,
+        )
+        if (level.isCalibrated) androidx.compose.material3.TextButton(onClick = resetPrices, modifier = Modifier.testTag("resetPriceCalibration")) {
+            Text(stringResource(R.string.revenir_aux_prix_moyens), color = Theme.palette.accent)
+        }
     }) {
         var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
         FormRow(stringResource(R.string.par_semaine)) {
             InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "56",
                 Modifier.width(110.dp).testTag("weeklyBudget"), number = true, align = TextAlign.End)
-            Text("€", style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+            Text(java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault()), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Format.money(BUDGET_RANGE.start, whole = true), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)

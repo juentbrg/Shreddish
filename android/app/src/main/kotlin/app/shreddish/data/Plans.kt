@@ -186,6 +186,7 @@ interface PlanDao {
  */
 class PlanStore(private val database: ShreddishDatabase) {
     private val dao = database.plans()
+    private val shopping by lazy { ShoppingStore(database) }
 
     suspend fun saveWeek(
         week: WeekPlanDTO, startDay: LocalDate, targets: NutritionTargets, createdAtMillis: Long, today: LocalDate,
@@ -219,9 +220,16 @@ class PlanStore(private val database: ShreddishDatabase) {
         }
         todayDayId?.let { target -> for (source in startedToday) carryLogged(source, target) }
         plan.id
+    }.also { shopping.rebuildActive() }
+
+    suspend fun deletePlan(planId: String) {
+        dao.deletePlan(planId)
+        database.shopping().reopen(planId)
+        // Restes reportés depuis ce planning : courses suivantes recalculées.
+        shopping.rebuildActive()
     }
 
-    suspend fun deletePlan(planId: String) = dao.deletePlan(planId)
+    private suspend fun rebuildFor(dayId: Long) { dao.day(dayId)?.let { shopping.rebuild(it.planId) } }
 
     /** Repas coché mangé (à sa part), sauté, ou remis à prévu. */
     suspend fun setStatus(mealId: Long, status: MealStatus, fraction: Double?) =
@@ -245,19 +253,20 @@ class PlanStore(private val database: ShreddishDatabase) {
         ordered.forEachIndexed { index, (meal, isNew) ->
             if (isNew == 1) dao.insert(meal.copy(order = index)) else if (meal.order != index) dao.update(meal.copy(order = index))
         }
-    }
+    }.also { rebuildFor(dayId) }
 
     /** Remplace un repas : nouveau repas au même rang, prévu. Renvoie son identifiant. */
     suspend fun replaceMeal(mealId: Long, meal: MealDTO): Long? = database.withTransaction {
         val old = dao.meal(mealId) ?: return@withTransaction null
         dao.deleteMeal(mealId)
         dao.insert(MealEntity.of(meal, old.dayId, old.order))
-    }
+    }.also { id -> id?.let { dao.meal(it) }?.let { rebuildFor(it.dayId) } }
 
     /** Repas modifié par l'utilisateur (spec 017) : contenu remplacé, statut gardé. */
     suspend fun updateMeal(mealId: Long, meal: MealDTO) {
         val old = dao.meal(mealId) ?: return
         dao.update(MealEntity.of(meal, old.dayId, old.order).copy(id = old.id, statusRaw = old.statusRaw, statusChangedAtMillis = old.statusChangedAtMillis, eatenFraction = old.eatenFraction))
+        rebuildFor(old.dayId)
     }
 
     /** Recette rédigée pour un repas toujours sans étapes. */
