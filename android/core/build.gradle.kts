@@ -24,8 +24,10 @@ sourceSets.main { resources.srcDir(sharedData) }
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 tasks.test {
