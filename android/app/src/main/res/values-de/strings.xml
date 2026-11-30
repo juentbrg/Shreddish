@@ -7,4 +7,5 @@
     <string name="android_back">Zurück</string>
     <string name="android_settings_footer">Keine ärztliche Beratung. Daten bleiben auf diesem Gerät; nur Ziele und Vorlieben gehen an OpenAI.</string>
     <string name="android_data_stays">Deine Daten bleiben auf deinem Handy</string>
+    <string name="android_meals_of_day">Mahlzeiten des Tages</string>
 </resources>

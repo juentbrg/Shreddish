@@ -182,7 +182,7 @@ private fun IngredientEditRow(ingredient: IngredientDTO, change: (IngredientDTO)
 @Composable
 fun FoodSearchDialog(onDismiss: () -> Unit, onPick: (Food) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val results = remember(query) { FoodSearch.search(query) }
+    val results = rememberFoodSearch(query)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Theme.palette.paper)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -211,4 +211,15 @@ fun FoodSearchDialog(onDismiss: () -> Unit, onPick: (Food) -> Unit) {
             }
         }
     }
+}
+
+/** Résultats Ciqual calculés hors du fil principal, après une courte pause de frappe. */
+@Composable
+fun rememberFoodSearch(query: String): List<Food> {
+    val results by androidx.compose.runtime.produceState(initialValue = emptyList<Food>(), query) {
+        if (query.trim().length < 2) { value = emptyList(); return@produceState }
+        kotlinx.coroutines.delay(200)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FoodSearch.search(query) }
+    }
+    return results
 }

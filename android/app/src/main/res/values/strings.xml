@@ -7,4 +7,5 @@
     <string name="android_back">Retour</string>
     <string name="android_settings_footer">Pas un avis médical. Données sur cet appareil ; seules cibles et préférences vont à OpenAI.</string>
     <string name="android_data_stays">Tes données restent sur ton téléphone</string>
+    <string name="android_meals_of_day">Repas du jour</string>
 </resources>

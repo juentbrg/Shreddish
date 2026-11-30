@@ -100,6 +100,8 @@ data class MealEntity(
         get() = runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), ingredientsJson) }.getOrDefault(emptyList())
     val steps: List<String> get() = runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), stepsJson) }.getOrDefault(emptyList())
     val macros get() = MacroTotals(kcal, proteinG, carbsG, fatG)
+    /** Macros mangées : à la part mangée s'il y en a une. */
+    val eatenMacros get() = eatenFraction?.let { macros * it } ?: macros
 
     val dto
         get() = MealDTO(type, name, ingredients, steps, prepMinutes, costEur, kcal, proteinG, carbsG, fatG, prepSessionRef, time)
@@ -122,7 +124,11 @@ data class PlanWithDays(val plan: PlanEntity, val days: List<DayWithMeals>) {
     val dto get() = WeekPlanDTO(plan.prepSessions, days.map { it.dto })
 }
 
-data class DayWithMeals(val day: DayEntity, val meals: List<MealEntity>) {
+data class DayWithMeals(val day: DayEntity, val meals: List<MealEntity>, val extras: List<ExtraEntity> = emptyList()) {
+    /** Mangé ce jour : repas cochés (à leur part) et extras (`Totals.actual`). */
+    val actualTotals: MacroTotals
+        get() = (meals.filter { it.status == MealStatus.EATEN }.map { it.eatenMacros } + extras.map { it.macros })
+            .fold(MacroTotals(0.0, 0.0, 0.0, 0.0)) { acc, m -> acc + m }
     val dto get() = DayPlanDTO(day.offset, meals.map { it.dto })
     val plannedTotals get() = meals.fold(MacroTotals(0.0, 0.0, 0.0, 0.0)) { acc, m -> acc + m.macros }
     val plannedCostEur get() = meals.sumOf { it.costEur }
@@ -168,6 +174,9 @@ interface PlanDao {
 
     @Transaction
     suspend fun withDays(plan: PlanEntity): PlanWithDays = PlanWithDays(plan, days(plan.id).map { DayWithMeals(it, meals(it.id)) })
+
+    @Query("UPDATE meal SET statusRaw = :status, statusChangedAtMillis = :at, eatenFraction = :fraction WHERE id = :id")
+    suspend fun setStatus(id: Long, status: String, at: Long, fraction: Double?)
 }
 
 /**
@@ -213,6 +222,10 @@ class PlanStore(private val database: ShreddishDatabase) {
     }
 
     suspend fun deletePlan(planId: String) = dao.deletePlan(planId)
+
+    /** Repas coché mangé (à sa part), sauté, ou remis à prévu. */
+    suspend fun setStatus(mealId: Long, status: MealStatus, fraction: Double?) =
+        dao.setStatus(mealId, status.name.lowercase(), System.currentTimeMillis(), if (status == MealStatus.EATEN && fraction != 1.0) fraction else null)
 
     /**
      * Remplace les repas prévus d'un jour (régénération) ; repas mangés ou sautés gardés, un nouveau repas du même
@@ -297,12 +310,13 @@ class PlanStore(private val database: ShreddishDatabase) {
     }
 
     /** Plannings actifs avec leurs jours et repas, relus à chaque changement. */
-    fun observeActive(): Flow<List<PlanWithDays>> = combine(dao.observeActivePlans(), dao.observeDays(), dao.observeMeals()) { plans, days, meals ->
+    fun observeActive(): Flow<List<PlanWithDays>> = combine(dao.observeActivePlans(), dao.observeDays(), dao.observeMeals(), database.journal().observeExtras()) { plans, days, meals, extras ->
         val mealsByDay = meals.groupBy { it.dayId }
+        val extrasByDay = extras.groupBy { it.dayId }
         val daysByPlan = days.groupBy { it.planId }
         plans.map { plan ->
             PlanWithDays(plan, (daysByPlan[plan.id] ?: emptyList()).sortedBy { it.offset }.map { day ->
-                DayWithMeals(day, (mealsByDay[day.id] ?: emptyList()).sortedBy { it.order })
+                DayWithMeals(day, (mealsByDay[day.id] ?: emptyList()).sortedBy { it.order }, extrasByDay[day.id] ?: emptyList())
             })
         }
     }
@@ -310,6 +324,8 @@ class PlanStore(private val database: ShreddishDatabase) {
     /** Repas mangés ou sautés de `source` repris dans `target` ; un repas prévu du même type est retiré. */
     private suspend fun carryLogged(sourceDayId: Long, targetDayId: Long) {
         val logged = dao.meals(sourceDayId).filter { it.status != MealStatus.PLANNED }
+        val journal = database.journal()
+        for (extra in journal.extras(sourceDayId)) journal.update(extra.copy(dayId = targetDayId))
         if (logged.isEmpty()) return
         val types = logged.groupingBy { it.type }.eachCount().toMutableMap()
         for (meal in dao.meals(targetDayId).filter { it.status == MealStatus.PLANNED }) {

@@ -340,6 +340,17 @@ class AppModel(private val context: Context, private val database: ShreddishData
     /** Résolveur Ciqual de l'appareil (éditeur de repas). */
     fun resolver(preferences: PreferencesEntity) = app.shreddish.core.NutritionResolver(cache = matchCache, supplements = preferences.settings().supplements)
 
+    fun setStatus(mealId: Long, status: app.shreddish.core.MealStatus, fraction: Double?) { scope.launch { store.setStatus(mealId, status, fraction) } }
+
+    fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
+        scope.launch {
+            database.journal().insert(app.shreddish.data.ExtraEntity(dayId = dayId, name = name, quantityLabel = quantity, kcal = macros.kcal, proteinG = macros.proteinG,
+                carbsG = macros.carbsG, fatG = macros.fatG, loggedAtMillis = System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteExtra(id: Long) { scope.launch { database.journal().deleteExtra(id) } }
+
     fun toggleSaved(meal: app.shreddish.core.MealDTO) { scope.launch { database.recipes().toggle(meal) } }
 
     fun updateMeal(mealId: Long, meal: app.shreddish.core.MealDTO) { scope.launch { store.updateMeal(mealId, meal) } }
