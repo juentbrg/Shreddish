@@ -61,7 +61,7 @@ data class WeeklySummary(val elapsedDays: Int, val averageActual: MacroTotals, v
 fun WeeklySummaryScreen(plan: PlanWithDays, today: LocalDate, back: () -> Unit) {
     val summary = WeeklySummary.of(plan.days, today)
     val targets = plan.plan.targets
-    PushedScreen(stringResource(R.string.bilan_de_la_semaine), back) {
+    PushedScreen(stringResource(R.string.bilan_de_la_semaine), back, inline = true) {
         Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
             val success = Theme.palette.success
             val line = Theme.palette.line

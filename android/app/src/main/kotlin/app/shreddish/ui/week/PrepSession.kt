@@ -75,7 +75,7 @@ fun PrepSessionScreen(
     val default = sessions.firstOrNull { !plan.plan.startDay.plusDays(it.dayOffset.toLong()).isBefore(today) }?.index ?: sessions.lastOrNull()?.index
     var selected by rememberSaveable { mutableStateOf(initial) }
     val index = selected ?: default
-    PushedScreen(stringResource(R.string.batch_cooking_31e9), back) {
+    PushedScreen(stringResource(R.string.batch_cooking_31e9), back, inline = true) {
         if (sessions.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("prepSessionPicker")) {
                 for (session in sessions) {

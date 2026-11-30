@@ -129,7 +129,7 @@ private fun Stat(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 /** Planning ouvert depuis l'historique : semaine passée en lecture seule, ou planning en cours. */
 @Composable
 fun HistoryPlanScreen(plan: PlanWithDays, today: LocalDate, actions: WeekActions, extras: DayExtras, back: () -> Unit) {
-    PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false) {
+    PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false, inline = true) {
         PlanContent(plan, today, null, true, actions, extras, null, showHeader = true)
     }
 }

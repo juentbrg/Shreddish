@@ -1,5 +1,10 @@
 package app.shreddish
 
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.CalendarMonth
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -185,6 +190,8 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     val profile by profiles.observe().collectAsState(initial = Loading)
     val scope = rememberCoroutineScope()
     val today by model.today.collectAsState()
+    // Accueil terminé : cibles calculées montrées dans Profil, comme iOS.
+    var justOnboarded by rememberSaveable { mutableStateOf(false) }
     // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
@@ -192,6 +199,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
             Loading -> Unit
             null -> OnboardingScreen(today) { draft ->
                 val input = draft.input(today) ?: return@OnboardingScreen
+                justOnboarded = true
                 scope.launch {
                     profiles.save(
                         ProfileEntity(
@@ -204,7 +212,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                     profiles.saveWeight(WeightEntryEntity(today.key, input.weightKg, System.currentTimeMillis()))
                 }
             }
-            else -> AppNavigation(database, model, current, today)
+            else -> AppNavigation(database, model, current, today, if (justOnboarded) Tab.PROFILE else Tab.WEEK)
         }
     }
 }
@@ -244,7 +252,7 @@ private object Route {
 }
 
 @Composable
-private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate) {
+private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, initialTab: Tab = Tab.WEEK) {
     val nav = rememberNavController()
     val state by model.state.collectAsState()
     val preferences by remember { database.preferences().observe() }.collectAsState(initial = null)
@@ -252,7 +260,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val prefs = preferences ?: model.newPreferences()
     // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
     val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
-    val tabState = rememberSaveable { mutableStateOf(Tab.WEEK) }
+    val tabState = rememberSaveable { mutableStateOf(initialTab) }
     // Rappel touché : recette du repas, session, planification, pesée ou courses.
     val link by model.deepLink.collectAsState()
     LaunchedEffect(link) {
@@ -620,22 +628,17 @@ private fun Tabs(
     Scaffold(
         containerColor = Theme.palette.paper,
         bottomBar = {
-            NavigationBar(containerColor = Theme.palette.card) {
-                val colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Theme.palette.accent, selectedTextColor = Theme.palette.accent,
-                    indicatorColor = Theme.palette.tomatoSoft, unselectedIconColor = Theme.palette.muted, unselectedTextColor = Theme.palette.muted,
-                )
-                NavigationBarItem(tab == Tab.WEEK, { tab = Tab.WEEK }, { Icon(Icons.Outlined.CalendarMonth, null) },
-                    label = { Text(stringResource(R.string.semaine_3370)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
-                NavigationBarItem(tab == Tab.JOURNAL, { tab = Tab.JOURNAL }, { Icon(Icons.Outlined.Checklist, null) },
-                    label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
-                NavigationBarItem(tab == Tab.SHOPPING, { tab = Tab.SHOPPING }, { Icon(Icons.Outlined.ShoppingCart, null) },
-                    label = { Text(stringResource(R.string.courses)) }, colors = colors, modifier = Modifier.testTag("tab-shopping"))
-                NavigationBarItem(tab == Tab.RECIPES, { tab = Tab.RECIPES }, { Icon(Icons.Outlined.BookmarkBorder, null) },
-                    label = { Text(stringResource(R.string.recettes)) }, colors = colors, modifier = Modifier.testTag("tab-recipes"))
-                NavigationBarItem(tab == Tab.PROFILE, { tab = Tab.PROFILE }, { Icon(Icons.Outlined.AccountCircle, null) },
-                    label = { Text(stringResource(R.string.profil)) }, colors = colors, modifier = Modifier.testTag("tab-profile"))
-            }
+            // Barre d'onglets flottante (iOS 26) : capsule au-dessus du contenu.
+            app.shreddish.ui.FloatingTabBar(
+                listOf(
+                    app.shreddish.ui.TabItem(stringResource(R.string.semaine_3370), Icons.Filled.CalendarMonth, "tab-week", tab == Tab.WEEK) { tab = Tab.WEEK },
+                    app.shreddish.ui.TabItem(stringResource(R.string.journal), Icons.Filled.Checklist, "tab-journal", tab == Tab.JOURNAL) { tab = Tab.JOURNAL },
+                    app.shreddish.ui.TabItem(stringResource(R.string.courses), Icons.Filled.ShoppingCart, "tab-shopping", tab == Tab.SHOPPING) { tab = Tab.SHOPPING },
+                    app.shreddish.ui.TabItem(stringResource(R.string.recettes), Icons.Filled.Bookmark, "tab-recipes", tab == Tab.RECIPES) { tab = Tab.RECIPES },
+                    app.shreddish.ui.TabItem(stringResource(R.string.profil), Icons.Filled.AccountCircle, "tab-profile", tab == Tab.PROFILE) { tab = Tab.PROFILE },
+                ),
+                Modifier.navigationBarsPadding(),
+            )
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) {

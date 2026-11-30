@@ -1,0 +1,333 @@
+package app.shreddish.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.shreddish.R
+import app.shreddish.ui.theme.Display
+import app.shreddish.ui.theme.Theme
+
+/**
+ * Habillage iOS de l'app : grand titre qui se replie en titre centré au défilement, boutons ronds de barre d'outils,
+ * contrôles (segmenté, compteur, interrupteur) et barre d'onglets flottante, comme l'app iOS (iOS 26).
+ */
+val LargeTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp)
+
+/** Thème sombre : papier foncé. */
+@Composable
+fun isDarkPalette() = Theme.palette.paper.luminance() < 0.5f
+
+/** Piste des contrôles (segmenté, compteur, interrupteur éteint) : gris système sur la carte. */
+@Composable
+fun controlTrack() = if (isDarkPalette()) Color(0xFF3A3D3B) else Color(0xFFE9E7E2)
+
+/** Bouton rond de barre d'outils (fond carte, liseré léger). */
+@Composable
+fun CircleButton(icon: ImageVector, label: String?, modifier: Modifier = Modifier, tint: Color = Theme.palette.accent, onClick: () -> Unit) {
+    Box(
+        modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp)) }
+}
+
+/** Groupe de boutons de barre d'outils dans une même capsule (modifier, enregistrer…). */
+@Composable
+fun CircleCluster(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.height(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}
+
+/** Icône dans une capsule de barre d'outils. */
+@Composable
+fun ClusterIcon(icon: ImageVector, label: String?, modifier: Modifier = Modifier, tint: Color = Theme.palette.accent, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clickable(enabled = enabled, onClick = onClick).then(modifier), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = if (enabled) tint else Theme.palette.muted.copy(alpha = 0.5f), modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Repli du grand titre : décalage en pixels (0 : déplié, `-max` : replié). */
+@Stable
+class LargeTitleState {
+    var offset by mutableFloatStateOf(0f)
+    var max by mutableFloatStateOf(0f)
+    val fraction get() = if (max <= 0f) 0f else (-offset / max).coerceIn(0f, 1f)
+
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (available.y >= 0) return Offset.Zero
+            val new = (offset + available.y).coerceIn(-max, 0f)
+            val consumed = new - offset
+            offset = new
+            return Offset(0f, consumed)
+        }
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (available.y <= 0) return Offset.Zero
+            val new = (offset + available.y).coerceIn(-max, 0f)
+            val used = new - offset
+            offset = new
+            return Offset(0f, used)
+        }
+    }
+}
+
+@Composable
+fun rememberLargeTitleState() = remember { LargeTitleState() }
+
+/**
+ * Écran à grand titre (`navigationTitle` iOS, `.large`) : barre d'outils (retour rond à gauche, boutons ronds à
+ * droite, titre centré une fois replié), grand titre qui se replie au défilement, en-tête épinglé facultatif, contenu
+ * défilant (`content` reçoit le modificateur de défilement imbriqué, à poser sur son conteneur défilant).
+ */
+@Composable
+fun LargeTitleLayout(
+    title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
+    pinned: @Composable ColumnScope.() -> Unit = {}, state: LargeTitleState = rememberLargeTitleState(),
+    /** Titre en ligne d'emblée (`navigationBarTitleDisplayMode(.inline)`). */
+    inline: Boolean = false,
+    content: @Composable ColumnScope.(Modifier) -> Unit,
+) {
+    val density = LocalDensity.current
+    val titleHeight = if (title.isBlank() || inline) 0.dp else 52.dp
+    state.max = with(density) { titleHeight.toPx() }
+    val fraction = if (inline) 1f else state.fraction
+    Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
+        Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)) {
+            back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
+            Text(
+                title, Modifier.align(Alignment.Center).widthIn(max = 240.dp).graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                color = Theme.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+        if (titleHeight > 0.dp) {
+            val visible = with(density) { (state.max + state.offset).coerceAtLeast(0f).toDp() }
+            Box(Modifier.fillMaxWidth().height(visible).clipToBounds()) {
+                Text(
+                    title, Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp).padding(bottom = 4.dp).graphicsLayer { alpha = 1f - fraction },
+                    style = LargeTitleStyle, color = Theme.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        pinned()
+        content(Modifier.nestedScroll(state.connection))
+    }
+}
+
+/** Écran à grand titre au contenu en colonne défilante (marges 20, espacement 18), comme les listes iOS. */
+@Composable
+fun LargeTitleColumn(
+    title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
+    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+) {
+    LargeTitleLayout(title, modifier, back, actions, inline = inline) { scroll ->
+        Column(
+            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(spacing), content = content,
+        )
+    }
+}
+
+/** Interrupteur iOS : piste 51 × 31, pastille blanche, couleur de l'app une fois activé. */
+@Composable
+fun IOSSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val track by animateColorAsState(if (checked) Theme.palette.accent else controlTrack(), label = "track")
+    val x by animateDpAsState(if (checked) 22.dp else 2.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), label = "thumb")
+    Box(
+        modifier.size(51.dp, 31.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.background(track, CircleShape)
+            .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(!checked) },
+    ) {
+        Box(Modifier.offset(x = x, y = 2.dp).size(27.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape))
+    }
+}
+
+/** Contrôle segmenté iOS : piste grise, pastille blanche qui glisse sous le choix. */
+@Composable
+fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
+    val index = options.indexOf(value).coerceAtLeast(0)
+    val thumb = if (isDarkPalette()) Color(0xFF5A5D5B) else Color.White
+    BoxWithConstraints(modifier.fillMaxWidth().height(34.dp).background(controlTrack(), CircleShape).padding(2.dp)) {
+        val width = maxWidth / options.size
+        val x by animateDpAsState(width * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "segment")
+        Box(Modifier.offset(x = x).width(width).fillMaxHeight().shadow(2.dp, CircleShape).background(thumb, CircleShape))
+        Row(Modifier.fillMaxSize()) {
+            options.forEach { option ->
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(option) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text(option), style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
+                        fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink, maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Compteur iOS : capsule grise « − | + ». */
+@Composable
+fun StepperCapsule(canDecrease: Boolean, canIncrease: Boolean, decrease: () -> Unit, increase: () -> Unit) {
+    Row(Modifier.size(96.dp, 34.dp).background(controlTrack(), CircleShape), verticalAlignment = Alignment.CenterVertically) {
+        StepHalf("−", canDecrease, Modifier.weight(1f).testTag("stepDown"), decrease)
+        Box(Modifier.width(1.dp).height(18.dp).background(Theme.palette.muted.copy(alpha = 0.3f)))
+        StepHalf("+", canIncrease, Modifier.weight(1f).testTag("stepUp"), increase)
+    }
+}
+
+@Composable
+private fun StepHalf(symbol: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.fillMaxHeight().clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Normal), color = if (enabled) Theme.palette.ink else Theme.palette.muted.copy(alpha = 0.35f))
+    }
+}
+
+/** Onglet de la barre flottante. */
+class TabItem(val label: String, val icon: ImageVector, val tag: String, val selected: Boolean, val onClick: () -> Unit)
+
+/** Barre d'onglets flottante (iOS 26) : capsule claire au-dessus du contenu, onglet choisi sur une pastille. */
+@Composable
+fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp).fillMaxWidth().height(64.dp)
+            .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+            .background(Theme.palette.card.copy(alpha = 0.96f), CircleShape).border(BorderStroke(0.5.dp, Theme.palette.line), CircleShape).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { item ->
+            val pill by animateFloatAsState(if (item.selected) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tab")
+            Column(
+                Modifier.weight(1f).fillMaxHeight().background(Theme.palette.ink.copy(alpha = 0.07f * pill), CircleShape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = item.onClick).testTag(item.tag),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                val color = if (item.selected) Theme.palette.accent else Theme.palette.ink
+                Icon(item.icon, null, tint = color, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.height(2.dp))
+                Text(item.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Bouton pilule (`PillButtonStyle` iOS) : plein ou carte, icône et sous-titre facultatifs, enfoncé au toucher. */
+@Composable
+fun PillButton(
+    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, prominent: Boolean = true, icon: ImageVector? = null,
+    subtitle: String? = null, onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduce = reduceMotion()
+    val scale by animateFloatAsState(if (pressed && !reduce) 0.96f else 1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "pill")
+    val content = if (prominent) Theme.palette.onAccent else Theme.palette.ink
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (!enabled) 0.4f else if (pressed) 0.85f else 1f }
+            .background(if (prominent) Theme.palette.accent else Theme.palette.card, RoundedCornerShape(50))
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                icon?.let { Icon(it, null, tint = content, modifier = Modifier.size(20.dp)) }
+                Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, maxLines = 1)
+            }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), fontWeight = FontWeight.Normal, color = content) }
+        }
+    }
+}
+
+/** Petit bouton en capsule (`CompactButtonStyle` iOS) : plein ou papier, icône facultative. */
+@Composable
+fun CompactButton(text: String, modifier: Modifier = Modifier, prominent: Boolean = true, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) {
+    val content = if (prominent) Theme.palette.onAccent else Theme.palette.ink
+    Row(
+        modifier.heightIn(min = 36.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .background(if (prominent) Theme.palette.accent else Theme.palette.paper, CircleShape)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        icon?.let { Icon(it, null, tint = content, modifier = Modifier.size(18.dp)) }
+        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = content)
+    }
+}
+
+/** Bouton texte de barre d'outils (Générer, Enregistrer…) : capsule claire comme les boutons ronds. */
+@Composable
+fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.height(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp).graphicsLayer { alpha = if (enabled) 1f else 0.5f },
+        verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}

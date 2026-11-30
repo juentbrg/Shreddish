@@ -27,18 +27,6 @@ fun Card(modifier: Modifier = Modifier, padding: Int = 16, content: @Composable 
     )
 }
 
-/** Bouton pilule plein (`PillButtonStyle` iOS). */
-@Composable
-fun PillButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(containerColor = Theme.palette.accent, contentColor = Theme.palette.onAccent),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
-}
-
 /** Pastille de choix aux couleurs de l'app (`FilterChip` Material, sélection tomate). */
 @Composable
 fun chipColors() = androidx.compose.material3.FilterChipDefaults.filterChipColors(
