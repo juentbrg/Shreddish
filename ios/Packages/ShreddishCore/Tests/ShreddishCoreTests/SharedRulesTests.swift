@@ -129,3 +129,19 @@ struct SharedRulesTests {
         }
     }
 }
+
+/// Schémas JSON stricts des réponses de l'IA, partagés avec l'app Android (spec 030).
+struct SharedSchemasTests {
+    @Test func schemasMatchTheSwiftCode() throws {
+        let kinds: [ResponseSchemas.Kind] = [.week, .day, .meal, .recipe, .foodMatch, .prepSession]
+        var object: [String: Any] = ["about": "Généré depuis ResponseSchemas.swift (SharedSchemasTests). Ne pas modifier à la main."]
+        for kind in kinds { object[kind.rawValue] = ResponseSchemas.schema(kind) }
+        let file = SharedRulesTests.root.appending(path: "ai/schemas.json")
+        let expected = try SharedRulesTests.data(object)
+        if ProcessInfo.processInfo.environment["SHREDDISH_WRITE_SHARED"] == "1" {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try expected.write(to: file)
+        }
+        #expect(try Data(contentsOf: file) == expected, "shared/ai/schemas.json périmé : SHREDDISH_WRITE_SHARED=1 swift test --filter SharedSchemas")
+    }
+}

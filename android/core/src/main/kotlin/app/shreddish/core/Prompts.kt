@@ -1,0 +1,257 @@
+package app.shreddish.core
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import java.util.Locale
+import kotlin.math.abs
+
+@Serializable
+data class PromptSlot(val type: MealType, val time: String)
+
+/** Préférences transmises à l'IA (portage de `PromptPreferences`), JSON snake_case, champs absents omis. */
+@Serializable
+data class PromptPreferences(
+    @SerialName("meals_per_day") val mealsPerDay: Int,
+    @SerialName("max_prep_minutes") val maxPrepMinutes: Int,
+    @SerialName("weekly_budget_eur") val weeklyBudgetEur: Double,
+    @SerialName("budget_tolerance") val budgetTolerance: Double,
+    val allergies: List<String>,
+    @SerialName("disliked_foods") val dislikedFoods: List<String>,
+    @SerialName("liked_foods") val likedFoods: List<String>,
+    val equipment: List<String>,
+    @SerialName("batch_cooking") val batchCooking: Boolean,
+    @SerialName("ingredient_availability") val ingredientAvailability: IngredientAvailability,
+    @SerialName("owned_supplements") val ownedSupplements: List<OwnedSupplement> = emptyList(),
+    @SerialName("training_time") val trainingTime: String? = null,
+    @SerialName("training_sessions_per_week") val trainingSessionsPerWeek: Int? = null,
+    @SerialName("eating_window") val eatingWindow: String? = null,
+    val diets: List<String>? = null,
+    val language: String? = null,
+    @SerialName("day_structure") val dayStructure: List<PromptSlot>? = null,
+)
+
+/** Messages envoyés à l'IA (portage de `PromptBuilder.swift`). Consignes : fichiers de `backend/prompts`. */
+object PromptBuilder {
+    val json = Json { explicitNulls = false; encodeDefaults = true; ignoreUnknownKeys = true }
+
+    private fun resource(name: String) = PromptBuilder::class.java.getResourceAsStream("/prompts/$name")!!.bufferedReader().readText()
+
+    val systemInstructions by lazy { resource("system.txt") }
+    val recipeInstructions by lazy { resource("recipe.txt") }
+    val foodMatchInstructions by lazy { resource("food_match.txt") }
+    val prepSessionInstructions by lazy { resource("prep_session.txt") }
+
+    /** Schéma JSON strict d'une réponse (`shared/ai/schemas.json`). */
+    fun schema(kind: String): JsonObject = schemas[kind]!!.jsonObject
+
+    private val schemas by lazy {
+        Json.parseToJsonElement(PromptBuilder::class.java.getResourceAsStream("/ai/schemas.json")!!.bufferedReader().readText()).jsonObject
+    }
+
+    @Serializable
+    data class Targets(
+        val kcal: Int,
+        @SerialName("protein_g") val proteinG: Int,
+        @SerialName("carbs_g") val carbsG: Int,
+        @SerialName("fat_g") val fatG: Int,
+    ) {
+        companion object {
+            fun of(t: MacroTotals) = Targets(
+                maxOf(0.0, t.kcal).roundedSwift().toInt(), maxOf(0.0, t.proteinG).roundedSwift().toInt(),
+                maxOf(0.0, t.carbsG).roundedSwift().toInt(), maxOf(0.0, t.fatG).roundedSwift().toInt(),
+            )
+        }
+    }
+
+    @Serializable
+    data class MealSummary(
+        val type: MealType, val name: String, val kcal: Int,
+        @SerialName("protein_g") val proteinG: Int, @SerialName("carbs_g") val carbsG: Int, @SerialName("fat_g") val fatG: Int,
+    )
+
+    @Serializable
+    data class PantryItem(val name: String, val quantity: Double, val unit: String) {
+        companion object { fun of(i: IngredientDTO) = PantryItem(i.name, i.quantity, i.unit) }
+    }
+
+    @Serializable
+    data class RecipeItem(val type: MealType, val name: String, val ingredients: List<PantryItem>)
+
+    @Serializable
+    data class Input(
+        val task: String,
+        val targets: Targets,
+        val goal: Goal,
+        val preferences: PromptPreferences,
+        @SerialName("day_offset") val dayOffset: Int? = null,
+        @SerialName("day_count") val dayCount: Int? = null,
+        @SerialName("existing_day_meals") val existingDayMeals: List<MealSummary>? = null,
+        @SerialName("meal_type_to_replace") val mealTypeToReplace: MealType? = null,
+        @SerialName("remaining_targets") val remainingTargets: Targets? = null,
+        @SerialName("avoid_meal_names") val avoidMealNames: List<String>? = null,
+        @SerialName("cost_limit_eur") val costLimitEur: Double? = null,
+        @SerialName("previous_attempt_feedback") val previousAttemptFeedback: String? = null,
+        @SerialName("ingredients_to_use") val ingredientsToUse: List<PantryItem>? = null,
+        @SerialName("recipes_to_include") val recipesToInclude: List<RecipeItem>? = null,
+    )
+
+    private fun pantry(items: List<IngredientDTO>) = items.takeIf { it.isNotEmpty() }?.map(PantryItem::of)
+    private fun recipes(items: List<MealDTO>) = items.takeIf { it.isNotEmpty() }?.map { RecipeItem(it.type, it.name, it.ingredients.map(PantryItem::of)) }
+
+    fun weekInput(
+        targets: MacroTotals, goal: Goal, preferences: PromptPreferences, feedback: String? = null,
+        pantry: List<IngredientDTO> = emptyList(), recipes: List<MealDTO> = emptyList(), dayCount: Int = 7,
+    ) = json.encodeToString(Input.serializer(), Input(
+        "week", Targets.of(targets), goal, preferences, dayCount = dayCount, previousAttemptFeedback = feedback,
+        ingredientsToUse = pantry(pantry), recipesToInclude = recipes(recipes),
+    ))
+
+    fun dayInput(
+        targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int, avoidMealNames: List<String>,
+        costLimitEur: Double, feedback: String? = null, pantry: List<IngredientDTO> = emptyList(), recipes: List<MealDTO> = emptyList(),
+    ) = json.encodeToString(Input.serializer(), Input(
+        "day", Targets.of(targets), goal, preferences, dayOffset = dayOffset, avoidMealNames = avoidMealNames,
+        costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback, ingredientsToUse = pantry(pantry),
+        recipesToInclude = recipes(recipes),
+    ))
+
+    fun replaceMealInput(
+        targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int, existingDayMeals: List<MealDTO>,
+        mealTypeToReplace: MealType, avoidMealNames: List<String>, costLimitEur: Double, feedback: String? = null,
+    ): String {
+        val remaining = targets - Totals.planned(existingDayMeals)
+        val summaries = existingDayMeals.map {
+            MealSummary(it.type, it.name, it.kcal.roundedSwift().toInt(), it.proteinG.roundedSwift().toInt(),
+                it.carbsG.roundedSwift().toInt(), it.fatG.roundedSwift().toInt())
+        }
+        return json.encodeToString(Input.serializer(), Input(
+            "replace_meal", Targets.of(targets), goal, preferences, dayOffset = dayOffset, existingDayMeals = summaries,
+            mealTypeToReplace = mealTypeToReplace, remainingTargets = Targets.of(remaining), avoidMealNames = avoidMealNames,
+            costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback,
+        ))
+    }
+
+    /** Montant comme l'interpolation Swift d'un `Double` (« 71.4 », « 9.0 »). */
+    private fun swiftNumber(value: Double) = value.toString()
+
+    private fun twoDecimals(value: Double) = String.format(Locale.ROOT, "%.2f", value)
+
+    fun overBudgetFeedback(costEur: Double, ceilingEur: Double, expensive: List<IngredientDTO> = emptyList()): String {
+        val items = expensive.joinToString(", ") { "${it.name} ${twoDecimals(it.costEur)} €" }
+        return "Proposition précédente : ${swiftNumber(BudgetMath.cents(costEur))} € au prix moyen en supermarché, pour un plafond de " +
+            "${swiftNumber(BudgetMath.cents(ceilingEur))} €." + (if (items.isEmpty()) "" else " Les plus chers : $items.") +
+            " Remplace les produits chers (yaourt nature 0 % ou fromage blanc au lieu du skyr, œufs, légumineuses, " +
+            "poulet entier ou cuisses, légumes surgelés), macros identiques."
+    }
+
+    fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals): String {
+        fun gap(value: Double, target: Double, label: String, unit: String): String? {
+            val difference = (value - target).roundedSwift().toInt()
+            if (target <= 0 || abs(difference.toDouble()) / target <= 0.1) return null
+            return "$label ${if (difference > 0) "+" else ""}$difference $unit"
+        }
+        val gaps = listOfNotNull(
+            gap(totals.kcal, targets.kcal, "kcal", "kcal"), gap(totals.proteinG, targets.proteinG, "protéines", "g"),
+            gap(totals.carbsG, targets.carbsG, "glucides", "g"), gap(totals.fatG, targets.fatG, "lipides", "g"),
+        )
+        return "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : " +
+            gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts."
+    }
+
+    fun varietyFeedback(signatures: List<List<String>>): String {
+        val combos = signatures.joinToString(", ") { it.joinToString(" + ") }
+        return "Déjeuner ou dîner trop proche des autres jours ($combos déjà 2 fois cette semaine) : change la protéine principale ou le féculent."
+    }
+
+    fun budgetRefusalFeedback(reason: String) =
+        "Refus précédent : « $reason ». Le budget n'est jamais un motif de refus : infeasible = null, " +
+            "planning le moins cher possible, même au-dessus du budget."
+
+    fun weekOverBudgetFeedback(
+        weekCostEur: Double, budgetEur: Double, mealCostEur: Double, limitEur: Double, expensive: List<IngredientDTO>, weekIngredients: List<String>,
+    ): String {
+        val items = expensive.joinToString(", ") { "${it.name} ${twoDecimals(it.costEur)} €" }
+        val bought = weekIngredients.take(12).joinToString(", ")
+        return "Courses de la semaine : ${swiftNumber(BudgetMath.cents(weekCostEur))} € au prix moyen en supermarché, au-dessus du " +
+            "budget de ${swiftNumber(BudgetMath.cents(budgetEur))} €. Ce repas coûte ${swiftNumber(BudgetMath.cents(mealCostEur))} €" +
+            (if (items.isEmpty()) "" else " (les plus chers : $items)") +
+            ". Propose un repas moins cher, au plus ${swiftNumber(BudgetMath.cents(limitEur))} €, même moment, macros proches." +
+            (if (bought.isEmpty()) "" else " Réutilise de préférence ces ingrédients déjà achetés pour la semaine : $bought.") +
+            " Produits bon marché : œufs, yaourt nature ou fromage blanc, légumineuses, poulet entier ou cuisses, porc, " +
+            "légumes surgelés, riz, pâtes."
+    }
+
+    @Serializable
+    data class RecipeItemPayload(val name: String, val quantity: Double, val unit: String, val pieces: Double? = null, val flavor: String? = null)
+
+    @Serializable
+    data class RecipeMeal(
+        val type: MealType, val name: String, val time: String? = null,
+        @SerialName("prep_minutes") val prepMinutes: Int, val ingredients: List<RecipeItemPayload>,
+    )
+
+    @Serializable
+    data class RecipeInput(
+        val task: String = "recipe",
+        val meal: RecipeMeal,
+        @SerialName("supplement_doses") val supplementDoses: List<String>,
+        val equipment: List<String>,
+        @SerialName("training_time") val trainingTime: String? = null,
+        val language: String? = null,
+    )
+
+    internal fun flavor(ingredient: String, supplements: List<OwnedSupplement>): String? {
+        val name = TextNormalizer.singular(ingredient)
+        return supplements.firstOrNull { name.contains(TextNormalizer.singular(it.name)) }?.flavor
+    }
+
+    private fun items(meal: MealDTO, preferences: PromptPreferences) = meal.ingredients.map {
+        RecipeItemPayload(it.name, it.quantity, it.unit, WholeProduce.pieces(it), flavor(it.name, preferences.ownedSupplements))
+    }
+
+    fun recipeInput(meal: MealDTO, supplementDoses: List<String>, preferences: PromptPreferences) = json.encodeToString(
+        RecipeInput.serializer(),
+        RecipeInput(
+            meal = RecipeMeal(meal.type, meal.name, meal.time, meal.prepMinutes, items(meal, preferences)),
+            supplementDoses = supplementDoses, equipment = preferences.equipment, trainingTime = preferences.trainingTime,
+            language = preferences.language,
+        ),
+    )
+
+    data class PrepSessionMeal(val dayOffset: Int, val label: String, val meal: MealDTO)
+
+    @Serializable
+    data class PrepSession(@SerialName("day_offset") val dayOffset: Int, val title: String, val outline: List<String>)
+
+    @Serializable
+    data class PrepMeal(
+        val index: Int, val label: String, @SerialName("days_after_session") val daysAfterSession: Int, val type: MealType,
+        val name: String, val ingredients: List<RecipeItemPayload>,
+    )
+
+    @Serializable
+    data class PrepSessionInput(
+        val task: String = "prep_session", val session: PrepSession, val meals: List<PrepMeal>,
+        @SerialName("household_portions") val householdPortions: Double, val equipment: List<String>, val language: String? = null,
+    )
+
+    fun prepSessionInput(session: PrepSessionDTO, meals: List<PrepSessionMeal>, householdPortions: Double, preferences: PromptPreferences) =
+        json.encodeToString(
+            PrepSessionInput.serializer(),
+            PrepSessionInput(
+                session = PrepSession(session.dayOffset, session.title, session.steps),
+                meals = meals.mapIndexed { index, item ->
+                    PrepMeal(index, item.label, item.dayOffset - session.dayOffset, item.meal.type, item.meal.name, items(item.meal, preferences))
+                },
+                householdPortions = householdPortions, equipment = preferences.equipment, language = preferences.language,
+            ),
+        )
+
+    @Serializable
+    data class FoodMatchInput(val task: String = "food_match", val items: List<FoodQuestion>)
+
+    fun foodMatchInput(questions: List<FoodQuestion>) = json.encodeToString(FoodMatchInput.serializer(), FoodMatchInput(items = questions))
+}
