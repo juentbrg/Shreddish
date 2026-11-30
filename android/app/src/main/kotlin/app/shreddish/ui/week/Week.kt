@@ -78,10 +78,17 @@ class WeekActions(
     val undo: () -> Unit = {},
     val dismissUndo: () -> Unit = {},
     val openPrep: (String, Int?) -> Unit = { _, _ -> },
+    /** « Réduire le coût » (spec 027) d'un planning. */
+    val reduceCost: (String) -> Unit = {},
+    /** Courses au-dessus du plafond, vues à chaque ouverture et pas seulement après la génération. */
+    val overCeiling: suspend (PlanWithDays) -> String? = { null },
 )
 
 /** Données de la journée affichée en plus du planning. */
-class DayExtras(val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0)
+class DayExtras(
+    val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0,
+    val canReduceCost: Boolean = false,
+)
 
 /** Onglet Semaine (portage de `WeekView` iOS) : planning du jour et de la semaine, ou invitation à planifier. */
 @Composable
@@ -123,6 +130,8 @@ fun WeekScreen(
                 { actions.plan(focus.endDay.plusDays(1)) }
             } else null)
         } else {
+            // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
+            warning?.let { Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { WarningBanner(it) } }
             EmptyState(plans.isEmpty(), hasKey, busy) { actions.plan(today) }
         }
     }
@@ -185,7 +194,10 @@ private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, 
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         WeekHeader(plan, today)
-        warning?.let { WarningBanner(it) }
+        val overCeiling by androidx.compose.runtime.produceState<String?>(null, plan, busy) { value = actions.overCeiling(plan) }
+        if (plan.plan.isCurrent && warning != null) {
+            WarningBanner(warning, if (extras.canReduceCost && !busy) ({ actions.reduceCost(plan.plan.id) }) else null)
+        } else overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
             DayHero(day, targets)
@@ -253,13 +265,20 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
 }
 
 @Composable
-private fun WarningBanner(text: String) {
-    Row(
+private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null) {
+    Column(
         Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(16.dp)).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(Icons.Outlined.WarningAmber, null, tint = Theme.palette.tomatoInk)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.WarningAmber, null, tint = Theme.palette.tomatoInk)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
+        }
+        reduceCost?.let {
+            TextButton(onClick = it, modifier = Modifier.align(Alignment.End).testTag("reduceCost")) {
+                Text(stringResource(R.string.reduire_le_cout), color = Theme.palette.tomatoInk, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
