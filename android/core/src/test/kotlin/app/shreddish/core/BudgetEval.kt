@@ -22,8 +22,33 @@ class BudgetEval {
     private class Client(private val key: String) : AIClient {
         var calls = 0
         val byKind = sortedMapOf<String, Int>()
+        var inputTokens = 0L
+        var cachedTokens = 0L
+        var outputTokens = 0L
+        var reasoningTokens = 0L
+        val started = System.currentTimeMillis()
+        val timeline = mutableListOf<String>()
+        var constraints: GenerationConstraints? = null
         override suspend fun generate(kind: ResponseKind, instructions: String, input: String, onText: ((String) -> Unit)?): String {
             synchronized(this) { calls++; byKind.merge(kind.name, 1, Int::plus) }
+            val t0 = System.currentTimeMillis() - started
+            var usage = ""
+            try {
+                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { call(kind, instructions, input).let { usage = it.second; it.first } }
+                if (kind == ResponseKind.WEEK) constraints?.let { c ->
+                    val fatal = runCatching { AIOutputValidator.validate(AIResponseDecoder.decodeWeek(text), c.copy(dayCount = 7)).fatal }
+                        .getOrElse { listOf(it.message) }
+                    if (fatal.isNotEmpty()) usage += " REJET $fatal"
+                }
+                return text
+            } finally {
+                val t1 = System.currentTimeMillis() - started
+                val reason = Regex("\"previous_attempt_feedback\":\"([^\"]{0,60})").find(input)?.groupValues?.get(1)?.let { " « $it »" } ?: ""
+                synchronized(this) { timeline += "${kind.name} ${t0 / 1000}→${t1 / 1000} s [$usage]$reason" }
+            }
+        }
+
+        private fun call(kind: ResponseKind, instructions: String, input: String): Pair<String, String> {
             val connection = (URL("${OpenAIProtocol.BASE_URL}/responses").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 180_000
                 setRequestProperty("Authorization", "Bearer $key"); setRequestProperty("Content-Type", "application/json")
@@ -31,7 +56,19 @@ class BudgetEval {
             connection.outputStream.use { it.write(OpenAIProtocol.requestBody(kind, instructions, input, stream = false).toByteArray()) }
             val status = connection.responseCode
             if (status !in 200..299) OpenAIProtocol.check(status, connection.errorStream?.bufferedReader()?.use { it.readText() })
-            return OpenAIProtocol.outputText(connection.inputStream.bufferedReader().use { it.readText() })
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val usage = kotlinx.serialization.json.Json.parseToJsonElement(body).let { (it as kotlinx.serialization.json.JsonObject)["usage"] as? kotlinx.serialization.json.JsonObject }
+            fun n(o: kotlinx.serialization.json.JsonObject?, k: String) = (o?.get(k) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0
+            val line: String
+            synchronized(this) {
+                inputTokens += n(usage, "input_tokens")
+                cachedTokens += n(usage?.get("input_tokens_details") as? kotlinx.serialization.json.JsonObject, "cached_tokens")
+                outputTokens += n(usage, "output_tokens")
+                val reasoning = n(usage?.get("output_tokens_details") as? kotlinx.serialization.json.JsonObject, "reasoning_tokens")
+                reasoningTokens += reasoning
+                line = "in ${n(usage, "input_tokens")}/cache ${n(usage?.get("input_tokens_details") as? kotlinx.serialization.json.JsonObject, "cached_tokens")}/out ${n(usage, "output_tokens")}/raison $reasoning"
+            }
+            return OpenAIProtocol.outputText(body) to line
         }
     }
 
@@ -56,6 +93,7 @@ class BudgetEval {
           try {
             val client = Client(key)
             val ctx = settings.context(targets.macros, Goal.CUT, 5, null, MemoryCache())
+            client.constraints = ctx.constraints
             val started = System.currentTimeMillis()
             val result = PlanGenerator(client).generateWeek(ctx, 7)
             val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), emptyList())
@@ -66,6 +104,8 @@ class BudgetEval {
                 "${client.calls} appels ${client.byKind} · ${(System.currentTimeMillis() - started) / 1000} s\n")
             out.append("kcal/jour ${kcal.joinToString { "%.0f".format(it) }} · protéines ${protein.joinToString { "%.0f".format(it) }}\n")
             out.append("Avertissements : ${result.warnings}\n")
+            out.append("Jetons : entrée ${client.inputTokens} (dont cache ${client.cachedTokens}) · sortie ${client.outputTokens} (dont raisonnement ${client.reasoningTokens})\n")
+            out.append("Chronologie : ${client.timeline.joinToString(" | ")}\n")
             for (line in lines.sortedByDescending { it.costEur }.take(8)) out.append("  ${line.name} : ${"%.2f".format(line.costEur)} €\n")
             out.append("Plats : ${result.plan.days.flatMap { d -> d.meals.map { it.name } }.distinct().joinToString(" | ")}\n")
           } catch (e: Exception) {

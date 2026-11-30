@@ -136,6 +136,8 @@ object AIResponseDecoder {
     }
 
     private fun ingredient(e: JsonElement): IngredientDTO {
+        // Réponse compacte : une ligne « nom | quantité unité » (spec 027).
+        if (e is JsonPrimitive && e.isString) return IngredientLine.parse(e.content) ?: throw Invalid("ingrédient illisible : ${e.content}")
         val o = e.asObject()
         return IngredientDTO(
             name = o.string("name"),

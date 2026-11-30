@@ -116,7 +116,8 @@ final class PlanGenerator {
         guard let sanitized = week.sanitized else { throw .invalidOutput("Semaine invalide") }
         let finished = await finish(sanitized.days, ctx: ctx)
         let onTarget = await retryOffTargetDays(finished.days, ctx: ctx)
-        let days = SavedRecipeMatcher.restoreSteps(await retryOverBudgetMeals(onTarget, ctx: ctx), recipes: ctx.recipes)
+        // Courses au-dessus du plafond : avertissement seulement ; la reprise passe par « Réduire le coût » (spec 027).
+        let days = SavedRecipeMatcher.restoreSteps(onTarget, recipes: ctx.recipes)
         let plan = WeekPlanDTO(prepSessions: sanitized.prepSessions, days: days)
         do {
             try PlanStore.saveWeek(

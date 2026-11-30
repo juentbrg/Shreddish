@@ -184,8 +184,10 @@ public enum AIOutputValidator {
             if let sanitized = dayResult.sanitized { days.append(sanitized) }
         }
 
+        // Plat répété plus de `maxRepeats` fois : jamais un rejet de la semaine (un nouvel appel entier) ; le
+        // générateur remplace les repas en trop un par un (spec 027).
         if constraints.enforceVariety, let repeated = mostRepeatedMeal(in: days), repeated.count > maxRepeats {
-            result.fatal.append(.repetitiveMeal(name: repeated.name, count: repeated.count))
+            result.corrected.append(.repetitiveMeal(name: repeated.name, count: repeated.count))
         }
         if result.fatal.isEmpty {
             let cost = BudgetMath.cents(days.flatMap(\.meals).reduce(0) { $0 + $1.costEur })

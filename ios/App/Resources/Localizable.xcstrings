@@ -8852,6 +8852,34 @@
         }
       }
     },
+    "Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance absorbe l'écart, et tes tickets de caisse ajustent les prix.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate based on national average prices, often higher than your store's: the tolerance absorbs the difference, and your receipts adjust the prices."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación con precios medios nacionales, a menudo más altos que los de tu tienda: la tolerancia absorbe la diferencia y tus tiques de compra ajustan los precios."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzung auf Basis nationaler Durchschnittspreise, oft höher als in deinem Laden: Die Toleranz fängt den Unterschied auf, und deine Kassenbons passen die Preise an."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stima basata su prezzi medi nazionali, spesso più alti di quelli del tuo negozio: la tolleranza assorbe la differenza e i tuoi scontrini adeguano i prezzi."
+          }
+        }
+      }
+    },
     "Estimation écartée": {
       "extractionState": "manual",
       "localizations": {

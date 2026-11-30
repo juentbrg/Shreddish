@@ -8,7 +8,7 @@ data class GenerationSettings(
     val mealsPerDay: Int = 4,
     val maxPrepMinutes: Int = 20,
     /** Budget courses de la semaine, devise locale. */
-    val weeklyBudget: Double = 56.0,
+    val weeklyBudget: Double = 60.0,
     /** Dépassement toléré, 0 à 0,20. */
     val tolerance: Double = 0.10,
     val excludedFoods: List<String> = emptyList(),

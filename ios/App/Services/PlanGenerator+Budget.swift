@@ -35,7 +35,7 @@ extension PlanGenerator {
         )
         guard !picked.isEmpty else { return days }
         let bought = Self.weekIngredients(days)
-        var replacements: [BudgetReduction.Target: MealDTO] = [:]
+        var drafts: [BudgetReduction.Target: MealDTO] = [:]
         await withTaskGroup(of: (BudgetReduction.Target, MealDTO?).self) { group in
             for target in picked {
                 guard let day = days.first(where: { $0.dayOffset == target.offset }) else { continue }
@@ -45,12 +45,19 @@ extension PlanGenerator {
                     weekIngredients: bought.filter { !target.drop.contains($0) }
                 )
                 group.addTask {
-                    (target, await self.cheaperMeal(at: target.index, in: day, drop: target.drop, feedback: feedback, avoid: avoid, ctx: ctx))
+                    (target, await self.mealDraft(at: target.index, in: day, limit: meal.costEur, feedback: feedback, avoid: avoid, ctx: ctx))
                 }
             }
             for await (target, meal) in group {
-                if let meal { replacements[target] = meal }
+                if let meal { drafts[target] = meal }
             }
+        }
+        // Un seul appel pour les ingrédients ambigus de tous les remplaçants.
+        await answerFoodQuestions(for: Array(drafts.values), ctx: ctx)
+        var replacements: [BudgetReduction.Target: MealDTO] = [:]
+        for (target, draft) in drafts {
+            guard let day = days.first(where: { $0.dayOffset == target.offset }) else { continue }
+            replacements[target] = finishMeal(draft, at: target.index, in: day, ctx: ctx)
         }
         var result = days
         // Groupes dans l'ordre des lignes (plus chère d'abord), repas dans l'ordre du choix (même ordre sur Android).
@@ -108,13 +115,11 @@ extension PlanGenerator {
         return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
     }
 
-    /// Remplaçant d'un repas sans les produits `drop`, portions ajustées aux macros restantes du jour ; `nil` en cas
-    /// d'échec. Plafond du repas : son coût actuel (le gain se juge sur les courses de la semaine).
-    func cheaperMeal(
-        at index: Int, in day: DayPlanDTO, drop: [String], feedback: String, avoid: [String], ctx: Context
+    /// Brouillon de remplaçant d'un repas (retour `feedback`, plafond `limit`), sans étapes ; `nil` en cas d'échec.
+    func mealDraft(
+        at index: Int, in day: DayPlanDTO, limit: Double, feedback: String, avoid: [String], ctx: Context
     ) async -> MealDTO? {
         let meal = day.meals[index]
-        let limit = meal.costEur
         var others = day.meals
         others.remove(at: index)
         var constraints = ctx.constraints
@@ -125,13 +130,19 @@ extension PlanGenerator {
             feedback: feedback
         )
         guard let data = try? await client.generate(
-            kind: .meal, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, apiKey: ctx.apiKey
+            kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, apiKey: ctx.apiKey
         ), let decoded = try? AIResponseDecoder.decodeMeal(data) else { return nil }
         let result = AIOutputValidator.validate(meal: decoded, constraints: constraints, expectedType: meal.type)
         guard var draft = result.sanitized else { return nil }
         draft.prepSessionRef = nil
         draft.time = meal.time
-        await answerFoodQuestions(for: [draft], ctx: ctx)
+        return draft
+    }
+
+    /// Brouillon rapproché de Ciqual (questions déjà posées), portions ajustées aux macros restantes du jour.
+    func finishMeal(_ draft: MealDTO, at index: Int, in day: DayPlanDTO, ctx: Context) -> MealDTO {
+        var others = day.meals
+        others.remove(at: index)
         let (resolved, _) = resolvedWithParts(draft, resolver: ctx.resolver)
         let remaining = ctx.targets.macros - Totals.planned(others)
         var replacement = PortionAdjuster.adjust([resolved], to: remaining, resolver: ctx.resolver, oil: ctx.oil)[0]

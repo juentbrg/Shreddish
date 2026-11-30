@@ -299,6 +299,9 @@ fun BudgetFloorNote(minimum: Double) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomato)
-        Text(stringResource(R.string.budget_sous_le_minimum_estime_pour_tes, Format.money(minimum, whole = true)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.budget_sous_le_minimum_estime_pour_tes, Format.money(minimum, whole = true)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+            Text(stringResource(R.string.estimation_sur_des_prix_moyens_nationaux_souvent), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        }
     }
 }

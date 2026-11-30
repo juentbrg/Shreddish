@@ -22,6 +22,31 @@ public enum VarietyCheck {
         return Array(Set(words)).sorted()
     }
 
+    /// Repas répété : jour, rang dans le jour, composition.
+    public struct Repeat: Sendable, Equatable {
+        public let dayOffset: Int
+        public let index: Int
+        public let signature: [String]
+    }
+
+    /// Déjeuners et dîners qui reprennent une composition déjà présente `maxRepeats` fois (dans l'ordre des jours
+    /// puis des repas ; batch cooking exclu) : ceux à remplacer pour retrouver la variété.
+    public static func repeatedMeals(_ days: [DayPlanDTO], catalog: FoodCatalog = .shared) -> [Repeat] {
+        var seen: [[String]: Int] = [:]
+        var repeats: [Repeat] = []
+        for day in days.sorted(by: { $0.dayOffset < $1.dayOffset }) {
+            for (index, meal) in day.meals.enumerated() where [.lunch, .dinner].contains(meal.type) && meal.prepSessionRef == nil {
+                let signature = signature(meal, catalog: catalog)
+                guard !signature.isEmpty else { continue }
+                seen[signature, default: 0] += 1
+                if seen[signature, default: 0] > maxRepeats {
+                    repeats.append(Repeat(dayOffset: day.dayOffset, index: index, signature: signature))
+                }
+            }
+        }
+        return repeats
+    }
+
     /// Jours dont un déjeuner ou un dîner reprend une composition déjà présente `maxRepeats` fois
     /// (dans l'ordre des jours ; batch cooking exclu), avec les compositions en cause.
     public static func repeatedDays(_ days: [DayPlanDTO], catalog: FoodCatalog = .shared) -> [Int: [[String]]] {

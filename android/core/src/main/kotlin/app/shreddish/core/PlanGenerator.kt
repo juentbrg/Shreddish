@@ -13,6 +13,8 @@ enum class ResponseKind(val schemaName: String) {
     WEEK("WeekPlanResponse"),
     DAY("DayPlanResponse"),
     MEAL("MealReplacementResponse"),
+    /** Repas remplacé pendant la génération, sans étapes (spec 027). */
+    MEAL_DRAFT("MealDraftResponse"),
     RECIPE("RecipeResponse"),
     FOOD_MATCH("FoodMatchResponse"),
     PREP_SESSION("PrepSessionResponse"),
@@ -109,7 +111,8 @@ class PlanGenerator(private val client: AIClient) {
         val sanitized = week.sanitized ?: throw AIError.InvalidOutput("Semaine invalide")
         val (finished, unverified) = finish(sanitized.days, ctx)
         val onTarget = retryOffTargetDays(finished, ctx)
-        val days = SavedRecipeMatcher.restoreSteps(retryOverBudgetMeals(onTarget, ctx), ctx.recipes)
+        // Courses au-dessus du plafond : avertissement seulement ; la reprise passe par « Réduire le coût » (spec 027).
+        val days = SavedRecipeMatcher.restoreSteps(onTarget, ctx.recipes)
         WeekGeneration(
             WeekPlanDTO(sanitized.prepSessions, days), ctx.pantry,
             finalWarnings(week.warnings, days, ctx.constraints, unverified, weekCost(days, ctx)),
@@ -285,48 +288,62 @@ class PlanGenerator(private val client: AIClient) {
     }
 
     /**
-     * Jours hors cible après ajustement, ou aux déjeuners et dîners trop répétés : une régénération avec retour
-     * précis, gardée si elle corrige sans dégrader l'autre critère.
+     * Jours hors cible après ajustement : une régénération du jour avec retour précis. Déjeuners et dîners trop
+     * répétés sur un jour dans la cible : seul le repas en cause est remplacé (un appel court). Gardés s'ils
+     * corrigent sans dégrader l'autre critère.
      */
     private suspend fun retryOffTargetDays(days: List<DayPlanDTO>, ctx: GenerationContext): List<DayPlanDTO> {
         val targets = ctx.targets
         val repeated = VarietyCheck.repeatedDays(days)
         // Jours avec une recette sauvegardée ou un repas de session gardés (spec 025, FR-2504).
         val recipeNames = ctx.recipes.map { it.name }.toSet()
-        val toRetry = days.filter { day ->
-            day.meals.none { it.name in recipeNames } && !BatchPlan.hasBatchMeal(day) &&
-                (repeated[day.dayOffset] != null || Totals.needsRegeneration(Totals.planned(day.meals), targets))
+        val eligible = days.filter { day -> day.meals.none { it.name in recipeNames } && !BatchPlan.hasBatchMeal(day) }
+        val offTarget = eligible.filter { Totals.needsRegeneration(Totals.planned(it.meals), targets) }.map { it.dayOffset }.toSet()
+        val repeatedMeals = VarietyCheck.repeatedMeals(days).filter { repeat ->
+            repeat.dayOffset !in offTarget && eligible.any { it.dayOffset == repeat.dayOffset }
         }
-        if (toRetry.isEmpty()) return days
+        if (offTarget.isEmpty() && repeatedMeals.isEmpty()) return days
         val dayLimit = ctx.constraints.budgetCeilingEur / ctx.constraints.dayCount
-        val candidates = coroutineScope {
-            toRetry.map { day ->
+        val allNames = days.flatMap { it.meals }.map { it.name }
+        val (dayDrafts, mealDrafts) = coroutineScope {
+            val dayJobs = eligible.filter { it.dayOffset in offTarget }.map { day ->
                 val avoid = days.filter { it.dayOffset != day.dayOffset }.flatMap { it.meals }.map { it.name }
                 val feedback = buildList {
                     repeated[day.dayOffset]?.let { add(PromptBuilder.varietyFeedback(it)) }
-                    val totals = Totals.planned(day.meals)
-                    if (Totals.needsRegeneration(totals, targets)) add(PromptBuilder.offTargetFeedback(totals, targets))
+                    add(PromptBuilder.offTargetFeedback(Totals.planned(day.meals), targets))
                 }
-                async {
-                    attempt {
-                        val draft = requestDay(ctx, day.dayOffset, avoid, costLimit = dayLimit, correction = feedback.joinToString(" ")).sanitized
-                        draft?.let { finish(listOf(it), ctx).first.firstOrNull() }
-                    }
-                }
-            }.awaitAll().filterNotNull()
+                async { attempt { requestDay(ctx, day.dayOffset, avoid, costLimit = dayLimit, correction = feedback.joinToString(" ")).sanitized } }
+            }
+            val mealJobs = repeatedMeals.map { repeat ->
+                val day = days.first { it.dayOffset == repeat.dayOffset }
+                val limit = maxOf(day.meals[repeat.index].costEur, dayLimit / day.meals.size)
+                async { mealDraft(repeat.index, day, limit, PromptBuilder.varietyFeedback(listOf(repeat.signature)), allNames, ctx)?.let { repeat to it } }
+            }
+            dayJobs.awaitAll().filterNotNull() to mealJobs.awaitAll().filterNotNull()
         }
+        // Un seul appel pour les ingrédients ambigus de toutes les reprises.
+        answerFoodQuestions(dayDrafts.flatMap { it.meals } + mealDrafts.map { it.second }, ctx)
+        val dayCandidates = dayDrafts.mapNotNull { finish(listOf(it), ctx).first.firstOrNull() }
+        val mealCandidates = mealDrafts.map { (repeat, draft) -> repeat to finishMeal(draft, repeat.index, days.first { it.dayOffset == repeat.dayOffset }, ctx) }
         var result = days
-        for (candidate in candidates.sortedBy { it.dayOffset }) {
-            val index = result.indexOfFirst { it.dayOffset == candidate.dayOffset }
-            if (index < 0) continue
-            val trial = result.toMutableList().also { it[index] = candidate }
+        fun accept(trial: List<DayPlanDTO>, index: Int) {
             val before = Totals.targetDistance(Totals.planned(result[index].meals), targets)
-            val after = Totals.targetDistance(Totals.planned(candidate.meals), targets)
+            val after = Totals.targetDistance(Totals.planned(trial[index].meals), targets)
             val repeatsBefore = VarietyCheck.repeatedDays(result).size
             val repeatsAfter = VarietyCheck.repeatedDays(trial).size
             val fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15
             val fixesTargets = after < before && repeatsAfter <= repeatsBefore
             if (fixesVariety || fixesTargets) result = trial
+        }
+        for (candidate in dayCandidates.sortedBy { it.dayOffset }) {
+            val index = result.indexOfFirst { it.dayOffset == candidate.dayOffset }
+            if (index >= 0) accept(result.toMutableList().also { it[index] = candidate }, index)
+        }
+        for ((repeat, meal) in mealCandidates.sortedWith(compareBy({ it.first.dayOffset }, { it.first.index }))) {
+            val index = result.indexOfFirst { it.dayOffset == repeat.dayOffset }
+            if (index < 0) continue
+            val day = result[index]
+            accept(result.toMutableList().also { it[index] = day.copy(meals = day.meals.toMutableList().also { m -> m[repeat.index] = meal }) }, index)
         }
         return result
     }
@@ -369,8 +386,11 @@ class PlanGenerator(private val client: AIClient) {
                 val day = days.firstOrNull { it.dayOffset == target.offset } ?: return@mapNotNull null
                 val meal = day.meals[target.index]
                 val feedback = PromptBuilder.weekOverBudgetFeedback(cost, budget, meal.costEur, target.drop, bought.filter { it !in target.drop })
-                async { cheaperMeal(target.index, day, feedback, avoid, ctx)?.let { target to it } }
-            }.awaitAll().filterNotNull().toMap()
+                async { mealDraft(target.index, day, meal.costEur, feedback, avoid, ctx)?.let { target to it } }
+            }.awaitAll().filterNotNull()
+        }.let { drafts ->
+            answerFoodQuestions(drafts.map { it.second }, ctx)
+            drafts.associate { (target, draft) -> target to finishMeal(draft, target.index, days.first { it.dayOffset == target.offset }, ctx) }
         }
         var result = days
         // Groupes dans l'ordre des lignes, repas dans l'ordre du choix (même ordre en Swift).
@@ -409,16 +429,19 @@ class PlanGenerator(private val client: AIClient) {
         return trial
     }
 
-    /** Remplaçant d'un repas sans les produits demandés, portions ajustées aux macros restantes du jour ; null en cas d'échec. */
-    private suspend fun cheaperMeal(index: Int, day: DayPlanDTO, feedback: String, avoid: List<String>, ctx: GenerationContext): MealDTO? {
+    /** Brouillon de remplaçant d'un repas (retour `feedback`, plafond `limit`), sans étapes ; null en cas d'échec. */
+    private suspend fun mealDraft(index: Int, day: DayPlanDTO, limit: Double, feedback: String, avoid: List<String>, ctx: GenerationContext): MealDTO? {
         val meal = day.meals[index]
-        val limit = meal.costEur
         val others = day.meals.filterIndexed { i, _ -> i != index }
         val constraints = ctx.constraints.copy(costLimitEur = limit)
         val input = PromptBuilder.replaceMealInput(ctx.targets, ctx.goal, ctx.preferences, day.dayOffset, others, meal.type, avoid, limit, feedback)
-        val decoded = attempt { AIResponseDecoder.decodeMeal(client.generate(ResponseKind.MEAL, PromptBuilder.systemInstructions, input, null)) } ?: return null
-        val draft = AIOutputValidator.validate(decoded, constraints, meal.type).sanitized?.copy(prepSessionRef = null, time = meal.time) ?: return null
-        answerFoodQuestions(listOf(draft), ctx)
+        val decoded = attempt { AIResponseDecoder.decodeMeal(client.generate(ResponseKind.MEAL_DRAFT, PromptBuilder.systemInstructions, input, null)) } ?: return null
+        return AIOutputValidator.validate(decoded, constraints, meal.type).sanitized?.copy(prepSessionRef = null, time = meal.time)
+    }
+
+    /** Brouillon rapproché de Ciqual (questions déjà posées), portions ajustées aux macros restantes du jour. */
+    private fun finishMeal(draft: MealDTO, index: Int, day: DayPlanDTO, ctx: GenerationContext): MealDTO {
+        val others = day.meals.filterIndexed { i, _ -> i != index }
         val (resolved, _) = resolvedWithParts(draft, ctx.resolver)
         var replacement = PortionAdjuster.adjust(listOf(resolved), ctx.targets - Totals.planned(others), ctx.resolver, ctx.oil)[0]
         if (!RecipeConsistency.stepsMatch(replacement)) replacement = replacement.copy(steps = emptyList())
