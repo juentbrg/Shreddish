@@ -96,7 +96,7 @@ private fun Tabs(database: ShreddishDatabase, model: AppModel, profile: ProfileE
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
     val store = remember { PlanStore(database) }
-    val plans by store.observeActive().collectAsState(initial = emptyList())
+    val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
     Scaffold(
         containerColor = Theme.palette.paper,
         bottomBar = {
