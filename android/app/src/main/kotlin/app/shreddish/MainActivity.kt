@@ -121,6 +121,25 @@ class MainActivity : ComponentActivity() {
         readDeepLink(intent)
     }
 
+    /** Minuit passé ou heure changée, l'app ouverte : planning du nouveau jour. */
+    private val dayChange = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) { (application as ShreddishApplication).model.refreshDay() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as ShreddishApplication).model.onResume()
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this, dayChange, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        unregisterReceiver(dayChange)
+    }
+
     override fun onStop() {
         super.onStop()
         // Rappels recalculés à la sortie : plannings, coches et pesées à jour.
@@ -165,7 +184,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     val profiles = database.profiles()
     val profile by profiles.observe().collectAsState(initial = Loading)
     val scope = rememberCoroutineScope()
-    val today = LocalDate.now()
+    val today by model.today.collectAsState()
     // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
@@ -553,7 +572,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val week = state.liveWeek
     when {
         week != null && state.busyMessage != null -> WeekGenerationScreen(week, state.liveMeals, state.weekReady)
-        state.busyMessage != null -> BusyOverlay(state.busyMessage!!)
+        state.busyMessage != null -> BusyOverlay(state.busyMessage!!, state.liveMeals.map { it.name })
     }
     // Action demandée sans abonnement : écran d'abonnement.
     LaunchedEffect(state.needsPaywall) {
@@ -632,7 +651,8 @@ private fun Tabs(
                         reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
                         history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
                     ),
-                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost),
+                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
+                        model.calibrationMessage.collectAsState().value, model::dismissCalibration),
                 )
                 Tab.JOURNAL -> JournalScreen(plans, today, journal)
                 Tab.SHOPPING -> {

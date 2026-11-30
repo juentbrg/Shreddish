@@ -660,10 +660,26 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun dismissCalibration() { _calibrationMessage.value = null }
 
     /** À l'ouverture : prix et calibration hebdomadaire si due. */
-    fun onLaunch() {
+    /** Jour courant, relu à minuit et au retour au premier plan : les écrans suivent le nouveau jour. */
+    private val _today = MutableStateFlow(LocalDate.now())
+    val today: StateFlow<LocalDate> = _today
+
+    fun refreshDay() { _today.value = LocalDate.now() }
+
+    /** Retour au premier plan : jour, prix, calibration due, courses passées figées, rappels. */
+    fun onResume() {
+        refreshDay()
         scope.launch {
+            shopping.validatePast(LocalDate.now())
             prices.refresh()
             calibration.calibrateIfDue()?.let { _calibrationMessage.value = it }
+            reminders.reschedule()
+        }
+    }
+
+    /** Au lancement (prix, calibration et rappels : `onResume`, qui suit). */
+    fun onLaunch() {
+        scope.launch {
             recipes.fillMissing()
             app.shreddish.notifications.Reminders.ensureChannel(context)
             reminders.reschedule()

@@ -123,6 +123,20 @@ class ShoppingStore(private val database: ShreddishDatabase) {
 
     suspend fun isValidated(planId: String) = dao.validation(planId) != null
 
+    /**
+     * Courses des plannings terminés ou en historique figées (spec 019) : déjà faites, et la semaine suivante déduit
+     * leurs restes cochés (`PlanStore.validatePastShopping`). Validation datée du premier jour du planning.
+     */
+    suspend fun validatePast(today: java.time.LocalDate) {
+        val plans = (database.plans().activePlans() + database.plans().pastPlans()).map { database.plans().withDays(it) }
+        for (plan in plans) {
+            if (plan.plan.isCurrent && !plan.endDay.isBefore(today)) continue
+            if (isValidated(plan.plan.id)) continue
+            val start = plan.plan.startDay.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            dao.validate(ShoppingValidationEntity(plan.plan.id, start))
+        }
+    }
+
     /** Reconstruit la liste depuis le planning ; coches conservées par clé (clé actuelle comprise). */
     suspend fun rebuild(planId: String) = database.withTransaction {
         if (isValidated(planId)) return@withTransaction

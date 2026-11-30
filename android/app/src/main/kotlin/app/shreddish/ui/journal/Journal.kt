@@ -76,7 +76,7 @@ class JournalActions(
 @Composable
 fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
     val plan = PlanStore.focusPlan(plans, today)
-    var selectedKey by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.journal), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
