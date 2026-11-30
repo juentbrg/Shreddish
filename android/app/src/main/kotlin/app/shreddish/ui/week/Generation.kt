@@ -1,5 +1,6 @@
 package app.shreddish.ui.week
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,11 +116,31 @@ private fun DayGrid(week: LiveWeek, meals: List<LiveMeal>) {
 
 /** Action IA hors semaine : message et indicateur. */
 @Composable
-fun BusyOverlay(message: String) {
-    Box(Modifier.fillMaxSize().background(Theme.palette.paper.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+fun BusyOverlay(message: String, liveMeals: List<String> = emptyList()) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)).testTag("busy"), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(32.dp).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             CircularProgressIndicator(color = Theme.palette.accent)
-            Text(message, style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+            Text(message, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (liveMeals.isEmpty()) {
+                Text(stringResource(R.string.ca_peut_prendre_jusqu_a_une_minute), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            } else {
+                Text(
+                    if (liveMeals.size > 1) stringResource(R.string.plats_au_menu, liveMeals.size) else stringResource(R.string.plat_au_menu, liveMeals.size),
+                    style = MaterialTheme.typography.titleSmall, color = Theme.palette.accent,
+                )
+                // Plats de batch cooking au même nom : identifiés par leur rang.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    liveMeals.takeLast(5).forEach { name ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Outlined.CheckCircle, null, tint = Theme.palette.success, modifier = Modifier.size(16.dp))
+                            Text(name, style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }

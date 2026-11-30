@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.LunchDining
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -104,6 +106,9 @@ class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preference
 class DayExtras(
     val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0,
     val canReduceCost: Boolean = false,
+    /** Ajustement auto des cibles (spec 002, US2), vu à l'ouverture et pas seulement dans Profil. */
+    val calibrationMessage: String? = null,
+    val dismissCalibration: () -> Unit = {},
 )
 
 /** Onglet Semaine (portage de `WeekView` iOS) : semaines parcourables, planning du jour, ou invitation à planifier. */
@@ -284,6 +289,16 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
         if (plan.plan.isCurrent && warning != null) {
             WarningBanner(warning, if (extras.canReduceCost && !busy) ({ actions.reduceCost(plan.plan.id) }) else null)
         } else overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
+        if (plan.plan.isCurrent) extras.calibrationMessage?.let { message ->
+            Row(
+                Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Outlined.MonitorWeight, null, tint = Theme.palette.success)
+                Text(message, Modifier.weight(1f).testTag("weekCalibrationMessage"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.success)
+                IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
+            }
+        }
         if (plan.plan.isCurrent) BannedMealsBanner(plan, busy, actions)
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
@@ -439,13 +454,24 @@ private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
                 Text(Format.kcal(totals.kcal), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
             }
             if (targets != null) {
-                Text(
-                    if (off) stringResource(R.string.hors_cible, Format.percent(deviation, signed = true)) else stringResource(R.string.dans_la_cible),
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                    color = if (off) Theme.palette.tomatoInk else Theme.palette.success,
-                    modifier = Modifier.background(if (off) Theme.palette.tomatoSoft else Theme.palette.successSoft, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                )
+                // Spec 004 : glucides nettement au-dessus de la cible.
+                val carbsDeviation = if (targets.carbsG > 0) totals.carbsG / targets.carbsG - 1 else 0.0
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (off) stringResource(R.string.hors_cible, Format.percent(deviation, signed = true)) else stringResource(R.string.dans_la_cible),
+                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                        color = if (off) Theme.palette.tomatoInk else Theme.palette.success,
+                        modifier = Modifier.background(if (off) Theme.palette.tomatoSoft else Theme.palette.successSoft, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                    if (carbsDeviation > 0.15) {
+                        Text(
+                            stringResource(R.string.glucides_5049, Format.percent(carbsDeviation, signed = true)),
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.tomatoInk,
+                            modifier = Modifier.background(Theme.palette.tomatoSoft, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp).testTag("carbsBadge"),
+                        )
+                    }
+                }
             }
         }
         MacroSplit(totals.proteinG, totals.carbsG, totals.fatG)
