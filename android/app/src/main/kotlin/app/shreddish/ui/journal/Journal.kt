@@ -98,7 +98,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         val days = plan.days
         val default = days.firstOrNull { it.day.day == today }?.day?.dayKey ?: days.firstOrNull()?.day?.dayKey
         val key = selectedKey?.takeIf { k -> days.any { it.day.dayKey == k } } ?: default
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
             days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
         }

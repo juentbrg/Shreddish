@@ -97,7 +97,7 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
         val queued = recipes.count { it.isQueued }
         val query = TextNormalizer.basic(search.trim())
         val filtered = recipes.filter { filter.matches(it.type) && (query.isEmpty() || TextNormalizer.basic(it.name).contains(query)) }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val saved = if (recipes.size == 1) stringResource(R.string.t_1_recette_sauvegardee) else stringResource(R.string.recettes_sauvegardees, recipes.size)
             Text(if (queued == 0) saved else stringResource(R.string.pour_la_semaine_prochaine_392c, saved, queued), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
             Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {

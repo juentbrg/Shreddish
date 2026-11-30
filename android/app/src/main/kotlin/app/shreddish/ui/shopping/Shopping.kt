@@ -158,7 +158,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
         val carried by produceState(emptyList<String>(), plan.plan.id, data.items) { value = store.carriedStock(plan.plan).map { it.name } }
         val checked = items.count { it.isChecked }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
             BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), checked, items.size) else null)

@@ -1,5 +1,6 @@
 package app.shreddish.ui.meal
 
+import app.shreddish.ui.zoom
 import app.shreddish.ui.week.mealTypeInk
 import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.filled.SoupKitchen
@@ -103,12 +104,14 @@ private enum class RecipeTab { INGREDIENTS, STEPS, NUTRITION }
 @Composable
 fun RecipePage(
     header: RecipeHeader, back: () -> Unit, actions: @Composable () -> Unit = {}, top: @Composable ColumnScope.() -> Unit = {},
+    /** Zoom depuis la carte du repas (`navigationTransition(.zoom)` iOS). */
+    zoomKey: String? = null,
     ingredients: @Composable ColumnScope.() -> Unit, pending: @Composable ColumnScope.() -> Unit, bottom: @Composable ColumnScope.() -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(RecipeTab.INGREDIENTS) }
     var done by rememberSaveable { mutableStateOf(setOf<Int>()) }
     var cooking by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Theme.palette.paper)) {
+    Box(Modifier.fillMaxSize().let { if (zoomKey != null) it.zoom(zoomKey, 0.dp) else it }.background(Theme.palette.paper)) {
         Column(Modifier.fillMaxSize()) {
             // Barre d'outils iOS : retour rond, actions groupées dans une capsule.
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -116,7 +119,7 @@ fun RecipePage(
                 Spacer(Modifier.weight(1f))
                 app.shreddish.ui.CircleCluster { actions() }
             }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         MealTile(header.type, 44)
@@ -152,7 +155,7 @@ fun RecipePage(
         if (header.steps.isNotEmpty() && tab != RecipeTab.NUTRITION) {
             PillButton(
                 if (done.isEmpty()) stringResource(R.string.mode_cuisine) else stringResource(R.string.reprendre_a_l_etape, minOf(done.size + 1, header.steps.size)),
-                Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 12.dp).testTag("cookingMode"),
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 12.dp + app.shreddish.ui.LocalBottomInset.current).testTag("cookingMode"),
                 icon = Icons.Filled.SoupKitchen,
             ) { cooking = true }
         }

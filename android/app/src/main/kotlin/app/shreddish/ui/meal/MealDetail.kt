@@ -102,6 +102,7 @@ fun MealDetailScreen(
             meal.kcal, meal.proteinG, meal.carbsG, meal.fatG, meal.ingredients.size, meal.steps,
         ),
         back,
+        zoomKey = "meal-${meal.id}",
         actions = {
             if (editable) {
                 app.shreddish.ui.ClusterIcon(Icons.Outlined.Edit, stringResource(R.string.modifier), Modifier.testTag("editMeal"), enabled = meal.steps.isNotEmpty(), onClick = actions.edit)

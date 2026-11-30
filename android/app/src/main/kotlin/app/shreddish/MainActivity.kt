@@ -1,5 +1,6 @@
 package app.shreddish
 
+import androidx.navigation.compose.dialog
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -278,31 +279,43 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
     }
     // Transitions iOS : écran poussé depuis la droite (l'ancien recule un peu), feuilles montant du bas.
-    val sheets = setOf(Route.NEW_WEEK, Route.REGENERATE, Route.QUICK_ADD, Route.EXTRA, Route.MEAL_EDIT, Route.RECIPE_EDIT, Route.MEMBER, Route.MEASUREMENT, Route.PAYWALL)
+    val sheets = emptySet<String>()
+    // Feuilles (`.sheet` iOS) : dialogues plein écran, l'écran d'en dessous reste visible derrière le voile.
+    val sheetDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     val iosSpring = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.9f, 0.2f, 1f))
     val reduce = app.shreddish.ui.reduceMotion()
+    Box(Modifier.fillMaxSize()) {
+    // Contenu défilant sous la barre d'onglets flottante : marge du bas pour le dernier élément.
+    @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+    androidx.compose.animation.SharedTransitionLayout {
+    androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalBottomInset provides 76.dp, app.shreddish.ui.LocalSharedScope provides this) {
     NavHost(
         nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper),
         enterTransition = {
-            if (reduce) androidx.compose.animation.fadeIn()
+            if (targetState.destination.route == Route.MEAL && initialState.destination.route == Route.TABS) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(350))
+            else if (reduce) androidx.compose.animation.fadeIn()
             else if (targetState.destination.route in sheets) androidx.compose.animation.slideInVertically(iosSpring) { it }
             else androidx.compose.animation.slideInHorizontally(iosSpring) { it }
         },
         exitTransition = {
-            if (reduce || targetState.destination.route in sheets) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(380), targetAlpha = 0.9f)
+            if (targetState.destination.route == Route.MEAL && initialState.destination.route == Route.TABS) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(350), targetAlpha = 0.99f)
+            else if (reduce || targetState.destination.route in sheets) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(380), targetAlpha = 0.9f)
             else androidx.compose.animation.slideOutHorizontally(iosSpring) { -it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(380), targetAlpha = 0.85f)
         },
         popEnterTransition = {
-            if (reduce || initialState.destination.route in sheets) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380), initialAlpha = 0.9f)
+            if (initialState.destination.route == Route.MEAL && targetState.destination.route == Route.TABS) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(350), initialAlpha = 0.99f)
+            else if (reduce || initialState.destination.route in sheets) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380), initialAlpha = 0.9f)
             else androidx.compose.animation.slideInHorizontally(iosSpring) { -it / 3 }
         },
         popExitTransition = {
-            if (reduce) androidx.compose.animation.fadeOut()
+            if (initialState.destination.route == Route.MEAL && targetState.destination.route == Route.TABS) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(350))
+            else if (reduce) androidx.compose.animation.fadeOut()
             else if (initialState.destination.route in sheets) androidx.compose.animation.slideOutVertically(iosSpring) { it }
             else androidx.compose.animation.slideOutHorizontally(iosSpring) { it }
         },
     ) {
         composable(Route.TABS) {
+          androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalNavScope provides this) {
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
@@ -314,8 +327,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 ),
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
                 journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
+          }
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+          androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalNavScope provides this) {
             val id = entry.arguments?.getLong("id") ?: 0
             val store = remember { PlanStore(database) }
             val plans by remember(store) { store.observeAll() }.collectAsState(initial = null)
@@ -342,19 +357,22 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     )
                 }
             }
+          }
         }
-        composable(Route.MEAL_EDIT, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+        dialog(Route.MEAL_EDIT, listOf(navArgument("id") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val id = entry.arguments?.getLong("id") ?: 0
             var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
             LaunchedEffect(id) { meal = database.plans().meal(id) }
             meal?.let { current ->
-                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                Box(Modifier) {
                     MealEditScreen(
                         current.dto, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
                         stringResource(R.string.modifier_le_repas), save = { model.updateMeal(id, it) }, back,
                     )
                 }
             }
+        }
         }
         composable(Route.PREP, listOf(navArgument("plan") { type = NavType.StringType }, navArgument("session") { type = NavType.IntType; defaultValue = -1 })) { entry ->
             val planId = entry.arguments?.getString("plan")
@@ -379,12 +397,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 }
             }
         }
-        composable(Route.RECIPE_EDIT, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+        dialog(Route.RECIPE_EDIT, listOf(navArgument("id") { type = NavType.StringType; nullable = true }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val id = entry.arguments?.getString("id")
             val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
             recipes?.let { list ->
                 val existing = list.firstOrNull { it.id == id }
-                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                Box(Modifier) {
                     MealEditScreen(
                         existing?.dto ?: BLANK_RECIPE, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
                         stringResource(if (existing == null) R.string.nouvelle_recette else R.string.modifier_la_recette),
@@ -392,6 +411,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     )
                 }
             }
+        }
         }
         composable(Route.PROFILE_EDIT) {
             val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
@@ -425,7 +445,9 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     addPhoto = model::addPhoto, deletePhoto = model::deletePhoto, back)
             }
         }
-        composable(Route.MEASUREMENT) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MeasurementScreen(model::saveMeasurement, back) } }
+        dialog(Route.MEASUREMENT, dialogProperties = sheetDialog) {
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) { MeasurementScreen(model::saveMeasurement, back) }
+        }
         composable(Route.MACROS) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MacroSettingsScreen(profile, model::saveProfile, back) } }
         composable(Route.CALIBRATION) {
             val outcome by androidx.compose.runtime.produceState<app.shreddish.core.CalibrationOutcome?>(null, profile) { value = model.calibration.outcome(profile) }
@@ -438,17 +460,21 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val settings by model.notificationSettings.collectAsState()
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, model.reminders.areAllowed, model::saveNotificationSettings, back) }
         }
-        composable(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+        dialog(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val day = entry.arguments?.getLong("day") ?: 0
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier) {
                 QuickAddScreen(database.journal(), day, prefs.settings(members.flatMap { it.allergies }).allergies, manual = { nav.navigate("journal/extra/$day") }, back)
             }
         }
-        composable(Route.EXTRA, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+        }
+        dialog(Route.EXTRA, listOf(navArgument("day") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val day = entry.arguments?.getLong("day") ?: 0
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier) {
                 AddExtraScreen(save = { name, quantity, macros -> model.addExtra(day, name, quantity, macros); nav.popBackStack(Route.TABS, false) }, back)
             }
+        }
         }
         composable(Route.HISTORY) {
             val store = remember { PlanStore(database) }
@@ -485,7 +511,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeeklySummaryScreen(plan, today, back) }
             }
         }
-        composable(Route.NEW_WEEK, listOf(navArgument("from") { type = NavType.LongType; defaultValue = -1L })) { entry ->
+        dialog(Route.NEW_WEEK, listOf(navArgument("from") { type = NavType.LongType; defaultValue = -1L }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.MEDIUM, dismiss = back) {
             val store = remember { PlanStore(database) }
             val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
             val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
@@ -494,14 +521,16 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     app.shreddish.core.ShoppingListBuilder.leftovers(database.shopping().items(last.plan.id).map { it.line })
                 } ?: emptyList()
             }
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier) {
                 NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
                     back()
                     model.generateWeek(start, days, pantry, recipes)
                 }, back)
             }
         }
-        composable(Route.REGENERATE, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+        }
+        dialog(Route.REGENERATE, listOf(navArgument("id") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.MEDIUM, dismiss = back) {
             val id = entry.arguments?.getLong("id") ?: 0
             val store = remember { PlanStore(database) }
             var suggestions by remember { mutableStateOf(emptyList<app.shreddish.core.IngredientDTO>()) }
@@ -509,9 +538,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 val plan = store.active().firstOrNull { p -> p.days.any { it.day.id == id } } ?: return@LaunchedEffect
                 suggestions = store.uneatenIngredients(listOfNotNull(store.previousPlan(plan.plan), plan), today)
             }
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier) {
                 RegenerateDayScreen(suggestions, start = { pantry -> back(); model.regenerateDay(id, pantry) }, back)
             }
+        }
         }
         composable(Route.SETTINGS) {
             val appearance by model.appearance.collectAsState()
@@ -552,13 +582,15 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     openJournal = { nav.navigate("settings/member/$it/journal") })
             }
         }
-        composable(Route.MEMBER, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+        dialog(Route.MEMBER, listOf(navArgument("id") { type = NavType.StringType; nullable = true }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val id = entry.arguments?.getString("id")
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier) {
                 val weights by remember { database.members().observeWeights() }.collectAsState(initial = emptyList())
                 MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back,
                     weights = weights.filter { it.memberId == id })
             }
+        }
         }
         composable(Route.MEMBER_JOURNAL, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             val id = entry.arguments?.getString("id")
@@ -587,10 +619,12 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } })
             }
         }
-        composable(Route.PAYWALL) {
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+        dialog(Route.PAYWALL, dialogProperties = sheetDialog) {
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
+            Box(Modifier) {
                 app.shreddish.ui.settings.PaywallScreen(model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back)
             }
+        }
         }
         composable(Route.SUBSCRIPTION) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -600,6 +634,25 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) { app.shreddish.ui.settings.LegalTextScreen(entry.arguments?.getBoolean("privacy") ?: true, back) }
         }
+    }
+    }
+    }
+    // Barre d'onglets flottante (iOS 26) sur tous les écrans, comme l'app iOS ; touchée hors des onglets : retour à l'onglet.
+    var tab by tabState
+    fun select(target: Tab) {
+        tab = target
+        if (nav.currentBackStackEntry?.destination?.route != Route.TABS) nav.popBackStack(Route.TABS, false)
+    }
+    app.shreddish.ui.FloatingTabBar(
+        listOf(
+            app.shreddish.ui.TabItem(stringResource(R.string.semaine_3370), Icons.Filled.CalendarMonth, "tab-week", tab == Tab.WEEK) { select(Tab.WEEK) },
+            app.shreddish.ui.TabItem(stringResource(R.string.journal), Icons.Filled.Checklist, "tab-journal", tab == Tab.JOURNAL) { select(Tab.JOURNAL) },
+            app.shreddish.ui.TabItem(stringResource(R.string.courses), Icons.Filled.ShoppingCart, "tab-shopping", tab == Tab.SHOPPING) { select(Tab.SHOPPING) },
+            app.shreddish.ui.TabItem(stringResource(R.string.recettes), Icons.Filled.Bookmark, "tab-recipes", tab == Tab.RECIPES) { select(Tab.RECIPES) },
+            app.shreddish.ui.TabItem(stringResource(R.string.profil), Icons.Filled.AccountCircle, "tab-profile", tab == Tab.PROFILE) { select(Tab.PROFILE) },
+        ),
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+    )
     }
     val week = state.liveWeek
     when {
@@ -651,21 +704,10 @@ private fun Tabs(
     }
     Scaffold(
         containerColor = Theme.palette.paper,
-        bottomBar = {
-            // Barre d'onglets flottante (iOS 26) : capsule au-dessus du contenu.
-            app.shreddish.ui.FloatingTabBar(
-                listOf(
-                    app.shreddish.ui.TabItem(stringResource(R.string.semaine_3370), Icons.Filled.CalendarMonth, "tab-week", tab == Tab.WEEK) { tab = Tab.WEEK },
-                    app.shreddish.ui.TabItem(stringResource(R.string.journal), Icons.Filled.Checklist, "tab-journal", tab == Tab.JOURNAL) { tab = Tab.JOURNAL },
-                    app.shreddish.ui.TabItem(stringResource(R.string.courses), Icons.Filled.ShoppingCart, "tab-shopping", tab == Tab.SHOPPING) { tab = Tab.SHOPPING },
-                    app.shreddish.ui.TabItem(stringResource(R.string.recettes), Icons.Filled.Bookmark, "tab-recipes", tab == Tab.RECIPES) { tab = Tab.RECIPES },
-                    app.shreddish.ui.TabItem(stringResource(R.string.profil), Icons.Filled.AccountCircle, "tab-profile", tab == Tab.PROFILE) { tab = Tab.PROFILE },
-                ),
-                Modifier.navigationBarsPadding(),
-            )
-        },
+        // Barre d'onglets : posée par AppNavigation au-dessus de tous les écrans.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding().navigationBarsPadding()) {
             val online by model.network.isOnline.collectAsState()
             if (!online) OfflineBanner()
             Box(Modifier.fillMaxSize()) {

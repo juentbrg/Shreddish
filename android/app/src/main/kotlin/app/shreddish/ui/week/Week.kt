@@ -1,5 +1,6 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.zoom
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.filled.Warning
@@ -298,7 +299,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
     val targets = plan.plan.targets
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         if (showHeader) WeekHeader(plan, today)
@@ -558,7 +559,7 @@ fun MealTile(type: MealType, size: Int = 44) {
 fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.pressScale(interaction).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card)
+        modifier.pressScale(interaction).fillMaxWidth().zoom("meal-${meal.id}").clip(RoundedCornerShape(20.dp)).background(Theme.palette.card)
             .combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick, onLongClick = onLongClick)
             .padding(10.dp).testTag("meal"),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
