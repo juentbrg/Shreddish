@@ -1,5 +1,9 @@
 package app.shreddish.ui.meal
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
@@ -123,9 +127,11 @@ fun RecipePage(
                     top()
                 }
                 Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TabButton(stringResource(R.string.ingredients_e753), header.ingredientCount, tab == RecipeTab.INGREDIENTS, "recipeTab-ingredients") { tab = RecipeTab.INGREDIENTS }
-                    TabButton(stringResource(R.string.etapes), header.steps.size.takeIf { it > 0 }, tab == RecipeTab.STEPS, "recipeTab-steps") { tab = RecipeTab.STEPS }
-                    TabButton(stringResource(R.string.nutrition), null, tab == RecipeTab.NUTRITION, "recipeTab-nutrition") { tab = RecipeTab.NUTRITION }
+                    val view = rememberHapticView()
+                    fun select(target: RecipeTab) { if (tab != target) Haptics.tick(view); tab = target }
+                    TabButton(stringResource(R.string.ingredients_e753), header.ingredientCount, tab == RecipeTab.INGREDIENTS, "recipeTab-ingredients") { select(RecipeTab.INGREDIENTS) }
+                    TabButton(stringResource(R.string.etapes), header.steps.size.takeIf { it > 0 }, tab == RecipeTab.STEPS, "recipeTab-steps") { select(RecipeTab.STEPS) }
+                    TabButton(stringResource(R.string.nutrition), null, tab == RecipeTab.NUTRITION, "recipeTab-nutrition") { select(RecipeTab.NUTRITION) }
                 }
                 AnimatedContent(tab, label = "onglet") { current ->
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -278,6 +284,11 @@ fun IngredientGrid(ingredients: List<IngredientDTO>, owned: List<String>, onBan:
 @Composable
 fun RecipeSteps(steps: List<String>, done: Set<Int>, onChange: (Set<Int>) -> Unit) {
     val current = steps.indices.firstOrNull { it !in done }
+    // Toutes les étapes faites : confirmation (une fois par passage à « tout fait »).
+    val view = rememberHapticView()
+    val allDone = steps.isNotEmpty() && steps.indices.all { it in done }
+    var wasDone by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(allDone) }
+    androidx.compose.runtime.LaunchedEffect(allDone) { if (allDone && !wasDone) Haptics.confirm(view); wasDone = allDone }
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(16.dp).testTag("recipeSteps")) {
             steps.forEachIndexed { index, step ->

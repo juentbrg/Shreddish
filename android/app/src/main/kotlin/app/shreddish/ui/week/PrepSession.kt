@@ -1,5 +1,9 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,10 +134,11 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
             lastDay?.let { HeroStat(Icons.Outlined.CalendarMonth, Format.capitalizedFirst(weekdayName(it)), stringResource(R.string.a_manger_d_ici_642f)) }
         }
         if (steps.isNotEmpty()) {
-            LinearProgressIndicator(
-                progress = { done.size.toFloat() / steps.size }, Modifier.fillMaxWidth().height(8.dp),
-                color = Theme.palette.success, trackColor = Theme.palette.card.copy(alpha = 0.7f),
-            )
+            app.shreddish.ui.FillingBar(done.size.toDouble() / steps.size, Theme.palette.success, Theme.palette.card.copy(alpha = 0.7f), 8)
+            val view = rememberHapticView()
+            val allDone = done.size >= steps.size
+            var wasDone by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(allDone) }
+            androidx.compose.runtime.LaunchedEffect(allDone) { if (allDone && !wasDone) Haptics.confirm(view); wasDone = allDone }
             Text(
                 if (finished) stringResource(R.string.session_terminee_bon_appetit) else stringResource(R.string.sur_etapes_faites, done.size, steps.size),
                 style = MaterialTheme.typography.labelMedium, color = if (finished) Theme.palette.success else Theme.palette.wheatInk,

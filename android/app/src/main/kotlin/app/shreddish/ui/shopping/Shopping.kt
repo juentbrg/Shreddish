@@ -1,5 +1,9 @@
 package app.shreddish.ui.shopping
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -401,12 +405,16 @@ private fun ShoppingRow(item: ShoppingItemEntity, accepted: Set<String>, toggle:
     val smartBuy = item.productId.takeIf { it in accepted }?.let { PriceCatalog.shared.smartBuy(it) }
     val packing = item.packing(accepted)
     val ink = if (item.isChecked) Theme.palette.muted else Theme.palette.ink
+    val view = rememberHapticView()
     Box {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).combinedClickable(onClick = toggle, onLongClick = { menu = true }).padding(vertical = 6.dp).testTag("shopping-${item.key}"),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).combinedClickable(onClick = { if (!item.isChecked) Haptics.confirm(view); toggle() }, onLongClick = { menu = true }).padding(vertical = 6.dp).testTag("shopping-${item.key}"),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(if (item.isChecked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint = if (item.isChecked) Theme.palette.success else Theme.palette.muted)
+            Icon(
+                if (item.isChecked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint = if (item.isChecked) Theme.palette.success else Theme.palette.muted,
+                modifier = Modifier.feedbackOn(item.isChecked, Theme.palette.success) { if (it == true) Feedback.BURST else null },
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)

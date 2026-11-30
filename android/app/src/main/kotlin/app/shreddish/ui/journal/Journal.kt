@@ -1,5 +1,9 @@
 package app.shreddish.ui.journal
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -109,9 +113,15 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
     JournalHero(day, plan, isToday)
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
+        val view = rememberHapticView()
+        // Mangé : confirmation ; sauté : refus doux.
+        fun set(meal: MealEntity, status: MealStatus, fraction: Double?) {
+            when (status) { MealStatus.EATEN -> Haptics.confirm(view); MealStatus.SKIPPED -> Haptics.reject(view); else -> Unit }
+            actions.setStatus(meal.id, status, fraction)
+        }
         for (meal in meals) {
-            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }
-            else MealStatusRow(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }
+            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> set(meal, status, fraction) }
+            else MealStatusRow(meal) { status, fraction -> set(meal, status, fraction) }
         }
     }
     Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
@@ -150,12 +160,7 @@ private fun JournalHero(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean)
 }
 
 @Composable
-fun Bar(value: Double, fill: Color, track: Color, height: Int) {
-    LinearProgressIndicator(
-        progress = { value.coerceIn(0.0, 1.0).toFloat() }, Modifier.fillMaxWidth().height(height.dp),
-        color = fill, trackColor = track, drawStopIndicator = {}, gapSize = 0.dp,
-    )
-}
+fun Bar(value: Double, fill: Color, track: Color, height: Int) = app.shreddish.ui.FillingBar(value, fill, track, height)
 
 @Composable
 fun androidx.compose.foundation.layout.RowScope.Tile(title: String, value: Double, target: Int?, soft: Color, ink: Color, bar: Color) {
@@ -217,7 +222,11 @@ private fun MealStatusRow(meal: MealEntity, select: (MealStatus, Double?) -> Uni
                 .combinedClickable(onClick = {}, onLongClick = { menu = true }).padding(vertical = 4.dp).padding(start = 2.dp, end = 12.dp).testTag("mealRow-${meal.name}"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(44.dp).clickable { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }.testTag("toggle-${meal.name}"), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(44.dp).clickable { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }.testTag("toggle-${meal.name}")
+                    .feedbackOn(meal.status, Theme.palette.success) { when (it) { MealStatus.EATEN -> Feedback.BURST; MealStatus.SKIPPED -> Feedback.SHAKE; else -> null } },
+                contentAlignment = Alignment.Center,
+            ) {
                 when (meal.status) {
                     MealStatus.EATEN -> Box(Modifier.size(30.dp).background(Theme.palette.success, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
                     MealStatus.SKIPPED -> Box(Modifier.size(30.dp).background(Theme.palette.line, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Close, null, tint = Theme.palette.muted, modifier = Modifier.size(16.dp)) }

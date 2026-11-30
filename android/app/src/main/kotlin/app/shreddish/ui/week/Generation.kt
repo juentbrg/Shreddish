@@ -1,5 +1,9 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -51,6 +55,10 @@ import app.shreddish.ui.theme.Theme
  */
 @Composable
 fun WeekGenerationScreen(week: LiveWeek, meals: List<LiveMeal>, isReady: Boolean) {
+    // Chaque plat qui arrive : petit tic ; semaine prête : confirmation.
+    val view = rememberHapticView()
+    androidx.compose.runtime.LaunchedEffect(meals.size) { if (meals.isNotEmpty() && !isReady) Haptics.tick(view) }
+    androidx.compose.runtime.LaunchedEffect(isReady) { if (isReady) Haptics.confirm(view) }
     Column(
         Modifier.fillMaxSize().background(Theme.palette.paper).safeDrawingPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 24.dp).testTag("weekGeneration"),
