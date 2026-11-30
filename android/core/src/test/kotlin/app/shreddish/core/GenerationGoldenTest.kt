@@ -61,6 +61,11 @@ class GenerationGoldenTest {
             val got = RecipeConsistency.spellings(q)
             if (got != strings(e.jsonObject["spellings"]!!)) failures += "écriture $q : $got"
         }
+        for (e in file["prompt_allergies"]!!.jsonArray) {
+            val allergy = e.jsonObject["allergy"]!!.jsonPrimitive.content
+            val got = AllergyGuard.promptAllergies(listOf(allergy))[0]
+            if (got != e.jsonObject["prompt"]!!.jsonPrimitive.content) failures += "allergie « $allergy » : $got"
+        }
         assertEquals(emptyList(), failures, failures.take(10).joinToString("\n"))
     }
 }
