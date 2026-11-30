@@ -445,3 +445,90 @@ struct SharedShoppingGoldenTests {
         try SharedGoldenTests.check("shopping", ["about": "ShoppingListBuilder (Swift).", "weeks": weeks])
     }
 }
+
+/// Messages envoyés à l'IA (spec 030) : arguments et sorties de `PromptBuilder` sur des préférences variées.
+struct SharedPromptsGoldenTests {
+    static func json(_ text: String) -> Any { (try? JSONSerialization.jsonObject(with: Data(text.utf8))) ?? text }
+
+    static func encoded(_ value: some Encodable) -> Any {
+        json(String(data: (try? AIResponseDecoder.encoder.encode(value)) ?? Data(), encoding: .utf8) ?? "{}")
+    }
+
+    @Test func prompts() throws {
+        var random = SharedPipelineGoldenTests.Seeded(state: 99)
+        let file = try JSONSerialization.jsonObject(with: Data(contentsOf: SharedGoldenTests.root.appending(path: "pipeline.json"))) as! [String: Any]
+        let pipelineDays = file["days"] as! [[String: Any]]
+        let supplements = [
+            OwnedSupplement(name: "Whey", info: SupplementInfo(servingG: 30, kcalPerServing: 120, proteinPerServingG: 24, carbsPerServingG: 3, fatPerServingG: 1.5, flavor: "chocolat")),
+            OwnedSupplement(name: "Créatine", info: SupplementInfo(doseAmount: 5, doseUnit: .g, dosesPerDay: 1)),
+            OwnedSupplement(name: "Oméga-3", info: SupplementInfo(doseAmount: 2.5, doseUnit: .gelule)),
+        ]
+        var cases: [[String: Any]] = []
+        for index in 0..<40 {
+            let day = pipelineDays[index % pipelineDays.count]
+            let meals = (day["adjusted"] as! [[String: Any]]).map { o -> MealDTO in
+                MealDTO(
+                    type: MealType(rawValue: o["type"] as! String)!, name: o["name"] as! String,
+                    ingredients: (o["ingredients"] as! [[String: Any]]).map(SharedShoppingGoldenTests.ingredient), steps: [],
+                    prepMinutes: o["prep_minutes"] as! Int, costEur: (o["cost_eur"] as! NSNumber).doubleValue,
+                    kcal: (o["kcal"] as! NSNumber).doubleValue, proteinG: (o["protein_g"] as! NSNumber).doubleValue,
+                    carbsG: (o["carbs_g"] as! NSNumber).doubleValue, fatG: (o["fat_g"] as! NSNumber).doubleValue, prepSessionRef: nil,
+                    time: o["time"] as? String
+                )
+            }
+            var preferences = PromptPreferences(
+                mealsPerDay: 3 + Int(random.next() % 3), maxPrepMinutes: 20 + Int(random.next() % 40), weeklyBudgetEur: Double(40 + random.next() % 60) + 0.5,
+                budgetTolerance: Double(random.next() % 21) / 100, allergies: index % 3 == 0 ? ["Lait (lait, fromage, etc.)"] : [],
+                dislikedFoods: index % 4 == 0 ? ["thon"] : [], likedFoods: ["poulet", "riz"], equipment: index % 2 == 0 ? ["Four", "Airfryer"] : [],
+                batchCooking: index % 5 == 0, ingredientAvailability: IngredientAvailability.allCases[index % 3],
+                ownedSupplements: index % 2 == 0 ? supplements : []
+            )
+            if index % 3 == 1 { preferences.trainingTime = "18:30"; preferences.trainingSessionsPerWeek = 4 }
+            if index % 4 == 2 { preferences.eatingWindow = "12:00-20:00" }
+            if index % 5 == 3 { preferences.diets = [.vegetarian, .glutenFree] }
+            if index % 6 == 4 { preferences.language = "en" }
+            if index % 7 == 5 { preferences.dayStructure = DayStructure.classic.map { PromptSlot(type: $0.type, time: $0.time) } }
+            let targets = MacroTotals(kcal: Double(1600 + random.next() % 1200) + 0.5, proteinG: 150.5, carbsG: 210.4, fatG: 70.6)
+            let goal = Goal.allCases[index % 3]
+            let feedback = PromptBuilder.overBudgetFeedback(
+                costEur: 71.4 + Double(index), ceilingEur: 61.6, expensive: Array(meals.flatMap(\.ingredients).sorted { $0.costEur > $1.costEur }.prefix(3))
+            )
+            let pantry = Array(meals.first?.ingredients.prefix(2) ?? [])
+            let session = PrepSessionDTO(index: 0, dayOffset: 1, title: "Session", durationMinutes: 90, steps: ["Cuire", "Refroidir"])
+            cases.append([
+                "preferences": Self.encoded(preferences),
+                "targets": ["kcal": targets.kcal, "protein_g": targets.proteinG, "carbs_g": targets.carbsG, "fat_g": targets.fatG],
+                "goal": goal.rawValue,
+                "meals": meals.map(SharedPipelineGoldenTests.mealJSON),
+                "week": Self.json(PromptBuilder.weekInput(targets: targets, goal: goal, preferences: preferences, feedback: index % 2 == 0 ? feedback : nil,
+                                                          pantry: pantry, recipes: Array(meals.prefix(index % 3)), dayCount: 1 + index % 7)),
+                "day": Self.json(PromptBuilder.dayInput(targets: targets, goal: goal, preferences: preferences, dayOffset: index % 7,
+                                                        avoidMealNames: meals.map(\.name), costLimitEur: 9.004 + Double(index),
+                                                        feedback: PromptBuilder.budgetRefusalFeedback(reason: "Budget serré"), pantry: pantry,
+                                                        recipes: Array(meals.prefix(1)))),
+                "replace": Self.json(PromptBuilder.replaceMealInput(targets: targets, goal: goal, preferences: preferences, dayOffset: 2,
+                                                                    existingDayMeals: meals, mealTypeToReplace: .lunch, avoidMealNames: ["Riz au thon"],
+                                                                    costLimitEur: 3.333, feedback: feedback)),
+                "recipe": Self.json(PromptBuilder.recipeInput(meal: meals[index % meals.count], supplementDoses: ["Créatine : 5 g"], preferences: preferences)),
+                "prep_session": Self.json(PromptBuilder.prepSessionInput(
+                    session: session,
+                    meals: meals.prefix(2).enumerated().map { .init(dayOffset: 1 + $0.offset, label: "jour \($0.offset)", meal: $0.element) },
+                    householdPortions: 1.75, preferences: preferences
+                )),
+                "off_target_feedback": PromptBuilder.offTargetFeedback(totals: Totals.planned(meals), targets: targets),
+                "over_budget_feedback": feedback,
+                "variety_feedback": PromptBuilder.varietyFeedback([["poulet", "riz"], ["thon", "pâtes"]]),
+                "week_over_budget_feedback": PromptBuilder.weekOverBudgetFeedback(
+                    weekCostEur: 88.456, budgetEur: 60, mealCostEur: 7.1, limitEur: 3.5,
+                    expensive: Array(meals.flatMap(\.ingredients).prefix(2)), weekIngredients: meals.flatMap(\.ingredients).map(\.name)
+                ),
+            ])
+        }
+        let questions = [FoodQuestion(index: 0, name: "Riz basmati", candidates: [.init(code: 9100, name: "Riz basmati, cru")])]
+        try SharedGoldenTests.check("prompts", [
+            "about": "PromptBuilder (Swift) : arguments et entrées JSON / retours attendus.", "cases": cases,
+            "food_match": ["questions": [["index": 0, "name": "Riz basmati", "candidates": [["code": 9100, "name": "Riz basmati, cru"]]]],
+                           "input": Self.json(PromptBuilder.foodMatchInput(questions))],
+        ])
+    }
+}

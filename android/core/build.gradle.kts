@@ -14,6 +14,7 @@ val repo = rootDir.parentFile
 val sharedData by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("shared-resources"))
     from(repo.resolve("shared/rules")) { into("rules") }
+    from(repo.resolve("shared/ai")) { into("ai") }
     from(repo.resolve("ios/Packages/ShreddishCore/Sources/ShreddishCore/Resources")) {
         include("ciqual.json", "prices.json")
     }
