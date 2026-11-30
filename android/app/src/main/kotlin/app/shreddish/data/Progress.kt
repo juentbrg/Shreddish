@@ -42,6 +42,7 @@ data class PhotoEntity(
 interface ProgressDao {
     @Query("SELECT * FROM body_measurement ORDER BY dayKey DESC, recordedAtMillis DESC") fun observeMeasurements(): Flow<List<MeasurementEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun save(measurement: MeasurementEntity)
+    @Query("SELECT * FROM body_measurement") suspend fun measurements(): List<MeasurementEntity>
     @Query("DELETE FROM body_measurement WHERE id = :id") suspend fun deleteMeasurement(id: String)
 
     @Query("SELECT * FROM progress_photo ORDER BY dayKey, createdAtMillis") fun observePhotos(): Flow<List<PhotoEntity>>

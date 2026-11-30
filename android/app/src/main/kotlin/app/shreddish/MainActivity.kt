@@ -206,6 +206,7 @@ private object Route {
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
     const val HISTORY = "plan/history"
+    const val LEGAL = "settings/legal/{privacy}"
     const val MEMBER_JOURNAL = "settings/member/{id}/journal"
     const val PLAN_VIEW = "plan/view/{id}"
 }
@@ -513,7 +514,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
         composable(Route.PRIVACY) {
             val consent by model.consentGranted.collectAsState()
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { PrivacyScreen(consent, model::setConsent, back) }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } })
+            }
+        }
+        composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { app.shreddish.ui.settings.LegalTextScreen(entry.arguments?.getBoolean("privacy") ?: true, back) }
         }
     }
     val week = state.liveWeek

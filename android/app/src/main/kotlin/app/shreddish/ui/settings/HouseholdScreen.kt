@@ -191,14 +191,29 @@ private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
     }
 }
 
-/** Confidentialité (portage de `PrivacySettingsView`) : retrait du consentement. Export et textes : à venir. */
+/** Confidentialité (portage de `PrivacySettingsView`) : textes, retrait du consentement, export RGPD (spec 017, FR-1714). */
 @Composable
-fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit) {
+fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit, openLegal: (Boolean) -> Unit = {}, export: () -> Unit = {}) {
     PushedScreen(stringResource(R.string.confidentialite), back) {
         PageHero(Icons.Outlined.Lock, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_preferences_partent_a))
+        FormSection {
+            app.shreddish.ui.ChevronRow(stringResource(R.string.politique_de_confidentialite), Modifier.testTag("privacyPolicy")) { openLegal(true) }
+            RowDivider()
+            app.shreddish.ui.ChevronRow(stringResource(R.string.conditions_d_utilisation), Modifier.testTag("terms")) { openLegal(false) }
+        }
         FormSection(footer = stringResource(R.string.desactive_plus_aucun_envoi_les_menus_et)) {
             ToggleRow(stringResource(R.string.envoi_a_openai_autorise), consent, Modifier.testTag("aiConsentToggle"), onChange = setConsent)
+        }
+        FormSection(footer = stringResource(R.string.android_export_footer)) {
+            app.shreddish.ui.ChevronRow(stringResource(R.string.exporter_mes_donnees), Modifier.testTag("exportData"), onClick = export)
         }
     }
 }
 
+/** Texte juridique. À faire relire par un juriste avant publication. */
+@Composable
+fun LegalTextScreen(privacy: Boolean, back: () -> Unit) {
+    PushedScreen(stringResource(if (privacy) R.string.confidentialite else R.string.conditions), back) {
+        Text(stringResource(if (privacy) R.string.android_privacy_text else R.string.android_terms_text), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+    }
+}
