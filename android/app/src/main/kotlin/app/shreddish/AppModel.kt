@@ -72,6 +72,15 @@ class AppModel(private val context: Context, private val database: ShreddishData
     private val _state = MutableStateFlow(AIState())
     val state: StateFlow<AIState> = _state
 
+    /** Niveau de prix (spec 024). */
+    val prices = Prices(context, database)
+    val shopping = app.shreddish.data.ShoppingStore(database)
+
+    init { scope.launch { prices.refresh() } }
+
+    /** Préférences neuves : budget par défaut dans la devise locale. */
+    fun newPreferences() = PreferencesEntity(weeklyBudget = prices.defaultBudget)
+
     /** Recettes rédigées en arrière-plan (spec 010). */
     val recipes = app.shreddish.ai.RecipeWriter(context, database, scope, client = { client }, consented = { consent.isGranted })
 
@@ -108,15 +117,40 @@ class AppModel(private val context: Context, private val database: ShreddishData
     }
 
     /** Préférences enregistrées (créées aux valeurs par défaut au premier changement). */
-    fun savePreferences(preferences: PreferencesEntity) { scope.launch { database.preferences().save(preferences) } }
+    fun savePreferences(preferences: PreferencesEntity) {
+        scope.launch {
+            val old = database.preferences().read()
+            database.preferences().save(preferences)
+            // Compléments possédés : hors liste de courses.
+            if (old?.supplementsJson != preferences.supplementsJson) shopping.rebuildActive()
+        }
+    }
 
-    fun saveMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().save(member) } }
-    fun deleteMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().delete(member) } }
+    fun saveMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().save(member); shopping.rebuildActive() } }
+    fun deleteMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().delete(member); shopping.rebuildActive() } }
+
+    fun toggleItem(item: app.shreddish.data.ShoppingItemEntity, plan: app.shreddish.data.PlanEntity) {
+        scope.launch {
+            shopping.toggle(item)
+            followingRebuild?.cancel()
+            // Restes déjà achetés reportés sur le planning suivant : recalcul différé, une fois pour une série de coches.
+            followingRebuild = scope.launch { delay(600); shopping.rebuildFollowing(plan) }
+        }
+    }
+    private var followingRebuild: kotlinx.coroutines.Job? = null
+
+    fun uncheckAll(plan: app.shreddish.data.PlanEntity) { scope.launch { database.shopping().uncheckAll(plan.id); shopping.rebuildFollowing(plan) } }
+    fun validateShopping(planId: String) { scope.launch { shopping.validate(planId) } }
+    fun reopenShopping(planId: String) { scope.launch { shopping.reopen(planId) } }
+    fun decideSmartBuy(productId: String, accepted: Boolean) { scope.launch { shopping.decide(productId, accepted) } }
+    fun recordReceipt(planId: String, amount: Double) { scope.launch { shopping.recordReceipt(planId, amount); prices.refresh() } }
+    fun resetPriceCalibration() { scope.launch { prices.resetCalibration() } }
 
     /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
     fun eraseAll() {
         scope.launch {
             kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables() }
+            prices.clear(); prices.refresh()
             setConsent(false)
             context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
             setAppearance(app.shreddish.data.DeviceSettings.Appearance.SYSTEM)
@@ -133,11 +167,12 @@ class AppModel(private val context: Context, private val database: ShreddishData
             val profile = database.profiles().observe().first() ?: return@launch
             val today = LocalDate.now()
             val targets = profile.targets(today) ?: return@launch
-            val preferences = database.preferences().read() ?: PreferencesEntity().also { database.preferences().save(it) }
+            val preferences = database.preferences().read() ?: newPreferences().also { database.preferences().save(it) }
             // Portions des membres avec profil recalculées ; allergies du foyer entier (mêmes plats pour tous).
             val members = database.members().all().map { it.refreshedPortion(targets.targetKcal, today).also { m -> database.members().save(m) } }
             val settings = preferences.settings(members.flatMap { it.allergies })
-            val share = app.shreddish.data.Household.portions(members)
+            // Budget local d'une portion en euros France : portions × facteur de prix (spec 024).
+            val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
             val start = maxOf(startDay, today)
             val live = LiveWeek(start, dayCount.coerceIn(1, 7), settings.effectiveMealsPerDay, targets.targetKcal)
             val reader = LiveMeals.Reader()
@@ -242,7 +277,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         val targets = plan.plan.targets ?: profile.targets(today) ?: return null
         val members = database.members().all()
         val settings = (database.preferences().read() ?: PreferencesEntity()).settings(members.flatMap { it.allergies })
-        val share = app.shreddish.data.Household.portions(members)
+        val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
         val ctx = settings.context(
             targets.macros, profile.goal, profile.training?.sessionsPerWeek,
             app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,

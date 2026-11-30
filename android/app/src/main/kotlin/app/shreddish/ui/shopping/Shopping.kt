@@ -1,0 +1,511 @@
+package app.shreddish.ui.shopping
+
+import android.content.Intent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.BudgetBasis
+import app.shreddish.core.MealStatus
+import app.shreddish.core.MeasureUnit
+import app.shreddish.core.Packing
+import app.shreddish.core.PriceCatalog
+import app.shreddish.core.PriceLevel
+import app.shreddish.core.ShoppingListBuilder
+import app.shreddish.core.ShoppingSummary
+import app.shreddish.core.SmartBuy
+import app.shreddish.data.MealEntity
+import app.shreddish.data.PlanWithDays
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.data.ReceiptEntity
+import app.shreddish.data.ShoppingItemEntity
+import app.shreddish.data.ShoppingStore
+import app.shreddish.data.ShoppingValidationEntity
+import app.shreddish.data.SmartBuyChoiceEntity
+import app.shreddish.ui.Format
+import app.shreddish.ui.InlineField
+import app.shreddish.ui.PillButton
+import app.shreddish.ui.journal.Bar
+import app.shreddish.ui.meal.aisleColor
+import app.shreddish.ui.meal.aisleLabel
+import app.shreddish.ui.meal.quantityText
+import app.shreddish.ui.theme.Theme
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Actions de l'onglet Courses. */
+class ShoppingActions(
+    val toggle: (ShoppingItemEntity, PlanWithDays) -> Unit,
+    val uncheckAll: (PlanWithDays) -> Unit,
+    val validate: (String) -> Unit,
+    val reopen: (String) -> Unit,
+    val decide: (String, Boolean) -> Unit,
+    val ban: suspend (String) -> List<MealEntity>,
+    val replaceAll: (List<Long>) -> Unit,
+    val recordReceipt: (String, Double) -> Unit,
+    val comparedLevel: suspend (String) -> PriceLevel,
+)
+
+/** Données des courses lues en base. */
+class ShoppingData(
+    val items: List<ShoppingItemEntity>, val validations: List<ShoppingValidationEntity>, val receipts: List<ReceiptEntity>,
+    val choices: List<SmartBuyChoiceEntity>, val preferences: PreferencesEntity?, val level: PriceLevel,
+)
+
+/** Liste de courses agrégée par rayon (portage de `ShoppingListView`, US5 FR-015). */
+@Composable
+fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingData, store: ShoppingStore, busy: Boolean, actions: ShoppingActions) {
+    val active = plans.sortedBy { it.plan.startDayKey }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val plan = active.firstOrNull { it.plan.id == selectedId } ?: active.lastOrNull()
+    val items = plan?.let { p -> data.items.filter { it.planId == p.plan.id } } ?: emptyList()
+    var banned by remember { mutableStateOf<Pair<String, List<MealEntity>>?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val accepted = data.choices.filter { it.accepted }.map { it.productId }.toSet()
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ma_liste), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
+            if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
+                val text = exportText(plan, items, accepted)
+                IconButton(onClick = {
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+                }, modifier = Modifier.testTag("shareShoppingList")) {
+                    Icon(Icons.Outlined.Share, stringResource(R.string.partager_la_liste), tint = Theme.palette.ink)
+                }
+            }
+        }
+        if (plan == null || items.isEmpty()) {
+            plan?.let { p -> LaunchedEffect(p.plan.id) { store.rebuildIfStale(p) } }
+            Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Outlined.ShoppingCart, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+                Text(stringResource(R.string.liste_vide), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+                Text(stringResource(R.string.la_liste_se_remplit_a_partir_de), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+            }
+            return@Column
+        }
+        // Repas cochés ou décochés ailleurs (journal) : liste recalculée à l'affichage (spec 019).
+        val logged = plan.days.flatMap { it.meals }.count { it.status != MealStatus.PLANNED }
+        LaunchedEffect(plan.plan.id, logged, plan.days.flatMap { it.meals }.map { it.ingredientsJson }.hashCode()) { store.rebuildIfStale(plan) }
+        val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }), plan, data.items, data.level) { value = store.fullSummary(plan) }
+        val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
+        val carried by produceState(emptyList<String>(), plan.plan.id, data.items) { value = store.carriedStock(plan.plan).map { it.name } }
+        val checked = items.count { it.isChecked }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
+            Subtitle(plan, items.size)
+            BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), checked, items.size) else null)
+            Status(validation, logged, carried, reopen = { actions.reopen(plan.plan.id) })
+            if (validation == null) {
+                val seen = HashSet<String>()
+                val decided = data.choices.map { it.productId }.toSet()
+                for (offer in items.filter { it.totalQuantity > 0 }.mapNotNull { item -> item.productId.takeIf { it !in decided && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
+                    SmartBuyOffer(offer, data.level) { actions.decide(offer.original.id, it) }
+                }
+            }
+            for ((aisle, group) in items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex })) {
+                AisleCard(aisle, group, accepted, toggle = { actions.toggle(it, plan) }, ban = { food ->
+                    scope.launch { banned = food to actions.ban(food) }
+                }, revert = { actions.decide(it.original.id, false) })
+            }
+            if (validation == null && checked == items.size) {
+                PillButton(stringResource(R.string.valider_les_courses), Modifier.testTag("validateShopping")) { actions.validate(plan.plan.id) }
+            }
+            if (checked > 0 && validation == null) {
+                OutlinedButton(onClick = { actions.uncheckAll(plan) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)) {
+                    Text(stringResource(R.string.tout_decocher), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp))
+                }
+            }
+            ReceiptSection(plan, data, (data.preferences?.let { it.weeklyBudget * plan.days.size.coerceIn(1, 7) / 7 } ?: 0.0), items, actions)
+        }
+    }
+    banned?.let { (food, meals) ->
+        AlertDialog(
+            onDismissRequest = { banned = null },
+            title = { Text(stringResource(R.string.banni, food)) },
+            text = { Text(if (meals.isNotEmpty()) stringResource(R.string.plus_jamais_propose_dans_tes_plannings_repas_80f8, meals.size) else stringResource(R.string.plus_jamais_propose_dans_tes_plannings)) },
+            confirmButton = {
+                if (meals.isNotEmpty()) TextButton(enabled = !busy, onClick = { banned = null; actions.replaceAll(meals.map { it.id }) }) {
+                    Text(if (meals.size == 1) stringResource(R.string.remplacer_ce_repas_9e44) else stringResource(R.string.remplacer_les_repas, meals.size))
+                } else TextButton(onClick = { banned = null }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { if (meals.isNotEmpty()) TextButton(onClick = { banned = null }) { Text(stringResource(R.string.plus_tard)) } },
+        )
+    }
+}
+
+/** « 2 × 400 g », « 1 × 1 kg + 1 × 500 g », ou la quantité au détail (`Format.packing`). */
+@Composable
+fun packingText(packing: Packing, quantity: Double, unit: MeasureUnit): String {
+    if (packing.packs.isEmpty()) return quantityText(quantity, unit)
+    return packing.packs.map { part ->
+        stringResource(R.string.texte_10e5, part.count, if (unit == MeasureUnit.PIECE) Format.number(part.size) else quantityText(part.size, unit))
+    }.joinToString(" + ")
+}
+
+/** Texte partagé : titre, puis un bloc par rayon (`ShoppingExport.text`). */
+@Composable
+private fun exportText(plan: PlanWithDays, items: List<ShoppingItemEntity>, accepted: Set<String>): String {
+    val title = stringResource(R.string.courses_du_au, Format.shortDate(plan.plan.startDay), Format.shortDate(plan.endDay))
+    val blocks = items.filter { !it.isChecked && it.totalQuantity > 0 }.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex }).map { (aisle, group) ->
+        (listOf(aisleLabel(aisle)) + group.sortedBy { it.name.lowercase() }.map { "• ${it.name} — ${packingText(it.packing(accepted), it.totalQuantity, it.unit)}" }).joinToString("\n")
+    }
+    return (listOf(title) + blocks).joinToString("\n\n")
+}
+
+@Composable
+private fun WeekSwitcher(plans: List<PlanWithDays>, selected: PlanWithDays, today: LocalDate, select: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (plan in plans) {
+            val isSelected = plan.plan.id == selected.plan.id
+            Column(
+                Modifier.weight(1f).background(if (isSelected) Theme.palette.accent else Theme.palette.card, RoundedCornerShape(16.dp)).clickable { select(plan.plan.id) }.padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
+                Text(stringResource(if (plan.contains(today)) R.string.semaine_en_cours else R.string.semaine_a_venir), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+                Text("${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}", style = MaterialTheme.typography.labelSmall, color = ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Subtitle(plan: PlanWithDays, count: Int) {
+    var help by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val range = stringResource(R.string.du_au_c90b, Format.weekdayLong(plan.plan.startDay), Format.weekdayLong(plan.endDay))
+        Text(stringResource(R.string.articles_prix_moyens, range, count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+        IconButton(onClick = { help = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.comment_sont_calcules_les_prix), tint = Theme.palette.muted) }
+    }
+    if (help) AlertDialog(
+        onDismissRequest = { help = false }, confirmButton = { TextButton(onClick = { help = false }) { Text(stringResource(R.string.ok)) } },
+        text = { Text(stringResource(R.string.prix_moyens_en_france_paquets_entiers_coche)) },
+    )
+}
+
+/** Articles cochés et reste à acheter (specs 018 et 019). */
+private data class Progress(val remaining: Double, val checked: Int, val total: Int)
+
+/** Carte de tête : ticket estimé, coût de la semaine face au budget (`ShoppingBudgetCard`). */
+@Composable
+private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, progress: Progress?) {
+    val basis = BudgetBasis.of(preferences?.budgetBasisRaw)
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ticket_estime), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            preferences?.let { BudgetBadge(summary.budgetCostEur(basis), it, days) }
+        }
+        Text(Format.cost(summary.checkoutEur), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink, modifier = Modifier.testTag("weekCost"))
+        if (summary.keptEur >= 0.5) Text(stringResource(R.string.manges_cette_semaine_de_stock_pour_la, Format.cost(summary.weekCostEur), Format.cost(summary.keptEur)), style = MaterialTheme.typography.labelMedium, color = Theme.palette.ink)
+        if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        preferences?.let { p ->
+            BudgetBar(summary, p, days, basis)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Legend(Theme.palette.line, stringResource(R.string.budget_655f, Format.money(budget(p, days), whole = true)))
+                Legend(Theme.palette.wheat, stringResource(R.string.tolerance_jusqu_a, Format.money(budget(p, days) * (1 + p.tolerance), whole = true)))
+            }
+        }
+        if (summary.wastedEur >= 0.5) Text(stringResource(R.string.dont_de_restes_a_finir_vite_paquets, Format.cost(summary.wastedEur)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.tomatoInk)
+        progress?.let {
+            HorizontalDivider(color = Theme.palette.line)
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.testTag("remainingCost")) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(if (it.checked == it.total) R.string.tout_est_coche else R.string.reste_a_acheter), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+                    Text(stringResource(R.string.sur_articles_coches, it.checked, it.total), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                }
+                Text(Format.cost(it.remaining), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink)
+            }
+            Bar(it.checked.toDouble() / maxOf(it.total, 1), Theme.palette.ink, Theme.palette.line, 6)
+        }
+    }
+}
+
+private fun budget(p: PreferencesEntity, days: Int) = p.weeklyBudget * days.coerceIn(1, 7) / 7
+
+@Composable
+private fun Legend(color: Color, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(12.dp).height(8.dp).background(color, RoundedCornerShape(3.dp)))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+    }
+}
+
+/** Position du coût face au budget et à la tolérance (`BudgetStatus`). */
+@Composable
+fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int) {
+    val cost = Format.level.local(franceCost)
+    val gap = cost - budget(preferences, days)
+    val inBudget = gap <= 0.005
+    val text = when {
+        inBudget -> stringResource(R.string.dans_le_budget_120e)
+        cost > budget(preferences, days) * (1 + preferences.tolerance) + 0.005 -> stringResource(R.string.au_dessus_du_budget, Format.money(gap))
+        else -> stringResource(R.string.dans_la_tolerance)
+    }
+    Text(
+        text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (inBudget) Theme.palette.success else Theme.palette.tomatoInk,
+        modifier = Modifier.background(if (inBudget) Theme.palette.successSoft else Theme.palette.tomatoSoft, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+/** Coût face au budget : zone du budget, tolérance colorée, repère ; plein : mangé, clair : stock (`BudgetBar`). */
+@Composable
+fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int, basis: BudgetBasis) {
+    val level = Format.level
+    val cost = level.local(summary.weekCostEur)
+    val checkout = maxOf(level.local(summary.checkoutEur), cost)
+    val compared = level.local(summary.budgetCostEur(basis))
+    val budget = maxOf(budget(preferences, days), 1.0)
+    val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
+    val scale = maxOf(ceiling, checkout) * 1.04
+    val fill = if (compared <= budget + 0.005) Theme.palette.success else if (compared <= ceiling + 0.005) Theme.palette.wheatInk else Theme.palette.tomato
+    val line = Theme.palette.line
+    val wheat = Theme.palette.wheat
+    val ink = Theme.palette.ink
+    Canvas(Modifier.fillMaxWidth().height(18.dp).padding(vertical = 4.dp)) {
+        val w = size.width
+        val h = size.height
+        val radius = CornerRadius(h / 2, h / 2)
+        drawRoundRect(line, size = Size(w, h), cornerRadius = radius)
+        drawRect(wheat, topLeft = Offset((w * budget / scale).toFloat(), 0f), size = Size((w * (ceiling - budget) / scale).toFloat(), h))
+        if (checkout > cost + 0.5) drawRoundRect(fill.copy(alpha = if (basis == BudgetBasis.CHECKOUT) 0.45f else 0.3f), size = Size((w * minOf(checkout / scale, 1.0)).toFloat(), h), cornerRadius = radius)
+        drawRoundRect(fill, size = Size((w * minOf(cost / scale, 1.0)).toFloat(), h), cornerRadius = radius)
+        drawRect(ink, topLeft = Offset((w * budget / scale).toFloat() - 1, -4f), size = Size(2f * density, h + 8))
+    }
+}
+
+@Composable
+private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: List<String>, reopen: () -> Unit) {
+    if (validation != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Verified, null, tint = Theme.palette.success)
+            val day = Instant.ofEpochMilli(validation.validatedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            Text(stringResource(R.string.courses_validees_le, Format.weekdayLong(day)), Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.success)
+            TextButton(onClick = reopen, modifier = Modifier.testTag("reopenShopping")) { Text(stringResource(R.string.rouvrir), color = Theme.palette.accent) }
+        }
+    } else if (logged > 0) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("loggedMealsRemoved")) {
+            Icon(Icons.Outlined.Restaurant, null, tint = Theme.palette.muted, modifier = Modifier.size(16.dp))
+            Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else stringResource(R.string.repas_deja_manges_ou_sautes_retires_de, logged), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        }
+    }
+    if (carried.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("carriedStock")) {
+            Icon(Icons.Outlined.Undo, null, tint = Theme.palette.success, modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.restes_deja_achetes_la_semaine_d_avant, carried.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = Theme.palette.success)
+        }
+    }
+}
+
+/** Carte d'un rayon avec ses articles (`AisleCard`). */
+@Composable
+private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemEntity>, accepted: Set<String>, toggle: (ShoppingItemEntity) -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+    val sorted = items.sortedWith(compareBy(java.text.Collator.getInstance()) { it.name })
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(10.dp).background(aisleColor(aisle), CircleShape))
+            Text(aisleLabel(aisle), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            Text(stringResource(R.string.sur, items.count { it.isChecked }, items.size), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        }
+        sorted.forEachIndexed { index, item ->
+            ShoppingRow(item, accepted, { toggle(item) }, ban, revert)
+            if (index < sorted.size - 1) HorizontalDivider(color = Theme.palette.line)
+        }
+    }
+}
+
+/** « Dégraisse, détaille en portions. Congèle ce qui ne sert pas dans les 3 jours. » (`SmartBuyText.prep`). */
+@Composable
+private fun prepText(smartBuy: SmartBuy): String {
+    val steps = smartBuy.prep.mapNotNull {
+        when (it) {
+            "degraisser" -> stringResource(R.string.degraisse); "detailler" -> stringResource(R.string.detaille_en_portions)
+            "desosser" -> stringResource(R.string.desosse); "decouper" -> stringResource(R.string.decoupe_le_en_morceaux_blancs_cuisses_ailes)
+            else -> null
+        }
+    }
+    var text = steps.joinToString(", ")
+    if (text.isNotEmpty()) text = text.replaceFirstChar { it.uppercase() } + "."
+    if (smartBuy.freeze) text += (if (text.isEmpty()) "" else " ") + stringResource(R.string.congele_ce_qui_ne_sert_pas_dans)
+    return text
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShoppingRow(item: ShoppingItemEntity, accepted: Set<String>, toggle: () -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val smartBuy = item.productId.takeIf { it in accepted }?.let { PriceCatalog.shared.smartBuy(it) }
+    val packing = item.packing(accepted)
+    val ink = if (item.isChecked) Theme.palette.muted else Theme.palette.ink
+    Box {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).combinedClickable(onClick = toggle, onLongClick = { menu = true }).padding(vertical = 6.dp).testTag("shopping-${item.key}"),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(if (item.isChecked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint = if (item.isChecked) Theme.palette.success else Theme.palette.muted)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)
+                    Text(if (item.totalQuantity > 0) Format.cost(item.costEur) else stringResource(R.string.deja_chez_toi), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink)
+                }
+                if (item.totalQuantity > 0) Text(packingText(packing, item.totalQuantity, item.unit), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                if (smartBuy != null && item.totalQuantity > 0) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(14.dp))
+                        Text(stringResource(R.string.au_lieu_de, smartBuy.original.label, prepText(smartBuy)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.wheatInk)
+                    }
+                }
+                if (packing.leftover >= (if (item.unit == MeasureUnit.PIECE) 1.0 else 10.0)) {
+                    val rest = quantityText(packing.leftover, item.unit)
+                    Text(
+                        if (packing.perishable) stringResource(R.string.reste_a_finir_sous_3_jours, rest) else stringResource(R.string.reste_pour_la_suite, rest),
+                        style = MaterialTheme.typography.labelSmall, color = if (packing.perishable) Theme.palette.tomato else Theme.palette.muted,
+                    )
+                }
+            }
+        }
+        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.ne_plus_jamais_proposer), color = Theme.palette.tomatoInk) }, onClick = { menu = false; ban(smartBuy?.original?.label ?: item.name) })
+            smartBuy?.let { s -> DropdownMenuItem(text = { Text(stringResource(R.string.revenir_a, s.original.label)) }, onClick = { menu = false; revert(s) }) }
+        }
+    }
+}
+
+/** Proposition d'achat malin : équivalent, prix au kg paré, préparation (`SmartBuyOffer`). */
+@Composable
+private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Theme.palette.wheat.copy(alpha = 0.35f), RoundedCornerShape(22.dp)).padding(16.dp).testTag("smartBuyOffer"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.astuce_pour_payer_moins_cher), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
+        }
+        Text(stringResource(R.string.prends_plutot, smartBuy.original.label, smartBuy.product.label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+        Text(stringResource(R.string.environ_le_kg_une_fois_prepare_au, Format.money(level.local(smartBuy.perKg)), Format.money(level.local(smartBuy.originalPerKg)), prepText(smartBuy)), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { PillButton(stringResource(R.string.oui_je_prends), Modifier.testTag("acceptSmartBuy")) { decide(true) } }
+            Box(Modifier.weight(1f)) {
+                OutlinedButton(onClick = { decide(false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("declineSmartBuy"), shape = RoundedCornerShape(50)) {
+                    Text(stringResource(R.string.non_merci), color = Theme.palette.ink)
+                }
+            }
+        }
+    }
+}
+
+/** Ticket réel (spec 017 FR-1718) : montant payé comparé au ticket estimé (`ReceiptSection`). */
+@Composable
+private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, @Suppress("UNUSED_PARAMETER") budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
+    val receipt = data.receipts.firstOrNull { it.planId == plan.plan.id }
+    var expanded by rememberSaveable(plan.plan.id) { mutableStateOf(false) }
+    var amount by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val estimated by produceState(0.0, plan.plan.id, receipt, items) {
+        value = actions.comparedLevel(plan.plan.id).local(ShoppingListBuilder.summary(items.map { it.line }).checkoutEur)
+    }
+    if (receipt == null && !expanded) {
+        Row(
+            Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).clickable { expanded = true }.padding(16.dp).testTag("openReceipt"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Outlined.Receipt, null, tint = Theme.palette.ink)
+            Text(stringResource(R.string.saisir_le_ticket_reel), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+            Text(stringResource(R.string.facultatif), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        }
+        return
+    }
+    val symbol = java.util.Currency.getInstance(Format.level.region.currency).getSymbol(java.util.Locale.getDefault())
+    val parsed = Format.parse(amount)?.takeIf { it in ReceiptEntity.AMOUNT_RANGE }
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.ticket_reel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+        var verdict = ""
+        if (receipt != null) {
+            Row {
+                Text(stringResource(R.string.paye_en_caisse), Modifier.weight(1f), color = Theme.palette.ink)
+                Text(Format.money(receipt.amount), color = Theme.palette.ink, fontWeight = FontWeight.SemiBold)
+            }
+            val difference = receipt.amount - estimated
+            verdict = when {
+                kotlin.math.abs(difference) < 0.5 -> stringResource(R.string.pile_l_estimation)
+                difference < 0 -> stringResource(R.string.de_moins_que_prevu, Format.money(kotlin.math.abs(difference)))
+                else -> stringResource(R.string.de_plus_que_prevu, Format.money(kotlin.math.abs(difference)))
+            }
+            Text(verdict, color = if (difference <= 0) Theme.palette.success else Theme.palette.tomatoInk)
+        }
+        Box(Modifier.fillMaxWidth().background(Theme.palette.paper, RoundedCornerShape(12.dp))) {
+            InlineField(amount, { amount = it }, stringResource(if (receipt == null) R.string.montant_paye_a8d3 else R.string.corriger_le_montant_776d, symbol), Modifier.fillMaxWidth().testTag("receiptAmount"), number = true)
+        }
+        PillButton(stringResource(R.string.enregistrer), Modifier.testTag("saveReceipt"), enabled = parsed != null) {
+            parsed?.let { actions.recordReceipt(plan.plan.id, it); amount = "" }
+        }
+        if (receipt != null) {
+            val share = "${stringResource(R.string.mon_ticket)} — ${stringResource(R.string.paye_en_caisse)} ${Format.money(receipt.amount)}. $verdict"
+            OutlinedButton(onClick = {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, share), null))
+            }, modifier = Modifier.fillMaxWidth().testTag("shareReceipt"), shape = RoundedCornerShape(50)) {
+                Text(stringResource(R.string.partager_mon_ticket), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp))
+            }
+        }
+    }
+}
