@@ -221,7 +221,8 @@ fun InlineField(
 ) {
     val style = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align)
     androidx.compose.foundation.text.BasicTextField(
-        value, onChange, modifier.padding(vertical = 10.dp),
+        // Champ seul sur sa ligne : marge de ligne ; champ en fin de ligne : déjà dans la marge de la ligne.
+        value, onChange, modifier.padding(vertical = 10.dp).padding(horizontal = if (align == TextAlign.Start) 16.dp else 0.dp),
         singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.palette.accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),

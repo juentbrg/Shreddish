@@ -1,5 +1,6 @@
 package app.shreddish.ui.targets
 
+import app.shreddish.ui.pressScaleClick
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
@@ -98,7 +99,7 @@ fun TargetsScreen(
         }
         Tiles(profile, actions)
         if (profile.dailyActivity == null) {
-            Card(Modifier.clickable(onClick = actions.edit)) {
+            Card(Modifier.pressScaleClick(actions.edit)) {
                 Text(stringResource(R.string.precise_ton_activite_seances_intensite_pas_pour), color = Theme.palette.ink, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -182,7 +183,7 @@ private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Tile(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, soft: Color, ink: Color, tag: String, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).heightIn(min = 110.dp).background(Theme.palette.card, RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(14.dp).testTag(tag),
+        Modifier.weight(1f).heightIn(min = 110.dp).pressScaleClick(onClick).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag(tag),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(36.dp).background(soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp)) }

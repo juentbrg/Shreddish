@@ -1,5 +1,7 @@
 package app.shreddish.ui.settings
 
+import app.shreddish.ui.pressScaleClick
+import app.shreddish.ui.cascadeIn
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.foundation.background
@@ -81,7 +83,7 @@ fun SettingsScreen(
     var confirmErase by remember { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.reglages), back) {
         profile?.let { ProfileCard(it, actions.profile) }
-        Group(stringResource(R.string.mon_programme)) {
+        Group(stringResource(R.string.mon_programme), 1) {
             val meals = preferences?.let {
                 listOfNotNull(
                     stringResource(R.string.repas_f580, it.mealsPerDay), stringResource(R.string.min_max, it.maxPrepMinutes),
@@ -103,7 +105,7 @@ fun SettingsScreen(
                 Icons.Outlined.People, Theme.palette.carbsInk, "householdSettings", actions.household,
             )
         }
-        Group(stringResource(R.string.application)) {
+        Group(stringResource(R.string.application), 2) {
             SettingRow(
                 stringResource(R.string.notifications), stringResource(if (actions.notificationsOn) R.string.activees else R.string.desactivees),
                 androidx.compose.material.icons.Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk, "notificationSettings", actions.notifications,
@@ -126,7 +128,7 @@ fun SettingsScreen(
                 )
             }
         }
-        Group(stringResource(R.string.compte)) {
+        Group(stringResource(R.string.compte), 3) {
             SettingRow(stringResource(R.string.abonnement), actions.subscriptionDetail, Icons.Outlined.AutoAwesome, Theme.palette.wheatInk, "subscriptionSettings", actions.subscription)
             RowDivider()
             SettingRow(
@@ -161,7 +163,7 @@ fun SettingsScreen(
 @Composable
 private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).clickable(onClick = open).padding(16.dp).testTag("profileSettings"),
+        Modifier.cascadeIn(0).pressScaleClick(open).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(16.dp).testTag("profileSettings"),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).background(Theme.palette.accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
@@ -177,9 +179,10 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
     }
 }
 
+/** Groupe de réglages ; `index` : rang d'apparition en cascade. */
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
-    Column {
+private fun Group(title: String, index: Int, content: @Composable () -> Unit) {
+    Column(Modifier.cascadeIn(index)) {
         SectionHeader(title)
         Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp))) { content() }
     }

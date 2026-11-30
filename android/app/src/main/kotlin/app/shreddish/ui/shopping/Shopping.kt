@@ -1,5 +1,6 @@
 package app.shreddish.ui.shopping
 
+import androidx.compose.ui.unit.sp
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -263,7 +264,7 @@ private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?
             Text(stringResource(R.string.ticket_estime), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             preferences?.let { BudgetBadge(summary.budgetCostEur(basis), it, days) }
         }
-        Text(Format.cost(summary.checkoutEur), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink, modifier = Modifier.testTag("weekCost"))
+        app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
         if (summary.keptEur >= 0.5) Text(stringResource(R.string.manges_cette_semaine_de_stock_pour_la, Format.cost(summary.weekCostEur), Format.cost(summary.keptEur)), style = MaterialTheme.typography.labelMedium, color = Theme.palette.ink)
         if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         preferences?.let { p ->
