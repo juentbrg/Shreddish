@@ -67,6 +67,7 @@ interface JournalDao {
     @Query("DELETE FROM extra_entry WHERE id = :id") suspend fun deleteExtra(id: Long)
 
     @Query("SELECT * FROM quick_food") suspend fun quickFoods(): List<QuickFoodEntity>
+    @Query("SELECT * FROM extra_entry ORDER BY loggedAtMillis") suspend fun allExtras(): List<ExtraEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun save(food: QuickFoodEntity)
 }
 

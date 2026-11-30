@@ -543,6 +543,20 @@ class AppModel(private val context: Context, private val database: ShreddishData
             result.warnings
         }
 
+    /** Export RGPD (FR-1714) : fichier JSON dans le cache de l'app, proposé aux apps de partage. */
+    fun exportData(launch: (android.content.Intent) -> Unit) {
+        scope.launch {
+            val json = app.shreddish.data.DataExport.json(database, prices.level.value)
+            val file = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                java.io.File(java.io.File(context.cacheDir, "shares").apply { mkdirs() }, "shreddish-export.json").apply { writeText(json) }
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/json")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            launch(android.content.Intent.createChooser(send, context.getString(R.string.partager_l_export)))
+        }
+    }
+
     /** Repas à venir qui contiennent un aliment banni. */
     suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
         store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
