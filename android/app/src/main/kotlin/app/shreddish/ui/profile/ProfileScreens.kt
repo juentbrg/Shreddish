@@ -1,5 +1,9 @@
 package app.shreddish.ui.profile
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import androidx.compose.material.icons.outlined.Share
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,7 +106,8 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
             InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).testTag("weightInput"), number = true)
-            TextButton(enabled = parsed != null, onClick = { parsed?.let { save(it); input = "" } }, modifier = Modifier.testTag("saveWeight")) {
+            val view = rememberHapticView()
+            TextButton(enabled = parsed != null, onClick = { parsed?.let { Haptics.confirm(view); save(it); input = "" } }, modifier = Modifier.testTag("saveWeight")) {
                 Text(stringResource(R.string.enregistrer), color = if (parsed != null) Theme.palette.accent else Theme.palette.muted)
             }
         }
@@ -435,7 +440,7 @@ private fun ProgressRow(title: String, value: Int, total: Int) {
             Text(title, Modifier.weight(1f), color = Theme.palette.ink)
             Text(stringResource(R.string.texte_f8d8, minOf(value, total), total), color = Theme.palette.muted)
         }
-        LinearProgressIndicator(progress = { minOf(value, total).toFloat() / total }, Modifier.fillMaxWidth(), color = Theme.palette.accent, trackColor = Theme.palette.line)
+        app.shreddish.ui.FillingBar(minOf(value, total).toDouble() / total, Theme.palette.accent, Theme.palette.line, 4)
     }
 }
 

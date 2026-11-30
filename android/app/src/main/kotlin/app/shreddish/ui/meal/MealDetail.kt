@@ -1,5 +1,9 @@
 package app.shreddish.ui.meal
 
+import app.shreddish.ui.Feedback
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
+import app.shreddish.ui.Haptics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -100,11 +104,13 @@ fun MealDetailScreen(
                     Icon(Icons.Outlined.Edit, stringResource(R.string.modifier), tint = if (meal.steps.isNotEmpty()) Theme.palette.ink else Theme.palette.muted)
                 }
             }
-            IconButton(onClick = actions.toggleSaved, enabled = meal.steps.isNotEmpty(), modifier = Modifier.testTag("saveRecipe")) {
+            val view = rememberHapticView()
+            IconButton(onClick = { if (!isSaved) Haptics.confirm(view); actions.toggleSaved() }, enabled = meal.steps.isNotEmpty(), modifier = Modifier.testTag("saveRecipe")) {
                 Icon(
                     if (isSaved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     stringResource(if (isSaved) R.string.retirer_des_recettes else R.string.sauvegarder_la_recette),
                     tint = if (meal.steps.isNotEmpty()) Theme.palette.accent else Theme.palette.muted,
+                    modifier = Modifier.feedbackOn(isSaved, Theme.palette.accent) { if (it == true) Feedback.BURST else null },
                 )
             }
         },

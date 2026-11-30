@@ -1,5 +1,7 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.cascadeIn
+import app.shreddish.ui.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -317,8 +319,12 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
                     if (extras.portions == 1.0) stringResource(R.string.la_journee, Format.cost(day.plannedCostEur))
                     else stringResource(R.string.pour_le_foyer, Format.cost(day.plannedCostEur * extras.portions)),
                 )
-                day.meals.forEach { meal ->
-                    MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (plan.plan.isCurrent) ({ toReplace = meal }) else null)
+                // Changement de jour : les cartes reviennent en cascade.
+                day.meals.forEachIndexed { index, meal ->
+                    androidx.compose.runtime.key(day.day.offset, meal.id) {
+                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (plan.plan.isCurrent) ({ toReplace = meal }) else null,
+                            modifier = Modifier.cascadeIn(index))
+                    }
                 }
             }
             if (plan.plan.isCurrent) {
@@ -451,7 +457,7 @@ private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.prevu_ce_jour), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                Text(Format.kcal(totals.kcal), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
+                app.shreddish.ui.RollingText(Format.kcal(totals.kcal), MaterialTheme.typography.displaySmall.copy(color = Theme.palette.ink))
             }
             if (targets != null) {
                 // Spec 004 : glucides nettement au-dessus de la cible.
@@ -532,9 +538,11 @@ fun MealTile(type: MealType, size: Int = 44) {
 /** Carte d'un repas : icône, heure, nom, kcal, durée, coût ; allergène possible, mangé ou sauté. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null) {
+fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card).combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        modifier.pressScale(interaction).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card)
+            .combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick, onLongClick = onLongClick)
             .padding(10.dp).testTag("meal"),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
