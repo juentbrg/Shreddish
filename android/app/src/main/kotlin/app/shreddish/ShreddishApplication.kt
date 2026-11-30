@@ -5,4 +5,6 @@ import app.shreddish.data.ShreddishDatabase
 
 class ShreddishApplication : Application() {
     val database by lazy { ShreddishDatabase.open(this) }
+    /** Actions IA à l'échelle de l'application (survivent aux rotations). */
+    val model by lazy { AppModel(this, database, BuildConfig.OPENAI_API_KEY) }
 }
