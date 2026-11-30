@@ -47,7 +47,7 @@ import java.time.format.FormatStyle
 
 /** Foyer (portage de `HouseholdView`, spec 017 FR-1704) : mêmes plats, une portion par personne. */
 @Composable
-fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: () -> Unit) {
+fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: () -> Unit, todayKcal: Map<String, Double> = emptyMap(), openJournal: (String) -> Unit = {}) {
     PushedScreen(stringResource(R.string.mon_foyer), back) {
         PageHero(
             Icons.Outlined.People, Theme.palette.carbsInk,
@@ -72,12 +72,21 @@ fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: 
                 Text(stringResource(R.string.ajouter_une_personne), color = Theme.palette.accent)
             }
         }
+        if (members.isNotEmpty()) {
+            FormSection(stringResource(R.string.journal_du_foyer), stringResource(R.string.ce_que_chacun_a_mange_aujourd_hui)) {
+                members.forEachIndexed { index, member ->
+                    if (index > 0) RowDivider()
+                    app.shreddish.ui.ChevronRow(member.name.ifEmpty { stringResource(R.string.sans_nom) }, Modifier.testTag("memberJournal-${member.name}"),
+                        value = Format.kcal(todayKcal[member.id] ?: 0.0)) { openJournal(member.id) }
+                }
+            }
+        }
     }
 }
 
 /** Ajout ou modification d'une personne : portion choisie, ou calculée depuis son profil. */
 @Composable
-fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) -> Unit, delete: (MemberEntity) -> Unit, back: () -> Unit) {
+fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) -> Unit, delete: (MemberEntity) -> Unit, back: () -> Unit, weights: List<app.shreddish.data.MemberWeightEntity> = emptyList()) {
     val base = member ?: MemberEntity()
     var name by rememberSaveable { mutableStateOf(base.name) }
     var portion by rememberSaveable { mutableStateOf(base.portion) }
@@ -136,6 +145,20 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
                 FormRow(Format.portion(portion), Modifier.testTag("memberPortion")) {
                     StepButton("−", portion - 0.25 >= MemberEntity.PORTION_RANGE.start) { portion = MemberEntity.clamp(portion - 0.25) }
                     StepButton("+", portion + 0.25 <= MemberEntity.PORTION_RANGE.endInclusive) { portion = MemberEntity.clamp(portion + 0.25) }
+                }
+            }
+        }
+        // Pesées : les dernières et l'évolution depuis la première.
+        if (weights.isNotEmpty()) {
+            val sorted = weights.sortedByDescending { it.dayKey }
+            val first = sorted.last()
+            val last = sorted.first()
+            val change = last.weightKg - first.weightKg
+            FormSection(stringResource(R.string.pesees_9cf4), if (sorted.size > 1) stringResource(R.string.kg_depuis_le, if (change > 0) "+" else "", Format.number(change), Format.shortDate(app.shreddish.data.dayOf(first.dayKey)))
+                else stringResource(R.string.change_son_poids_plus_haut_pour_enregistrer)) {
+                sorted.take(5).forEachIndexed { index, entry ->
+                    if (index > 0) RowDivider()
+                    FormRow(Format.shortDate(app.shreddish.data.dayOf(entry.dayKey))) { Text("${Format.number(entry.weightKg)} kg", color = Theme.palette.muted) }
                 }
             }
         }

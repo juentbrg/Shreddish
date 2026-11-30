@@ -134,8 +134,50 @@ class AppModel(private val context: Context, private val database: ShreddishData
         }
     }
 
-    fun saveMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().save(member); shopping.rebuildActive() } }
-    fun deleteMember(member: app.shreddish.data.MemberEntity) { scope.launch { database.members().delete(member); shopping.rebuildActive() } }
+    /** Membre enregistré ; nouveau poids : pesée du jour, pour suivre ses progrès (FR-1704). */
+    fun saveMember(member: app.shreddish.data.MemberEntity) {
+        scope.launch {
+            val dao = database.members()
+            val previous = dao.all().firstOrNull { it.id == member.id }?.weightKg
+            dao.save(member)
+            val kg = member.weightKg
+            if (kg != null && (kg != previous || dao.weights(member.id).isEmpty())) {
+                val today = dayKey(LocalDate.now())
+                val existing = dao.weights(member.id).firstOrNull { it.dayKey == today }
+                dao.saveWeight(app.shreddish.data.MemberWeightEntity(id = existing?.id ?: java.util.UUID.randomUUID().toString(), memberId = member.id,
+                    dayKey = today, weightKg = kg, recordedAtMillis = System.currentTimeMillis()))
+            }
+            shopping.rebuildActive()
+        }
+    }
+
+    fun deleteMember(member: app.shreddish.data.MemberEntity) {
+        scope.launch {
+            database.members().delete(member)
+            database.members().deleteIntakes(member.id)
+            database.members().deleteWeights(member.id)
+            shopping.rebuildActive()
+        }
+    }
+
+    /** Repas du planning mangé par un membre (une fois par jour et par repas : nouvelle saisie remplace). */
+    fun logMemberMeal(member: app.shreddish.data.MemberEntity, meal: app.shreddish.data.MealEntity, dayKey: Int, fraction: Double) {
+        scope.launch {
+            database.members().deleteMealIntake(member.id, dayKey, meal.order)
+            database.members().saveIntake(app.shreddish.data.MemberIntakeEntity.meal(meal.dto, meal.order, member, dayKey, fraction, System.currentTimeMillis()))
+        }
+    }
+
+    fun unlogMemberMeal(memberId: String, dayKey: Int, order: Int) { scope.launch { database.members().deleteMealIntake(memberId, dayKey, order) } }
+
+    fun addMemberExtra(memberId: String, dayKey: Int, name: String, kcal: Double, proteinG: Double) {
+        scope.launch {
+            database.members().saveIntake(app.shreddish.data.MemberIntakeEntity(memberId = memberId, dayKey = dayKey, name = name, kcal = maxOf(0.0, kcal),
+                proteinG = maxOf(0.0, proteinG), carbsG = 0.0, fatG = 0.0, loggedAtMillis = System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteMemberIntake(id: String) { scope.launch { database.members().deleteIntake(id) } }
 
     fun toggleItem(item: app.shreddish.data.ShoppingItemEntity, plan: app.shreddish.data.PlanEntity) {
         scope.launch {
