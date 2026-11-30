@@ -233,6 +233,10 @@ fun piecesText(count: Double): String {
 fun IngredientGrid(ingredients: List<IngredientDTO>, owned: List<String>, onBan: ((String) -> Unit)? = null) {
     var ready by remember(ingredients) { mutableStateOf(setOf<Int>()) }
     var menuFor by remember { mutableStateOf<Int?>(null) }
+    // Tous les ingrédients sortis : confirmation.
+    val view = rememberHapticView()
+    val allOut = ingredients.isNotEmpty() && ready.size == ingredients.size
+    androidx.compose.runtime.LaunchedEffect(allOut) { if (allOut) Haptics.confirm(view) }
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 4.dp)) {
             ingredients.forEachIndexed { index, ingredient ->

@@ -100,4 +100,43 @@ class PlanStoreTest {
         store.saveWeek(week(7, "B"), today, targets, 2, today)
         assertEquals(listOf(today), active().map { it.plan.startDay })
     }
+
+    /** Semaines parcourables : historique sans chevauchement avant les plannings actifs (`browsableWeeksListPastThenActive`). */
+    @Test fun browsableWeeksListPastThenActive() = runBlocking {
+        store.saveWeek(week(7, "P"), today, targets, 1, today)
+        val next = today.plusDays(7)
+        store.saveWeek(week(7, "A"), next, targets, 2, next)
+        store.saveWeek(week(7, "B"), next, targets, 3, next)
+        val all = (database.plans().activePlans() + database.plans().pastPlans()).map { database.plans().withDays(it) }
+        val past = all.first { it.plan.createdAtMillis == 1L }
+        val replaced = all.first { it.plan.createdAtMillis == 3L }
+        val weeks = PlanStore.browsableWeeks(all.filter { it.plan.isCurrent }, all.filter { !it.plan.isCurrent })
+        assertEquals(listOf(past.plan.id, replaced.plan.id), weeks.map { it.plan.id })
+    }
+
+    /** Courses des plannings terminés ou archivés figées ; planning en cours laissé ouvert (`validatePastShopping`). */
+    @Test fun pastShoppingIsValidated() = runBlocking {
+        store.saveWeek(week(3, "P"), today, targets, 1, today)
+        store.saveWeek(week(3, "C"), today.plusDays(3), targets, 2, today.plusDays(3))
+        val shopping = ShoppingStore(database)
+        shopping.validatePast(today.plusDays(4))
+        val all = (database.plans().activePlans() + database.plans().pastPlans()).map { database.plans().withDays(it) }
+        val open = all.filter { it.plan.isCurrent && !it.endDay.isBefore(today.plusDays(4)) }
+        assertEquals(1, open.size)
+        for (plan in all) assertEquals(plan !in open, shopping.isValidated(plan.plan.id))
+    }
+
+    /** Journal d'un membre : un repas compté une fois par jour, à sa portion et à la part mangée. */
+    @Test fun memberMealIntakeReplacesSameMeal() = runBlocking {
+        val member = MemberEntity(name = "Lea", portion = 0.8)
+        database.members().save(member)
+        val meal = StubAI.meal(MealType.LUNCH, 0.5, MacroTotals(2000.0, 150.0, 200.0, 60.0), "X")
+        database.members().deleteMealIntake(member.id, 20261130, 1)
+        database.members().saveIntake(MemberIntakeEntity.meal(meal, 1, member, 20261130, 1.0, 1))
+        database.members().deleteMealIntake(member.id, 20261130, 1)
+        database.members().saveIntake(MemberIntakeEntity.meal(meal, 1, member, 20261130, 0.5, 2))
+        val entries = database.members().allIntakes()
+        assertEquals(1, entries.size)
+        assertEquals(meal.kcal * 0.8 * 0.5, entries[0].kcal, 0.001)
+    }
 }

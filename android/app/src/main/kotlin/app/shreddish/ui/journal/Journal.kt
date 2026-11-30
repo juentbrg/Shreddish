@@ -114,14 +114,17 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
+        // Repas coché depuis la carte du prochain repas : sa nouvelle ligne rejoue le retour visuel.
+        var celebrate by remember { mutableStateOf<Long?>(null) }
+        androidx.compose.runtime.LaunchedEffect(celebrate) { if (celebrate != null) { kotlinx.coroutines.delay(1500); celebrate = null } }
         // Mangé : confirmation ; sauté : refus doux.
         fun set(meal: MealEntity, status: MealStatus, fraction: Double?) {
             when (status) { MealStatus.EATEN -> Haptics.confirm(view); MealStatus.SKIPPED -> Haptics.reject(view); else -> Unit }
             actions.setStatus(meal.id, status, fraction)
         }
         for (meal in meals) {
-            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> set(meal, status, fraction) }
-            else MealStatusRow(meal) { status, fraction -> set(meal, status, fraction) }
+            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
+            else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
         }
     }
     Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
@@ -214,7 +217,7 @@ fun fractionText(value: Double) = stringResource(
 /** Ligne d'un repas : rond à cocher, appui long pour une part ou « sauté » (`MealStatusRow`). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MealStatusRow(meal: MealEntity, select: (MealStatus, Double?) -> Unit) {
+private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (MealStatus, Double?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -224,7 +227,7 @@ private fun MealStatusRow(meal: MealEntity, select: (MealStatus, Double?) -> Uni
         ) {
             Box(
                 Modifier.size(44.dp).clickable { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }.testTag("toggle-${meal.name}")
-                    .feedbackOn(meal.status, Theme.palette.success) { when (it) { MealStatus.EATEN -> Feedback.BURST; MealStatus.SKIPPED -> Feedback.SHAKE; else -> null } },
+                    .feedbackOn(meal.status, Theme.palette.success, playOnStart = replay) { when (it) { MealStatus.EATEN -> Feedback.BURST; MealStatus.SKIPPED -> Feedback.SHAKE; else -> null } },
                 contentAlignment = Alignment.Center,
             ) {
                 when (meal.status) {

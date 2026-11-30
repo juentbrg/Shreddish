@@ -276,7 +276,9 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
 }
 
 @Composable
+/** `showHeader` : ouvert depuis l'historique, en lecture seule (ni remplacement ni régénération). */
 fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?, showHeader: Boolean = false) {
+    val editable = plan.plan.isCurrent && !showHeader
     var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
@@ -288,10 +290,10 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
     ) {
         if (showHeader) WeekHeader(plan, today)
         val overCeiling by androidx.compose.runtime.produceState<String?>(null, plan, busy) { value = actions.overCeiling(plan) }
-        if (plan.plan.isCurrent && warning != null) {
+        if (editable && warning != null) {
             WarningBanner(warning, if (extras.canReduceCost && !busy) ({ actions.reduceCost(plan.plan.id) }) else null)
-        } else overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
-        if (plan.plan.isCurrent) extras.calibrationMessage?.let { message ->
+        } else if (!showHeader) overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
+        if (editable) extras.calibrationMessage?.let { message ->
             Row(
                 Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -301,7 +303,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
                 IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
             }
         }
-        if (plan.plan.isCurrent) BannedMealsBanner(plan, busy, actions)
+        if (editable) BannedMealsBanner(plan, busy, actions)
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
             DayHero(day, targets)
@@ -322,12 +324,12 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
                 // Changement de jour : les cartes reviennent en cascade.
                 day.meals.forEachIndexed { index, meal ->
                     androidx.compose.runtime.key(day.day.offset, meal.id) {
-                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (plan.plan.isCurrent) ({ toReplace = meal }) else null,
+                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (editable) ({ toReplace = meal }) else null,
                             modifier = Modifier.cascadeIn(index))
                     }
                 }
             }
-            if (plan.plan.isCurrent) {
+            if (editable) {
                 androidx.compose.material3.OutlinedButton(
                     onClick = { actions.regenerateDay(day.day.id) }, enabled = !busy, shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth().testTag("regenerateDay"),

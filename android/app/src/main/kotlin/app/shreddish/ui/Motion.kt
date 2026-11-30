@@ -85,15 +85,16 @@ enum class Feedback { BURST, SHAKE }
 /**
  * Retour visuel quand `value` change (jamais à la première composition) : `BURST` (symbole qui saute, anneau et
  * éclats autour) ou `SHAKE` (symbole qui secoue la tête). `effect` choisit l'effet selon la nouvelle valeur.
+ * `playOnStart` : rejoué dès l'apparition (repas coché depuis la carte du prochain repas, qui devient une ligne).
  */
-fun Modifier.feedbackOn(value: Any?, color: Color, effect: (Any?) -> Feedback?): Modifier = composed {
+fun Modifier.feedbackOn(value: Any?, color: Color, playOnStart: Boolean = false, effect: (Any?) -> Feedback?): Modifier = composed {
     val reduce = reduceMotion()
     val scale = remember { Animatable(1f) }
     val angle = remember { Animatable(0f) }
     val burst = remember { Animatable(1f) }
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(value) {
-        if (first) { first = false; return@LaunchedEffect }
+        if (first) { first = false; if (!playOnStart) return@LaunchedEffect }
         if (reduce) return@LaunchedEffect
         when (effect(value)) {
             Feedback.BURST -> {
