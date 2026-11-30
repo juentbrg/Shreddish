@@ -1,5 +1,7 @@
 package app.shreddish.ui.settings
 
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +94,7 @@ fun SettingsScreen(
             val targets = profile?.targets(LocalDate.now())
             SettingRow(
                 stringResource(R.string.ajuster_les_macros), targets?.let { "P ${it.proteinG} g · G ${it.carbsG} g · L ${it.fatG} g" } ?: "",
-                Icons.Outlined.FitnessCenter, Theme.palette.proteinInk, "macroSettings", actions.macros,
+                Icons.Filled.PieChart, Theme.palette.proteinInk, "macroSettings", actions.macros,
             )
             RowDivider()
             SettingRow(
@@ -163,7 +165,7 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).background(Theme.palette.accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.FitnessCenter, null, tint = Theme.palette.onAccent)
+            Icon(Icons.Filled.FitnessCenter, null, tint = Theme.palette.onAccent, modifier = Modifier.size(30.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(Labels.goal(profile.goal), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)

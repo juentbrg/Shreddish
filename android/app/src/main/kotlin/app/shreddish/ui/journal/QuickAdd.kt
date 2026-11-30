@@ -101,7 +101,7 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
             lookingUp = false
         }
     }
-    PushedScreen(stringResource(R.string.ajouter_au_journal), back) {
+    PushedScreen(stringResource(R.string.ajouter_au_journal), back, inline = true) {
         Box(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(14.dp))) {
             InlineField(query, { query = it }, stringResource(R.string.chercher_un_aliment), Modifier.fillMaxWidth().testTag("quickSearch"))
         }
@@ -215,8 +215,8 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.extra), back, actions = {
-        TextButton(enabled = valid, modifier = Modifier.testTag("saveExtra"), onClick = { save(name.trim(), quantity.ifEmpty { null }, macros) }) {
+    PushedScreen(stringResource(R.string.extra), back, inline = true, actions = {
+        app.shreddish.ui.ToolbarTextButton(enabled = valid, modifier = Modifier.testTag("saveExtra"), onClick = { save(name.trim(), quantity.ifEmpty { null }, macros) }) {
             Text(stringResource(R.string.ajouter), color = if (valid) Theme.palette.accent else Theme.palette.muted)
         }
     }) {

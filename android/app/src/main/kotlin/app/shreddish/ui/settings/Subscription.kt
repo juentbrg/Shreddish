@@ -66,7 +66,7 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
     LaunchedEffect(Unit) { store.load() }
     LaunchedEffect(active) { if (active != null) close() }
     val trial = store.isEligibleForTrial
-    PushedScreen("", close, actions = { TextButton(onClick = close) { Text(stringResource(R.string.plus_tard), color = Theme.palette.ink) } }) {
+    PushedScreen("", close, actions = { app.shreddish.ui.ToolbarTextButton(onClick = close) { Text(stringResource(R.string.plus_tard), color = Theme.palette.ink) } }) {
         Text(stringResource(R.string.continue_avec_shreddish), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Benefit(Icons.Outlined.Restaurant, stringResource(R.string.une_semaine_de_menus_cales_sur_tes))

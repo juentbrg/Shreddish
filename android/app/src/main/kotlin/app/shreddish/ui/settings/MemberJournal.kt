@@ -63,7 +63,7 @@ fun MemberJournalScreen(member: MemberEntity, entries: List<MemberIntakeEntity>,
     val total = dayEntries.fold(app.shreddish.core.MacroTotals(0.0, 0.0, 0.0, 0.0)) { acc, e -> acc + e.macros }
     val planned = days.firstOrNull { it.day.dayKey == key }?.meals ?: emptyList()
     var adding by remember { mutableStateOf(false) }
-    PushedScreen(stringResource(R.string.journal_de, member.name.ifEmpty { stringResource(R.string.sans_nom) }), back) {
+    PushedScreen(stringResource(R.string.journal_de, member.name.ifEmpty { stringResource(R.string.sans_nom) }), back, inline = true) {
         FormSection {
             FormRow(if (shown == today) stringResource(R.string.aujourd_hui_baca) else Format.capitalizedFirst(Format.weekdayLong(shown))) {
                 IconButton(onClick = { shownEpoch -= 1 }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.jour_precedent), tint = Theme.palette.ink) }

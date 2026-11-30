@@ -1,5 +1,10 @@
 package app.shreddish.ui.profile
 
+import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.PhotoCamera
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -104,11 +109,11 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
         last?.let { stringResource(R.string.derniere_pesee_kg_une_par_jour_le, Format.number(it.weightKg), Format.capitalizedFirst(Format.weekdayLong(dayOf(it.dayKey)))) }
             ?: stringResource(R.string.une_pesee_par_jour_le_matin_a),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).testTag("weightInput"), number = true)
             val view = rememberHapticView()
-            TextButton(enabled = parsed != null, onClick = { parsed?.let { Haptics.confirm(view); save(it); input = "" } }, modifier = Modifier.testTag("saveWeight")) {
-                Text(stringResource(R.string.enregistrer), color = if (parsed != null) Theme.palette.accent else Theme.palette.muted)
+            app.shreddish.ui.CompactButton(stringResource(R.string.enregistrer), Modifier.testTag("saveWeight"), enabled = parsed != null) {
+                parsed?.let { Haptics.confirm(view); save(it); input = "" }
             }
         }
     }
@@ -121,10 +126,8 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
                     Text(stringResource(R.string.cible_actuelle_calculee_sur_kg, Format.kcal(it.targetKcal.toDouble()), Format.number(profile.weightKg)), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { recalc(last.weightKg) }, modifier = Modifier.background(Theme.palette.accent, RoundedCornerShape(50)).testTag("recalcTargets")) {
-                        Text(stringResource(R.string.recalculer_mes_cibles), color = Theme.palette.onAccent)
-                    }
-                    TextButton(onClick = { dismissed = "${last.dayKey}=${last.weightKg}" }) { Text(stringResource(R.string.plus_tard), color = Theme.palette.ink) }
+                    app.shreddish.ui.CompactButton(stringResource(R.string.recalculer_mes_cibles), Modifier.testTag("recalcTargets")) { recalc(last.weightKg) }
+                    app.shreddish.ui.CompactButton(stringResource(R.string.plus_tard), prominent = false) { dismissed = "${last.dayKey}=${last.weightKg}" }
                 }
             }
         }
@@ -166,12 +169,12 @@ fun ProfileEditScreen(
     }
     val valid = state.value.input(today) != null && profileFormError(state.value, today) == null
     PushedScreen(stringResource(R.string.modifier_mon_profil), back, actions = {
-        TextButton(enabled = valid, onClick = { save(state.value); back() }) { Text(stringResource(R.string.enregistrer), color = if (valid) Theme.palette.accent else Theme.palette.muted) }
+        app.shreddish.ui.ToolbarTextButton(enabled = valid, onClick = { save(state.value); back() }) { Text(stringResource(R.string.enregistrer), color = if (valid) Theme.palette.accent else Theme.palette.muted) }
     }) {
-        PageHero(Icons.Outlined.FitnessCenter, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.pesees_mensurations_et_profil_tes_cibles_se))
+        PageHero(Icons.Filled.FitnessCenter, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.pesees_mensurations_et_profil_tes_cibles_se))
         WeightEntrySection(entries, profile, saveWeight, recalc)
         WeightTrendSection(entries, profile.goal)
-        FormSection { ChevronRow(stringResource(R.string.courbe_et_historique_des_pesees), Modifier.testTag("weightHistory"), onClick = openWeight) }
+        FormSection { ChevronRow(stringResource(R.string.courbe_et_historique_des_pesees), Modifier.testTag("weightHistory"), leading = Icons.Outlined.ShowChart, onClick = openWeight) }
         ProfileForm(state, today)
     }
 }
@@ -246,9 +249,7 @@ fun BodyProgressScreen(
     }
     PushedScreen(stringResource(R.string.mes_progres), back, actions = {
         Box {
-            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("shareProgress")) {
-                Icon(Icons.Outlined.Share, stringResource(R.string.partager), tint = Theme.palette.ink)
-            }
+            app.shreddish.ui.CircleButton(Icons.Outlined.IosShare, stringResource(R.string.partager), Modifier.testTag("shareProgress")) { menu = true }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.partager_ma_courbe)) }, { menu = false; share = false to false })
                 DropdownMenuItem({ Text(stringResource(R.string.partager_avec_mes_chiffres)) }, { menu = false; share = true to false })
@@ -274,7 +275,7 @@ fun BodyProgressScreen(
                 RowDivider()
             }
             TextButton(onClick = addMeasurement, modifier = Modifier.testTag("addMeasurement")) {
-                Icon(Icons.Outlined.Straighten, null, tint = Theme.palette.accent); Text(modifier = Modifier.padding(start = 6.dp), text = stringResource(R.string.ajouter_des_mensurations), color = Theme.palette.accent)
+                Icon(Icons.Outlined.Straighten, null, tint = Theme.palette.ink); Text(modifier = Modifier.padding(start = 10.dp), text = stringResource(R.string.ajouter_des_mensurations), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
             }
         }
         FormSection(stringResource(R.string.photos), stringResource(R.string.android_photos_private)) {
@@ -289,7 +290,7 @@ fun BodyProgressScreen(
                 Box(Modifier.padding(8.dp)) { PhotoTile(first, photosDir, Format.capitalizedFirst(Format.weekdayLong(first.day)), Modifier.fillMaxWidth(), deletePhoto) }
             }
             TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.testTag("addProgressPhoto")) {
-                Icon(Icons.Outlined.AddAPhoto, null, tint = Theme.palette.accent); Text(modifier = Modifier.padding(start = 6.dp), text = stringResource(R.string.ajouter_une_photo), color = Theme.palette.accent)
+                Icon(Icons.Outlined.PhotoCamera, null, tint = Theme.palette.ink); Text(modifier = Modifier.padding(start = 10.dp), text = stringResource(R.string.ajouter_une_photo), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -326,8 +327,8 @@ fun MeasurementScreen(save: (MeasurementEntity) -> Unit, back: () -> Unit) {
     var values by remember { mutableStateOf(List(5) { "" }) }
     fun parse(text: String) = Format.parse(text)?.takeIf { it in 10.0..250.0 }
     val can = values.any { parse(it) != null }
-    PushedScreen(stringResource(R.string.mensurations), back, actions = {
-        TextButton(enabled = can, modifier = Modifier.testTag("saveMeasurement"), onClick = {
+    PushedScreen(stringResource(R.string.mensurations), back, inline = true, actions = {
+        app.shreddish.ui.ToolbarTextButton(enabled = can, modifier = Modifier.testTag("saveMeasurement"), onClick = {
             save(MeasurementEntity(dayKey = LocalDate.now().key, waistCm = parse(values[0]), hipsCm = parse(values[1]), chestCm = parse(values[2]), armCm = parse(values[3]), thighCm = parse(values[4])))
             back()
         }) { Text(stringResource(R.string.enregistrer), color = if (can) Theme.palette.accent else Theme.palette.muted) }
@@ -350,7 +351,7 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
     val targets = profile.targets(today)
     PushedScreen(stringResource(R.string.macros), back) {
         targets?.let {
-            PageHero(Icons.Outlined.PieChart, Theme.palette.proteinInk, stringResource(R.string.par_jour_ae61, Format.kcal(it.targetKcal.toDouble())),
+            PageHero(Icons.Filled.PieChart, Theme.palette.proteinInk, stringResource(R.string.par_jour_ae61, Format.kcal(it.targetKcal.toDouble())),
                 "P ${it.proteinG} g · G ${it.carbsG} g · L ${it.fatG} g · " + stringResource(R.string.valeurs_par_defaut_calculees_pour_ton_objectif))
         }
         Override(stringResource(R.string.proteines_3171), profile.proteinPerKg, profile.goal.defaultProteinPerKg, NutritionCalculator.PROTEIN_PER_KG, 0.1, { "${Format.number(it)} g/kg" }) { save(profile.copy(proteinPerKg = it)) }

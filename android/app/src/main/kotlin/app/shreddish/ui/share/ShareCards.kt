@@ -102,7 +102,7 @@ private object Story {
 }
 
 private fun display(size: Int, color: Color, weight: FontWeight = FontWeight.ExtraBold) =
-    TextStyle(fontFamily = Display, fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.1).sp, color = color)
+    TextStyle(fontFamily = app.shreddish.ui.theme.displayAt(size), fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.1).sp, color = color)
 
 private fun text(size: Int, color: Color, weight: FontWeight = FontWeight.SemiBold) = TextStyle(fontSize = size.sp, fontWeight = weight, color = color)
 

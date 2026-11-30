@@ -81,13 +81,10 @@ class JournalActions(
 fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
     val plan = PlanStore.focusPlan(plans, today)
     var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.journal), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-            if (plan != null) IconButton(onClick = { actions.summary(plan.plan.id) }, modifier = Modifier.testTag("weeklySummary")) {
-                Icon(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), tint = Theme.palette.ink)
-            }
-        }
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.journal), actions = {
+        if (plan != null) app.shreddish.ui.CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { actions.summary(plan.plan.id) }
+    }) { scroll ->
+        Column(scroll.fillMaxSize()) {
         if (plan == null) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
@@ -103,6 +100,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
             DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
             days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
         }
+    }
     }
 }
 
@@ -264,9 +262,7 @@ private fun Extras(extras: List<ExtraEntity>, add: () -> Unit, delete: (Long) ->
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.extras), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-            TextButton(onClick = add, modifier = Modifier.testTag("addExtra")) {
-                Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent); Text(stringResource(R.string.ajouter), color = Theme.palette.accent)
-            }
+            app.shreddish.ui.CompactButton(stringResource(R.string.ajouter), Modifier.testTag("addExtra"), icon = Icons.Outlined.Add, onClick = add)
         }
         if (extras.isEmpty()) Text(stringResource(R.string.tout_ce_qui_n_etait_pas_prevu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         for (extra in extras) {

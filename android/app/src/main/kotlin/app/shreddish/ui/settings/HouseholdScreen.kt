@@ -106,9 +106,9 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
     val draft = filled(base).takeIf { it.targets(today) != null }
     val canSave = name.isNotBlank() && (!useProfile || draft != null)
     PushedScreen(
-        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back,
+        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true,
         actions = {
-            TextButton(enabled = canSave, modifier = Modifier.testTag("saveMember"), onClick = {
+            app.shreddish.ui.ToolbarTextButton(enabled = canSave, modifier = Modifier.testTag("saveMember"), onClick = {
                 val named = base.copy(name = name.trim()).withAllergies(allergies)
                 save(if (useProfile) filled(named).refreshedPortion(mainKcal, today) else named.copy(sexRaw = null, heightCm = null, weightKg = null, portion = portion))
                 back()
@@ -213,7 +213,7 @@ fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> U
 /** Texte juridique. À faire relire par un juriste avant publication. */
 @Composable
 fun LegalTextScreen(privacy: Boolean, back: () -> Unit) {
-    PushedScreen(stringResource(if (privacy) R.string.confidentialite else R.string.conditions), back) {
+    PushedScreen(stringResource(if (privacy) R.string.confidentialite else R.string.conditions), back, inline = true) {
         Text(stringResource(if (privacy) R.string.android_privacy_text else R.string.android_terms_text), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
     }
 }

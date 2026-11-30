@@ -73,22 +73,13 @@ fun PushedScreen(
     title: String, back: () -> Unit, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {},
     /** Faux : contenu qui défile lui-même (liste paresseuse, planning). */
     scrolls: Boolean = true,
+    /** Titre en ligne dès l'ouverture (`.inline` iOS). */
+    inline: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back, modifier = Modifier.testTag("back")) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.android_back), tint = Theme.palette.ink)
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f), maxLines = 1)
-            actions()
-        }
-        if (scrolls) Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            content = content,
-        ) else Column(Modifier.fillMaxSize(), content = content)
-    }
+    // Écran poussé iOS : retour rond, grand titre qui se replie au défilement.
+    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, content = content)
+    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline) { scroll -> Column(scroll.fillMaxSize(), content = content) }
 }
 
 /** En-tête de page : pictogramme, titre, message (`PageHero` iOS). */
@@ -128,12 +119,13 @@ fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Th
 
 /** Ligne : libellé à gauche, contenu à droite. */
 @Composable
-fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null, onClick: (() -> Unit)? = null, leading: ImageVector? = null, trailing: @Composable () -> Unit = {}) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        leading?.let { Icon(it, null, tint = Theme.palette.ink, modifier = Modifier.padding(end = 6.dp)) }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
@@ -143,8 +135,8 @@ fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null
 }
 
 @Composable
-fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = null, value: String? = null, onClick: () -> Unit) {
-    FormRow(label, modifier, detail, onClick) {
+fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = null, value: String? = null, leading: ImageVector? = null, onClick: () -> Unit) {
+    FormRow(label, modifier, detail, onClick, leading) {
         value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
     }
@@ -153,10 +145,7 @@ fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = n
 @Composable
 fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, detail: String? = null, onChange: (Boolean) -> Unit) {
     FormRow(label, modifier, detail, onClick = { onChange(!checked) }) {
-        Switch(
-            checked, onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = Theme.palette.success, checkedThumbColor = Color.White),
-        )
+        IOSSwitch(checked, onChange)
     }
 }
 
@@ -164,8 +153,7 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, de
 @Composable
 fun StepperRow(label: String, value: Int, range: IntRange, modifier: Modifier = Modifier, step: Int = 1, onChange: (Int) -> Unit) {
     FormRow(label, modifier) {
-        StepButton("−", value - step >= range.first) { onChange((value - step).coerceIn(range)) }
-        StepButton("+", value + step <= range.last) { onChange((value + step).coerceIn(range)) }
+        StepperCapsule(value - step >= range.first, value + step <= range.last, { onChange((value - step).coerceIn(range)) }, { onChange((value + step).coerceIn(range)) })
     }
 }
 
@@ -186,8 +174,8 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
     FormRow(label, modifier, onClick = { open = true }) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text(value), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.accent)
-                Icon(Icons.Outlined.UnfoldMore, null, tint = Theme.palette.accent, modifier = Modifier.size(16.dp))
+                Text(text(value), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
+                Icon(Icons.Outlined.UnfoldMore, null, tint = Theme.palette.muted, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 for (option in options) DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onChange(option) })
@@ -197,19 +185,9 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
 }
 
 /** Choix segmenté (`.pickerStyle(.segmented)`). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> Segmented(value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == value, onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = Theme.palette.accent, activeContentColor = Theme.palette.onAccent),
-                icon = {},
-            ) { Text(text(option), maxLines = 1, style = MaterialTheme.typography.labelMedium, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
-        }
-    }
+    IOSSegmented(value, options, text, modifier.padding(horizontal = 16.dp, vertical = 10.dp), onChange)
 }
 
 /** Heure « HH:mm » choisie au cadran (`DatePicker(.hourAndMinute)`). */
@@ -235,22 +213,24 @@ fun TimeRow(label: String, minutes: Int, modifier: Modifier = Modifier, onChange
     }
 }
 
-/** Champ texte sans cadre, dans une ligne de formulaire. */
+/** Champ texte sans cadre, dans une ligne de formulaire (`TextField` iOS : texte simple, indication grise). */
 @Composable
 fun InlineField(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, number: Boolean = false,
     align: TextAlign = TextAlign.Start, onDone: (() -> Unit)? = null,
 ) {
-    TextField(
-        value, onChange, modifier,
-        placeholder = { Text(placeholder, color = Theme.palette.muted, textAlign = align, modifier = Modifier.fillMaxWidth()) },
-        singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align),
+    val style = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align)
+    androidx.compose.foundation.text.BasicTextField(
+        value, onChange, modifier.padding(vertical = 10.dp),
+        singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.palette.accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Theme.palette.accent,
-        ),
+        decorationBox = { inner ->
+            Box(contentAlignment = if (align == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart) {
+                if (value.isEmpty()) Text(placeholder, style = style.copy(color = Theme.palette.muted.copy(alpha = 0.55f)), modifier = Modifier.fillMaxWidth())
+                inner()
+            }
+        },
     )
 }
 

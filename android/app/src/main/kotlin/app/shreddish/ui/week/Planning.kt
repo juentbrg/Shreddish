@@ -1,5 +1,6 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.week.SectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -129,8 +130,8 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
 fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<IngredientDTO>) -> Unit, back: () -> Unit) {
     var hasPantry by rememberSaveable { mutableStateOf(false) }
     var rows by remember { mutableStateOf(emptyList<PantryRow>()) }
-    PushedScreen(stringResource(R.string.regenerer_la_journee), back, actions = {
-        TextButton(onClick = { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }, modifier = Modifier.testTag("confirmRegenerateDay")) {
+    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, actions = {
+        app.shreddish.ui.ToolbarTextButton(onClick = { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }, modifier = Modifier.testTag("confirmRegenerateDay")) {
             Text(stringResource(R.string.regenerer), color = Theme.palette.accent)
         }
     }) {
@@ -176,16 +177,16 @@ fun NewWeekScreen(
         )) if (day != null && !day.isBefore(chosen) && !day.isAfter(chosen.plusDays(6)) && none { it.second == day }) add(label to day)
     }.sortedBy { it.second }
     val defaultPicked = recipes.filter { it.isQueued }.map { it.id }.toSet()
-    PushedScreen(stringResource(R.string.planifier), back, actions = {
-        TextButton(modifier = Modifier.testTag("startGeneration"), onClick = {
+    PushedScreen(stringResource(R.string.planifier), back, inline = true, actions = {
+        app.shreddish.ui.ToolbarTextButton(modifier = Modifier.testTag("startGeneration"), onClick = {
             val ids = picked ?: defaultPicked
             start(chosen, dayCount, if (hasPantry) pantry.mapNotNull { it.ingredient } else emptyList(), recipes.filter { it.id in ids })
         }) { Text(stringResource(R.string.generer), color = Theme.palette.accent, fontWeight = FontWeight.Bold) }
     }) {
-        SectionHeader(stringResource(R.string.premier_jour))
+        SectionTitle(stringResource(R.string.premier_jour))
         DayGrid(shortcuts, chosen, "startDay") { startDay = it.toEpochDay(); endDay = null }
         DateField(stringResource(R.string.autre_date), chosen, today, today.plusDays(13)) { startDay = it.toEpochDay(); endDay = null }
-        SectionHeader(stringResource(R.string.dernier_jour))
+        SectionTitle(stringResource(R.string.dernier_jour))
         DayGrid(endShortcuts, lastDay, "endDay") { endDay = it.toEpochDay() }
         DateField(stringResource(R.string.autre_date), lastDay, chosen, chosen.plusDays(6)) { endDay = it.toEpochDay() }
         val period = if (dayCount == 1) stringResource(R.string.le_1_jour, Format.weekdayLong(chosen))
