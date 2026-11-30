@@ -229,7 +229,8 @@ public enum AIOutputValidator {
             .filter { [.lunch, .dinner].contains($0.type) && $0.prepSessionRef == nil }
             .map { TextNormalizer.singular($0.name) }
         let counts = Dictionary(names.map { ($0, 1) }, uniquingKeysWith: +)
-        return counts.max { $0.value < $1.value }.map { (name: $0.key, count: $0.value) }
+        // Égalité : premier nom dans l'ordre alphabétique (résultat stable, identique sur Android).
+        return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }.map { (name: $0.key, count: $0.value) }
     }
 
     // MARK: Jour
