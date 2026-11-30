@@ -206,6 +206,8 @@ private object Route {
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
     const val HISTORY = "plan/history"
+    const val PAYWALL = "subscription/paywall"
+    const val SUBSCRIPTION = "settings/subscription"
     const val LEGAL = "settings/legal/{privacy}"
     const val MEMBER_JOURNAL = "settings/member/{id}/journal"
     const val PLAN_VIEW = "plan/view/{id}"
@@ -459,6 +461,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
                         privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
                         eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
+                        subscription = { nav.navigate(Route.SUBSCRIPTION) },
+                        subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
+                            stringResource(if (it.isYearly) R.string.annuelle else R.string.mensuelle)
+                        } ?: stringResource(R.string.essai_gratuit_de_7_jours),
                     ),
                     back,
                 )
@@ -519,6 +525,16 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } })
             }
         }
+        composable(Route.PAYWALL) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.PaywallScreen(model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back)
+            }
+        }
+        composable(Route.SUBSCRIPTION) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
+            }
+        }
         composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) { app.shreddish.ui.settings.LegalTextScreen(entry.arguments?.getBoolean("privacy") ?: true, back) }
         }
@@ -527,6 +543,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     when {
         week != null && state.busyMessage != null -> WeekGenerationScreen(week, state.liveMeals, state.weekReady)
         state.busyMessage != null -> BusyOverlay(state.busyMessage!!)
+    }
+    // Action demandée sans abonnement : écran d'abonnement.
+    LaunchedEffect(state.needsPaywall) {
+        if (state.needsPaywall) { model.dismissPaywall(); nav.navigate(Route.PAYWALL) }
     }
     if (state.needsConsent) AIConsentScreen(accept = model::grantConsent, later = model::dismissConsent)
     state.errorMessage?.let { message ->
