@@ -178,8 +178,8 @@ fun WeekShareCard(plan: PlanWithDays, cost: Double, budget: Double, goal: Goal, 
             drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width, 0f), radius = 320.dp.toPx()))
             drawRect(Brush.radialGradient(listOf(Story.sage.copy(alpha = 0.28f), Color.Transparent), center = Offset(0f, size.height), radius = 360.dp.toPx()))
             drawContent()
-        }.padding(horizontal = 24.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        }.padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(22.dp).background(Story.tomato, CircleShape), contentAlignment = Alignment.Center) {
@@ -208,10 +208,12 @@ fun WeekShareCard(plan: PlanWithDays, cost: Double, budget: Double, goal: Goal, 
                         GlassStat("${targets.proteinG} g", stringResource(R.string.proteines_jour))
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { days.forEach { DayRow(it) } }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { days.forEach { DayRow(it) } }
                 Spacer(Modifier.weight(1f))
-                CostFooter(cost, budget)
-                Signature()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CostFooter(cost, budget)
+                    Signature()
+                }
             }
             WeekCardStyle.MACROS -> {
                 MacrosContent(days, targets?.targetKcal?.toDouble() ?: 0.0)
@@ -246,8 +248,8 @@ private fun DayRow(day: DayWithMeals) {
             Text("${day.day.day.dayOfMonth}", style = display(15, Story.paper))
         }
         Column {
-            Text(names.firstOrNull() ?: "", style = text(13, Story.paper, FontWeight.Bold), maxLines = 1)
-            if (names.size > 1) Text(names.drop(1).joinToString(" · "), style = text(11, Story.paper.copy(alpha = 0.65f), FontWeight.Normal), maxLines = 1)
+            Text(names.firstOrNull() ?: "", style = text(13, Story.paper, FontWeight.Bold).copy(lineHeight = 16.sp), maxLines = 1)
+            if (names.size > 1) Text(names.drop(1).joinToString(" · "), style = text(11, Story.paper.copy(alpha = 0.65f), FontWeight.Normal).copy(lineHeight = 14.sp), maxLines = 1)
         }
     }
 }

@@ -327,6 +327,11 @@ fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: In
     val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
     val scale = maxOf(ceiling, checkout) * 1.04
     val fill = if (compared <= budget + 0.005) Theme.palette.success else if (compared <= ceiling + 0.005) Theme.palette.wheatInk else Theme.palette.tomato
+    // Jauge posée, remplie sur place depuis zéro à l'affichage (MotionKit).
+    val reduce = app.shreddish.ui.reduceMotion()
+    var shown by remember { mutableStateOf(reduce) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(if (reduce) 0 else 700), label = "budget")
     val line = Theme.palette.line
     val wheat = Theme.palette.wheat
     val ink = Theme.palette.ink
@@ -336,8 +341,8 @@ fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: In
         val radius = CornerRadius(h / 2, h / 2)
         drawRoundRect(line, size = Size(w, h), cornerRadius = radius)
         drawRect(wheat, topLeft = Offset((w * budget / scale).toFloat(), 0f), size = Size((w * (ceiling - budget) / scale).toFloat(), h))
-        if (checkout > cost + 0.5) drawRoundRect(fill.copy(alpha = if (basis == BudgetBasis.CHECKOUT) 0.45f else 0.3f), size = Size((w * minOf(checkout / scale, 1.0)).toFloat(), h), cornerRadius = radius)
-        drawRoundRect(fill, size = Size((w * minOf(cost / scale, 1.0)).toFloat(), h), cornerRadius = radius)
+        if (checkout > cost + 0.5) drawRoundRect(fill.copy(alpha = if (basis == BudgetBasis.CHECKOUT) 0.45f else 0.3f), size = Size((w * minOf(checkout / scale, 1.0)).toFloat() * grow, h), cornerRadius = radius)
+        drawRoundRect(fill, size = Size((w * minOf(cost / scale, 1.0)).toFloat() * grow, h), cornerRadius = radius)
         drawRect(ink, topLeft = Offset((w * budget / scale).toFloat() - 1, -4f), size = Size(2f * density, h + 8))
     }
 }
