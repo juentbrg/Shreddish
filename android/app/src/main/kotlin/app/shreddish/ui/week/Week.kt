@@ -1,5 +1,15 @@
 package app.shreddish.ui.week
 
+import app.shreddish.ui.zoom
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.WbTwilight
 import app.shreddish.ui.cascadeIn
 import app.shreddish.ui.pressScale
 import androidx.compose.foundation.background
@@ -27,6 +37,7 @@ import androidx.compose.material.icons.outlined.DinnerDining
 import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.LunchDining
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MonitorWeight
@@ -130,13 +141,12 @@ fun WeekScreen(
     // « Planifier la suite » : seulement sous le dernier planning actif, s'il n'est pas terminé.
     fun planNext(plan: PlanWithDays): (() -> Unit)? =
         if (hasKey && !busy && plan.plan.id == active.lastOrNull()?.plan?.id && !plan.endDay.isBefore(today)) ({ actions.plan(plan.endDay.plusDays(1)) }) else null
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ma_semaine), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
+    val showing = shown != null && (hasPlanAhead || selectedId != null)
+    app.shreddish.ui.LargeTitleLayout(
+        stringResource(R.string.ma_semaine),
+        actions = {
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.testTag("weekMenu")) {
-                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.options), tint = Theme.palette.ink)
-                }
+                app.shreddish.ui.CircleButton(Icons.Outlined.MoreHoriz, stringResource(R.string.options), Modifier.testTag("weekMenu")) { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (active.isNotEmpty()) {
                         DropdownMenuItem(
@@ -169,11 +179,14 @@ fun WeekScreen(
                     }
                 }
             }
-        }
-        if (shown != null && (hasPlanAhead || selectedId != null)) {
+                },
+        // Sélecteur de semaine épinglé sous le titre (`WeekNavigator` iOS).
+        pinned = { if (showing) WeekNavigator(weeks, shown!!, today, planNext(shown), Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 8.dp)) { selectedId = it } },
+    ) { scroll ->
+        Column(Modifier.fillMaxSize()) {
+        if (showing && shown != null) {
             val index = weeks.indexOfFirst { it.plan.id == shown.plan.id }
-            WeekNavigator(weeks, shown, today, planNext(shown), Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 8.dp)) { selectedId = it }
-            Box(Modifier.weight(1f).pointerInput(shown.plan.id, weeks.size) {
+            Box(scroll.weight(1f).pointerInput(shown.plan.id, weeks.size) {
                 // Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
                 var dx = 0f
                 detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -186,8 +199,9 @@ fun WeekScreen(
         } else {
             // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
             warning?.let { Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { WarningBanner(it) } }
-            EmptyState(active.isEmpty(), hasKey, busy) { actions.plan(today) }
+            Box(scroll.fillMaxSize()) { EmptyState(active.isEmpty(), hasKey, busy) { actions.plan(today) } }
         }
+    }
     }
     if (confirmDelete && shown != null) {
         AlertDialog(
@@ -285,7 +299,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
     val targets = plan.plan.targets
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         if (showHeader) WeekHeader(plan, today)
@@ -306,7 +320,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
         if (editable) BannedMealsBanner(plan, busy, actions)
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
-            DayHero(day, targets)
+            androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, targets) } }
             for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
                 PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
                     actions.openPrep(plan.plan.id, session.index)
@@ -330,10 +344,10 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
                 }
             }
             if (editable) {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { actions.regenerateDay(day.day.id) }, enabled = !busy, shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth().testTag("regenerateDay"),
-                ) { Text(stringResource(R.string.regenerer_cette_journee_92eb), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp)) }
+                PillButton(
+                    stringResource(R.string.regenerer_cette_journee_92eb), Modifier.testTag("regenerateDay"), enabled = !busy, prominent = false,
+                    icon = Icons.Outlined.Refresh,
+                ) { actions.regenerateDay(day.day.id) }
             }
         }
         WeekCard(plan, targets, actions) { actions.openPrep(plan.plan.id, null) }
@@ -348,8 +362,8 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
         }
         planNext?.let {
             PillButton(
-                stringResource(R.string.planifier_la_suite) + " · " + stringResource(R.string.des_le, Format.weekdayLong(plan.endDay.plusDays(1))),
-                Modifier.testTag("planNextWeek"), onClick = it,
+                stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = Icons.Outlined.EditCalendar,
+                subtitle = stringResource(R.string.des_le, Format.weekdayLong(plan.endDay.plusDays(1))), onClick = it,
             )
         }
     }
@@ -376,19 +390,16 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
 
 @Composable
 private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null) {
+    // `WarningBanner` iOS : alerte en tomate, action en bouton plein.
     Column(
-        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(16.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.WarningAmber, null, tint = Theme.palette.tomatoInk)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
+            Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomatoInk, modifier = Modifier.size(18.dp).padding(top = 2.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
         }
-        reduceCost?.let {
-            TextButton(onClick = it, modifier = Modifier.align(Alignment.End).testTag("reduceCost")) {
-                Text(stringResource(R.string.reduire_le_cout), color = Theme.palette.tomatoInk, fontWeight = FontWeight.Bold)
-            }
-        }
+        reduceCost?.let { PillButton(stringResource(R.string.reduire_le_cout), Modifier.testTag("reduceCost"), icon = Icons.Outlined.Autorenew, onClick = it) }
     }
 }
 
@@ -459,7 +470,7 @@ private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.prevu_ce_jour), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                app.shreddish.ui.RollingText(Format.kcal(totals.kcal), MaterialTheme.typography.displaySmall.copy(color = Theme.palette.ink))
+                app.shreddish.ui.RollingText(Format.kcal(totals.kcal), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(38), fontSize = 38.sp, lineHeight = 42.sp, color = Theme.palette.ink))
             }
             if (targets != null) {
                 // Spec 004 : glucides nettement au-dessus de la cible.
@@ -513,11 +524,16 @@ private fun MacroSplit(proteinG: Double, carbsG: Double, fatG: Double) {
 private data class TileStyle(val icon: ImageVector, val soft: @Composable () -> Color, val ink: @Composable () -> Color)
 
 private fun tile(type: MealType) = when (type) {
-    MealType.BREAKFAST -> TileStyle(Icons.Outlined.FreeBreakfast, { Theme.palette.carbsSoft }, { Theme.palette.carbsInk })
-    MealType.LUNCH -> TileStyle(Icons.Outlined.LunchDining, { Theme.palette.successSoft }, { Theme.palette.success })
-    MealType.SNACK -> TileStyle(Icons.Outlined.Cookie, { Theme.palette.proteinSoft }, { Theme.palette.proteinInk })
-    MealType.DINNER -> TileStyle(Icons.Outlined.DinnerDining, { Theme.palette.fatSoft }, { Theme.palette.fatInk })
+    // Mêmes symboles que l'app iOS : lever du soleil, soleil, carotte, lune étoilée.
+    MealType.BREAKFAST -> TileStyle(app.shreddish.ui.ShreddishIcons.Sunrise, { Theme.palette.carbsSoft }, { Theme.palette.carbsInk })
+    MealType.LUNCH -> TileStyle(Icons.Outlined.LightMode, { Theme.palette.successSoft }, { Theme.palette.success })
+    MealType.SNACK -> TileStyle(app.shreddish.ui.ShreddishIcons.Carrot, { Theme.palette.proteinSoft }, { Theme.palette.proteinInk })
+    MealType.DINNER -> TileStyle(app.shreddish.ui.ShreddishIcons.MoonStars, { Theme.palette.plumSoft }, { Theme.palette.plumInk })
 }
+
+/** Encre du moment du repas (libellé « Déjeuner · 12:30 »). */
+@Composable
+fun mealTypeInk(type: MealType) = tile(type).ink()
 
 @Composable
 fun mealTypeLabel(type: MealType) = stringResource(
@@ -532,7 +548,7 @@ fun mealTypeLabel(type: MealType) = stringResource(
 @Composable
 fun MealTile(type: MealType, size: Int = 44) {
     val style = tile(type)
-    Box(Modifier.size(size.dp).background(style.soft(), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).background(style.soft(), RoundedCornerShape((size * 0.3).dp)), contentAlignment = Alignment.Center) {
         Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size((size * 0.5).dp))
     }
 }
@@ -543,7 +559,7 @@ fun MealTile(type: MealType, size: Int = 44) {
 fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.pressScale(interaction).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card)
+        modifier.pressScale(interaction).fillMaxWidth().zoom("meal-${meal.id}").clip(RoundedCornerShape(20.dp)).background(Theme.palette.card)
             .combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick, onLongClick = onLongClick)
             .padding(10.dp).testTag("meal"),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -581,13 +597,13 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
     // Même ticket que l'onglet Courses : tous les repas, mangés compris (spec 019, FR-1904).
     val budget by androidx.compose.runtime.produceState<WeekBudget?>(null, plan) { value = actions.budget(plan) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(stringResource(R.string.la_semaine), "${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}")
+        SectionTitle(stringResource(R.string.la_semaine), Format.range(plan.plan.startDay, plan.endDay))
         Card(padding = 16) {
-            Row {
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                 if (targets != null) {
                     Stat(stringResource(R.string.cible_par_jour_5e06), Format.kcal(targets.targetKcal.toDouble()),
                         stringResource(R.string.p_g_l_2d0c, targets.proteinG, targets.carbsG, targets.fatG))
-                    Spacer(Modifier.width(14.dp))
+                    Box(Modifier.padding(horizontal = 14.dp).width(1.dp).fillMaxHeight().background(Theme.palette.line))
                 }
                 budget?.let { b ->
                     Column(Modifier.weight(1f)) {
@@ -595,7 +611,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                         Text(Format.cost(b.summary.checkoutEur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, maxLines = 1)
                         app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size, b.basis)
                         Spacer(Modifier.height(4.dp))
-                        app.shreddish.ui.shopping.BudgetBadge(b.summary.budgetCostEur(b.basis), b.preferences, plan.days.size)
+                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.budgetCostEur(b.basis), b.preferences, plan.days.size)
                     }
                 }
             }

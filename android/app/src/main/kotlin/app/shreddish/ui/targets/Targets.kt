@@ -1,5 +1,8 @@
 package app.shreddish.ui.targets
 
+import app.shreddish.ui.pressScaleClick
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -61,16 +64,13 @@ fun TargetsScreen(
     profile: ProfileEntity, targets: NutritionTargets, openSettings: () -> Unit = {}, weights: List<app.shreddish.data.WeightEntryEntity> = emptyList(),
     calibrationMessage: String? = null, actions: ProfileActions = ProfileActions(settings = openSettings),
 ) {
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.mon_profil), actions = {
+        app.shreddish.ui.CircleButton(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), Modifier.testTag("settings"), onClick = actions.settings)
+    }) { scroll ->
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        scroll.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.mon_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-            androidx.compose.material3.IconButton(onClick = actions.settings, modifier = Modifier.testTag("settings")) {
-                Icon(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), tint = Theme.palette.ink)
-            }
-        }
+    ){
         Hero(profile.goal, targets)
         WeightCard(profile, weights, actions.weighIn)
         calibrationMessage?.let {
@@ -99,7 +99,7 @@ fun TargetsScreen(
         }
         Tiles(profile, actions)
         if (profile.dailyActivity == null) {
-            Card(Modifier.clickable(onClick = actions.edit)) {
+            Card(Modifier.pressScaleClick(actions.edit)) {
                 Text(stringResource(R.string.precise_ton_activite_seances_intensite_pas_pour), color = Theme.palette.ink, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -111,6 +111,7 @@ fun TargetsScreen(
             }
         }
         Text(stringResource(R.string.estimations_pas_un_avis_medical), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+    }
     }
 }
 
@@ -182,7 +183,7 @@ private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Tile(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, soft: Color, ink: Color, tag: String, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).heightIn(min = 110.dp).background(Theme.palette.card, RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(14.dp).testTag(tag),
+        Modifier.weight(1f).heightIn(min = 110.dp).pressScaleClick(onClick).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag(tag),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(36.dp).background(soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp)) }
@@ -209,7 +210,7 @@ private fun Hero(goal: Goal, targets: NutritionTargets) {
             if (kotlin.math.abs(targets.breakdown.calorieAdjustment) > 0.001) Text(Format.percent(targets.breakdown.calorieAdjustment, signed = true), color = p.ink, style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold, modifier = Modifier.background(p.line, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
-        Text(Format.kcal(targets.targetKcal.toDouble()), style = MaterialTheme.typography.displaySmall, color = p.ink,
+        Text(Format.kcal(targets.targetKcal.toDouble()), style = MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(38), fontSize = 38.sp, lineHeight = 42.sp), color = p.ink,
             modifier = Modifier.testTag("targetKcal"))
         MacroBar(targets.proteinG.toDouble(), targets.carbsG.toDouble(), targets.fatG.toDouble())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -224,7 +225,7 @@ private fun Hero(goal: Goal, targets: NutritionTargets) {
 private fun Macro(label: String, grams: Int, soft: Color, ink: Color, modifier: Modifier) {
     Column(modifier.background(soft, RoundedCornerShape(14.dp)).padding(10.dp)) {
         Text(label, color = ink, style = MaterialTheme.typography.labelMedium)
-        Text("$grams g", color = ink, style = MaterialTheme.typography.titleLarge)
+        Text("$grams g", color = Theme.palette.ink, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -244,12 +245,17 @@ private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
             Step(stringResource(R.string.activite), "× ${Format.number(b.activityFactor, 3)}", signed(b.bmr * b.activityFactor - b.bmr))
         }
         b.calibrationKcal?.let { Step(stringResource(R.string.ajuste_par_tes_pesees), null, signed(it)) }
-        HorizontalDivider(color = Theme.palette.line)
         Step(stringResource(R.string.depense_estimee), null, Format.number(b.tdee, 0), strong = true)
         Step(goalLabel(profile.goal), Format.percent(b.calorieAdjustment, signed = true), signed(b.tdee * b.calorieAdjustment))
         if (targets.floorApplied) Step(stringResource(R.string.plancher_de_securite_e7ff), null, signed(b.floorKcal - b.tdee * (1 + b.calorieAdjustment)))
-        HorizontalDivider(color = Theme.palette.line)
-        Step(stringResource(R.string.ta_cible), null, Format.kcal(targets.targetKcal.toDouble()), strong = true)
+        // « Ta cible » en bandeau sombre, comme iOS.
+        Row(
+            Modifier.fillMaxWidth().background(Theme.palette.ink, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.ta_cible), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Theme.palette.paper)
+            Text(Format.kcal(targets.targetKcal.toDouble()), style = MaterialTheme.typography.titleLarge, color = Theme.palette.paper)
+        }
         Text(
             stringResource(R.string.proteines_g_kg_lipides_g_kg_glucides, Format.number(b.proteinPerKg), Format.number(b.fatPerKg)),
             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
@@ -259,13 +265,19 @@ private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
 
 @Composable
 private fun Step(title: String, detail: String?, value: String, strong: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink,
-                fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+    // Libellé, détail gris sur la même ligne, valeur à droite ; filet sous chaque étape (`CalculationLadder` iOS).
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)) { append(title) }
+                    if (detail != null) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 13.sp, color = Theme.palette.muted)) { append("  $detail") }
+                },
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink,
+            )
+            Text(value, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
         }
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
+        HorizontalDivider(color = Theme.palette.line)
     }
 }
 

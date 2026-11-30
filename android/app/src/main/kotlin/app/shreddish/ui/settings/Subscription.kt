@@ -1,5 +1,7 @@
 package app.shreddish.ui.settings
 
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -66,7 +68,9 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
     LaunchedEffect(Unit) { store.load() }
     LaunchedEffect(active) { if (active != null) close() }
     val trial = store.isEligibleForTrial
-    PushedScreen("", close, actions = { TextButton(onClick = close) { Text(stringResource(R.string.plus_tard), color = Theme.palette.ink) } }) {
+    PushedScreen("", close) {
+        // « Plus tard » en haut à gauche, comme la feuille iOS.
+        app.shreddish.ui.ToolbarTextButton(onClick = app.shreddish.ui.LocalSheetClose.current ?: close, modifier = Modifier.padding(top = 0.dp)) { Text(stringResource(R.string.plus_tard), color = Theme.palette.ink) }
         Text(stringResource(R.string.continue_avec_shreddish), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Benefit(Icons.Outlined.Restaurant, stringResource(R.string.une_semaine_de_menus_cales_sur_tes))
@@ -89,16 +93,16 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
         error?.let { Text(it, color = Theme.palette.tomato, style = MaterialTheme.typography.bodySmall) }
         Text(stringResource(if (trial) R.string.android_paywall_trial_note else R.string.android_paywall_note), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         Row {
-            TextButton(onClick = { scope.launch { store.refresh() } }) { Text(stringResource(R.string.restaurer_mes_achats), color = Theme.palette.accent) }
+            TextButton(onClick = { scope.launch { store.refresh() } }) { Text(stringResource(R.string.restaurer_mes_achats), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink) }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }, modifier = Modifier.testTag("redeemCode")) {
-                Text(stringResource(R.string.j_ai_un_code), color = Theme.palette.accent)
+                Text(stringResource(R.string.j_ai_un_code), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
             }
         }
         Row(Modifier.testTag("paywallLegal")) {
-            TextButton(onClick = { openLegal(false) }) { Text(stringResource(R.string.conditions_d_utilisation), color = Theme.palette.ink) }
+            TextButton(onClick = { openLegal(false) }) { Text(stringResource(R.string.conditions_d_utilisation), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink) }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.confidentialite), color = Theme.palette.ink) }
+            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.confidentialite), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink) }
         }
     }
 }
@@ -106,7 +110,7 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
 @Composable
 private fun Benefit(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Theme.palette.accent)
+        Icon(icon, null, tint = Theme.palette.ink)
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
     }
 }
@@ -180,13 +184,13 @@ fun SubscriptionScreen(store: SubscriptionStore, openPaywall: () -> Unit, back: 
             }
         } else {
             FormSection(footer = stringResource(R.string.un_abonnement_couvre_tout_le_foyer)) {
-                ChevronRow(stringResource(if (store.isEligibleForTrial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Modifier.testTag("openPaywall"), onClick = openPaywall)
+                app.shreddish.ui.ActionRow(stringResource(if (store.isEligibleForTrial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Icons.Outlined.AutoAwesome, Modifier.testTag("openPaywall"), onClick = openPaywall)
             }
         }
         FormSection {
-            ChevronRow(stringResource(R.string.j_ai_un_code), Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
+            app.shreddish.ui.ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
             RowDivider()
-            ChevronRow(stringResource(R.string.restaurer_mes_achats)) { scope.launch { store.refresh() } }
+            app.shreddish.ui.ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh) { scope.launch { store.refresh() } }
         }
     }
 }

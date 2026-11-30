@@ -1,5 +1,7 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.ui.unit.sp
+import app.shreddish.ui.cascadeIn
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -81,13 +83,10 @@ class JournalActions(
 fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
     val plan = PlanStore.focusPlan(plans, today)
     var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.journal), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-            if (plan != null) IconButton(onClick = { actions.summary(plan.plan.id) }, modifier = Modifier.testTag("weeklySummary")) {
-                Icon(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), tint = Theme.palette.ink)
-            }
-        }
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.journal), actions = {
+        if (plan != null) app.shreddish.ui.CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { actions.summary(plan.plan.id) }
+    }) { scroll ->
+        Column(scroll.fillMaxSize()) {
         if (plan == null) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
@@ -99,10 +98,11 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         val days = plan.days
         val default = days.firstOrNull { it.day.day == today }?.day?.dayKey ?: days.firstOrNull()?.day?.dayKey
         val key = selectedKey?.takeIf { k -> days.any { it.day.dayKey == k } } ?: default
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
             days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
         }
+    }
     }
 }
 
@@ -110,7 +110,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
 private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, actions: JournalActions) {
     val meals = day.meals
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
-    JournalHero(day, plan, isToday)
+    Box(Modifier.cascadeIn(0)) { JournalHero(day, plan, isToday) }
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
@@ -122,12 +122,14 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
             when (status) { MealStatus.EATEN -> Haptics.confirm(view); MealStatus.SKIPPED -> Haptics.reject(view); else -> Unit }
             actions.setStatus(meal.id, status, fraction)
         }
-        for (meal in meals) {
-            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
-            else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
+        meals.forEachIndexed { index, meal ->
+            Box(Modifier.cascadeIn(index + 1)) {
+                if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
+                else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
+            }
         }
     }
-    Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
+    Box(Modifier.cascadeIn(meals.size + 1)) { Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra) }
 }
 
 /** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */
@@ -150,7 +152,7 @@ private fun JournalHero(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean)
             }
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("actualKcal")) {
-            Text(Format.number(actual.kcal, 0), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
+            app.shreddish.ui.RollingText(Format.number(actual.kcal, 0), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink))
             if (target > 0) Text(stringResource(R.string.texte_012a, Format.kcal(target)), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
         }
         if (target > 0) Bar(actual.kcal / target, if (actual.kcal > target * 1.1) Theme.palette.tomato else Theme.palette.ink, Theme.palette.line, 8)
@@ -264,9 +266,7 @@ private fun Extras(extras: List<ExtraEntity>, add: () -> Unit, delete: (Long) ->
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.extras), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-            TextButton(onClick = add, modifier = Modifier.testTag("addExtra")) {
-                Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent); Text(stringResource(R.string.ajouter), color = Theme.palette.accent)
-            }
+            app.shreddish.ui.CompactButton(stringResource(R.string.ajouter), Modifier.testTag("addExtra"), icon = Icons.Outlined.Add, onClick = add)
         }
         if (extras.isEmpty()) Text(stringResource(R.string.tout_ce_qui_n_etait_pas_prevu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         for (extra in extras) {
