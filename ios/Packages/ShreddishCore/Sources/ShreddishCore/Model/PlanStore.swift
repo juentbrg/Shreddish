@@ -115,6 +115,7 @@ public enum PlanStore {
             let archive = sibling(of: plan, in: context)
             archive.isCurrent = false
             for day in started { archive.days.append(day) }
+            keepOwnSessions(archive)
             rebase(archive)
             rebuildShoppingList(for: archive, in: context)
         }
@@ -127,19 +128,29 @@ public enum PlanStore {
             let tailIDs = Set(tail.map(\.persistentModelID))
             plan.days.removeAll { tailIDs.contains($0.persistentModelID) }
             for day in tail { next.days.append(day) }
+            keepOwnSessions(next)
             rebase(next)
             rebuildShoppingList(for: next, in: context)
-        } else {
-            rebase(plan)
         }
+        keepOwnSessions(plan)
+        rebase(plan)
         rebuildShoppingList(for: plan, in: context)
     }
 
-    /// Planning vide aux mêmes cibles, même date de création et mêmes rangs de jours que `plan`.
+    /// Planning vide aux mêmes cibles, même date de création et mêmes rangs de jours que `plan` ; sessions de batch
+    /// cooking reprises, puis triées par `keepOwnSessions` une fois les jours répartis.
     private static func sibling(of plan: WeeklyPlan, in context: ModelContext) -> WeeklyPlan {
         let sibling = WeeklyPlan(startDay: plan.startDay, createdAt: plan.createdAt, targetsData: plan.targetsData)
+        sibling.prepSessions = plan.prepSessions
         context.insert(sibling)
         return sibling
+    }
+
+    /// Planning découpé : chaque session de batch cooking reste dans le planning qui contient son jour de cuisine
+    /// (avant `rebase`, rangs encore comptés depuis le premier jour d'origine).
+    private static func keepOwnSessions(_ plan: WeeklyPlan) {
+        let days = Set(plan.days.map(\.day))
+        plan.prepSessions = plan.prepSessions.filter { days.contains(plan.startDay.adding(days: $0.dayOffset)) }
     }
 
     /// Premier jour du planning recalé sur son premier jour restant ; rangs et sessions de batch cooking décalés.

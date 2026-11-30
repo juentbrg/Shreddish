@@ -77,9 +77,9 @@ class PlanStoreTest {
         assertEquals(listOf(today, today.plusDays(2), today.plusDays(4)), plans.map { it.plan.startDay })
         assertEquals(listOf(2, 2, 3), plans.map { it.days.size })
         assertEquals(listOf(0, 1, 2), plans[2].days.map { it.day.offset })
-        // Comme iOS (`sibling`) : le planning de la fin repart sans les sessions de batch cooking.
-        assertEquals(emptyList<Int>(), plans[2].plan.prepSessions.map { it.dayOffset })
-        assertEquals(listOf(5), plans[0].plan.prepSessions.map { it.dayOffset })
+        // Session du jour 5 : suit son jour de cuisine dans le planning de la fin (rang 1), plus dans le début.
+        assertEquals(listOf(1), plans[2].plan.prepSessions.map { it.dayOffset })
+        assertEquals(emptyList<Int>(), plans[0].plan.prepSessions.map { it.dayOffset })
         assertTrue(plans[1].days.flatMap { it.meals }.all { it.name.contains(" B") })
     }
 

@@ -374,6 +374,7 @@ class PlanStore(private val database: ShreddishDatabase) {
             val archive = sibling(plan.plan).copy(isCurrent = false)
             dao.insert(archive)
             for (day in started) dao.update(day.day.copy(planId = archive.id))
+            keepOwnSessions(archive.id)
             rebase(archive.id)
         }
         for (day in covered) if (day.day.day.isAfter(today)) dao.deleteDay(day.day.id)
@@ -384,13 +385,27 @@ class PlanStore(private val database: ShreddishDatabase) {
             val next = sibling(plan.plan).copy(pantryJson = plan.plan.pantryJson)
             dao.insert(next)
             for (day in tail) dao.update(day.day.copy(planId = next.id))
+            keepOwnSessions(next.id)
             rebase(next.id)
         }
+        keepOwnSessions(plan.plan.id)
         rebase(plan.plan.id)
     }
 
-    /** Planning vide aux mêmes cibles, même date de création et même premier jour. */
-    private fun sibling(plan: PlanEntity) = PlanEntity(startDayKey = plan.startDayKey, createdAtMillis = plan.createdAtMillis, targetsJson = plan.targetsJson)
+    /** Planning vide aux mêmes cibles, même date de création et même premier jour ; sessions reprises puis triées (`keepOwnSessions`). */
+    private fun sibling(plan: PlanEntity) =
+        PlanEntity(startDayKey = plan.startDayKey, createdAtMillis = plan.createdAtMillis, targetsJson = plan.targetsJson, prepSessionsJson = plan.prepSessionsJson)
+
+    /**
+     * Planning découpé : chaque session de batch cooking reste dans le planning qui contient son jour de cuisine
+     * (avant `rebase`, rangs encore comptés depuis le premier jour d'origine).
+     */
+    private suspend fun keepOwnSessions(planId: String) {
+        val plan = dao.plan(planId) ?: return
+        val days = dao.days(planId).map { it.day }.toSet()
+        val kept = plan.prepSessions.filter { plan.startDay.plusDays(it.dayOffset.toLong()) in days }
+        if (kept.size != plan.prepSessions.size) dao.update(plan.copy(prepSessionsJson = storeJson.encodeToString(ListSerializer(PrepSessionDTO.serializer()), kept)))
+    }
 
     /** Premier jour recalé sur le premier jour restant ; rangs et sessions de batch cooking décalés. */
     private suspend fun rebase(planId: String) {
