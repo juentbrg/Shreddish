@@ -22,4 +22,6 @@
     <string name="android_underweight">BMI under 18.5: no calorie deficit, target set to maintenance. Talk to a doctor before cutting.</string>
     <string name="android_measure_cm">%s (cm)</string>
     <string name="android_photos_private">Private: kept on your phone, never sent to the AI. Same light and pose each time.</string>
+    <string name="android_allow_in_settings">Allow in settings</string>
+    <string name="android_reminders_channel">Reminders</string>
 </resources>

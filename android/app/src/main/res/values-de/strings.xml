@@ -22,4 +22,6 @@
     <string name="android_underweight">BMI unter 18,5: kein Kaloriendefizit, Ziel auf Erhaltung. Sprich vor einer Diät mit einer Ärztin oder einem Arzt.</string>
     <string name="android_measure_cm">%s (cm)</string>
     <string name="android_photos_private">Privat: bleiben auf deinem Handy, nie an die KI gesendet. Jedes Mal gleiches Licht und gleiche Pose.</string>
+    <string name="android_allow_in_settings">In den Einstellungen erlauben</string>
+    <string name="android_reminders_channel">Erinnerungen</string>
 </resources>

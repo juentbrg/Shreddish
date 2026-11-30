@@ -22,4 +22,6 @@
     <string name="android_underweight">IMC sous 18,5 : pas de déficit calorique, cible à l\'entretien. Parles-en à un médecin avant une sèche.</string>
     <string name="android_measure_cm">%s (cm)</string>
     <string name="android_photos_private">Privées : gardées sur ton téléphone, jamais envoyées à l\'IA. Même lumière et même pose à chaque fois.</string>
+    <string name="android_allow_in_settings">Autoriser dans les réglages</string>
+    <string name="android_reminders_channel">Rappels</string>
 </resources>

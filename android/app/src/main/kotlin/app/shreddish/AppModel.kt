@@ -151,6 +151,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         scope.launch {
             kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables(); photosDir.deleteRecursively() }
             _calibrationMessage.value = null
+            reminders.clear(); _notificationSettings.value = reminders.settings; reminders.reschedule()
             prices.clear(); prices.refresh()
             setConsent(false)
             context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
@@ -219,6 +220,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             }
             _state.update { AIState(warningMessage = describe(warnings), undoable = it.undoable) }
             recipes.fillMissing()
+            reschedule()
         } catch (e: CancellationException) {
             _state.update { AIState() }
             throw e
@@ -391,6 +393,23 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun deleteRecipe(id: String) { scope.launch { database.recipes().delete(id) } }
 
     val calibration = Calibration(context, database)
+    /** Rappels locaux (spec 016). */
+    val reminders = app.shreddish.notifications.Reminders(context, database)
+    private val _notificationSettings = MutableStateFlow(reminders.settings)
+    val notificationSettings: StateFlow<app.shreddish.notifications.NotificationSettings> = _notificationSettings
+
+    fun saveNotificationSettings(settings: app.shreddish.notifications.NotificationSettings) {
+        reminders.settings = settings
+        _notificationSettings.value = settings
+        reschedule()
+    }
+
+    /** Écran à ouvrir (toucher d'un rappel) : nature, jour, rang du repas. */
+    data class DeepLink(val kind: String, val dayKey: Int, val order: Int)
+    val deepLink = MutableStateFlow<DeepLink?>(null)
+
+    /** Rappels recalculés : plannings, coches et pesées à jour. */
+    fun reschedule() { scope.launch { runCatching { reminders.reschedule() } } }
     private val _calibrationMessage = MutableStateFlow<String?>(null)
     /** Dernier ajustement de calibration appliqué (spec 002). */
     val calibrationMessage: StateFlow<String?> = _calibrationMessage
@@ -402,6 +421,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
             prices.refresh()
             calibration.calibrateIfDue()?.let { _calibrationMessage.value = it }
             recipes.fillMissing()
+            app.shreddish.notifications.Reminders.ensureChannel(context)
+            reminders.reschedule()
         }
     }
 
