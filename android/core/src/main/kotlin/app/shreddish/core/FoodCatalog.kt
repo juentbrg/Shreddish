@@ -14,9 +14,18 @@ data class Food(val code: Int, val name: String, val group: Int, val per100g: Ma
 
 /** Table Ciqual 2025 (ANSES, Licence Ouverte), lue dans `ciqual.json` (même fichier que l'app iOS). */
 class FoodCatalog(val foods: List<Food>) {
-    private val byCode = foods.associateBy { it.code }
+    private val byCode = HashMap<Int, Food>().apply { for (food in foods) putIfAbsent(food.code, food) }
+    /** Mots de chaque aliment (`FoodMatcher.tokens`), calculés une fois. */
+    internal val tokens: List<List<String>> = foods.map { FoodMatcher.tokens(it.name) }
+    /** Mot → positions des aliments qui le contiennent. */
+    private val index: Map<String, List<Int>> = HashMap<String, MutableList<Int>>().apply {
+        tokens.forEachIndexed { position, words -> for (word in words.toSet()) getOrPut(word) { mutableListOf() } += position }
+    }
 
     fun food(code: Int): Food? = byCode[code]
+
+    /** Positions des aliments partageant au moins un mot avec la requête. */
+    internal fun candidatePositions(words: List<String>): Set<Int> = words.flatMap { index[it] ?: emptyList() }.toSet()
 
     companion object {
         val shared: FoodCatalog by lazy {

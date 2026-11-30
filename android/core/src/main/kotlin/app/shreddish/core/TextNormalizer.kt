@@ -39,7 +39,7 @@ object TextNormalizer {
 
     /** Mots au singulier, ponctuation retirée : « Beurre d'arachides, » → [beurre, d, arachide]. */
     fun words(text: String): List<String> = wordsMemo.memo(text) { raw ->
-        val letters = buildString { basic(raw).forEach { append(if (it.isLetter() || it.isDigit()) it else ' ') } }
+        val letters = buildString { basic(raw).forEach { append(if (it.isLetter() || FoodMatcher.isNumber(it)) it else ' ') } }
         singular(letters).split(' ').filter { it.isNotEmpty() }
     }
 
