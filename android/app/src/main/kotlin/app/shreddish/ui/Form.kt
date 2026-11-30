@@ -71,6 +71,8 @@ import app.shreddish.ui.theme.Theme
 @Composable
 fun PushedScreen(
     title: String, back: () -> Unit, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {},
+    /** Faux : contenu qui défile lui-même (liste paresseuse, planning). */
+    scrolls: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
@@ -81,11 +83,11 @@ fun PushedScreen(
             Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f), maxLines = 1)
             actions()
         }
-        Column(
+        if (scrolls) Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
             content = content,
-        )
+        ) else Column(Modifier.fillMaxSize(), content = content)
     }
 }
 
