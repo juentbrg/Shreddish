@@ -381,8 +381,8 @@ fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, sh
         Text(stringResource(R.string.t_30_jours_de_seche), style = display(30, p.onAccent))
         if (before != null && after != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Photo(before, stringResource(R.string.android_before))
-                Photo(after, stringResource(R.string.android_now))
+                Photo(before, stringResource(R.string.avant))
+                Photo(after, stringResource(R.string.maintenant))
             }
         }
         if (report.curve.size >= 2) {
@@ -397,9 +397,9 @@ fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, sh
             }
         }
         Column(Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (showNumbers) report.weightChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} kg", stringResource(R.string.android_on_scale)) }
-            if (showNumbers) report.waistChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} cm", stringResource(R.string.android_waist_change)) }
-            report.adherence?.let { BigStat("${Math.round(it * 100)} %", stringResource(R.string.android_meals_followed)) }
+            if (showNumbers) report.weightChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} kg", stringResource(R.string.sur_la_balance)) }
+            if (showNumbers) report.waistChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} cm", stringResource(R.string.de_tour_de_taille)) }
+            report.adherence?.let { BigStat("${Math.round(it * 100)} %", stringResource(R.string.des_repas_suivis)) }
         }
         Spacer(Modifier.weight(1f))
         Watermark()

@@ -88,7 +88,7 @@ fun TargetsScreen(
                 TargetWarning.FLOOR_APPLIED -> stringResource(R.string.cible_ramenee_au_plancher_de_securite_descendre)
                 TargetWarning.FAT_REDUCED -> stringResource(R.string.lipides_abaisses_minimum_0_6_g_kg)
                 TargetWarning.CARBS_AT_ZERO -> stringResource(R.string.proteines_et_lipides_couvrent_deja_toute_la)
-                TargetWarning.UNDERWEIGHT_NO_DEFICIT -> stringResource(R.string.android_underweight)
+                TargetWarning.UNDERWEIGHT_NO_DEFICIT -> stringResource(R.string.imc_sous_18_5_pas_de_deficit)
             }
             Card {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

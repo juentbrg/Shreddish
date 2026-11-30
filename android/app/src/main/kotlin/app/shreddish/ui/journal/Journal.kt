@@ -108,7 +108,7 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
     JournalHero(day, plan, isToday)
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.android_meals_of_day), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
+        SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         for (meal in meals) {
             if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }
             else MealStatusRow(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }

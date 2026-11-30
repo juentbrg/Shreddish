@@ -133,7 +133,7 @@ fun WeightTrendSection(entries: List<WeightEntryEntity>, goal: Goal?) {
     val rate = WeightTrend.weeklyLossRate(points) ?: return
     FormSection(stringResource(R.string.rythme)) {
         FormRow(stringResource(if (rate >= 0) R.string.perte_moyenne else R.string.prise_moyenne)) {
-            Text(stringResource(R.string.android_rate_per_week, Format.number(kotlin.math.abs(rate), 2)), color = Theme.palette.muted)
+            Text(stringResource(R.string.semaine_2e9c, Format.number(kotlin.math.abs(rate), 2)), color = Theme.palette.muted)
         }
         if (goal != null && WeightTrend.isTooFast(points, goal)) {
             Row(Modifier.padding(16.dp).testTag("tooFast"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -277,8 +277,8 @@ fun BodyProgressScreen(
             val last = photos.lastOrNull()
             if (first != null && last != null && first.id != last.id) {
                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PhotoTile(first, photosDir, stringResource(R.string.android_before), Modifier.weight(1f), deletePhoto)
-                    PhotoTile(last, photosDir, stringResource(R.string.android_now), Modifier.weight(1f), deletePhoto)
+                    PhotoTile(first, photosDir, stringResource(R.string.avant), Modifier.weight(1f), deletePhoto)
+                    PhotoTile(last, photosDir, stringResource(R.string.maintenant), Modifier.weight(1f), deletePhoto)
                 }
             } else if (first != null) {
                 Box(Modifier.padding(8.dp)) { PhotoTile(first, photosDir, Format.capitalizedFirst(Format.weekdayLong(first.day)), Modifier.fillMaxWidth(), deletePhoto) }
@@ -310,14 +310,14 @@ private fun PhotoTile(photo: PhotoEntity, dir: File, label: String, modifier: Mo
 
 @Composable
 private fun measurementSummary(entry: MeasurementEntity) = listOf(
-    stringResource(R.string.tour_de_taille) to entry.waistCm, stringResource(R.string.android_hips) to entry.hipsCm, stringResource(R.string.android_chest) to entry.chestCm,
-    stringResource(R.string.android_arm) to entry.armCm, stringResource(R.string.android_thigh) to entry.thighCm,
+    stringResource(R.string.tour_de_taille) to entry.waistCm, stringResource(R.string.hanches) to entry.hipsCm, stringResource(R.string.poitrine) to entry.chestCm,
+    stringResource(R.string.bras) to entry.armCm, stringResource(R.string.cuisse) to entry.thighCm,
 ).mapNotNull { (label, value) -> value?.let { "$label ${Format.number(it)} cm" } }.joinToString(" · ")
 
 /** Saisie des mensurations du jour (`MeasurementEditView`). */
 @Composable
 fun MeasurementScreen(save: (MeasurementEntity) -> Unit, back: () -> Unit) {
-    val labels = listOf(stringResource(R.string.tour_de_taille), stringResource(R.string.android_hips), stringResource(R.string.android_chest), stringResource(R.string.android_arm), stringResource(R.string.android_thigh))
+    val labels = listOf(stringResource(R.string.tour_de_taille), stringResource(R.string.hanches), stringResource(R.string.poitrine), stringResource(R.string.bras), stringResource(R.string.cuisse))
     var values by remember { mutableStateOf(List(5) { "" }) }
     fun parse(text: String) = Format.parse(text)?.takeIf { it in 10.0..250.0 }
     val can = values.any { parse(it) != null }
@@ -364,7 +364,7 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
 @Composable
 private fun Override(title: String, value: Double?, default: Double, range: ClosedFloatingPointRange<Double>, step: Double, format: (Double) -> String, change: (Double?) -> Unit) {
     FormSection(title) {
-        ToggleRow(stringResource(R.string.android_customize), value != null) { change(if (it) default else null) }
+        ToggleRow(stringResource(R.string.personnaliser), value != null) { change(if (it) default else null) }
         RowDivider()
         if (value != null) {
             FormRow(format(value)) {
@@ -398,7 +398,7 @@ fun CalibrationScreen(
             is CalibrationOutcome.InsufficientData -> FormSection(stringResource(R.string.pas_encore_assez_de_donnees), stringResource(R.string.coche_tous_tes_repas_et_pese_toi)) {
                 ProgressRow(stringResource(R.string.jours_de_journal_complets), outcome.completeDays, EnergyCalibration.REQUIRED_COMPLETE_DAYS)
                 RowDivider()
-                ProgressRow(stringResource(R.string.android_weight_span_days), outcome.weightSpanDays, EnergyCalibration.REQUIRED_WEIGHT_SPAN_DAYS)
+                ProgressRow(stringResource(R.string.jours_couverts_par_les_pesees), outcome.weightSpanDays, EnergyCalibration.REQUIRED_WEIGHT_SPAN_DAYS)
             }
             is CalibrationOutcome.Implausible -> FormSection(stringResource(R.string.estimation_ecartee)) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
