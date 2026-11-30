@@ -386,6 +386,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     fun deleteExtra(id: Long) { scope.launch { database.journal().deleteExtra(id) } }
 
+    fun saveRecipe(recipe: app.shreddish.data.SavedRecipeEntity) { scope.launch { database.recipes().save(recipe) } }
+    fun deleteRecipe(id: String) { scope.launch { database.recipes().delete(id) } }
+
     fun toggleSaved(meal: app.shreddish.core.MealDTO) { scope.launch { database.recipes().toggle(meal) } }
 
     fun updateMeal(mealId: Long, meal: app.shreddish.core.MealDTO) { scope.launch { store.updateMeal(mealId, meal) } }
