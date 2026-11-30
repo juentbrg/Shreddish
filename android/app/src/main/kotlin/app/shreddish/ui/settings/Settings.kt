@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Restaurant
@@ -64,6 +65,9 @@ class SettingsActions(
     val profile: () -> Unit,
     val macros: () -> Unit,
     val eraseAll: () -> Unit,
+    val subscription: () -> Unit = {},
+    /** Détail de la ligne Abonnement. */
+    val subscriptionDetail: String = "",
 )
 
 /** Réglages (portage de `SettingsView` iOS) : profil, programme, application, compte. */
@@ -121,6 +125,8 @@ fun SettingsScreen(
             }
         }
         Group(stringResource(R.string.compte)) {
+            SettingRow(stringResource(R.string.abonnement), actions.subscriptionDetail, Icons.Outlined.AutoAwesome, Theme.palette.wheatInk, "subscriptionSettings", actions.subscription)
+            RowDivider()
             SettingRow(
                 stringResource(R.string.confidentialite), stringResource(R.string.export_consentement_conditions),
                 Icons.Outlined.Lock, Theme.palette.success, "privacySettings", actions.privacy,

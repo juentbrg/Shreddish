@@ -52,6 +52,8 @@ data class AIState(
     val warningMessage: String? = null,
     /** Action demandée sans accord : écran d'accord affiché. */
     val needsConsent: Boolean = false,
+    /** Action demandée sans abonnement (paiement exigé) : écran d'abonnement affiché. */
+    val needsPaywall: Boolean = false,
     /** Dernier repas remplacé à la main : on peut le remettre. */
     val undoable: ReplacedMeal? = null,
     /** Courses au-dessus du plafond après la génération : « Réduire le coût » proposé. */
@@ -108,6 +110,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     fun dismissError() = _state.update { it.copy(errorMessage = null) }
     fun dismissConsent() = _state.update { it.copy(needsConsent = false) }
+    fun dismissPaywall() = _state.update { it.copy(needsPaywall = false) }
+
+    /** Abonnement Google Play ; exigé seulement hors debug (comme iOS en Release). */
+    val subscriptions = app.shreddish.billing.SubscriptionStore(context, scope, enforced = !BuildConfig.DEBUG)
     fun grantConsent() {
         consent.grant()
         _consentGranted.value = true
@@ -295,6 +301,12 @@ class AppModel(private val context: Context, private val database: ShreddishData
         if (_state.value.isBusy) return Outcome.DEFERRED
         if (!consent.isGranted) {
             _state.update { it.copy(needsConsent = true) }
+            return Outcome.DEFERRED
+        }
+        // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
+        if (!subscriptions.hasAccess) subscriptions.refresh()
+        if (!subscriptions.hasAccess) {
+            _state.update { it.copy(needsPaywall = true) }
             return Outcome.DEFERRED
         }
         _state.update { AIState(busyMessage = message, liveWeek = liveWeek, undoable = it.undoable) }
