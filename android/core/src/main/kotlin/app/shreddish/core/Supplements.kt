@@ -1,0 +1,88 @@
+package app.shreddish.core
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class SupplementKind(val raw: String) {
+    @SerialName("macro") MACRO("macro"), @SerialName("dose") DOSE("dose");
+
+    companion object {
+        /** Devine la nature depuis le nom ; modifiable par l'utilisateur. */
+        fun infer(name: String): SupplementKind {
+            val key = TextNormalizer.basic(name)
+            val macroWords = listOf("whey", "protein", "proteine", "caseine", "casein", "gainer", "barre", "isolat", "mass")
+            return if (macroWords.any { key.contains(it) }) MACRO else DOSE
+        }
+    }
+}
+
+@Serializable
+enum class SupplementUnit(val raw: String) {
+    @SerialName("g") G("g"), @SerialName("mg") MG("mg"), @SerialName("µg") UG("µg"), @SerialName("ml") ML("ml"),
+    @SerialName("gelule") GELULE("gelule"), @SerialName("comprime") COMPRIME("comprime"), @SerialName("sachet") SACHET("sachet"),
+}
+
+/** Détail d'un complément possédé (spec 007). */
+@Serializable
+data class SupplementInfo(
+    val kind: SupplementKind? = null,
+    val servingG: Double? = null,
+    val kcalPerServing: Double? = null,
+    val proteinPerServingG: Double? = null,
+    val carbsPerServingG: Double? = null,
+    val fatPerServingG: Double? = null,
+    val doseAmount: Double? = null,
+    val doseUnit: SupplementUnit? = null,
+    val dosesPerDay: Int? = null,
+    val flavor: String? = null,
+) {
+    fun resolvedKind(name: String) = kind ?: SupplementKind.infer(name)
+}
+
+/** Complément possédé envoyé à l'IA (spec 007), JSON snake_case comme l'app iOS. */
+@Serializable
+data class OwnedSupplement(
+    val name: String,
+    val kind: SupplementKind,
+    @SerialName("serving_g") val servingG: Double? = null,
+    @SerialName("kcal_per_serving") val kcalPerServing: Double? = null,
+    @SerialName("protein_g_per_serving") val proteinGPerServing: Double? = null,
+    @SerialName("carbs_g_per_serving") val carbsGPerServing: Double? = null,
+    @SerialName("fat_g_per_serving") val fatGPerServing: Double? = null,
+    val dose: String? = null,
+    @SerialName("doses_per_day") val dosesPerDay: Int? = null,
+    val flavor: String? = null,
+) {
+    /** Macros pour `grams` g d'après la dose saisie ; null sans valeurs saisies. */
+    fun macros(grams: Double?): MacroTotals? {
+        if (kind != SupplementKind.MACRO || grams == null) return null
+        val serving = servingG ?: return null
+        if (serving <= 0) return null
+        val protein = proteinGPerServing ?: return null
+        val factor = grams / serving
+        val carbs = carbsGPerServing ?: 0.0
+        val fat = fatGPerServing ?: 0.0
+        val kcal = kcalPerServing ?: (4 * protein + 4 * carbs + 9 * fat)
+        return MacroTotals(kcal * factor, protein * factor, carbs * factor, fat * factor)
+    }
+
+    companion object {
+        fun of(name: String, info: SupplementInfo = SupplementInfo()): OwnedSupplement {
+            val flavor = info.flavor?.trim()?.ifEmpty { null }
+            return when (val kind = info.resolvedKind(name)) {
+                SupplementKind.MACRO -> OwnedSupplement(
+                    name, kind, info.servingG, info.kcalPerServing, info.proteinPerServingG, info.carbsPerServingG, info.fatPerServingG,
+                    flavor = flavor,
+                )
+                SupplementKind.DOSE -> {
+                    val dose = info.doseAmount?.let { amount ->
+                        val value = if (amount.roundedSwift() == amount) amount.toLong().toString() else amount.toString()
+                        "$value ${(info.doseUnit ?: SupplementUnit.G).raw}"
+                    }
+                    OwnedSupplement(name, kind, dose = dose, dosesPerDay = info.dosesPerDay, flavor = flavor)
+                }
+            }
+        }
+    }
+}

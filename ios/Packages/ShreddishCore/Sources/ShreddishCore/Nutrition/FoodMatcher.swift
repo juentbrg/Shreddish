@@ -45,7 +45,12 @@ public enum FoodMatcher {
         guard !query.isEmpty else { return [] }
         return catalog.candidatePositions(for: query)
             .map { Candidate(food: catalog.foods[$0], score: score(query: query, food: catalog.tokens[$0]), tokens: catalog.tokens[$0]) }
-            .sorted { $0.score != $1.score ? $0.score > $1.score : $0.food.name.count < $1.food.name.count }
+            .sorted {
+                // Égalité : nom le plus court, puis code Ciqual (ordre stable, identique sur Android).
+                if $0.score != $1.score { return $0.score > $1.score }
+                if $0.food.name.count != $1.food.name.count { return $0.food.name.count < $1.food.name.count }
+                return $0.food.code < $1.food.code
+            }
     }
 
     static func score(query: [String], food: [String]) -> Double {
