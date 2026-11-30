@@ -149,7 +149,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
     /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
     fun eraseAll() {
         scope.launch {
-            kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables() }
+            kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables(); photosDir.deleteRecursively() }
+            _calibrationMessage.value = null
             prices.clear(); prices.refresh()
             setConsent(false)
             context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
@@ -388,6 +389,64 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     fun saveRecipe(recipe: app.shreddish.data.SavedRecipeEntity) { scope.launch { database.recipes().save(recipe) } }
     fun deleteRecipe(id: String) { scope.launch { database.recipes().delete(id) } }
+
+    val calibration = Calibration(context, database)
+    private val _calibrationMessage = MutableStateFlow<String?>(null)
+    /** Dernier ajustement de calibration appliqué (spec 002). */
+    val calibrationMessage: StateFlow<String?> = _calibrationMessage
+    fun dismissCalibration() { _calibrationMessage.value = null }
+
+    /** À l'ouverture : prix et calibration hebdomadaire si due. */
+    fun onLaunch() {
+        scope.launch {
+            prices.refresh()
+            calibration.calibrateIfDue()?.let { _calibrationMessage.value = it }
+            recipes.fillMissing()
+        }
+    }
+
+    /** Pesée du jour (remplace celle du même jour). */
+    fun saveWeight(kg: Double) { scope.launch { database.profiles().saveWeight(app.shreddish.data.WeightEntryEntity(LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }, kg, System.currentTimeMillis())) } }
+    fun deleteWeight(dayKey: Int) { scope.launch { database.profiles().deleteWeight(dayKey) } }
+
+    /** Poids du profil recalé sur la dernière pesée : cibles recalculées. */
+    fun recalcTargets(kg: Double) { scope.launch { database.profiles().read()?.let { database.profiles().save(it.copy(weightKg = kg)) } } }
+
+    fun saveProfile(profile: app.shreddish.data.ProfileEntity) { scope.launch { database.profiles().save(profile) } }
+
+    fun recalibrate(observed: Double) {
+        scope.launch { database.profiles().read()?.let { p -> calibration.apply(observed, p)?.let { _calibrationMessage.value = it } } }
+    }
+
+    fun resetCalibration() {
+        scope.launch { database.profiles().read()?.let { database.profiles().save(it.copy(tdeeAdjustmentKcal = null, lastCalibrationAtMillis = null)) }; _calibrationMessage.value = null }
+    }
+
+    fun saveMeasurement(entry: app.shreddish.data.MeasurementEntity) { scope.launch { database.progress().save(entry) } }
+    fun deleteMeasurement(id: String) { scope.launch { database.progress().deleteMeasurement(id) } }
+
+    val photosDir: java.io.File get() = java.io.File(context.filesDir, "photos").apply { mkdirs() }
+
+    /** Photo réduite à 1600 px de côté, JPEG, gardée dans le stockage interne (jamais envoyée). */
+    fun addPhoto(uri: android.net.Uri) {
+        scope.launch {
+            val name = java.util.UUID.randomUUID().toString() + ".jpg"
+            val ok = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: return@runCatching false
+                    val ratio = minOf(1f, 1600f / maxOf(source.width, source.height))
+                    val bitmap = if (ratio < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * ratio).toInt(), (source.height * ratio).toInt(), true) else source
+                    java.io.File(photosDir, name).outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+                    true
+                }.getOrDefault(false)
+            }
+            if (ok) database.progress().save(app.shreddish.data.PhotoEntity(dayKey = LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }, fileName = name))
+        }
+    }
+
+    fun deletePhoto(photo: app.shreddish.data.PhotoEntity) {
+        scope.launch { database.progress().deletePhoto(photo.id); java.io.File(photosDir, photo.fileName).delete() }
+    }
 
     fun toggleSaved(meal: app.shreddish.core.MealDTO) { scope.launch { database.recipes().toggle(meal) } }
 

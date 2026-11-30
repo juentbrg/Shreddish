@@ -89,6 +89,15 @@ interface ProfileDao {
 
     @Query("SELECT * FROM weight_entry ORDER BY dayKey")
     fun weights(): Flow<List<WeightEntryEntity>>
+
+    @Query("SELECT * FROM weight_entry ORDER BY dayKey")
+    suspend fun allWeights(): List<WeightEntryEntity>
+
+    @Query("DELETE FROM weight_entry WHERE dayKey = :dayKey")
+    suspend fun deleteWeight(dayKey: Int)
+
+    @Query("SELECT * FROM profile WHERE id = 1")
+    suspend fun read(): ProfileEntity?
 }
 
 /**
@@ -96,7 +105,7 @@ interface ProfileDao {
  * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
  */
 @Database(
-    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class],
+    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class],
     version = 1,
     exportSchema = true,
 )
@@ -108,6 +117,7 @@ abstract class ShreddishDatabase : RoomDatabase() {
     abstract fun recipes(): SavedRecipeDao
     abstract fun journal(): JournalDao
     abstract fun shopping(): ShoppingDao
+    abstract fun progress(): ProgressDao
 
     companion object {
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
