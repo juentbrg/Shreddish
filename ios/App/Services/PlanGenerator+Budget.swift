@@ -3,86 +3,102 @@ import ShreddishCore
 
 /// Spec 018 : budget vérifié sur le coût calculé par l'application (table de prix), plus par l'IA.
 extension PlanGenerator {
-    /// Appels au plus pour faire baisser les courses d'une semaine (spec 027).
-    static let maxCostRetries = 6
-
-    /// Semaine au-dessus du plafond (spec 027) : les repas les plus chers, assez pour combler l'écart au budget en
-    /// divisant leur coût par deux (6 au plus), renvoyés à l'IA avec le total des courses ; chaque remplaçant est
-    /// gardé si la semaine coûte moins sans s'écarter des cibles du jour. `locked` : repas à garder (« jour-rang »),
-    /// en plus des recettes sauvegardées et des repas de session.
+    /// Semaine au-dessus du plafond (spec 027, FR-2703) : jusqu'à `BudgetReduction.maxRounds` tours ; à chaque tour,
+    /// les repas qui utilisent les lignes de courses les plus chères (6 au plus) sont renvoyés à l'IA sans ces
+    /// produits ; les remplaçants d'une même ligne sont essayés ensemble (un paquet ne disparaît du ticket que si
+    /// tous ses repas changent), puis un par un, et gardés si la semaine coûte moins sans s'écarter des cibles du jour
+    /// ni répéter les plats. Arrêt sous le plafond ou quand un tour gagne moins de 1 €. `locked` : repas à garder
+    /// (« jour-rang »), en plus des recettes sauvegardées et des repas de session.
     func retryOverBudgetMeals(_ days: [DayPlanDTO], ctx: Context, locked: Set<String> = []) async -> [DayPlanDTO] {
-        let weekCost = Self.weekCost(of: days, ctx: ctx)
-        let budget = ctx.constraints.weeklyBudgetEur
-        guard ctx.constraints.budgetCeilingEur > 0, !days.isEmpty, weekCost > ctx.constraints.budgetCeilingEur + 0.01 else {
-            return days
+        let ceiling = ctx.constraints.budgetCeilingEur
+        guard ceiling > 0, !days.isEmpty else { return days }
+        var result = days
+        var avoid = days.flatMap(\.meals).map(\.name)
+        for _ in 0..<BudgetReduction.maxRounds {
+            let before = Self.weekCost(of: result, ctx: ctx)
+            guard before > ceiling + 0.01 else { break }
+            result = await reductionRound(result, cost: before, ctx: ctx, locked: locked, avoid: avoid)
+            avoid += result.flatMap(\.meals).map(\.name).filter { !avoid.contains($0) }
+            if before - Self.weekCost(of: result, ctx: ctx) < BudgetReduction.minRoundGainEur { break }
         }
-        let excess = weekCost - budget
-        let picked = Self.costlyMeals(days, excess: excess, locked: locked, recipeNames: Set(ctx.recipes.map(\.name)))
+        return result
+    }
+
+    /// Un tour de réduction : remplaçants demandés en parallèle, puis appliqués par ligne de courses.
+    private func reductionRound(
+        _ days: [DayPlanDTO], cost: Double, ctx: Context, locked: Set<String>, avoid: [String]
+    ) async -> [DayPlanDTO] {
+        let budget = ctx.constraints.weeklyBudgetEur
+        let picked = BudgetReduction.targets(
+            days, excess: cost - budget, locked: locked, recipeNames: Set(ctx.recipes.map(\.name)),
+            owned: ctx.constraints.ownedSupplements, pantry: ctx.pantry
+        )
         guard !picked.isEmpty else { return days }
-        // Part à retirer de chaque repas choisi, 65 % au plus.
-        let cut = min(excess / picked.reduce(0) { $0 + $1.cost }, 0.65)
         let bought = Self.weekIngredients(days)
-        let avoid = days.flatMap(\.meals).map(\.name)
-        var replacements: [MealSlot: MealDTO] = [:]
-        await withTaskGroup(of: (MealSlot, MealDTO?).self) { group in
-            for slot in picked {
-                guard let day = days.first(where: { $0.dayOffset == slot.offset }) else { continue }
-                let meal = day.meals[slot.index]
-                let limit = meal.costEur * (1 - cut)
+        var replacements: [BudgetReduction.Target: MealDTO] = [:]
+        await withTaskGroup(of: (BudgetReduction.Target, MealDTO?).self) { group in
+            for target in picked {
+                guard let day = days.first(where: { $0.dayOffset == target.offset }) else { continue }
+                let meal = day.meals[target.index]
                 let feedback = PromptBuilder.weekOverBudgetFeedback(
-                    weekCostEur: weekCost, budgetEur: budget, mealCostEur: meal.costEur, limitEur: limit,
-                    expensive: Array(meal.ingredients.sorted { $0.costEur > $1.costEur }.prefix(3)), weekIngredients: bought
+                    weekCostEur: cost, budgetEur: budget, mealCostEur: meal.costEur, drop: target.drop,
+                    weekIngredients: bought.filter { !target.drop.contains($0) }
                 )
                 group.addTask {
-                    (slot, await self.cheaperMeal(at: slot.index, in: day, limit: limit, feedback: feedback, avoid: avoid, ctx: ctx))
+                    (target, await self.cheaperMeal(at: target.index, in: day, drop: target.drop, feedback: feedback, avoid: avoid, ctx: ctx))
                 }
             }
-            for await (slot, meal) in group {
-                if let meal { replacements[slot] = meal }
+            for await (target, meal) in group {
+                if let meal { replacements[target] = meal }
             }
         }
         var result = days
-        // Plus chers d'abord ; égalité départagée par jour puis rang (ordre stable, même ordre sur Android).
-        let ordered = replacements.sorted { ($1.key.cost, $0.key.offset, $0.key.index) < ($0.key.cost, $1.key.offset, $1.key.index) }
-        for (slot, candidate) in ordered {
-            guard let dayIndex = result.firstIndex(where: { $0.dayOffset == slot.offset }) else { continue }
-            var trial = result
-            trial[dayIndex].meals[slot.index] = candidate
-            let targets = ctx.targets.macros
-            let before = Totals.targetDistance(Totals.planned(result[dayIndex].meals), targets: targets)
-            let after = Totals.targetDistance(Totals.planned(trial[dayIndex].meals), targets: targets)
-            if after <= before + 0.15, VarietyCheck.repeatedDays(trial).count <= VarietyCheck.repeatedDays(result).count,
-               Self.weekCost(of: trial, ctx: ctx) < Self.weekCost(of: result, ctx: ctx) - 0.01 {
+        // Groupes dans l'ordre des lignes (plus chère d'abord), repas dans l'ordre du choix (même ordre sur Android).
+        var groups: [(line: String, items: [(BudgetReduction.Target, MealDTO)])] = []
+        for target in picked {
+            guard let meal = replacements[target] else { continue }
+            if let i = groups.firstIndex(where: { $0.line == target.line }) {
+                groups[i].items.append((target, meal))
+            } else {
+                groups.append((target.line, [(target, meal)]))
+            }
+        }
+        for group in groups {
+            if let trial = accepted(group.items, in: result, ctx: ctx) {
                 result = trial
+                continue
+            }
+            guard group.items.count > 1 else { continue }
+            for item in group.items {
+                if let trial = accepted([item], in: result, ctx: ctx) { result = trial }
             }
         }
         return result
     }
 
-    /// Repas les plus chers, assez pour combler `excess` en divisant leur coût par deux (6 au plus) ; recettes
-    /// sauvegardées, repas de session et repas verrouillés exclus.
-    static func costlyMeals(_ days: [DayPlanDTO], excess: Double, locked: Set<String>, recipeNames: Set<String>) -> [MealSlot] {
-        let candidates = days.flatMap { day in
-            day.meals.indices.compactMap { index -> MealSlot? in
-                let meal = day.meals[index]
-                guard !locked.contains("\(day.dayOffset)-\(index)"), !recipeNames.contains(meal.name),
-                      meal.prepSessionRef == nil, meal.costEur > 0 else { return nil }
-                return MealSlot(offset: day.dayOffset, index: index, cost: meal.costEur)
-            }
+    /// Semaine avec ces remplaçants si elle coûte moins, chaque jour changé reste près des cibles (protéines
+    /// comprises) et les plats ne se répètent pas plus ; sinon `nil`.
+    private func accepted(_ items: [(BudgetReduction.Target, MealDTO)], in days: [DayPlanDTO], ctx: Context) -> [DayPlanDTO]? {
+        var trial = days
+        for (target, meal) in items {
+            guard let dayIndex = trial.firstIndex(where: { $0.dayOffset == target.offset }) else { return nil }
+            trial[dayIndex].meals[target.index] = meal
         }
-        .sorted { $0.cost > $1.cost }
-        var picked: [MealSlot] = []
-        for slot in candidates where picked.reduce(0, { $0 + $1.cost / 2 }) < excess && picked.count < maxCostRetries {
-            picked.append(slot)
+        let targets = ctx.targets.macros
+        for offset in Set(items.map(\.0.offset)) {
+            guard let old = days.first(where: { $0.dayOffset == offset }),
+                  let new = trial.first(where: { $0.dayOffset == offset }) else { return nil }
+            let oldTotals = Totals.planned(old.meals)
+            let newTotals = Totals.planned(new.meals)
+            let before = Totals.targetDistance(oldTotals, targets: targets)
+            let after = Totals.targetDistance(newTotals, targets: targets)
+            // Protéines jamais sacrifiées au budget : pas plus de 5 g sous la cible (ou sous l'ancien jour).
+            let proteinFloor = min(oldTotals.proteinG, targets.proteinG) - BudgetReduction.proteinSlackG
+            if after > before + 0.15 || newTotals.proteinG < proteinFloor { return nil }
         }
-        return picked
-    }
-
-    /// Repas d'un jour, par rang, et son coût.
-    struct MealSlot: Hashable, Sendable {
-        let offset: Int
-        let index: Int
-        let cost: Double
+        guard VarietyCheck.repeatedDays(trial).count <= VarietyCheck.repeatedDays(days).count,
+              Self.weekCost(of: trial, ctx: ctx) < Self.weekCost(of: days, ctx: ctx) - 0.01 else { return nil }
+        return trial
     }
 
     /// Ingrédients de la semaine, les plus présents d'abord (paquets déjà ouverts à réutiliser).
@@ -92,12 +108,13 @@ extension PlanGenerator {
         return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
     }
 
-    /// Remplaçant moins cher d'un repas, portions ajustées aux macros restantes du jour ; `nil` en cas d'échec ou
-    /// s'il ne coûte pas moins.
+    /// Remplaçant d'un repas sans les produits `drop`, portions ajustées aux macros restantes du jour ; `nil` en cas
+    /// d'échec. Plafond du repas : son coût actuel (le gain se juge sur les courses de la semaine).
     func cheaperMeal(
-        at index: Int, in day: DayPlanDTO, limit: Double, feedback: String, avoid: [String], ctx: Context
+        at index: Int, in day: DayPlanDTO, drop: [String], feedback: String, avoid: [String], ctx: Context
     ) async -> MealDTO? {
         let meal = day.meals[index]
+        let limit = meal.costEur
         var others = day.meals
         others.remove(at: index)
         var constraints = ctx.constraints
@@ -119,7 +136,7 @@ extension PlanGenerator {
         let remaining = ctx.targets.macros - Totals.planned(others)
         var replacement = PortionAdjuster.adjust([resolved], to: remaining, resolver: ctx.resolver, oil: ctx.oil)[0]
         if !RecipeConsistency.stepsMatch(replacement) { replacement.steps = [] }
-        return replacement.costEur < meal.costEur - 0.01 ? replacement : nil
+        return replacement
     }
 
     /// Une régénération du jour avec ses ingrédients les plus chers ; `nil` si elle ne coûte pas moins ou

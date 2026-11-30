@@ -5381,6 +5381,34 @@
         }
       }
     },
+    "Budget sous le minimum estimé pour tes cibles (environ %@) : les courses dépasseront probablement le plafond. Les repas viseront les produits les moins chers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget below the estimated minimum for your targets (about %@): groceries will probably exceed the ceiling. Meals will favor the cheapest products."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presupuesto por debajo del mínimo estimado para tus objetivos (unos %@): la compra probablemente superará el tope. Las comidas priorizarán los productos más baratos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget unter dem geschätzten Minimum für deine Ziele (etwa %@): Der Einkauf wird die Obergrenze wahrscheinlich überschreiten. Die Mahlzeiten setzen auf die günstigsten Produkte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget sotto il minimo stimato per i tuoi obiettivi (circa %@): la spesa probabilmente supererà il tetto. I pasti punteranno sui prodotti più economici."
+          }
+        }
+      }
+    },
     "Budget, régimes, allergies, structure : l'IA les respecte à chaque génération.": {
       "localizations": {
         "de": {
@@ -11827,6 +11855,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pranzo, cena"
+          }
+        }
+      }
+    },
+    "Minimum estimé pour tes cibles : environ %@ par semaine. En dessous, les courses dépasseront probablement le plafond.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated minimum for your targets: about %@ per week. Below that, groceries will probably exceed the ceiling."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mínimo estimado para tus objetivos: unos %@ por semana. Por debajo, la compra probablemente superará el tope."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes Minimum für deine Ziele: etwa %@ pro Woche. Darunter wird der Einkauf die Obergrenze wahrscheinlich überschreiten."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimo stimato per i tuoi obiettivi: circa %@ a settimana. Sotto questa cifra, la spesa probabilmente supererà il tetto."
           }
         }
       }

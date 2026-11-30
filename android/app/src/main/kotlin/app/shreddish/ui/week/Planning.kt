@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -149,6 +151,7 @@ fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<Ingredien
 fun NewWeekScreen(
     today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>, leftovers: List<IngredientDTO>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
+    budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null },
 ) {
     val following = active.maxOfOrNull { it.endDay }?.plusDays(1)?.takeIf { it.isAfter(today) && !it.isAfter(today.plusDays(13)) }
     var startDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -200,6 +203,8 @@ fun NewWeekScreen(
             "$period $effect", style = MaterialTheme.typography.bodySmall, fontWeight = if (replaced.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
             color = if (replaced.isNotEmpty()) Theme.palette.tomato else Theme.palette.muted, modifier = Modifier.testTag("periodSummary"),
         )
+        val floor by produceState<Double?>(null, dayCount, budgetCeiling) { value = minimum(dayCount) }
+        floor?.takeIf { budgetCeiling * dayCount / 7 < it }?.let { BudgetFloorNote(it) }
         PantryQuestion(hasPantry, pantry, leftovers, stringResource(R.string.restes_de_ta_derniere_liste)) { on, list -> hasPantry = on; pantry = list }
         if (recipes.isNotEmpty()) RecipePicker(recipes, picked ?: defaultPicked) { picked = it }
     }
@@ -283,5 +288,17 @@ fun RecipePicker(recipes: List<SavedRecipeEntity>, picked: Set<String>, onChange
                 }
             }
         }
+    }
+}
+
+/** Plafond sous le coût minimum estimé (spec 027, FR-2709). */
+@Composable
+fun BudgetFloorNote(minimum: Double) {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(16.dp)).padding(14.dp).testTag("budgetFloorNote"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomato)
+        Text(stringResource(R.string.budget_sous_le_minimum_estime_pour_tes, Format.money(minimum, whole = true)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
     }
 }

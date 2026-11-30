@@ -146,6 +146,52 @@ public enum PromptBuilder {
         var ingredientsToUse: [PantryItem]?
         /// Recettes sauvegardées à replacer (spec 014).
         var recipesToInclude: [RecipeItem]?
+        /// Repères de prix des protéines (spec 027, FR-2708).
+        var budgetGuide: GuidePayload?
+    }
+
+    /// Repères de budget envoyés à l'IA : coût minimum de la tâche, prix plafond des protéines, sources chiffrées.
+    struct GuidePayload: Encodable {
+        var minimumCostEur: Double?
+        var proteinCeilingEurPer100gProtein: Double
+        var proteins: [GuideProtein]
+
+        enum CodingKeys: String, CodingKey {
+            case minimumCostEur = "minimum_eur"
+            case proteinCeilingEurPer100gProtein = "protein_ceiling_eur_per_100g_protein"
+            case proteins
+        }
+    }
+
+    struct GuideProtein: Encodable {
+        var name: String
+        var eurPer100gProtein: Double
+        var proteinG: Int
+        var lean: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case name
+            case eurPer100gProtein = "eur_per_100g_protein"
+            case proteinG = "protein_g"
+            case lean
+        }
+    }
+
+    /// Repères pour une portion : `days` jours au minimum (nil : pas de minimum), budget d'un jour pour le plafond.
+    static func guidePayload(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double) -> GuidePayload? {
+        let guide = BudgetGuide.make(
+            targets: targets, excluded: preferences.dislikedFoods, allergies: preferences.allergies, diets: preferences.diets ?? []
+        )
+        guard !guide.proteins.isEmpty else { return nil }
+        return GuidePayload(
+            minimumCostEur: days.map { guide.minimumEur(days: $0) },
+            proteinCeilingEurPer100gProtein: guide.proteinCeiling(dailyBudgetEur: dailyBudgetEur),
+            proteins: guide.proteins.map {
+                GuideProtein(
+                    name: $0.name, eurPer100gProtein: $0.eurPer100gProtein, proteinG: Int($0.proteinG.rounded()), lean: $0.lean
+                )
+            }
+        )
     }
 
     /// Recette sauvegardée envoyée à l'IA : nom, type et ingrédients, sans étapes.
@@ -182,7 +228,11 @@ public enum PromptBuilder {
     ) -> String {
         encode(Input(
             task: "week", targets: TargetsPayload(targets), goal: goal, preferences: preferences, dayCount: dayCount,
-            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes)
+            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes),
+            budgetGuide: guidePayload(
+                targets: targets, preferences: preferences, days: dayCount,
+                dailyBudgetEur: preferences.weeklyBudgetEur / Double(max(dayCount, 1))
+            )
         ))
     }
 
@@ -193,7 +243,8 @@ public enum PromptBuilder {
         encode(Input(
             task: "day", targets: TargetsPayload(targets), goal: goal, preferences: preferences,
             dayOffset: dayOffset, avoidMealNames: avoidMealNames, costLimitEur: BudgetMath.cents(costLimitEur),
-            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes)
+            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes),
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: 1, dailyBudgetEur: costLimitEur)
         ))
     }
 
@@ -202,8 +253,7 @@ public enum PromptBuilder {
         let items = expensive.map { "\($0.name) \(String(format: "%.2f", $0.costEur)) €" }.joined(separator: ", ")
         return "Proposition précédente : \(BudgetMath.cents(costEur)) € au prix moyen en supermarché, pour un plafond de "
             + "\(BudgetMath.cents(ceilingEur)) €." + (items.isEmpty ? "" : " Les plus chers : \(items).")
-            + " Remplace les produits chers (yaourt nature 0 % ou fromage blanc au lieu du skyr, œufs, légumineuses, "
-            + "poulet entier ou cuisses, légumes surgelés), macros identiques."
+            + " Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques."
     }
 
     /// Retour pour un jour hors cible après ajustement des portions (spec 010), valeurs Ciqual.
@@ -250,7 +300,8 @@ public enum PromptBuilder {
             task: "replace_meal", targets: TargetsPayload(targets), goal: goal, preferences: preferences,
             dayOffset: dayOffset, existingDayMeals: summaries, mealTypeToReplace: mealTypeToReplace,
             remainingTargets: TargetsPayload(remaining), avoidMealNames: avoidMealNames,
-            costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback
+            costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback,
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / 7)
         ))
     }
 
@@ -303,10 +354,16 @@ public enum PromptBuilder {
         qu'acheté (ex. « Riz basmati cru », « Lentilles vertes sèches », « Thon au naturel en boîte \
         égoutté », « Fromage blanc 0 % »).
         - Budget : weekly_budget_eur (task "week") ou cost_limit_eur (task "day", "replace_meal"), au prix moyen \
-        en supermarché en France ; l'application calcule le coût. Budget serré : produits les moins chers par \
-        gramme de protéine (œufs, yaourt nature 0 %, fromage blanc 0 %, lentilles, pois chiches, thon en boîte, \
-        poulet entier ou cuisses, porc, légumes surgelés, riz, pâtes, flocons d'avoine) plutôt que premium (skyr, \
-        saumon, avocat, fruits secs, portions individuelles). Jamais un motif d'infeasible.
+        en supermarché en France ; l'application calcule le coût sur les paquets entiers achetés. Jamais un motif \
+        d'infeasible.
+        - budget_guide : proteins = sources de protéines au prix moyen (eur_per_100g_protein : € pour 100 g de \
+        protéines mangées ; protein_g : protéines pour 100 g ; lean : assez maigre pour porter la protéine d'un \
+        repas). Protéine principale de chaque repas : une source lean dont eur_per_100g_protein ≤ \
+        protein_ceiling_eur_per_100g_protein ; légumineuses, fromages et œufs en complément seulement ; les plus \
+        chères jamais, même en petite quantité. Les cibles de protéines priment sur le budget. minimum_eur : coût le \
+        plus bas possible pour la tâche ; budget proche de ce minimum = surtout les sources les moins chères. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
+        3 féculents, quelques légumes, surgelés bienvenus), chacun réutilisé sur plusieurs repas pour finir les \
+        paquets ; pas de portions individuelles.
         - previous_attempt_feedback : si présent, corrige ce qui y est signalé.
         - Produits frais et conserves entamés (viande, crème, conserve, brique) : finis le paquet sur des repas \
         proches plutôt que d'en laisser (ex. boîte de 400 g de pois chiches = 240 g égouttés sur 2 repas).

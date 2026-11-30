@@ -96,7 +96,7 @@ struct BudgetValidationTests {
         let text = PromptBuilder.overBudgetFeedback(costEur: 95.123, ceilingEur: 92)
         #expect(text.contains("95.12"))
         #expect(text.contains("92"))
-        #expect(text.contains("yaourt nature 0 %"))
+        #expect(text.contains("budget_guide"))
     }
 
     @Test func dayLimitUsesCeilingMinusOtherDays() {

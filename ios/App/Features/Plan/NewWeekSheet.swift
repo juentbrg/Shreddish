@@ -10,6 +10,10 @@ struct NewWeekSheet: View {
     /// Premier jour, nombre de jours, ingrédients à écouler, recettes à replacer.
     let start: (LocalDay, Int, [IngredientDTO], [SavedRecipe]) -> Void
     @Query(sort: \SavedRecipe.savedAt, order: .reverse) var savedRecipes: [SavedRecipe]
+    @Query var profiles: [Profile]
+    @Query var allPreferences: [Preferences]
+    @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @State private var startDay: LocalDay?
     @State private var endDay: LocalDay?
     /// Recettes sauvegardées à replacer (spec 014) ; par défaut celles mises en attente.
@@ -132,6 +136,11 @@ struct NewWeekSheet: View {
                         .font(Theme.text(.footnote, replacesActivePlan ? .semibold : .regular))
                         .foregroundStyle(replacesActivePlan ? Theme.tomato : Theme.muted)
                         .accessibilityIdentifier("periodSummary")
+                    if let preferences = allPreferences.first, let minimum = BudgetFloor.shortfall(
+                        days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
+                    ) {
+                        BudgetFloorNote(minimum: minimum)
+                    }
                     PantryQuestion(hasPantry: $hasPantry, rows: $pantry, suggestions: suggestions)
                     if !savedRecipes.isEmpty {
                         RecipePicker(recipes: savedRecipes, picked: Binding(
@@ -181,5 +190,26 @@ struct NewWeekSheet: View {
                 .accessibilityIdentifier(id)
             }
         }
+    }
+}
+
+/// Plafond sous le coût minimum estimé (spec 027, FR-2709).
+struct BudgetFloorNote: View {
+    let minimum: Double
+
+    var body: some View {
+        Label {
+            let amount = Format.money(minimum, whole: true)
+            Text("""
+            Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement le \
+            plafond. Les repas viseront les produits les moins chers.
+            """)
+                .font(Theme.text(.footnote))
+                .foregroundStyle(Theme.ink)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.tomato)
+        }
+        .card()
+        .accessibilityIdentifier("budgetFloorNote")
     }
 }

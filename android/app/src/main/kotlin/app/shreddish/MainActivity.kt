@@ -525,7 +525,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
                     back()
                     model.generateWeek(start, days, pantry, recipes)
-                }, back)
+                }, back, budgetCeiling = prefs.budgetCeiling, minimum = { model.budgetMinimum(it) })
             }
         }
         }
@@ -565,7 +565,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.PREFERENCES) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 val level by model.prices.level.collectAsState()
-                PreferencesScreen(prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+                val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs) { value = model.budgetMinimum(7, prefs) }
+                PreferencesScreen(prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back, minimum)
             }
         }
         composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
