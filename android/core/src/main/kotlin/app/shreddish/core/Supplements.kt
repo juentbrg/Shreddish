@@ -86,3 +86,26 @@ data class OwnedSupplement(
         }
     }
 }
+
+/** Prises de compléments « dose » placées par l'application (portage de `SupplementPlacement`, spec 010). */
+object SupplementPlacement {
+    /** « Créatine : 5 g » ou « Oméga-3 : 1 gelule, 2 fois par jour ». */
+    fun doses(supplements: List<OwnedSupplement>): List<String> = supplements.filter { it.kind == SupplementKind.DOSE }.map { s ->
+        buildString {
+            append(s.name)
+            s.flavor?.let { append(" goût $it") }
+            s.dose?.let { append(" : $it") }
+            s.dosesPerDay?.takeIf { it > 1 }?.let { append(", $it fois par jour") }
+        }
+    }
+
+    /** Repas qui reçoit les prises : premier à partir de l'heure d'entraînement, sinon le déjeuner, sinon le premier. */
+    fun hostIndex(meals: List<MealDTO>, trainingTimeMinutes: Int?): Int? {
+        if (meals.isEmpty()) return null
+        if (trainingTimeMinutes != null) {
+            meals.indices.filter { (clockMinutes(meals[it].time) ?: -1) >= trainingTimeMinutes }
+                .minByOrNull { clockMinutes(meals[it].time) ?: 0 }?.let { return it }
+        }
+        return meals.indexOfFirst { it.type == MealType.LUNCH }.takeIf { it >= 0 } ?: 0
+    }
+}

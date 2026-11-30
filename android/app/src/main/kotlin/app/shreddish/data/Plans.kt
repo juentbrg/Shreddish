@@ -158,6 +158,10 @@ interface PlanDao {
     @Update suspend fun update(day: DayEntity)
     @Update suspend fun update(meal: MealEntity)
 
+    @Query("SELECT * FROM meal WHERE id = :id") suspend fun meal(id: Long): MealEntity?
+    @Query("SELECT * FROM day_plan WHERE id = :id") suspend fun day(id: Long): DayEntity?
+    @Query("SELECT * FROM plan WHERE id = :id") suspend fun plan(id: String): PlanEntity?
+
     @Query("DELETE FROM day_plan WHERE id = :dayId") suspend fun deleteDay(dayId: Long)
     @Query("DELETE FROM meal WHERE id = :mealId") suspend fun deleteMeal(mealId: Long)
     @Query("DELETE FROM plan WHERE id = :planId") suspend fun deletePlan(planId: String)
@@ -209,6 +213,88 @@ class PlanStore(private val database: ShreddishDatabase) {
     }
 
     suspend fun deletePlan(planId: String) = dao.deletePlan(planId)
+
+    /**
+     * Remplace les repas prévus d'un jour (régénération) ; repas mangés ou sautés gardés, un nouveau repas du même
+     * type qu'un gardé écarté. Rang par type de repas, gardés avant nouveaux.
+     */
+    suspend fun replaceDay(dayId: Long, day: DayPlanDTO) = database.withTransaction {
+        val current = dao.meals(dayId)
+        val kept = current.filter { it.status != MealStatus.PLANNED }
+        current.filter { it.status == MealStatus.PLANNED }.forEach { dao.deleteMeal(it.id) }
+        val keptTypes = kept.groupingBy { it.type }.eachCount().toMutableMap()
+        val fresh = sortedMeals(day.meals).filter { meal ->
+            val count = keptTypes[meal.type] ?: 0
+            if (count > 0) { keptTypes[meal.type] = count - 1; false } else true
+        }
+        val ordered = (kept.map { it to 0 } + fresh.map { MealEntity.of(it, dayId, 0) to 1 })
+            .sortedWith(compareBy({ it.first.type.sortIndex }, { it.second }))
+        ordered.forEachIndexed { index, (meal, isNew) ->
+            if (isNew == 1) dao.insert(meal.copy(order = index)) else if (meal.order != index) dao.update(meal.copy(order = index))
+        }
+    }
+
+    /** Remplace un repas : nouveau repas au même rang, prévu. Renvoie son identifiant. */
+    suspend fun replaceMeal(mealId: Long, meal: MealDTO): Long? = database.withTransaction {
+        val old = dao.meal(mealId) ?: return@withTransaction null
+        dao.deleteMeal(mealId)
+        dao.insert(MealEntity.of(meal, old.dayId, old.order))
+    }
+
+    /** Repas modifié par l'utilisateur (spec 017) : contenu remplacé, statut gardé. */
+    suspend fun updateMeal(mealId: Long, meal: MealDTO) {
+        val old = dao.meal(mealId) ?: return
+        dao.update(MealEntity.of(meal, old.dayId, old.order).copy(id = old.id, statusRaw = old.statusRaw, statusChangedAtMillis = old.statusChangedAtMillis, eatenFraction = old.eatenFraction))
+    }
+
+    /** Recette rédigée pour un repas toujours sans étapes. */
+    suspend fun writeSteps(mealId: Long, steps: List<String>) {
+        val meal = dao.meal(mealId) ?: return
+        if (meal.steps.isNotEmpty()) return
+        dao.update(meal.copy(stepsJson = storeJson.encodeToString(ListSerializer(String.serializer()), steps)))
+    }
+
+    /** Déroulé de session enregistré et étapes du jour J des repas liés (`BatchPlan.store`). */
+    suspend fun storeSession(planId: String, sessionIndex: Int, writing: app.shreddish.core.PrepSessionWriting, mealSteps: Map<Long, List<String>>) =
+        database.withTransaction {
+            val plan = dao.plan(planId) ?: return@withTransaction
+            val sessions = plan.prepSessions.map { if (it.index == sessionIndex) it.copy(written = writing) else it }
+            dao.update(plan.copy(prepSessionsJson = storeJson.encodeToString(ListSerializer(PrepSessionDTO.serializer()), sessions)))
+            for ((mealId, steps) in mealSteps) {
+                val meal = dao.meal(mealId) ?: continue
+                if (steps.isNotEmpty()) dao.update(meal.copy(stepsJson = storeJson.encodeToString(ListSerializer(String.serializer()), steps)))
+            }
+        }
+
+    /** Planning précédent : commencé avant, fini au plus 8 jours avant son début (`previousPlan`). */
+    suspend fun previousPlan(plan: PlanEntity): PlanWithDays? {
+        val all = (dao.activePlans() + dao.pastPlans()).map { dao.withDays(it) }
+        return all.filter { it.plan.id != plan.id && it.plan.startDay.isBefore(plan.startDay) && !it.endDay.isBefore(plan.startDay.minusDays(8)) }
+            .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis }))
+    }
+
+    /** Ingrédients des repas pas mangés des `days` derniers jours (`uneatenIngredients`), coût nul, quantités arrondies. */
+    fun uneatenIngredients(plans: List<PlanWithDays>, today: LocalDate, days: Long = 3): List<IngredientDTO> {
+        val totals = LinkedHashMap<String, IngredientDTO>()
+        val meals = plans.flatMap { it.days }.filter { it.day.day.isBefore(today) && !it.day.day.isBefore(today.minusDays(days)) }
+            .flatMap { it.meals }.filter { it.status != MealStatus.EATEN }
+        for (ingredient in meals.flatMap { it.ingredients }) {
+            val key = "${app.shreddish.core.TextNormalizer.singular(ingredient.name)}|${ingredient.unit}"
+            val total = totals[key]
+            totals[key] = total?.copy(quantity = total.quantity + ingredient.quantity) ?: ingredient.copy(costEur = 0.0)
+        }
+        return totals.values.map { it.copy(quantity = Math.rint(it.quantity)) }
+    }
+
+    /** Plannings actifs lus une fois. */
+    suspend fun active(): List<PlanWithDays> = dao.activePlans().map { dao.withDays(it) }
+
+    /** Repas à venir (aujourd'hui compris), encore prévus, qui contiennent au moins un des aliments. */
+    suspend fun upcomingMeals(foods: List<String>, today: LocalDate): List<MealEntity> {
+        if (foods.isEmpty()) return emptyList()
+        return active().flatMap { it.days }.filter { !it.day.day.isBefore(today) }.flatMap { it.meals }
+            .filter { it.status == MealStatus.PLANNED && app.shreddish.core.AIOutputValidator.excludedFood(it.dto, foods) != null }
+    }
 
     /** Plannings actifs avec leurs jours et repas, relus à chaque changement. */
     fun observeActive(): Flow<List<PlanWithDays>> = combine(dao.observeActivePlans(), dao.observeDays(), dao.observeMeals()) { plans, days, meals ->
