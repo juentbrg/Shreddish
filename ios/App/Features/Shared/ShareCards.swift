@@ -428,7 +428,7 @@ struct ProgressShareCard: View {
     private func stat(_ value: String, _ label: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(value).font(Theme.display(28, .heavy, relativeTo: .title)).foregroundStyle(Theme.ink)
-            Text(label).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+            Text(LocalizedStringKey(label)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
         }
     }
 
@@ -437,7 +437,7 @@ struct ProgressShareCard: View {
             Image(uiImage: image).resizable().scaledToFill()
                 .frame(width: 150, height: 200)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Text(label).font(Theme.text(.caption, .bold)).foregroundStyle(Theme.onAccent)
+            Text(LocalizedStringKey(label)).font(Theme.text(.caption, .bold)).foregroundStyle(Theme.onAccent)
         }
     }
 }

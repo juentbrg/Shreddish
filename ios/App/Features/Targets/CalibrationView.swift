@@ -45,7 +45,7 @@ struct CalibrationView: View {
                 }
                 LabeledContent("Apport moyen", value: Format.kcal(estimate.averageIntake))
                 let sign = estimate.weeklyChangeKg >= 0 ? "+" : "−"
-                LabeledContent("Poids", value: "\(sign)\(Format.number(abs(estimate.weeklyChangeKg), digits: 2)) kg / semaine")
+                LabeledContent("Poids", value: String(localized: "\(sign)\(Format.number(abs(estimate.weeklyChangeKg), digits: 2)) kg / semaine"))
                 LabeledContent("Jours de journal complets", value: "\(estimate.completeDays)")
             }
         case let .insufficientData(completeDays, weightSpanDays):
