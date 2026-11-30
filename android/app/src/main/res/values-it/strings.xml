@@ -8,4 +8,18 @@
     <string name="android_settings_footer">Non è un parere medico. I dati restano su questo dispositivo; solo obiettivi e preferenze vanno a OpenAI.</string>
     <string name="android_data_stays">I tuoi dati restano sul tuo telefono</string>
     <string name="android_meals_of_day">Pasti del giorno</string>
+    <string name="android_before">Prima</string>
+    <string name="android_now">Adesso</string>
+    <string name="android_hips">Fianchi</string>
+    <string name="android_chest">Petto</string>
+    <string name="android_arm">Braccio</string>
+    <string name="android_thigh">Coscia</string>
+    <string name="android_customize">Personalizza</string>
+    <string name="android_weight_span_days">Giorni coperti dalle pesate</string>
+    <string name="android_height_age">%1$s cm · %2$d anni</string>
+    <string name="android_rate_per_week">%s %% / settimana</string>
+    <string name="android_weigh_ins">%d pesata/e</string>
+    <string name="android_underweight">IMC sotto 18,5: nessun deficit calorico, obiettivo di mantenimento. Parlane con un medico prima di una definizione.</string>
+    <string name="android_measure_cm">%s (cm)</string>
+    <string name="android_photos_private">Private: restano sul tuo telefono, mai inviate all\'IA. Stessa luce e stessa posa ogni volta.</string>
 </resources>

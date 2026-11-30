@@ -123,13 +123,27 @@ private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
 
 @Composable
 private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
-    var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
+    val state = rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
+    val draft by state
     val message = validationMessage(draft, today)
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.ton_profil), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink)
+        ProfileForm(state, today)
+        Spacer(Modifier.height(8.dp))
+        PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.testTag("computeTargets"),
+            enabled = draft.input(today) != null && message == null) { onSave(draft) }
+    }
+}
+
+
+/** Saisie du profil, partagée entre l'accueil et « Modifier mon profil » (`ProfileFormView`). */
+@Composable
+fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, today: LocalDate) {
+    var draft by state
+    val message = validationMessage(draft, today)
         SectionHeader(stringResource(R.string.toi))
         Card {
             Choice(listOf(Sex.MALE to stringResource(R.string.homme), Sex.FEMALE to stringResource(R.string.femme)), draft.sex) {
@@ -192,11 +206,11 @@ private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
                 Text(message, color = Theme.palette.tomato, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.testTag("computeTargets"),
-            enabled = draft.input(today) != null && message == null) { onSave(draft) }
-    }
 }
+
+/** Profil invalide : message affiché sous le formulaire. */
+@Composable
+fun profileFormError(draft: ProfileDraft, today: LocalDate) = validationMessage(draft, today)
 
 /** Date de naissance : sélecteur de date Material, jamais dans le futur. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -256,7 +270,7 @@ private fun Field(label: String, value: String, placeholder: String, tag: String
     )
 }
 
-private val draftSaver = androidx.compose.runtime.saveable.listSaver<ProfileDraft, Any>(
+val draftSaver = androidx.compose.runtime.saveable.listSaver<ProfileDraft, Any>(
     save = { listOf(it.sex.name, it.birthEpochDay, it.height, it.weight, it.dailyActivity.name, it.training.sessionsPerWeek,
         it.training.minutesPerSession, it.training.intensity.name, it.goal.name) },
     restore = {

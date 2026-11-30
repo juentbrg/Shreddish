@@ -8,4 +8,18 @@
     <string name="android_settings_footer">Keine ärztliche Beratung. Daten bleiben auf diesem Gerät; nur Ziele und Vorlieben gehen an OpenAI.</string>
     <string name="android_data_stays">Deine Daten bleiben auf deinem Handy</string>
     <string name="android_meals_of_day">Mahlzeiten des Tages</string>
+    <string name="android_before">Vorher</string>
+    <string name="android_now">Jetzt</string>
+    <string name="android_hips">Hüfte</string>
+    <string name="android_chest">Brust</string>
+    <string name="android_arm">Arm</string>
+    <string name="android_thigh">Oberschenkel</string>
+    <string name="android_customize">Anpassen</string>
+    <string name="android_weight_span_days">Durch Wiegungen abgedeckte Tage</string>
+    <string name="android_height_age">%1$s cm · %2$d Jahre</string>
+    <string name="android_rate_per_week">%s %% / Woche</string>
+    <string name="android_weigh_ins">%d Wiegung(en)</string>
+    <string name="android_underweight">BMI unter 18,5: kein Kaloriendefizit, Ziel auf Erhaltung. Sprich vor einer Diät mit einer Ärztin oder einem Arzt.</string>
+    <string name="android_measure_cm">%s (cm)</string>
+    <string name="android_photos_private">Privat: bleiben auf deinem Handy, nie an die KI gesendet. Jedes Mal gleiches Licht und gleiche Pose.</string>
 </resources>

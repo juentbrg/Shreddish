@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -65,6 +67,8 @@ import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.week.PrepSessionScreen
 import app.shreddish.ui.journal.JournalActions
+import app.shreddish.ui.targets.ProfileActions
+import app.shreddish.ui.profile.*
 import app.shreddish.ui.recipes.BLANK_RECIPE
 import app.shreddish.ui.recipes.RecipesScreen
 import app.shreddish.ui.recipes.SavedRecipeScreen
@@ -95,6 +99,7 @@ class MainActivity : ComponentActivity() {
         val app = application as ShreddishApplication
         // Debug : réponses simulées, aucun appel réseau (`adb shell am start … --ez stub true`).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("stub", false)) app.model.stub = true
+        app.model.onLaunch()
         setContent {
             val appearance by app.model.appearance.collectAsState()
             val dark = when (appearance) {
@@ -114,7 +119,9 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     val profile by profiles.observe().collectAsState(initial = Loading)
     val scope = rememberCoroutineScope()
     val today = LocalDate.now()
-    Box(Modifier.fillMaxSize().background(Theme.palette.paper)) {
+    // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
         when (val current = profile) {
             Loading -> Unit
             null -> OnboardingScreen(today) { draft ->
@@ -149,6 +156,12 @@ private object Route {
     const val MEAL_EDIT = "meal/{id}/edit"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
+    const val PROFILE_EDIT = "profile/edit"
+    const val WEIGHT = "profile/weight"
+    const val PROGRESS = "profile/progress"
+    const val MEASUREMENT = "profile/measurement"
+    const val MACROS = "profile/macros"
+    const val CALIBRATION = "profile/calibration"
     const val RECIPE = "recipe/{id}"
     const val RECIPE_EDIT = "recipe/edit?id={id}"
     const val EXTRA = "journal/extra/{day}"
@@ -171,6 +184,11 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
+                profileActions = ProfileActions(
+                    settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
+                    macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.PROFILE_EDIT) },
+                    dismissCalibration = model::dismissCalibration,
+                ),
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
                 journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
         }
@@ -252,6 +270,47 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 }
             }
         }
+        composable(Route.PROFILE_EDIT) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                ProfileEditScreen(profile, weights, model::saveWeight, model::recalcTargets, openWeight = { nav.navigate(Route.WEIGHT) }, save = { draft ->
+                    draft.input(today)?.let { input ->
+                        model.saveProfile(profile.copy(sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg,
+                            goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
+                            trainingMinutes = input.training?.minutesPerSession, trainingIntensityRaw = input.training?.intensity?.raw))
+                    }
+                }, back)
+            }
+        }
+        composable(Route.WEIGHT) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeightScreen(profile, weights, model::saveWeight, model::recalcTargets, model::deleteWeight, back) }
+        }
+        composable(Route.PROGRESS) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            val measurements by remember { database.progress().observeMeasurements() }.collectAsState(initial = emptyList())
+            val photos by remember { database.progress().observePhotos() }.collectAsState(initial = emptyList())
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val report = app.shreddish.core.MonthlyReport.make(
+                today, weights.map { app.shreddish.core.WeightPoint(app.shreddish.data.dayOf(it.dayKey), it.weightKg) },
+                measurements.map { it.day to it.waistCm },
+                plans.flatMap { it.days }.filter { !it.day.day.isAfter(today) }.flatMap { d -> d.meals.map { d.day.day to it.status } },
+            )
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                BodyProgressScreen(report, measurements, photos, model.photosDir, addMeasurement = { nav.navigate(Route.MEASUREMENT) }, deleteMeasurement = model::deleteMeasurement,
+                    addPhoto = model::addPhoto, deletePhoto = model::deletePhoto, back)
+            }
+        }
+        composable(Route.MEASUREMENT) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MeasurementScreen(model::saveMeasurement, back) } }
+        composable(Route.MACROS) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MacroSettingsScreen(profile, model::saveProfile, back) } }
+        composable(Route.CALIBRATION) {
+            val outcome by androidx.compose.runtime.produceState<app.shreddish.core.CalibrationOutcome?>(null, profile) { value = model.calibration.outcome(profile) }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                CalibrationScreen(profile, outcome, model.calibration.formulaTdee(profile), setAuto = { model.saveProfile(profile.copy(autoCalibrate = it)) },
+                    recalibrate = model::recalibrate, reset = model::resetCalibration, back)
+            }
+        }
         composable(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
             val day = entry.arguments?.getLong("day") ?: 0
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -307,7 +366,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     profile, prefs, members, appearance, model::setAppearance,
                     SettingsActions(
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
-                        privacy = { nav.navigate(Route.PRIVACY) }, profile = {}, macros = {},
+                        privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
                         eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
                     ),
                     back,
@@ -363,7 +422,7 @@ private enum class Tab { WEEK, JOURNAL, SHOPPING, RECIPES, PROFILE }
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
-    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit,
+    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, profileActions: ProfileActions,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
@@ -422,7 +481,11 @@ private fun Tabs(
                     val recipes by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
                     RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
                 }
-                Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
+                Tab.PROFILE -> profile.targets(today)?.let {
+                    val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+                    val calibration by model.calibrationMessage.collectAsState()
+                    TargetsScreen(profile, it, openSettings, weights, calibration, profileActions)
+                }
             }
         }
     }
