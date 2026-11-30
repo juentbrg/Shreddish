@@ -61,31 +61,128 @@ struct OnboardingView: View {
     }
 }
 
+/// Accueil du premier lancement : promesse de l'app et avertissements à accepter (FR-005). Bloc centré à largeur de
+/// lecture, bouton toujours visible en bas : même rendu sur un iPhone classique et sur un grand écran (iPhone Duo).
 struct DisclaimerView: View {
     let onAccept: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "fork.knife.circle.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                Text("Bienvenue sur Shreddish")
-                    .font(Theme.display(34, .heavy, relativeTo: .largeTitle))
-                Text("Repas simples, pas chers et rapides, calés sur ton objectif.")
-                    .font(Theme.text(.title3))
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Pas un avis médical.", systemImage: "stethoscope")
-                    Label("Cibles, valeurs et prix : des estimations.", systemImage: "function")
-                    Label("Pathologie, grossesse, doute : vois un professionnel de santé.", systemImage: "heart.text.square")
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 22) {
+                    WelcomeHero()
+                        .cascadeIn(0)
+                    VStack(spacing: 10) {
+                        Text("Bienvenue sur Shreddish")
+                            .font(Theme.display(34, .heavy, relativeTo: .largeTitle))
+                            .foregroundStyle(Theme.ink)
+                        Text("Repas simples, pas chers et rapides, calés sur ton objectif.")
+                            .font(Theme.text(.title3))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .multilineTextAlignment(.center)
+                    .cascadeIn(1)
+                    VStack(alignment: .leading, spacing: 12) {
+                        notice("stethoscope", "Pas un avis médical.", tint: Theme.tomatoInk, soft: Theme.tomatoSoft)
+                        notice("function", "Cibles, valeurs et prix : des estimations.", tint: Theme.wheatInk, soft: Theme.wheat)
+                        notice(
+                            "heart.text.square", "Pathologie, grossesse, doute : vois un professionnel de santé.",
+                            tint: Theme.success, soft: Theme.successSoft
+                        )
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .cascadeIn(2)
                 }
-                .font(Theme.text(.body))
-                Button("J'ai compris, continuer", action: onAccept)
-                    .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("acceptDisclaimer")
+                .frame(maxWidth: 460)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                // Grand écran : bloc centré verticalement ; petit écran : défilement.
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
-            .padding(24)
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .background(WelcomeBackground())
+        .safeAreaInset(edge: .bottom) {
+            Button("J'ai compris, continuer", action: onAccept)
+                .buttonStyle(PillButtonStyle())
+                .accessibilityIdentifier("acceptDisclaimer")
+                .frame(maxWidth: 460)
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .frame(maxWidth: .infinity)
+                .background {
+                    // Fondu vers le papier : le contenu qui défile passe sous le bouton sans coupure nette.
+                    LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper.opacity(0.95)], startPoint: .top, endPoint: .center)
+                        .ignoresSafeArea()
+                }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func notice(_ symbol: String, _ text: LocalizedStringKey, tint: Color, soft: Color) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(soft, in: Circle())
+                .accessibilityHidden(true)
+            Text(text)
+                .font(Theme.text(.body))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Grappe des quatre moments du repas autour du logo.
+private struct WelcomeHero: View {
+    private struct Tile {
+        let type: MealType
+        let offset: CGSize
+        let angle: Double
+    }
+
+    private let tiles = [
+        Tile(type: .breakfast, offset: CGSize(width: -54, height: -28), angle: -8),
+        Tile(type: .lunch, offset: CGSize(width: 52, height: -36), angle: 7),
+        Tile(type: .snack, offset: CGSize(width: -46, height: 38), angle: 6),
+        Tile(type: .dinner, offset: CGSize(width: 56, height: 34), angle: -6),
+    ]
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(tiles.enumerated()), id: \.offset) { index, tile in
+                MealTile(type: tile.type, size: 54)
+                    .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+                    .rotationEffect(.degrees(tile.angle))
+                    .offset(tile.offset)
+                    .cascadeIn(index + 1)
+            }
+            Image(systemName: "fork.knife")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 72, height: 72)
+                .background(Theme.accent, in: Circle())
+                .overlay(Circle().stroke(Theme.paper, lineWidth: 5))
+                .shadow(color: Theme.accent.opacity(0.35), radius: 16, y: 6)
+        }
+        .frame(width: 210, height: 150)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Papier aux halos tomate (haut) et sauge (bas), comme les cartes à partager.
+private struct WelcomeBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.paper
+            RadialGradient(colors: [Theme.tomato.opacity(0.22), .clear], center: .topTrailing, startRadius: 10, endRadius: 420)
+            RadialGradient(colors: [Theme.success.opacity(0.16), .clear], center: .bottomLeading, startRadius: 10, endRadius: 460)
+        }
+        .ignoresSafeArea()
     }
 }

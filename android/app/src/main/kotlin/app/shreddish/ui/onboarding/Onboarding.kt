@@ -1,5 +1,21 @@
 package app.shreddish.ui.onboarding
 
+import app.shreddish.ui.cascadeIn
+import app.shreddish.core.MealType
+import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,28 +76,71 @@ fun OnboardingScreen(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
     if (!accepted) Disclaimer { accepted = true } else ProfileStep(today, onSave)
 }
 
+/**
+ * Accueil du premier lancement : promesse de l'app et avertissements à accepter (FR-005). Bloc centré à largeur de
+ * lecture, bouton toujours visible en bas : même rendu sur un téléphone classique et sur un grand écran.
+ */
 @Composable
 private fun Disclaimer(onAccept: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+    val p = Theme.palette
+    Box(
+        Modifier.fillMaxSize().background(p.paper).drawBehind {
+            drawRect(Brush.radialGradient(listOf(p.tomato.copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width, 0f), radius = 420.dp.toPx()))
+            drawRect(Brush.radialGradient(listOf(p.success.copy(alpha = 0.16f), Color.Transparent), center = Offset(0f, size.height), radius = 460.dp.toPx()))
+        },
     ) {
-        Icon(Icons.Filled.Restaurant, null, tint = Theme.palette.accent, modifier = Modifier.size(64.dp))
-        Text(stringResource(R.string.bienvenue_sur_shreddish), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
-        Text(stringResource(R.string.repas_simples_pas_chers_et_rapides_cales), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Point(Icons.Outlined.MedicalServices, stringResource(R.string.pas_un_avis_medical))
-            Point(Icons.Outlined.Calculate, stringResource(R.string.cibles_valeurs_et_prix_des_estimations))
-            Point(Icons.Outlined.HealthAndSafety, stringResource(R.string.pathologie_grossesse_doute_vois_un_professionnel_de))
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            // Grand écran : bloc centré verticalement ; petit écran : défilement.
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically),
+            ) {
+                WelcomeHero(Modifier.cascadeIn(0))
+                Column(Modifier.widthIn(max = 460.dp).cascadeIn(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.bienvenue_sur_shreddish), style = MaterialTheme.typography.displaySmall, color = p.ink, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.repas_simples_pas_chers_et_rapides_cales), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = p.muted, textAlign = TextAlign.Center)
+                }
+                Column(
+                    Modifier.widthIn(max = 460.dp).fillMaxWidth().cascadeIn(2).background(p.card, RoundedCornerShape(24.dp)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Point(Icons.Outlined.MedicalServices, stringResource(R.string.pas_un_avis_medical), p.tomatoInk, p.tomatoSoft)
+                    Point(Icons.Outlined.Calculate, stringResource(R.string.cibles_valeurs_et_prix_des_estimations), p.wheatInk, p.wheat)
+                    Point(Icons.Outlined.HealthAndSafety, stringResource(R.string.pathologie_grossesse_doute_vois_un_professionnel_de), p.success, p.successSoft)
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                PillButton(stringResource(R.string.j_ai_compris_continuer), Modifier.widthIn(max = 460.dp).testTag("acceptDisclaimer"), onClick = onAccept)
+            }
         }
-        PillButton(stringResource(R.string.j_ai_compris_continuer), Modifier.testTag("acceptDisclaimer"), onClick = onAccept)
+    }
+}
+
+/** Grappe des quatre moments du repas autour du logo. */
+@Composable
+private fun WelcomeHero(modifier: Modifier) {
+    val p = Theme.palette
+    val tiles = listOf(
+        Triple(MealType.BREAKFAST, -54 to -28, -8f), Triple(MealType.LUNCH, 52 to -36, 7f),
+        Triple(MealType.SNACK, -46 to 38, 6f), Triple(MealType.DINNER, 56 to 34, -6f),
+    )
+    Box(modifier.size(210.dp, 150.dp), contentAlignment = Alignment.Center) {
+        tiles.forEachIndexed { index, (type, offset, angle) ->
+            Box(Modifier.offset(offset.first.dp, offset.second.dp).cascadeIn(index + 1).rotate(angle).shadow(8.dp, RoundedCornerShape(16.dp))) {
+                app.shreddish.ui.week.MealTile(type, 54)
+            }
+        }
+        Box(
+            Modifier.size(72.dp).shadow(14.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent).background(p.paper, CircleShape).padding(5.dp).background(p.accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Filled.Restaurant, null, tint = p.onAccent, modifier = Modifier.size(30.dp)) }
     }
 }
 
 @Composable
-private fun Point(icon: ImageVector, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Theme.palette.accent)
+private fun Point(icon: ImageVector, text: String, tint: Color, soft: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).background(soft, CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp)) }
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
     }
 }
