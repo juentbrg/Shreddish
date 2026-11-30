@@ -1,5 +1,8 @@
 package app.shreddish.ui.week
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import app.shreddish.ui.pressScale
+import app.shreddish.ui.cascadeIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,8 +66,9 @@ fun HistoryScreen(plans: List<PlanWithDays>, today: LocalDate, open: (String) ->
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(plans.sortedByDescending { it.plan.createdAtMillis }, key = { it.plan.id }) { plan ->
-                    Box(Modifier.combinedClickable(onClick = { open(plan.plan.id) }, onLongClick = { pending = plan }).testTag("history-${plan.plan.id}")) {
+                itemsIndexed(plans.sortedByDescending { it.plan.createdAtMillis }, key = { _, it -> it.plan.id }) { index, plan ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Box(Modifier.cascadeIn(minOf(index, 6)).pressScale(interaction).combinedClickable(interactionSource = interaction, indication = null, onClick = { open(plan.plan.id) }, onLongClick = { pending = plan }).testTag("history-${plan.plan.id}")) {
                         HistoryCard(plan, today)
                     }
                 }

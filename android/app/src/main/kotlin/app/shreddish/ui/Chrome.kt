@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -331,3 +332,9 @@ fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
         verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }
+
+/** Toucher d'une carte : enfoncement léger (`PressableStyle` iOS) et action. */
+fun Modifier.pressScaleClick(onClick: () -> Unit): Modifier = this.then(Modifier.composed {
+    val interaction = remember { MutableInteractionSource() }
+    Modifier.pressScale(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)
+})

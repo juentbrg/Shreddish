@@ -1,5 +1,7 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.ui.unit.sp
+import app.shreddish.ui.cascadeIn
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -108,7 +110,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
 private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, actions: JournalActions) {
     val meals = day.meals
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
-    JournalHero(day, plan, isToday)
+    Box(Modifier.cascadeIn(0)) { JournalHero(day, plan, isToday) }
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
@@ -120,12 +122,14 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
             when (status) { MealStatus.EATEN -> Haptics.confirm(view); MealStatus.SKIPPED -> Haptics.reject(view); else -> Unit }
             actions.setStatus(meal.id, status, fraction)
         }
-        for (meal in meals) {
-            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
-            else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
+        meals.forEachIndexed { index, meal ->
+            Box(Modifier.cascadeIn(index + 1)) {
+                if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
+                else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
+            }
         }
     }
-    Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
+    Box(Modifier.cascadeIn(meals.size + 1)) { Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra) }
 }
 
 /** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */
@@ -148,7 +152,7 @@ private fun JournalHero(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean)
             }
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("actualKcal")) {
-            Text(Format.number(actual.kcal, 0), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
+            app.shreddish.ui.RollingText(Format.number(actual.kcal, 0), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink))
             if (target > 0) Text(stringResource(R.string.texte_012a, Format.kcal(target)), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
         }
         if (target > 0) Bar(actual.kcal / target, if (actual.kcal > target * 1.1) Theme.palette.tomato else Theme.palette.ink, Theme.palette.line, 8)

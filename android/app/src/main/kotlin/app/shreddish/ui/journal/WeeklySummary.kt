@@ -1,5 +1,6 @@
 package app.shreddish.ui.journal
 
+import app.shreddish.ui.cascadeIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +63,7 @@ fun WeeklySummaryScreen(plan: PlanWithDays, today: LocalDate, back: () -> Unit) 
     val summary = WeeklySummary.of(plan.days, today)
     val targets = plan.plan.targets
     PushedScreen(stringResource(R.string.bilan_de_la_semaine), back, inline = true) {
-        Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.cascadeIn(0).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
             val success = Theme.palette.success
             val line = Theme.palette.line
             Box(Modifier.size(104.dp).testTag("adherence"), contentAlignment = Alignment.Center) {

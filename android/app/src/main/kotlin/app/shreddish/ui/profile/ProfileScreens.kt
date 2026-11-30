@@ -109,7 +109,7 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
         last?.let { stringResource(R.string.derniere_pesee_kg_une_par_jour_le, Format.number(it.weightKg), Format.capitalizedFirst(Format.weekdayLong(dayOf(it.dayKey)))) }
             ?: stringResource(R.string.une_pesee_par_jour_le_matin_a),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
             InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).testTag("weightInput"), number = true)
             val view = rememberHapticView()
             app.shreddish.ui.CompactButton(stringResource(R.string.enregistrer), Modifier.testTag("saveWeight"), enabled = parsed != null) {

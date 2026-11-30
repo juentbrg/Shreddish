@@ -277,7 +277,31 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             "RECAP" -> plans.maxByOrNull { it.plan.startDayKey }?.let { nav.navigate("journal/summary/${it.plan.id}") }
         }
     }
-    NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
+    // Transitions iOS : écran poussé depuis la droite (l'ancien recule un peu), feuilles montant du bas.
+    val sheets = setOf(Route.NEW_WEEK, Route.REGENERATE, Route.QUICK_ADD, Route.EXTRA, Route.MEAL_EDIT, Route.RECIPE_EDIT, Route.MEMBER, Route.MEASUREMENT, Route.PAYWALL)
+    val iosSpring = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.9f, 0.2f, 1f))
+    val reduce = app.shreddish.ui.reduceMotion()
+    NavHost(
+        nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper),
+        enterTransition = {
+            if (reduce) androidx.compose.animation.fadeIn()
+            else if (targetState.destination.route in sheets) androidx.compose.animation.slideInVertically(iosSpring) { it }
+            else androidx.compose.animation.slideInHorizontally(iosSpring) { it }
+        },
+        exitTransition = {
+            if (reduce || targetState.destination.route in sheets) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(380), targetAlpha = 0.9f)
+            else androidx.compose.animation.slideOutHorizontally(iosSpring) { -it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(380), targetAlpha = 0.85f)
+        },
+        popEnterTransition = {
+            if (reduce || initialState.destination.route in sheets) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380), initialAlpha = 0.9f)
+            else androidx.compose.animation.slideInHorizontally(iosSpring) { -it / 3 }
+        },
+        popExitTransition = {
+            if (reduce) androidx.compose.animation.fadeOut()
+            else if (initialState.destination.route in sheets) androidx.compose.animation.slideOutVertically(iosSpring) { it }
+            else androidx.compose.animation.slideOutHorizontally(iosSpring) { it }
+        },
+    ) {
         composable(Route.TABS) {
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },

@@ -319,7 +319,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
         if (editable) BannedMealsBanner(plan, busy, actions)
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
-            DayHero(day, targets)
+            androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, targets) } }
             for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
                 PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
                     actions.openPrep(plan.plan.id, session.index)
