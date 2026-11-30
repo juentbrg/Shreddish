@@ -95,9 +95,15 @@ interface ProfileDao {
  * Base locale (équivalent de SwiftData). Version 1 tant qu'aucune version n'est publiée ; ensuite, chaque
  * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
  */
-@Database(entities = [ProfileEntity::class, WeightEntryEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class],
+    version = 1,
+    exportSchema = true,
+)
 abstract class ShreddishDatabase : RoomDatabase() {
     abstract fun profiles(): ProfileDao
+    abstract fun preferences(): PreferencesDao
+    abstract fun plans(): PlanDao
 
     companion object {
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
