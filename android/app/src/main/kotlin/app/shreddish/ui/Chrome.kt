@@ -240,15 +240,25 @@ fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String
         val width = maxWidth / options.size
         val x by animateDpAsState(width * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "segment")
         Box(Modifier.offset(x = x).width(width).fillMaxHeight().shadow(2.dp, CircleShape).background(thumb, CircleShape))
+        // Petit écran : libellé réduit jusqu'à 70 % plutôt que collé ou tronqué (comme iOS).
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = LocalDensity.current
+        val base = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        val room = with(density) { (width - 12.dp).toPx() }
         Row(Modifier.fillMaxSize()) {
             options.forEach { option ->
+                val label = text(option)
+                val natural = measurer.measure(label, base, maxLines = 1).size.width.toFloat()
+                val scale = if (natural <= room || natural <= 0f) 1f else maxOf(0.7f, room / natural)
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(option) },
+                    Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(option) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text(option), style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
-                        fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink, maxLines = 1,
+                        label, style = base.copy(fontSize = 14.sp * scale),
+                        fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
