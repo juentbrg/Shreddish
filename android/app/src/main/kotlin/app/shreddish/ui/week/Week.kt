@@ -264,7 +264,7 @@ private fun WarningBanner(text: String) {
 }
 
 @Composable
-private fun SectionTitle(title: String, trailing: String? = null) {
+fun SectionTitle(title: String, trailing: String? = null) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f))
         trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
@@ -273,7 +273,7 @@ private fun SectionTitle(title: String, trailing: String? = null) {
 
 /** Sélecteur des jours. */
 @Composable
-private fun DayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
+fun DayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (day in days) {
             val isSelected = day.day.offset == selected

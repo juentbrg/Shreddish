@@ -1,0 +1,271 @@
+package app.shreddish.ui.journal
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import app.shreddish.R
+import app.shreddish.core.MealStatus
+import app.shreddish.data.DayWithMeals
+import app.shreddish.data.ExtraEntity
+import app.shreddish.data.MealEntity
+import app.shreddish.data.PlanStore
+import app.shreddish.data.PlanWithDays
+import app.shreddish.ui.Format
+import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.week.DayStrip
+import app.shreddish.ui.week.MealTile
+import app.shreddish.ui.week.SectionTitle
+import app.shreddish.ui.week.mealTypeLabel
+import java.time.LocalDate
+
+/** Actions du journal. */
+class JournalActions(
+    val setStatus: (Long, MealStatus, Double?) -> Unit,
+    val addExtra: (Long) -> Unit,
+    val deleteExtra: (Long) -> Unit,
+    val summary: (String) -> Unit,
+)
+
+/** Journal alimentaire (portage de `JournalView`) : repas mangés ou sautés, extras, réel face à la cible (US4). */
+@Composable
+fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
+    val plan = PlanStore.focusPlan(plans, today)
+    var selectedKey by rememberSaveable { mutableStateOf<Int?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.journal), style = MaterialTheme.typography.headlineMedium, color = Theme.palette.ink, modifier = Modifier.weight(1f))
+            if (plan != null) IconButton(onClick = { actions.summary(plan.plan.id) }, modifier = Modifier.testTag("weeklySummary")) {
+                Icon(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), tint = Theme.palette.ink)
+            }
+        }
+        if (plan == null) {
+            Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+                Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+                Text(stringResource(R.string.genere_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+            }
+            return@Column
+        }
+        val days = plan.days
+        val default = days.firstOrNull { it.day.day == today }?.day?.dayKey ?: days.firstOrNull()?.day?.dayKey
+        val key = selectedKey?.takeIf { k -> days.any { it.day.dayKey == k } } ?: default
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
+            days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
+        }
+    }
+}
+
+@Composable
+private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, actions: JournalActions) {
+    val meals = day.meals
+    val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
+    JournalHero(day, plan, isToday)
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.android_meals_of_day), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
+        for (meal in meals) {
+            if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }
+            else MealStatusRow(meal) { status, fraction -> actions.setStatus(meal.id, status, fraction) }
+        }
+    }
+    Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
+}
+
+/** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */
+@Composable
+private fun JournalHero(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean) {
+    val actual = day.actualTotals
+    val targets = plan.plan.targets
+    val target = (targets?.targetKcal ?: 0).toDouble()
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(if (isToday) R.string.mange_aujourd_hui else R.string.mange_ce_jour), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            if (target > 0) {
+                val left = target - actual.kcal
+                val over = left < 0
+                Text(
+                    if (over) stringResource(R.string.en_trop, Format.kcal(-left)) else stringResource(R.string.reste, Format.kcal(left)),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (over) Theme.palette.tomatoInk else Theme.palette.success,
+                    modifier = Modifier.background(if (over) Theme.palette.tomatoSoft else Theme.palette.successSoft, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("actualKcal")) {
+            Text(Format.number(actual.kcal, 0), style = MaterialTheme.typography.displaySmall, color = Theme.palette.ink)
+            if (target > 0) Text(stringResource(R.string.texte_012a, Format.kcal(target)), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
+        }
+        if (target > 0) Bar(actual.kcal / target, if (actual.kcal > target * 1.1) Theme.palette.tomato else Theme.palette.ink, Theme.palette.line, 8)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(stringResource(R.string.proteines_3171), actual.proteinG, targets?.proteinG, Theme.palette.proteinSoft, Theme.palette.proteinInk, Theme.palette.proteinBar)
+            Tile(stringResource(R.string.glucides_5e60), actual.carbsG, targets?.carbsG, Theme.palette.carbsSoft, Theme.palette.carbsInk, Theme.palette.carbsBar)
+            Tile(stringResource(R.string.lipides_ad09), actual.fatG, targets?.fatG, Theme.palette.fatSoft, Theme.palette.fatInk, Theme.palette.fatBar)
+        }
+    }
+}
+
+@Composable
+fun Bar(value: Double, fill: Color, track: Color, height: Int) {
+    LinearProgressIndicator(
+        progress = { value.coerceIn(0.0, 1.0).toFloat() }, Modifier.fillMaxWidth().height(height.dp),
+        color = fill, trackColor = track, drawStopIndicator = {}, gapSize = 0.dp,
+    )
+}
+
+@Composable
+fun androidx.compose.foundation.layout.RowScope.Tile(title: String, value: Double, target: Int?, soft: Color, ink: Color, bar: Color) {
+    Column(Modifier.weight(1f).background(soft, RoundedCornerShape(14.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(Format.number(value, 0), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            target?.let { Text(stringResource(R.string.texte_012a, Format.grams(it.toDouble())), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
+        }
+        if (target != null && target > 0) Bar(value / target, bar, ink.copy(alpha = 0.15f), 5)
+    }
+}
+
+/** Prochain repas du jour : mis en avant, trois actions directes (`NextMealCard`). */
+@Composable
+private fun NextMealCard(meal: MealEntity, select: (MealStatus, Double?) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).border(2.dp, Theme.palette.accent, RoundedCornerShape(22.dp)).padding(12.dp).testTag("nextMeal"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            MealTile(meal.type, 46)
+            Column {
+                Text(stringResource(R.string.a_venir_f584, listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · ")), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
+                Text(meal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+                Text("${Format.kcal(meal.kcal)} · P ${Format.grams(meal.proteinG)} · G ${Format.grams(meal.carbsG)} · L ${Format.grams(meal.fatG)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Action(stringResource(R.string.mange_8e1d), true, 2f, "markEaten") { select(MealStatus.EATEN, null) }
+            Action(stringResource(R.string.moitie), false, 1f, "markHalf") { select(MealStatus.EATEN, 0.5) }
+            Action(stringResource(R.string.saute), false, 1f, "markSkipped") { select(MealStatus.SKIPPED, null) }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Action(title: String, prominent: Boolean, weight: Float, tag: String, run: () -> Unit) {
+    Box(
+        Modifier.weight(weight).heightIn(min = 44.dp).background(if (prominent) Theme.palette.accent else Theme.palette.line, RoundedCornerShape(50)).clickable(onClick = run).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = if (prominent) Theme.palette.onAccent else Theme.palette.ink, maxLines = 1) }
+}
+
+/** « Mangé aux ¾ »… */
+@Composable
+fun fractionText(value: Double) = stringResource(
+    when (value) { 0.75 -> R.string.mange_aux; 0.5 -> R.string.mange_a_moitie; 0.25 -> R.string.mange_au; else -> R.string.mange_en_entier },
+)
+
+/** Ligne d'un repas : rond à cocher, appui long pour une part ou « sauté » (`MealStatusRow`). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MealStatusRow(meal: MealEntity, select: (MealStatus, Double?) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.fillMaxWidth().background(if (meal.status == MealStatus.PLANNED) Theme.palette.card else Theme.palette.card.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .combinedClickable(onClick = {}, onLongClick = { menu = true }).padding(vertical = 4.dp).padding(start = 2.dp, end = 12.dp).testTag("mealRow-${meal.name}"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(44.dp).clickable { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }.testTag("toggle-${meal.name}"), contentAlignment = Alignment.Center) {
+                when (meal.status) {
+                    MealStatus.EATEN -> Box(Modifier.size(30.dp).background(Theme.palette.success, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                    MealStatus.SKIPPED -> Box(Modifier.size(30.dp).background(Theme.palette.line, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Close, null, tint = Theme.palette.muted, modifier = Modifier.size(16.dp)) }
+                    MealStatus.PLANNED -> Box(Modifier.size(30.dp).border(2.dp, Theme.palette.muted.copy(alpha = 0.45f), CircleShape))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    meal.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    color = if (meal.status == MealStatus.PLANNED) Theme.palette.ink else Theme.palette.muted,
+                    textDecoration = if (meal.status == MealStatus.SKIPPED) TextDecoration.LineThrough else null,
+                )
+                val kcal = Format.kcal(if (meal.eatenFraction != null) meal.eatenMacros.kcal else meal.kcal)
+                Text((listOfNotNull(meal.time, mealTypeLabel(meal.type)) + kcal).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            }
+            when (meal.status) {
+                MealStatus.EATEN -> Text(meal.eatenFraction?.let { fractionText(it) } ?: stringResource(R.string.mange_8e1d), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.success)
+                MealStatus.SKIPPED -> Text(stringResource(R.string.saute), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
+                MealStatus.PLANNED -> Unit
+            }
+        }
+        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            for (fraction in listOf(1.0, 0.75, 0.5, 0.25)) DropdownMenuItem(text = { Text(fractionText(fraction)) }, onClick = { menu = false; select(MealStatus.EATEN, fraction) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.saute)) }, onClick = { menu = false; select(MealStatus.SKIPPED, null) })
+            if (meal.status != MealStatus.PLANNED) DropdownMenuItem(text = { Text(stringResource(R.string.remettre_a_prevu_3d78)) }, onClick = { menu = false; select(MealStatus.PLANNED, null) })
+        }
+    }
+}
+
+@Composable
+private fun Extras(extras: List<ExtraEntity>, add: () -> Unit, delete: (Long) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.extras), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            TextButton(onClick = add, modifier = Modifier.testTag("addExtra")) {
+                Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent); Text(stringResource(R.string.ajouter), color = Theme.palette.accent)
+            }
+        }
+        if (extras.isEmpty()) Text(stringResource(R.string.tout_ce_qui_n_etait_pas_prevu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        for (extra in extras) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(extra.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                    extra.quantityLabel?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
+                }
+                Text(Format.kcal(extra.kcal), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+                IconButton(onClick = { delete(extra.id) }) { Icon(Icons.Outlined.Close, stringResource(R.string.supprimer_1acf), tint = Theme.palette.muted) }
+            }
+        }
+    }
+}

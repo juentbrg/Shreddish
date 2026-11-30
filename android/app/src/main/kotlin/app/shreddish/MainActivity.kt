@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -61,6 +62,11 @@ import app.shreddish.ui.week.DayExtras
 import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.week.PrepSessionScreen
+import app.shreddish.ui.journal.JournalActions
+import app.shreddish.ui.journal.JournalScreen
+import app.shreddish.ui.journal.QuickAddScreen
+import app.shreddish.ui.journal.AddExtraScreen
+import app.shreddish.ui.journal.WeeklySummaryScreen
 import app.shreddish.ui.meal.MealActions
 import app.shreddish.ui.meal.MealDetailScreen
 import app.shreddish.ui.meal.MealEditScreen
@@ -134,6 +140,9 @@ private object Route {
     const val MEAL = "meal/{id}"
     const val MEAL_EDIT = "meal/{id}/edit"
     const val PREP = "prep/{plan}?session={session}"
+    const val QUICK_ADD = "journal/add/{day}"
+    const val EXTRA = "journal/extra/{day}"
+    const val SUMMARY = "journal/summary/{plan}"
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
 }
@@ -151,7 +160,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.TABS) {
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
-                openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) })
+                openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
+                journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             val id = entry.arguments?.getLong("id") ?: 0
@@ -205,6 +215,26 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     PrepSessionScreen(plan, session, today, app.shreddish.data.Household.portions(members), writing.isNotEmpty(), model.recipes::fillMissing,
                         openMeal = { nav.navigate("meal/$it") }, back)
                 }
+            }
+        }
+        composable(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+            val day = entry.arguments?.getLong("day") ?: 0
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                QuickAddScreen(database.journal(), day, prefs.settings(members.flatMap { it.allergies }).allergies, manual = { nav.navigate("journal/extra/$day") }, back)
+            }
+        }
+        composable(Route.EXTRA, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+            val day = entry.arguments?.getLong("day") ?: 0
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                AddExtraScreen(save = { name, quantity, macros -> model.addExtra(day, name, quantity, macros); nav.popBackStack(Route.TABS, false) }, back)
+            }
+        }
+        composable(Route.SUMMARY, listOf(navArgument("plan") { type = NavType.StringType })) { entry ->
+            val planId = entry.arguments?.getString("plan")
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            plans.firstOrNull { it.plan.id == planId }?.let { plan ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeeklySummaryScreen(plan, today, back) }
             }
         }
         composable(Route.NEW_WEEK, listOf(navArgument("from") { type = NavType.LongType; defaultValue = -1L })) { entry ->
@@ -291,13 +321,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     }
 }
 
-private enum class Tab { WEEK, PROFILE }
+private enum class Tab { WEEK, JOURNAL, PROFILE }
 
 @Composable
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
-    openPrep: (String, Int?) -> Unit,
+    openPrep: (String, Int?) -> Unit, journal: JournalActions,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
@@ -313,6 +343,8 @@ private fun Tabs(
                 )
                 NavigationBarItem(tab == Tab.WEEK, { tab = Tab.WEEK }, { Icon(Icons.Outlined.CalendarMonth, null) },
                     label = { Text(stringResource(R.string.semaine)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
+                NavigationBarItem(tab == Tab.JOURNAL, { tab = Tab.JOURNAL }, { Icon(Icons.Outlined.Checklist, null) },
+                    label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
                 NavigationBarItem(tab == Tab.PROFILE, { tab = Tab.PROFILE }, { Icon(Icons.Outlined.AccountCircle, null) },
                     label = { Text(stringResource(R.string.profil)) }, colors = colors, modifier = Modifier.testTag("tab-profile"))
             }
@@ -328,6 +360,7 @@ private fun Tabs(
                     ),
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
                 )
+                Tab.JOURNAL -> JournalScreen(plans, today, journal)
                 Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
             }
         }
