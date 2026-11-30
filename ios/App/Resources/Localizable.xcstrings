@@ -2196,6 +2196,34 @@
         }
       }
     },
+    "%lld repas à vérifier : allergène possible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Mahlzeiten prüfen: mögliches Allergen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld meals to check: possible allergen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld comidas que revisar: posible alérgeno"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pasti da controllare: possibile allergene"
+          }
+        }
+      }
+    },
     "%lld sem.": {
       "localizations": {
         "de": {
@@ -3465,6 +3493,34 @@
         }
       }
     },
+    "Ajouter un écart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausreißer hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an extra"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un extra"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi uno sgarro"
+          }
+        }
+      }
+    },
     "Ajouter une personne": {
       "localizations": {
         "de": {
@@ -3887,6 +3943,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allergie"
+          }
+        }
+      }
+    },
+    "Allergène possible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mögliches Allergen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible allergen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible alérgeno"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possibile allergene"
+          }
+        }
+      }
+    },
+    "Allergène possible : %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mögliches Allergen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible allergen: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible alérgeno: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possibile allergene: %@"
           }
         }
       }
@@ -5720,6 +5832,34 @@
         }
       }
     },
+    "Ce plat contient peut-être un allergène du foyer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gericht enthält möglicherweise ein Allergen des Haushalts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This dish may contain a household allergen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este plato puede contener un alérgeno del hogar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo piatto potrebbe contenere un allergene della famiglia."
+          }
+        }
+      }
+    },
     "Ce qu'il te faut": {
       "extractionState": "manual",
       "localizations": {
@@ -5745,6 +5885,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa ti serve"
+          }
+        }
+      }
+    },
+    "Ce que chacun a mangé aujourd'hui, à sa portion.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was jeder heute gegessen hat, in seiner Portion."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What everyone ate today, at their own portion."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que cada uno ha comido hoy, en su ración."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa ha mangiato ciascuno oggi, nella sua porzione."
           }
         }
       }
@@ -6060,6 +6228,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obiettivo riportato alla soglia di sicurezza: scendere di più è sconsigliato."
+          }
+        }
+      }
+    },
+    "Cibles ajustées d'après ta dépense active : %@ → %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziele nach deinem aktiven Verbrauch angepasst: %@ → %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Targets adjusted from your active energy: %@ → %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivos ajustados según tu gasto activo: %@ → %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obiettivi regolati in base al tuo dispendio attivo: %@ → %@."
           }
         }
       }
@@ -6628,6 +6824,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Correggi l'importo (%@)"
+          }
+        }
+      }
+    },
+    "Courbe de poids sur 30 jours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtskurve über 30 Tage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight curve over 30 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva de peso en 30 días"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva del peso su 30 giorni"
+          }
+        }
+      }
+    },
+    "Courbe de poids · 30 jours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtskurve · 30 Tage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight curve · 30 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva de peso · 30 días"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva del peso · 30 giorni"
           }
         }
       }
@@ -8066,6 +8318,34 @@
         }
       }
     },
+    "En attendant, ta dépense active (Apple Santé) ajuste tes cibles : %@ par jour estimés.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis dahin passt dein aktiver Verbrauch (Apple Health) deine Ziele an: geschätzt %@ pro Tag."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meanwhile, your active energy (Apple Health) adjusts your targets: an estimated %@ per day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras tanto, tu gasto activo (Apple Salud) ajusta tus objetivos: unos %@ al día estimados."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel frattempo, il tuo dispendio attivo (Apple Salute) regola i tuoi obiettivi: circa %@ al giorno stimati."
+          }
+        }
+      }
+    },
     "En cours": {
       "localizations": {
         "de": {
@@ -8146,6 +8426,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salva"
+          }
+        }
+      }
+    },
+    "Enregistrer quand même": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save anyway"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar de todos modos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva comunque"
           }
         }
       }
@@ -8597,6 +8905,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stimato dall'app"
+          }
+        }
+      }
+    },
+    "Ex. part de gâteau": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. Stück Kuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. slice of cake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ej. trozo de tarta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "es. fetta di torta"
           }
         }
       }
@@ -9923,6 +10259,62 @@
         }
       }
     },
+    "Jour précédent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día anterior"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno precedente"
+          }
+        }
+      }
+    },
+    "Jour suivant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día siguiente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno successivo"
+          }
+        }
+      }
+    },
     "Journal": {
       "localizations": {
         "de": {
@@ -9947,6 +10339,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diario"
+          }
+        }
+      }
+    },
+    "Journal de %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagebuch von %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s log"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diario de %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diario di %@"
+          }
+        }
+      }
+    },
+    "Journal du foyer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagebuch des Haushalts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Household log"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diario del hogar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diario della famiglia"
           }
         }
       }
@@ -10119,6 +10567,34 @@
         }
       }
     },
+    "L'emballage indique « peut contenir des traces ».": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verpackung gibt „kann Spuren enthalten“ an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The packaging says “may contain traces”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El envase indica «puede contener trazas»."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La confezione indica «può contenere tracce»."
+          }
+        }
+      }
+    },
     "La liste se remplit à partir de ton planning de la semaine.": {
       "localizations": {
         "de": {
@@ -10143,6 +10619,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La lista si compila dal tuo piano settimanale."
+          }
+        }
+      }
+    },
+    "La moitié": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Hälfte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mitad"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La metà"
           }
         }
       }
@@ -11891,6 +12395,34 @@
         }
       }
     },
+    "Mêmes plats pour tout le foyer : ses allergies sont vérifiées sur chaque repas, comme les tiennes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieselben Gerichte für den ganzen Haushalt: Ihre Allergien werden bei jeder Mahlzeit geprüft, wie deine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same dishes for the whole household: their allergies are checked on every meal, like yours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mismos platos para todo el hogar: sus alergias se comprueban en cada comida, como las tuyas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stessi piatti per tutta la famiglia: le sue allergie vengono controllate a ogni pasto, come le tue."
+          }
+        }
+      }
+    },
     "Mêmes plats pour tout le monde : quantités, courses et budget pour tout le foyer.": {
       "localizations": {
         "de": {
@@ -12655,6 +13187,34 @@
         }
       }
     },
+    "Partager avec mes chiffres": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit meinen Zahlen teilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share with my numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir con mis cifras"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi con i miei numeri"
+          }
+        }
+      }
+    },
     "Partager avec mes photos": {
       "localizations": {
         "de": {
@@ -12763,6 +13323,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condividi lista"
+          }
+        }
+      }
+    },
+    "Partager ma courbe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Kurve teilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share my curve"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir mi curva"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi la mia curva"
           }
         }
       }
@@ -13072,6 +13660,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ora"
+          }
+        }
+      }
+    },
+    "Pas mangé": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gegessen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not eaten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comido"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non mangiato"
           }
         }
       }
@@ -17652,6 +18268,34 @@
         }
       }
     },
+    "Sa cible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their target"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su objetivo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo obiettivo"
+          }
+        }
+      }
+    },
     "Saisie libre": {
       "localizations": {
         "de": {
@@ -18096,6 +18740,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settimana prossima"
+          }
+        }
+      }
+    },
+    "Ses allergies": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their allergies"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus alergias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le sue allergie"
           }
         }
       }
@@ -19078,6 +19750,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tuo obiettivo"
+          }
+        }
+      }
+    },
+    "Ta dépense active confirme ta cible : %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein aktiver Verbrauch bestätigt dein Ziel: %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your active energy confirms your target: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu gasto activo confirma tu objetivo: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dispendio attivo conferma il tuo obiettivo: %@."
           }
         }
       }
@@ -20265,6 +20965,34 @@
         }
       }
     },
+    "Trouvé dans « %@ ». Vérifie les ingrédients et les étiquettes avant de servir.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefunden in „%@“. Prüfe Zutaten und Etiketten vor dem Servieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in “%@”. Check the ingredients and labels before serving."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrado en «%@». Revisa los ingredientes y las etiquetas antes de servir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trovato in «%@». Controlla ingredienti ed etichette prima di servire."
+          }
+        }
+      }
+    },
     "Très actif": {
       "localizations": {
         "de": {
@@ -20682,6 +21410,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vegetariano"
+          }
+        }
+      }
+    },
+    "Vérifiées sur chaque plat : ingrédients, recette, produits scannés. Vérifie toujours les étiquettes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei jedem Gericht geprüft: Zutaten, Rezept, gescannte Produkte. Prüfe immer die Etiketten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked on every dish: ingredients, recipe, scanned products. Always check the labels."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobadas en cada plato: ingredientes, receta, productos escaneados. Revisa siempre las etiquetas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controllate su ogni piatto: ingredienti, ricetta, prodotti scansionati. Controlla sempre le etichette."
           }
         }
       }
@@ -22413,6 +23169,34 @@
         }
       }
     },
+    "À sa portion : %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In ihrer Portion: %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At their portion: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En su ración: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella sua porzione: %@."
+          }
+        }
+      }
+    },
     "À venir": {
       "extractionState": "stale",
       "localizations": {
@@ -22522,6 +23306,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scarto"
+          }
+        }
+      }
+    },
+    "Écarts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausreißer"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extras"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extras"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sgarri"
           }
         }
       }
@@ -22897,6 +23709,454 @@
           "stringUnit": {
             "state": "translated",
             "value": "niente batch cooking questa settimana (piano creato giorno per giorno)"
+          }
+        }
+      }
+    },
+    "%@ %% / semaine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %% / Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %% / week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %% / semana"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %% / settimana"
+          }
+        }
+      }
+    },
+    "%@%@ kg / semaine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ kg / Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ kg / week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ kg / semana"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ kg / settimana"
+          }
+        }
+      }
+    },
+    "Avant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima"
+          }
+        }
+      }
+    },
+    "Bras": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brazo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braccio"
+          }
+        }
+      }
+    },
+    "Cuisse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberschenkel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thigh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muslo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coscia"
+          }
+        }
+      }
+    },
+    "Hanches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüfte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hips"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caderas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fianchi"
+          }
+        }
+      }
+    },
+    "IMC sous 18,5 : pas de déficit calorique, cible à l'entretien. Parles-en à un médecin avant une sèche.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BMI unter 18,5: kein Kaloriendefizit, Ziel auf Erhaltung. Sprich vor einer Diät mit einem Arzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BMI under 18.5: no calorie deficit, target set to maintenance. Talk to a doctor before a cut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMC inferior a 18,5: sin déficit calórico, objetivo de mantenimiento. Consulta a un médico antes de una definición."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMC sotto 18,5: nessun deficit calorico, obiettivo di mantenimento. Parlane con un medico prima di una definizione."
+          }
+        }
+      }
+    },
+    "Jours couverts par les pesées": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Wiegungen abgedeckte Tage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days covered by weigh-ins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días cubiertos por los pesajes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorni coperti dalle pesate"
+          }
+        }
+      }
+    },
+    "Maintenant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adesso"
+          }
+        }
+      }
+    },
+    "Personnaliser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizza"
+          }
+        }
+      }
+    },
+    "Poitrine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brust"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petto"
+          }
+        }
+      }
+    },
+    "Repas du jour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeiten des Tages"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals of the day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas del día"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti del giorno"
+          }
+        }
+      }
+    },
+    "Taille": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cintura"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vita"
+          }
+        }
+      }
+    },
+    "de tour de taille": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taillenumfang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "off the waist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de cintura"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "di girovita"
+          }
+        }
+      }
+    },
+    "des repas suivis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Mahlzeiten eingehalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of meals followed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de comidas seguidas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dei pasti seguiti"
+          }
+        }
+      }
+    },
+    "sur la balance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf der Waage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on the scale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en la báscula"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sulla bilancia"
           }
         }
       }

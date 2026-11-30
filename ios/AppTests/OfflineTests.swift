@@ -19,9 +19,27 @@ struct OfflineTests {
         #expect(model.errorMessage == nil)
         #expect(model.pending != nil)
         #expect(model.warningMessage?.contains("Hors ligne") == true)
-        await model.resumePending()
+        let container = ModelContainerFactory.make(inMemory: true)
+        await model.resumePending(in: container.mainContext)
         #expect(calls == 2)
         #expect(model.pending == nil)
+    }
+
+    /// Action décrite : gardée dans la file persistante, rejouée au retour, abandonnée si sa cible a disparu.
+    @Test func describedOfflineActionSurvivesAndIsDroppedWhenItsTargetIsGone() async {
+        AIConsent.grant()
+        let model = AppModel(clock: SystemClock(), keyStore: InMemoryKeyStore(key: "sk"), transport: UITestAITransport(), isUITest: true)
+        model.pendingQueue.removeAll()
+        let queued = PendingAIAction.regenerateDay(planID: UUID(), dayKey: model.today.key, pantry: [])
+        await model.run("Nouvelle journée en préparation…", queued: queued) { () async throws(AIError) -> [ValidationIssue] in
+            throw AIError.offline
+        }
+        #expect(model.pending == nil)
+        #expect(PendingAIQueue(suite: "uitest-pending").requests.map(\.action) == [queued])
+        let container = ModelContainerFactory.make(inMemory: true)
+        await model.resumePending(in: container.mainContext)
+        #expect(model.pendingQueue.isEmpty)
+        #expect(model.errorMessage == nil)
     }
 
     @Test func otherErrorsAreShown() async {

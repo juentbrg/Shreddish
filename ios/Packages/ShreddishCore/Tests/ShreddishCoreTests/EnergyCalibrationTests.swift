@@ -113,4 +113,25 @@ struct EnergyCalibrationTests {
         #expect(intakes.first { $0.day == start }?.isComplete == false)
         #expect(Set(intakes.map(\.day)).count == intakes.count)
     }
+
+    @Test func activeEnergyReplacesTheActivityFactorWithoutDoubleCounting() {
+        // BMR 1 700, 500 kcal actives : 1 870 + 425 = 2 295, quelle que soit l'activité déclarée.
+        let observed = EnergyCalibration.activityTdee(bmr: 1700, averageActiveKcal: 500, formulaTdee: 2600)
+        #expect(observed.map { abs($0 - 2295) < 0.01 } == true)
+        #expect(EnergyCalibration.activityTdee(bmr: 1700, averageActiveKcal: nil, formulaTdee: 2600) == nil)
+        // Montre portée une heure par jour : estimation absurde, ignorée.
+        #expect(EnergyCalibration.activityTdee(bmr: 1700, averageActiveKcal: 5, formulaTdee: 3500) == nil)
+        // Pas et plafonds habituels : 150 kcal au plus par semaine.
+        let step = EnergyCalibration.nextAdjustment(current: 0, formulaTdee: 2600, observedTdee: 2295)
+        #expect(step == -150)
+    }
+
+    @Test func activeEnergyNeedsTenOfTheLastFourteenDays() {
+        let today = LocalDay(key: 20_261_130)
+        let three = Dictionary(uniqueKeysWithValues: (1...3).map { (today.adding(days: -$0), 600.0) })
+        #expect(EnergyCalibration.averageActiveKcal(daily: three, today: today) == nil)
+        var ten = Dictionary(uniqueKeysWithValues: (1...10).map { (today.adding(days: -$0), 500.0) })
+        ten[today] = 2000 // jour en cours, incomplet : ignoré
+        #expect(EnergyCalibration.averageActiveKcal(daily: ten, today: today) == 500)
+    }
 }

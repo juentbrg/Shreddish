@@ -125,6 +125,9 @@ struct PortionChoice: Identifiable {
     let barcode: String?
     let foodCode: Int?
     let isFavorite: Bool
+    /// Produit emballé : allergènes et traces déclarés.
+    var allergens: Set<Allergen> = []
+    var traces: Set<Allergen> = []
 
     init(food: QuickFood) {
         name = food.name
@@ -151,12 +154,15 @@ struct PortionChoice: Identifiable {
         barcode = product.barcode
         foodCode = nil
         isFavorite = false
+        allergens = product.allergens
+        traces = product.traces
     }
 }
 
 /// Portion en grammes, macros calculées, favori.
 private struct PortionView: View {
     @Environment(\.dismiss) private var dismiss
+    @Query private var allPreferences: [Preferences]
     let choice: PortionChoice
     let onAdd: (Double, Bool) -> Void
     @State private var grams: Double
@@ -177,9 +183,22 @@ private struct PortionView: View {
         )
     }
 
+    /// Allergène du foyer : déclaré ou en traces sur l'emballage, sinon dans le nom de l'aliment.
+    private var allergyConflict: AllergyConflict? {
+        let allergies = allPreferences.first?.householdAllergies ?? []
+        return AllergyGuard.conflict(product: choice.name, allergens: choice.allergens, traces: choice.traces, allergies: allergies)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                if let conflict = allergyConflict {
+                    Section {
+                        AllergyWarning(conflict: conflict)
+                    } footer: {
+                        if conflict.isTrace { Text("L'emballage indique « peut contenir des traces ».") }
+                    }
+                }
                 Section {
                     LabeledContent("Quantité") {
                         HStack {

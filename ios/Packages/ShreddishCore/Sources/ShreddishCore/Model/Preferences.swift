@@ -173,10 +173,16 @@ public final class Preferences {
         set { ingredientAvailabilityRaw = newValue.rawValue }
     }
 
+    /// Allergies du foyer entier (utilisateur et membres) : chaque plat est servi à tous.
+    public var householdAllergies: [String] {
+        let members = (try? modelContext?.fetch(FetchDescriptor<HouseholdMember>())) ?? []
+        return Household.allergies(user: allergyList, members: members)
+    }
+
     public var promptPreferences: PromptPreferences {
         PromptPreferences(
             mealsPerDay: mealsPerDay, maxPrepMinutes: maxPrepMinutes, weeklyBudgetEur: weeklyBudget,
-            budgetTolerance: tolerance, allergies: allergyList, dislikedFoods: excludedFoods, likedFoods: likedFoods,
+            budgetTolerance: tolerance, allergies: AllergyGuard.promptAllergies(householdAllergies), dislikedFoods: excludedFoods, likedFoods: likedFoods,
             equipment: equipment, batchCooking: batchCooking, ingredientAvailability: availability,
             ownedSupplements: ownedSupplementDetails, trainingTime: trainingTimeLabel, eatingWindow: eatingWindow?.label,
             diets: diets.isEmpty ? nil : diets,
@@ -188,7 +194,7 @@ public final class Preferences {
         var constraints = GenerationConstraints(
             targets: targets, mealsPerDay: mealsPerDay, maxPrepMinutes: maxPrepMinutes,
             weeklyBudgetEur: weeklyBudget, budgetTolerance: tolerance, batchCooking: batchCooking,
-            allergies: allergyList, excludedFoods: excludedFoods, costLimitEur: costLimitEur,
+            allergies: householdAllergies, excludedFoods: excludedFoods, costLimitEur: costLimitEur,
             ownedSupplements: supplementList
         )
         constraints.eatingWindow = eatingWindow

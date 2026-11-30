@@ -191,7 +191,7 @@ struct WeightTrendSection: View {
             ThemedSection("Rythme") {
                 LabeledContent(
                     rate >= 0 ? String(localized: "Perte moyenne") : String(localized: "Prise moyenne"),
-                    value: "\(Format.number(abs(rate), digits: 2)) % / semaine"
+                    value: String(localized: "\(Format.number(abs(rate), digits: 2)) % / semaine")
                 )
                 if let goal, WeightTrend.isTooFast(points, goal: goal) {
                     Label(

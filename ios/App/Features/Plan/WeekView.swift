@@ -220,7 +220,10 @@ struct WeekView: View {
         let model = model
         Task {
             let message = String(localized: "Préparation de ta semaine…")
-            await model.run(message, recipesIn: context, liveWeek: liveWeek) { () async throws(AIError) -> [ValidationIssue] in
+            let queued = PendingAIAction.generateWeek(
+                startDayKey: start.key, dayCount: dayCount, pantry: pantry, recipeNames: recipes.map(\.name)
+            )
+            await model.run(message, recipesIn: context, liveWeek: liveWeek, queued: queued) { () async throws(AIError) -> [ValidationIssue] in
                 let warnings = try await generator.generateWeek(
                     profile: profile, preferences: preferences, startDay: start, dayCount: dayCount, pantry: pantry,
                     recipes: recipes.map(\.dto), in: context, onText: live
@@ -328,7 +331,7 @@ struct WeekPlanList: View {
         let plan = plan
         Task {
             let message = String(localized: "Courses allégées en préparation…")
-            await model.run(message, recipesIn: context) { () async throws(AIError) -> [ValidationIssue] in
+            await model.run(message, recipesIn: context, queued: .reduceCost(planID: plan.id)) { () async throws(AIError) -> [ValidationIssue] in
                 try await generator.reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
             }
         }

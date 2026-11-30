@@ -444,3 +444,57 @@ async fn statistics_page_renders_charts() {
     }
     assert_eq!(page.body.matches("<svg class=\"chart\"").count(), 4);
 }
+
+#[tokio::test]
+async fn platforms_are_badged_and_counted() {
+    let (app, db) = common::setup_admin(config()).await;
+    let (status, body) = common::call(
+        &app,
+        Method::POST,
+        "/v1/installs",
+        None,
+        Some(serde_json::json!({ "platform": "android" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let token = body["token"].as_str().unwrap().to_owned();
+    let purchase = format!("dev-play:30:{}", Uuid::new_v4());
+    let (status, _) = common::call(
+        &app,
+        Method::POST,
+        "/v1/entitlements/verify",
+        Some(&token),
+        Some(serde_json::json!({ "store": "google_play", "purchase_token": purchase })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    // Back-office des tests : bac à sable.
+    exec(
+        &db,
+        "UPDATE subscriptions SET environment = 'sandbox' WHERE original_transaction_id = $1",
+        vec![format!("gp:{purchase}").into()],
+    )
+    .await;
+    let session = open_session(&app).await;
+    let dashboard = get(&app, "/admin/dashboard", Some(&session.cookie)).await;
+    assert!(
+        dashboard.body.contains("badge android"),
+        "pastille Android absente"
+    );
+    assert!(dashboard.body.contains("Par plateforme"));
+    let list = get(
+        &app,
+        "/admin/subscribers?store=google_play",
+        Some(&session.cookie),
+    )
+    .await;
+    assert!(list.body.contains(&purchase));
+    assert!(list.body.contains("Google Play"));
+    let ios_only = get(
+        &app,
+        "/admin/subscribers?store=app_store",
+        Some(&session.cookie),
+    )
+    .await;
+    assert!(!ios_only.body.contains(&purchase));
+}

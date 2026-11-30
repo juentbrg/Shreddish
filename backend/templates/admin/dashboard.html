@@ -12,8 +12,15 @@
   <div class="stat lost"><div class="dot">{% call icons::icon("down") %}</div><span>Perdus (30 j)</span><strong>{{ lost_30d }}</strong></div>
 </section>
 <section class="card">
+  <h2>Par plateforme</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Plateforme</th><th>Installations</th><th>Nouvelles (30 j)</th><th>Abonnés actifs</th></tr></thead>
+    <tbody>{% for p in platforms %}<tr><td><span class="badge {{ p.class }}">{{ p.label }}</span></td><td>{{ p.installs }}</td><td>{{ p.installs_30d }}</td><td><b>{{ p.active }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="card">
   <h2>Revenu estimé · {{ month }}</h2>
-  <p class="muted">Net de la commission Apple ({{ commission_rate }}). Estimation : les rapports financiers d'Apple font foi.</p>
+  <p class="muted">Net de la commission de la boutique ({{ commission_rate }}, Apple et Google). Estimation : les rapports financiers d'Apple et de Google font foi.</p>
   {% if revenue.is_empty() %}<p class="muted">Aucun paiement ce mois-ci.</p>{% else %}
   <div class="scroll"><table>
     <thead><tr><th>Devise</th><th>Paiements</th><th>Brut</th><th>Net</th></tr></thead>

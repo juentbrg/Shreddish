@@ -20,6 +20,9 @@ final class RecipeGenerator {
     /// Sessions en cours d'écriture, puis en échec pendant ce lancement (« planning-index »).
     private(set) var sessionsInFlight: Set<String> = []
     private var failedSessions: Set<String> = []
+    /// Recettes refusées une fois pour un allergène dans les étapes : la suivante est gardée (alerte sur le
+    /// repas), pour ne pas redemander sans fin.
+    private var allergyRefused: Set<PersistentIdentifier> = []
 
     init(client: OpenAIClient, keyStore: any APIKeyStore) {
         self.client = client
@@ -159,8 +162,19 @@ final class RecipeGenerator {
             // Repas remplacé ou supprimé pendant la rédaction : recherché par identifiant, jamais lu supprimé.
             let fetch = FetchDescriptor<Meal>(predicate: #Predicate { $0.persistentModelID == id })
             if let parsed, let meal = try? context.fetch(fetch).first, !meal.isDeleted, meal.needsRecipe {
-                meal.steps = parsed
-                try? context.save()
+                // Étape qui ajoute un allergène du foyer (« parsème de sésame ») : recette refusée, redemandée
+                // à l'ouverture du repas ou au prochain lancement.
+                var written = meal.dto
+                written.steps = parsed
+                // Plat déjà en conflit (allergie ajoutée depuis) : signalé sur le repas, recette gardée.
+                let addsAllergen = AllergyGuard.conflict(in: written, allergies: request.allergies) != nil
+                    && AllergyGuard.conflict(in: meal.dto, allergies: request.allergies) == nil
+                if addsAllergen, !self.allergyRefused.contains(id) {
+                    self.allergyRefused.insert(id)
+                } else {
+                    meal.steps = parsed
+                    try? context.save()
+                }
             }
             inFlight.remove(id)
             pump(context)
@@ -171,6 +185,8 @@ final class RecipeGenerator {
         let input: String
         let model: String
         let apiKey: String
+        /// Allergies du foyer au moment de la demande.
+        var allergies: [String] = []
     }
 
     private func request(for meal: Meal, in context: ModelContext) -> Request? {
@@ -187,7 +203,7 @@ final class RecipeGenerator {
         }
         return Request(
             input: PromptBuilder.recipeInput(meal: meal.dto, supplementDoses: doses, preferences: languagePreferences(preferences)),
-            model: AIConfig.defaultModel, apiKey: apiKey
+            model: AIConfig.defaultModel, apiKey: apiKey, allergies: preferences.householdAllergies
         )
     }
 }

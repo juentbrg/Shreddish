@@ -103,6 +103,30 @@ pub struct AppStoreConfig {
     pub root_certs: Vec<String>,
 }
 
+/// Vérification Google Play (spec 030).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PlayVerifierKind {
+    /// Jeton de test `dev-play:<jours>` accepté. Interdit en production.
+    Dev,
+    /// Aucune vérification Google Play possible.
+    None,
+    /// API Android Publisher avec un compte de service.
+    Google {
+        /// Fichier JSON de la clé du compte de service.
+        service_account_file: String,
+    },
+}
+
+/// Google Play : vérification, paquet, secret des notifications.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayConfig {
+    pub verifier: PlayVerifierKind,
+    /// Nom du paquet Android (`GOOGLE_PLAY_PACKAGE`), exigé avec `google`.
+    pub package: Option<String>,
+    /// Secret de l'adresse des notifications (`GOOGLE_PLAY_PUSH_TOKEN`), 24 caractères au moins.
+    pub push_token: Option<String>,
+}
+
 /// Back-office (spec 028 FR-2806). Absent : `/admin` non monté.
 #[derive(Clone, Debug)]
 pub struct AdminConfig {
@@ -125,6 +149,7 @@ pub struct Config {
     pub tickets: TicketPolicy,
     pub openai: Option<OpenAiConfig>,
     pub verifier: VerifierKind,
+    pub play: PlayConfig,
     pub admin: Option<AdminConfig>,
     /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS) : limites de débit, adresses autorisées.
     pub trust_proxy: bool,
@@ -278,6 +303,40 @@ impl Config {
         if verifier == VerifierKind::Dev && var_or("APP_ENV", "development") == "production" {
             return Err("ENTITLEMENT_VERIFIER=dev interdit en production".into());
         }
+        let package = env::var("GOOGLE_PLAY_PACKAGE")
+            .ok()
+            .filter(|p| !p.is_empty());
+        let play = PlayConfig {
+            verifier: match var_or("PLAY_VERIFIER", "none").as_str() {
+                "dev" => PlayVerifierKind::Dev,
+                "none" => PlayVerifierKind::None,
+                "google" => {
+                    if package.is_none() {
+                        return Err("GOOGLE_PLAY_PACKAGE manquant".into());
+                    }
+                    PlayVerifierKind::Google {
+                        service_account_file: env::var("GOOGLE_PLAY_SERVICE_ACCOUNT")
+                            .map_err(|_| "GOOGLE_PLAY_SERVICE_ACCOUNT manquant".to_string())?,
+                    }
+                }
+                other => return Err(format!("PLAY_VERIFIER inconnu : {other}")),
+            },
+            package,
+            push_token: match env::var("GOOGLE_PLAY_PUSH_TOKEN")
+                .ok()
+                .filter(|t| !t.is_empty())
+            {
+                Some(token) if token.len() < 24 => {
+                    return Err("GOOGLE_PLAY_PUSH_TOKEN trop court (24 caractères au moins)".into());
+                }
+                token => token,
+            },
+        };
+        if play.verifier == PlayVerifierKind::Dev
+            && var_or("APP_ENV", "development") == "production"
+        {
+            return Err("PLAY_VERIFIER=dev interdit en production".into());
+        }
         let admin = match env::var("ADMIN_PASSWORD_HASH")
             .ok()
             .filter(|hash| !hash.is_empty())
@@ -335,6 +394,7 @@ impl Config {
             tickets,
             openai,
             verifier,
+            play,
             admin,
             trust_proxy,
             site: SiteConfig::from_env(),

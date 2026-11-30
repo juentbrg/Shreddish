@@ -84,6 +84,33 @@ public enum EnergyCalibration {
         ))
     }
 
+    /// Part du métabolisme de base ajoutée pour la thermogenèse des repas et les petits mouvements.
+    public static let restingOverhead = 0.1
+    /// Dépense active d'Apple Santé : surestimée par les montres, comptée à 85 %.
+    public static let activeEnergyWeight = 0.85
+
+    /// Fenêtre et minimum de jours renseignés pour la dépense active moyenne.
+    public static let activeWindowDays = 14
+    public static let minimumActiveDays = 10
+
+    /// Dépense active moyenne par jour renseigné sur les 14 jours avant `today` ; nil sous 10 jours renseignés
+    /// (Santé activé depuis peu, montre peu portée : moyenne trop basse, cibles baissées à tort).
+    public static func averageActiveKcal(daily: [LocalDay: Double], today: LocalDay) -> Double? {
+        let start = today.adding(days: -activeWindowDays)
+        let values = daily.filter { $0.key >= start && $0.key < today && $0.value > 0 }.map(\.value)
+        guard values.count >= minimumActiveDays else { return nil }
+        return values.reduce(0, +) / Double(values.count)
+    }
+
+    /// Dépense d'après Apple Santé (FR-1709), seulement sans assez de pesées pour l'estimation par le poids :
+    /// métabolisme de base + 10 %, plus la dépense active moyenne des 14 derniers jours. Remplace le facteur
+    /// d'activité de la formule (jamais ajoutée par-dessus) ; nil hors [60 %, 150 %] de la formule.
+    public static func activityTdee(bmr: Double, averageActiveKcal: Double?, formulaTdee: Double) -> Double? {
+        guard let active = averageActiveKcal, active > 0, bmr > 0, formulaTdee > 0 else { return nil }
+        let observed = bmr * (1 + restingOverhead) + active * activeEnergyWeight
+        return plausibleRange.contains(observed / formulaTdee) ? observed : nil
+    }
+
     /// Ajustement suivant : moitié de l'écart restant, pas de ±150 kcal, total de ±600 kcal (FR-108).
     public static func nextAdjustment(current: Double, formulaTdee: Double, observedTdee: Double) -> Double {
         let target = observedTdee - formulaTdee

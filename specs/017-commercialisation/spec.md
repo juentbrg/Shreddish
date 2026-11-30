@@ -82,11 +82,17 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1711 complication Watch (reste de l'app Watch fait).
   - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée).
 - Partiels :
-  - FR-1702 : action IA en attente gardée en mémoire seulement, une seule à la fois, génération reprise de zéro.
-  - FR-1703 : casher « jamais viande et laitage dans le même repas » demandé à l'IA, pas vérifié localement.
-  - FR-1704 : pas de journal par personne ; cibles des membres réduites à une portion au prorata des kcal.
+  - FR-1702 : semaine, jour, repas remplacé et courses allégées décrits et gardés hors ligne (plusieurs, ordre
+    conservé, survivent à la fermeture de l'app, 3 jours au plus), rejoués au retour du réseau ou au lancement
+    avec les préférences du moment, retirés de la file seulement une fois exécutés (gardés si accord,
+    abonnement ou réseau manquent), abandonnés si leur cible a disparu. Une réponse en flux interrompue n'est
+    pas reprise en cours : la génération repart de zéro. Remplacement de plusieurs repas bannis : en mémoire.
+  - FR-1704 : journal par membre (repas du planning à sa portion, entier ou moitié, écarts libres ; SchemaV15),
+    hors calibration ; cibles des membres réduites à une portion au prorata des kcal.
   - FR-1706 : report = restes non périssables des paquets entamés de la semaine d'avant (pas les articles cochés).
-  - FR-1709 : dépense active lue et affichée, pas utilisée par la calibration.
+  - FR-1709 : dépense active utilisée seulement sans assez de pesées : métabolisme de base + 10 % + 85 % de
+    la dépense active moyenne des jours renseignés (10 sur les 14 derniers au moins), à la place du facteur d'activité (jamais en plus), écartée hors
+    [60 %, 150 %] de la formule ; mêmes pas (±150 kcal / semaine) et plafond (±600 kcal) que les pesées.
   - FR-1712 : noms d'ingrédients toujours en français (voulu, Ciqual).
   - FR-1713 : icônes décoratives de taille fixe dans des cadres fixes (texte : Dynamic Type partout).
   - FR-1714 : grossesse non détectable : rappel à l'accueil, dans les CGU et sur l'écran des cibles (profils
@@ -97,7 +103,26 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     (compte payant). « J'ai un code » : feuille de saisie d'Apple (codes d'offre, spec 028). Transaction
     jointe à l'installation (`appAccountToken`) et envoyée au backend si `BACKEND_URL` défini au build.
   - FR-1717 : seuls noms et nombre de plats en direct.
-  - FR-1718 : carte progrès sans courbe ; delta de poids affiché par défaut.
+  - FR-1718 : carte progrès avec courbe de poids sans kilos par défaut ; kilos et tour de taille seulement
+    sur « Partager avec mes chiffres ».
+- FR-1703 fait (2026-11-29) : casher vérifié localement, viande et laitage jamais dans le même repas (poisson
+  permis avec le laitage, laits végétaux exceptés).
+- Garde-fous allergies (2026-11-29), en complément de FR-1703 :
+  - 14 allergènes UE en familles d'aliments (plats et préparations compris : pesto, sauce soja, surimi,
+    mayonnaise, porridge…), saisies reconnues en 5 langues, aliment hors des 14 comparé mot à mot ;
+  - vérifiés sur le nom du plat, les ingrédients, le produit acheté, l'aliment Ciqual relié (nom et groupe
+    laitier) et les étapes ; refus en cas de doute ; laits végétaux permis pour le lait, jamais pour leur propre
+    famille ; « sans lactose » reste du lait ; mots de cuisine ignorés dans les étapes (moule à cake, noisette
+    de beurre, pâte, croûte) ;
+  - couche Ciqual : les aliments sont reliés après la validation de la réponse ; un conflit trouvé à ce stade
+    ne relance pas la génération, il est signalé (« repas à vérifier ») et marqué sur le repas ;
+  - recette dont les étapes ajoutent un allergène : refusée une fois par lancement, puis gardée avec l'alerte ;
+  - allergies des membres du foyer (mêmes plats pour tous) ajoutées à celles de l'utilisateur ;
+  - chemins couverts : réponse de l'IA (rejet et nouvel essai), recette rédigée ensuite (refusée et redemandée),
+    recette sauvegardée replacée (écartée), modification manuelle (alerte et confirmation), code-barres
+    (allergènes et traces d'Open Food Facts), plats déjà planifiés (alerte sur la carte et le détail du repas) ;
+  - consigne IA : chaque allergie suivie d'exemples d'aliments de ses familles ;
+  - jamais de promesse d'absence d'allergène : textes « vérifiées », rappel de lire les étiquettes.
 - Fait, hors exigences numérotées (préparation App Store, 2026-11-28) :
   - manifestes de confidentialité (app et Watch) ;
   - écran d'achat : essai affiché seulement si l'identifiant Apple y a droit, réduction annuelle calculée,

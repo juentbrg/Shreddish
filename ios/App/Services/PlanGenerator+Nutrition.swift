@@ -104,7 +104,8 @@ extension PlanGenerator {
             type: .lunch, name: "", ingredients: [PortionAdjuster.cookingOil], steps: [], prepMinutes: 0, costEur: 0,
             kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, prepSessionRef: nil
         )
-        let excluded = AIOutputValidator.excludedFood(in: probe, excluded: constraints.allergies + constraints.excludedFoods)
+        let excluded = AIOutputValidator.excludedFood(in: probe, excluded: constraints.excludedFoods)
+            ?? AllergyGuard.conflict(in: probe, allergies: constraints.allergies)?.food
         return excluded == nil ? PortionAdjuster.cookingOil : nil
     }
 
@@ -120,6 +121,9 @@ extension PlanGenerator {
             result += AIOutputValidator.budgetWarnings(cost: weekCost ?? 0, constraints: constraints)
         }
         if unverified > 0 { result.append(.unverifiedMeals(count: unverified)) }
+        // Couche Ciqual : visible seulement une fois les aliments reliés, après la validation de la réponse.
+        let flagged = days.flatMap(\.meals).filter { AllergyGuard.conflict(in: $0, allergies: constraints.allergies) != nil }
+        if !flagged.isEmpty { result.append(.allergyFlagged(count: flagged.count)) }
         return result
     }
 }

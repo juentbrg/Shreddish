@@ -1,0 +1,743 @@
+package app.shreddish
+
+import android.content.Context
+import app.shreddish.ai.OpenAIClient
+import app.shreddish.ai.StoredFoodMatchCache
+import app.shreddish.core.AIClient
+import app.shreddish.core.AIError
+import app.shreddish.core.FoodMatchCache
+import app.shreddish.core.LiveMeal
+import app.shreddish.core.LiveMeals
+import app.shreddish.core.PendingAIAction
+import app.shreddish.core.PendingAIQueue
+import app.shreddish.core.PendingAIRequest
+import app.shreddish.core.PendingStorage
+import app.shreddish.core.PlanGenerator
+import app.shreddish.core.StubAI
+import app.shreddish.core.ValidationIssue
+import app.shreddish.data.AIConsent
+import app.shreddish.data.PlanStore
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.data.ShreddishDatabase
+import app.shreddish.data.toggle
+import app.shreddish.ui.Format
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.Locale
+
+/** Semaine en cours de génération : écran dédié (spec 017, FR-1717). */
+data class LiveWeek(val startDay: LocalDate, val dayCount: Int, val mealsPerDay: Int, val targetKcal: Int?)
+
+/** Repas d'avant un remplacement : nouveau repas visé par son identifiant, jamais par son rang. */
+data class ReplacedMeal(val dayId: Long, val replacementId: Long, val previous: app.shreddish.core.MealDTO, val statusRaw: String, val eatenFraction: Double?, val statusChangedAtMillis: Long?)
+
+/** État des actions IA, observé par les écrans (portage de la partie IA d'`AppModel` iOS). */
+data class AIState(
+    /** Action en cours : un seul appel à la fois. */
+    val busyMessage: String? = null,
+    val liveWeek: LiveWeek? = null,
+    val liveMeals: List<LiveMeal> = emptyList(),
+    /** Semaine enregistrée : « Ta semaine est prête » avant de fermer l'écran de génération. */
+    val weekReady: Boolean = false,
+    val errorMessage: String? = null,
+    val warningMessage: String? = null,
+    /** Action demandée sans accord : écran d'accord affiché. */
+    val needsConsent: Boolean = false,
+    /** Action demandée sans abonnement (paiement exigé) : écran d'abonnement affiché. */
+    val needsPaywall: Boolean = false,
+    /** Dernier repas remplacé à la main : on peut le remettre. */
+    val undoable: ReplacedMeal? = null,
+    /** Courses au-dessus du plafond après la génération : « Réduire le coût » proposé. */
+    val canReduceCost: Boolean = false,
+) {
+    val isBusy get() = busyMessage != null
+}
+
+/**
+ * Actions IA de l'app, à l'échelle de l'application : une rotation d'écran n'annule jamais une génération payée.
+ * `stub` : réponses simulées (debug, `--ez stub true`), aucun appel réseau.
+ */
+class AppModel(private val context: Context, private val database: ShreddishDatabase, private val apiKey: String) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val consent = AIConsent(context)
+    private val device = app.shreddish.data.DeviceSettings(context)
+    private val _consentGranted = MutableStateFlow(consent.isGranted)
+    /** Accord pour l'envoi à OpenAI, observé par les Réglages. */
+    val consentGranted: StateFlow<Boolean> = _consentGranted
+    private val _appearance = MutableStateFlow(device.appearance)
+    val appearance: StateFlow<app.shreddish.data.DeviceSettings.Appearance> = _appearance
+    private val matchCache: FoodMatchCache = StoredFoodMatchCache(context)
+    private val store = PlanStore(database)
+    private val _state = MutableStateFlow(AIState())
+    val state: StateFlow<AIState> = _state
+
+    /** Niveau de prix (spec 024). */
+    val prices = Prices(context, database)
+    val shopping = app.shreddish.data.ShoppingStore(database)
+
+    init { scope.launch { prices.refresh() } }
+
+    /** Préférences neuves : budget par défaut dans la devise locale. */
+    fun newPreferences() = PreferencesEntity(weeklyBudget = prices.defaultBudget)
+
+    /** Recettes rédigées en arrière-plan (spec 010). */
+    val recipes = app.shreddish.ai.RecipeWriter(context, database, scope, client = { client }, consented = { consent.isGranted })
+
+    var stub = false
+    val hasAPIKey get() = stub || apiKey.isNotBlank()
+    private val client: AIClient get() = if (stub) slowStub else OpenAIClient(apiKey)
+
+    /** Réponses simulées livrées en flux, comme une vraie génération (écran en direct, rotation pendant l'appel). */
+    private val slowStub = AIClient { kind, instructions, input, onText ->
+        // Comme le vrai client : sans réseau, échec « hors ligne » (essai de la file d'attente).
+        if (!network.isOnline.value) throw AIError.Offline
+        val text = StubAI.client.generate(kind, instructions, input, null)
+        if (onText != null) {
+            for (end in 400..text.length step 400) { delay(60); onText(text.substring(0, end)) }
+            onText(text)
+        } else delay(300)
+        text
+    }
+
+    fun dismissError() = _state.update { it.copy(errorMessage = null) }
+    fun dismissConsent() = _state.update { it.copy(needsConsent = false) }
+    fun dismissPaywall() = _state.update { it.copy(needsPaywall = false) }
+
+    /** Abonnement Google Play ; exigé seulement hors debug (comme iOS en Release). */
+    val subscriptions = app.shreddish.billing.SubscriptionStore(context, scope, enforced = !BuildConfig.DEBUG)
+    fun grantConsent() {
+        consent.grant()
+        _consentGranted.value = true
+        _state.update { it.copy(needsConsent = false) }
+    }
+
+    fun setConsent(on: Boolean) {
+        if (on) consent.grant() else consent.revoke()
+        _consentGranted.value = on
+    }
+
+    fun setAppearance(value: app.shreddish.data.DeviceSettings.Appearance) {
+        device.appearance = value
+        _appearance.value = value
+    }
+
+    /** Préférences enregistrées (créées aux valeurs par défaut au premier changement). */
+    fun savePreferences(preferences: PreferencesEntity) {
+        scope.launch {
+            val old = database.preferences().read()
+            database.preferences().save(preferences)
+            // Compléments possédés : hors liste de courses.
+            if (old?.supplementsJson != preferences.supplementsJson) shopping.rebuildActive()
+        }
+    }
+
+    /** Membre enregistré ; nouveau poids : pesée du jour, pour suivre ses progrès (FR-1704). */
+    fun saveMember(member: app.shreddish.data.MemberEntity) {
+        scope.launch {
+            val dao = database.members()
+            val previous = dao.all().firstOrNull { it.id == member.id }?.weightKg
+            dao.save(member)
+            val kg = member.weightKg
+            if (kg != null && (kg != previous || dao.weights(member.id).isEmpty())) {
+                val today = dayKey(LocalDate.now())
+                val existing = dao.weights(member.id).firstOrNull { it.dayKey == today }
+                dao.saveWeight(app.shreddish.data.MemberWeightEntity(id = existing?.id ?: java.util.UUID.randomUUID().toString(), memberId = member.id,
+                    dayKey = today, weightKg = kg, recordedAtMillis = System.currentTimeMillis()))
+            }
+            shopping.rebuildActive()
+        }
+    }
+
+    fun deleteMember(member: app.shreddish.data.MemberEntity) {
+        scope.launch {
+            database.members().delete(member)
+            database.members().deleteIntakes(member.id)
+            database.members().deleteWeights(member.id)
+            shopping.rebuildActive()
+        }
+    }
+
+    /** Repas du planning mangé par un membre (une fois par jour et par repas : nouvelle saisie remplace). */
+    fun logMemberMeal(member: app.shreddish.data.MemberEntity, meal: app.shreddish.data.MealEntity, dayKey: Int, fraction: Double) {
+        scope.launch {
+            database.members().deleteMealIntake(member.id, dayKey, meal.order)
+            database.members().saveIntake(app.shreddish.data.MemberIntakeEntity.meal(meal.dto, meal.order, member, dayKey, fraction, System.currentTimeMillis()))
+        }
+    }
+
+    fun unlogMemberMeal(memberId: String, dayKey: Int, order: Int) { scope.launch { database.members().deleteMealIntake(memberId, dayKey, order) } }
+
+    fun addMemberExtra(memberId: String, dayKey: Int, name: String, kcal: Double, proteinG: Double) {
+        scope.launch {
+            database.members().saveIntake(app.shreddish.data.MemberIntakeEntity(memberId = memberId, dayKey = dayKey, name = name, kcal = maxOf(0.0, kcal),
+                proteinG = maxOf(0.0, proteinG), carbsG = 0.0, fatG = 0.0, loggedAtMillis = System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteMemberIntake(id: String) { scope.launch { database.members().deleteIntake(id) } }
+
+    fun toggleItem(item: app.shreddish.data.ShoppingItemEntity, plan: app.shreddish.data.PlanEntity) {
+        scope.launch {
+            shopping.toggle(item)
+            followingRebuild?.cancel()
+            // Restes déjà achetés reportés sur le planning suivant : recalcul différé, une fois pour une série de coches.
+            followingRebuild = scope.launch { delay(600); shopping.rebuildFollowing(plan) }
+        }
+    }
+    private var followingRebuild: kotlinx.coroutines.Job? = null
+
+    fun uncheckAll(plan: app.shreddish.data.PlanEntity) { scope.launch { database.shopping().uncheckAll(plan.id); shopping.rebuildFollowing(plan) } }
+    fun validateShopping(planId: String) { scope.launch { shopping.validate(planId) } }
+    fun reopenShopping(planId: String) { scope.launch { shopping.reopen(planId) } }
+    fun decideSmartBuy(productId: String, accepted: Boolean) { scope.launch { shopping.decide(productId, accepted) } }
+    fun recordReceipt(planId: String, amount: Double) { scope.launch { shopping.recordReceipt(planId, amount); prices.refresh() } }
+    fun resetPriceCalibration() { scope.launch { prices.resetCalibration() } }
+
+    /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
+    fun eraseAll() {
+        scope.launch {
+            kotlinx.coroutines.withContext(Dispatchers.IO) { database.clearAllTables(); photosDir.deleteRecursively() }
+            _calibrationMessage.value = null
+            reminders.clear(); _notificationSettings.value = reminders.settings; reminders.reschedule()
+            prices.clear(); prices.refresh()
+            pendingQueue.removeAll(); pending = null
+            setConsent(false)
+            context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
+            setAppearance(app.shreddish.data.DeviceSettings.Appearance.SYSTEM)
+            _state.value = AIState()
+        }
+    }
+
+    /** Génère et enregistre `dayCount` jours à partir de `startDay` (aujourd'hui au plus tôt). */
+    fun generateWeek(
+        startDay: LocalDate, dayCount: Int = 7, pantry: List<app.shreddish.core.IngredientDTO> = emptyList(),
+        recipes: List<app.shreddish.data.SavedRecipeEntity> = emptyList(),
+    ) { scope.launch { generateWeekNow(startDay, dayCount, pantry, recipes) } }
+
+    private suspend fun generateWeekNow(
+        startDay: LocalDate, dayCount: Int, pantry: List<app.shreddish.core.IngredientDTO>, recipes: List<app.shreddish.data.SavedRecipeEntity>,
+        message: String = context.getString(R.string.preparation_de_ta_semaine),
+    ): Outcome {
+        val profile = database.profiles().observe().first() ?: return Outcome.DONE
+        val today = LocalDate.now()
+        val targets = profile.targets(today) ?: return Outcome.DONE
+        val preferences = database.preferences().read() ?: newPreferences().also { database.preferences().save(it) }
+        // Portions des membres avec profil recalculées ; allergies du foyer entier (mêmes plats pour tous).
+        val members = database.members().all().map { it.refreshedPortion(targets.targetKcal, today).also { m -> database.members().save(m) } }
+        val settings = preferences.settings(members.flatMap { it.allergies })
+        // Budget local d'une portion en euros France : portions × facteur de prix (spec 024).
+        val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
+        val start = maxOf(startDay, today)
+        val live = LiveWeek(start, dayCount.coerceIn(1, 7), settings.effectiveMealsPerDay, targets.targetKcal)
+        val reader = LiveMeals.Reader()
+        var parsedAt = 0
+        val queued = PendingAIAction.GenerateWeek(dayKey(start), live.dayCount, pantry, recipes.map { it.name })
+        return run(message, live, queued) {
+            val ctx = settings.context(
+                targets.macros, profile.goal, profile.training?.sessionsPerWeek,
+                app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
+            )
+            val result = PlanGenerator(client).generateWeek(ctx, live.dayCount, pantry, recipes.map { it.dto }, onText = { text ->
+                // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.
+                if (text.length - parsedAt < 400) return@generateWeek
+                parsedAt = text.length
+                val meals = reader.read(text)
+                _state.update { if (it.liveMeals == meals) it else it.copy(liveMeals = meals) }
+            })
+            store.saveWeek(result.plan, start, targets, System.currentTimeMillis(), today, result.pantry)
+            // Recettes replacées : plus en attente.
+            for (recipe in recipes) database.recipes().save(recipe.copy(isQueued = false))
+            // Écran « semaine prête » : tous les plats enregistrés, kcal après ajustement des portions.
+            _state.update { state ->
+                state.copy(liveMeals = result.plan.days.flatMap { day -> PlanStore.sortedMeals(day.meals).map { LiveMeal(day.dayOffset, it.type, it.name, it.kcal, it.time) } })
+            }
+            result.warnings
+        }
+    }
+
+    /** Issue d'une action IA : faite, en échec (erreur affichée), ou remise à plus tard (hors ligne, accord manquant, autre action en cours). */
+    enum class Outcome { DONE, FAILED, DEFERRED }
+
+    /** Réseau de l'appareil : bandeau hors ligne, reprise des actions en attente. */
+    val network = NetworkMonitor(context)
+
+    /** Actions décrites, rejouées au retour du réseau, même après la fermeture de l'app (spec 017, FR-1702). */
+    val pendingQueue = PendingAIQueue(object : PendingStorage {
+        private val prefs = context.getSharedPreferences("pending_ai", Context.MODE_PRIVATE)
+        override fun read(): String? = prefs.getString("requests", null)
+        override fun write(value: String?) { prefs.edit().apply { if (value == null) remove("requests") else putString("requests", value) }.apply() }
+    })
+
+    /** Action interrompue faute de réseau, non décrite : gardée en mémoire seulement. */
+    private var pending: Pair<String, suspend () -> List<ValidationIssue>>? = null
+
+    init {
+        // Réseau revenu : recettes manquantes et actions en attente relancées.
+        scope.launch {
+            var wasOnline = network.isOnline.value
+            network.isOnline.collect { online ->
+                if (online && !wasOnline) { recipes.fillMissing(); resumePending() }
+                wasOnline = online
+            }
+        }
+    }
+
+    /**
+     * Lance une action IA : accord vérifié, indicateur, message d'erreur lisible, avertissements résumés.
+     * `queued` : description rejouable de l'action, gardée si le réseau manque (sinon : en mémoire seulement).
+     */
+    private suspend fun run(
+        message: String, liveWeek: LiveWeek? = null, queued: PendingAIAction? = null, action: suspend () -> List<ValidationIssue>,
+    ): Outcome {
+        if (_state.value.isBusy) return Outcome.DEFERRED
+        if (!consent.isGranted) {
+            _state.update { it.copy(needsConsent = true) }
+            return Outcome.DEFERRED
+        }
+        // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
+        if (!subscriptions.hasAccess) subscriptions.refresh()
+        if (!subscriptions.hasAccess) {
+            _state.update { it.copy(needsPaywall = true) }
+            return Outcome.DEFERRED
+        }
+        _state.update { AIState(busyMessage = message, liveWeek = liveWeek, undoable = it.undoable) }
+        return try {
+            val warnings = action()
+            if (liveWeek != null) {
+                // FR-1717 : la semaine pleine reste à l'écran un instant.
+                _state.update { it.copy(weekReady = true) }
+                delay(1700)
+            }
+            _state.update {
+                AIState(warningMessage = describe(warnings), undoable = it.undoable, canReduceCost = warnings.any { w -> w is ValidationIssue.WeekOverBudget })
+            }
+            recipes.fillMissing()
+            reschedule()
+            Outcome.DONE
+        } catch (e: CancellationException) {
+            _state.update { AIState() }
+            throw e
+        } catch (e: AIError) {
+            if (e == AIError.Offline || (e == AIError.Timeout && !network.isOnline.value)) {
+                // Hors ligne : rien n'est perdu, l'action repart au retour du réseau (spec 017, FR-1702).
+                if (queued != null) pendingQueue.enqueue(PendingAIRequest(queued, message, System.currentTimeMillis()))
+                else pending = message to action
+                val name = message.replace("…", "")
+                _state.update { AIState(warningMessage = context.getString(R.string.hors_ligne_reprendra_au_retour_du_reseau, name), undoable = it.undoable) }
+                Outcome.DEFERRED
+            } else {
+                _state.update { AIState(errorMessage = userMessage(e)) }
+                Outcome.FAILED
+            }
+        } catch (e: Exception) {
+            _state.update { AIState(errorMessage = userMessage(AIError.Unexpected(e.message ?: e.toString()))) }
+            Outcome.FAILED
+        }
+    }
+
+    /** Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre. */
+    suspend fun resumePending() {
+        if (_state.value.isBusy) return
+        pending?.let { (message, action) ->
+            pending = null
+            run(message, action = action)
+        }
+        // Retirée seulement une fois exécutée (ou abandonnée) : survit à une fermeture en cours de route ;
+        // remise à plus tard (hors ligne, accord) : file gardée telle quelle.
+        for (request in pendingQueue.pruned(System.currentTimeMillis())) {
+            if (!network.isOnline.value) return
+            if (replay(request) == Outcome.DEFERRED) return
+            pendingQueue.remove(request)
+        }
+    }
+
+    /** Relance d'une action en attente : cible retrouvée par identifiant ; abandonnée si disparue ou passée. */
+    private suspend fun replay(request: PendingAIRequest): Outcome {
+        val today = LocalDate.now()
+        return when (val action = request.action) {
+            is PendingAIAction.GenerateWeek -> {
+                val start = app.shreddish.data.dayOf(action.startDayKey)
+                if (!start.plusDays(action.dayCount.toLong()).isAfter(today) ||
+                    store.active().any { it.plan.startDay == maxOf(start, today) }) return Outcome.DONE
+                val recipes = database.recipes().all().filter { it.name in action.recipeNames }
+                generateWeekNow(start, action.dayCount, action.pantry, recipes, request.message)
+            }
+            is PendingAIAction.RegenerateDay -> {
+                val (plan, day) = findDay(action.planId, action.dayKey) ?: return Outcome.DONE
+                if (day.day.day.isBefore(today)) return Outcome.DONE
+                regenerateDayNow(plan, day, action.pantry, request.message)
+            }
+            is PendingAIAction.ReplaceMeal -> {
+                val (plan, day) = findDay(action.planId, action.dayKey) ?: return Outcome.DONE
+                val meal = day.meals.firstOrNull { it.order == action.order && it.name == action.name }
+                if (day.day.day.isBefore(today) || meal == null) return Outcome.DONE
+                replaceMealNow(plan, day, meal, request.message, trackUndo = false)
+            }
+            is PendingAIAction.ReduceCost -> {
+                val plan = store.active().firstOrNull { it.plan.id == action.planId }
+                if (plan == null || plan.endDay.isBefore(today)) return Outcome.DONE
+                reduceCostNow(plan, request.message)
+            }
+        }
+    }
+
+    private suspend fun findDay(planId: String, dayKey: Int): Pair<app.shreddish.data.PlanWithDays, app.shreddish.data.DayWithMeals>? {
+        val plan = store.active().firstOrNull { it.plan.id == planId } ?: return null
+        return plan.days.firstOrNull { it.day.dayKey == dayKey }?.let { plan to it }
+    }
+
+    private fun dayKey(day: LocalDate) = day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth
+
+    /** Message pour l'utilisateur, dans la langue de l'appareil (`AIError.userMessage`). */
+    fun userMessage(error: AIError): String = when (error) {
+        AIError.MissingKey -> context.getString(R.string.android_missing_api_key)
+        AIError.InvalidKey -> context.getString(R.string.android_invalid_api_key)
+        AIError.RateLimited -> context.getString(R.string.quota_openai_atteint_ou_trop_de_requetes)
+        AIError.Offline -> context.getString(R.string.pas_de_connexion_internet_ton_planning_actuel)
+        AIError.Timeout -> context.getString(R.string.openai_met_trop_de_temps_a_repondre)
+        is AIError.Server -> context.getString(R.string.openai_est_indisponible_erreur_reessaie_dans_un, error.status)
+        AIError.Incomplete -> context.getString(R.string.reponse_incomplete_de_l_ia_reessaie)
+        is AIError.InvalidOutput -> context.getString(R.string.l_ia_a_renvoye_un_planning_invalide)
+        is AIError.Infeasible -> context.getString(R.string.contraintes_impossibles_a_respecter, error.reason)
+        AIError.Cancelled -> context.getString(R.string.generation_annulee)
+        is AIError.Unexpected -> context.getString(R.string.erreur_inattendue, error.detail)
+    }
+
+    /** Avertissements résumés en une phrase (`AppModel.describe` iOS). */
+    fun describe(warnings: List<ValidationIssue>): String? {
+        var offTarget = 0
+        var unverified = 0
+        var allergyFlagged = 0
+        var overBudget: Pair<Double, Double>? = null
+        var overCeiling: Pair<Double, Double>? = null
+        for (warning in warnings) when (warning) {
+            is ValidationIssue.DayOffTarget -> offTarget += 1
+            is ValidationIssue.UnverifiedMeals -> unverified += warning.count
+            is ValidationIssue.AllergyFlagged -> allergyFlagged += warning.count
+            is ValidationIssue.WeekOverBudgetWithinTolerance -> overBudget = warning.costEur to warning.budgetEur
+            is ValidationIssue.WeekOverBudget -> overCeiling = warning.costEur to warning.ceilingEur
+            is ValidationIssue.OverCostLimit -> overCeiling = overCeiling ?: (warning.costEur to warning.limitEur)
+            else -> Unit
+        }
+        val parts = buildList {
+            if (allergyFlagged > 0) add(context.getString(R.string.repas_a_verifier_allergene_possible, allergyFlagged))
+            if (offTarget > 0) add(context.getString(R.string.jour_s_a_plus_de_10_de, offTarget))
+            if (unverified > 0) add(context.getString(R.string.repas_aux_macros_estimees_par_l_ia, unverified))
+            overCeiling?.let { (cost, limit) -> add(context.getString(R.string.courses_estimees_a_au_dessus_du_plafond_0c4c, Format.cost(cost), Format.cost(limit))) }
+                ?: overBudget?.let { (cost, budget) -> add(context.getString(R.string.courses_estimees_a_pour_de_budget_dans, Format.cost(cost), Format.cost(budget))) }
+            if (ValidationIssue.BatchCookingSkipped in warnings) add(context.getString(R.string.pas_de_batch_cooking_cette_semaine_planning))
+        }
+        return parts.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.signale_s_dans_le_planning, it.joinToString(" · ")) }
+    }
+
+    /** Contexte de génération pour un planning existant : ses cibles, budget d'une portion. */
+    private suspend fun planContext(plan: app.shreddish.data.PlanWithDays): Triple<app.shreddish.core.GenerationContext, app.shreddish.core.GenerationSettings, Double>? {
+        val profile = database.profiles().observe().first() ?: return null
+        val today = LocalDate.now()
+        val targets = plan.plan.targets ?: profile.targets(today) ?: return null
+        val members = database.members().all()
+        val settings = (database.preferences().read() ?: PreferencesEntity()).settings(members.flatMap { it.allergies })
+        val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
+        val ctx = settings.context(
+            targets.macros, profile.goal, profile.training?.sessionsPerWeek,
+            app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
+        ).copy(pantry = plan.plan.pantry)
+        return Triple(ctx, settings, share)
+    }
+
+    /** Remplace un repas par une alternative proche en kcal (US3) ; l'ancien peut être remis. */
+    fun replaceMeal(mealId: Long) {
+        scope.launch {
+            val plan = store.active().firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == mealId } } } ?: return@launch
+            val day = plan.days.first { d -> d.meals.any { it.id == mealId } }
+            replaceMealNow(plan, day, day.meals.first { it.id == mealId }, context.getString(R.string.recherche_d_une_alternative), trackUndo = true)
+        }
+    }
+
+    private suspend fun replaceMealNow(
+        plan: app.shreddish.data.PlanWithDays, day: app.shreddish.data.DayWithMeals, meal: app.shreddish.data.MealEntity, message: String, trackUndo: Boolean,
+    ): Outcome {
+        var replaced: ReplacedMeal? = null
+        val queued = PendingAIAction.ReplaceMeal(plan.plan.id, day.day.dayKey, meal.order, meal.name)
+        val outcome = run(message, queued = queued) {
+            val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+            val result = PlanGenerator(client).replaceMeal(
+                ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), plan.plan.prepSessions.map { it.index }.toSet(),
+                settings.budget(plan.days.size) / share,
+            )
+            val newId = store.replaceMeal(meal.id, result.meal) ?: return@run result.warnings
+            replaced = ReplacedMeal(day.day.id, newId, meal.dto, meal.statusRaw, meal.eatenFraction, meal.statusChangedAtMillis)
+            result.warnings
+        }
+        if (trackUndo) replaced?.let { r -> _state.update { it.copy(undoable = r) } }
+        return outcome
+    }
+
+    /** Remet le repas d'avant le dernier remplacement, recette et statut compris. */
+    fun undoReplacement() {
+        val replaced = _state.value.undoable ?: return
+        _state.update { it.copy(undoable = null) }
+        scope.launch {
+            val id = store.replaceMeal(replaced.replacementId, replaced.previous) ?: return@launch
+            val restored = database.plans().meal(id) ?: return@launch
+            database.plans().update(restored.copy(statusRaw = replaced.statusRaw, eatenFraction = replaced.eatenFraction, statusChangedAtMillis = replaced.statusChangedAtMillis))
+        }
+    }
+
+    fun dismissUndo() = _state.update { it.copy(undoable = null) }
+
+    /** Régénère un jour ; les autres restent intacts (US3). `pantry` : ingrédients à écouler pour ce jour. */
+    fun regenerateDay(dayId: Long, pantry: List<app.shreddish.core.IngredientDTO> = emptyList()) {
+        scope.launch {
+            val plan = store.active().firstOrNull { p -> p.days.any { it.day.id == dayId } } ?: return@launch
+            regenerateDayNow(plan, plan.days.first { it.day.id == dayId }, pantry, context.getString(R.string.nouvelle_journee_en_preparation))
+        }
+    }
+
+    private suspend fun regenerateDayNow(
+        plan: app.shreddish.data.PlanWithDays, day: app.shreddish.data.DayWithMeals, pantry: List<app.shreddish.core.IngredientDTO>, message: String,
+    ): Outcome = run(message, queued = PendingAIAction.RegenerateDay(plan.plan.id, day.day.dayKey, pantry)) {
+        val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+        val result = PlanGenerator(client).regenerateDay(
+            ctx, plan.days.map { it.dto }, day.day.offset, plan.plan.prepSessions.map { it.index }.toSet(),
+            settings.budget(plan.days.size) / share, pantry,
+        )
+        store.replaceDay(day.day.id, result.day)
+        result.warnings
+    }
+
+    /** Remplace un à un les repas qui contiennent un aliment banni. */
+    fun replaceAll(mealIds: List<Long>) {
+        scope.launch {
+            for (id in mealIds) {
+                val plan = store.active().firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == id } } } ?: continue
+                val day = plan.days.first { d -> d.meals.any { it.id == id } }
+                replaceMealNow(plan, day, day.meals.first { it.id == id }, context.getString(R.string.recherche_d_une_alternative), trackUndo = false)
+            }
+        }
+    }
+
+    /**
+     * Courses au-dessus du plafond (spec 027) : repas à venir les plus chers remplacés par moins cher, sur proposition
+     * (« Réduire le coût »). Repas mangés, sautés, recettes sauvegardées et repas de session gardés.
+     */
+    fun reduceCost(planId: String) {
+        scope.launch {
+            val plan = store.active().firstOrNull { it.plan.id == planId } ?: return@launch
+            reduceCostNow(plan, context.getString(R.string.courses_allegees_en_preparation))
+        }
+    }
+
+    private suspend fun reduceCostNow(plan: app.shreddish.data.PlanWithDays, message: String): Outcome =
+        run(message, queued = PendingAIAction.ReduceCost(plan.plan.id)) {
+            val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+            val locked = plan.days.flatMap { day ->
+                day.meals.withIndex().filter { it.value.status != app.shreddish.core.MealStatus.PLANNED }.map { "${day.day.offset}-${it.index}" }
+            }.toSet()
+            val before = plan.days.map { it.dto }
+            val result = PlanGenerator(client).reduceCost(ctx, before, locked, settings.budget(plan.days.size) / share)
+            for ((day, change) in plan.days.zip(before.zip(result.days))) {
+                val (old, new) = change
+                if (old == new) continue
+                day.meals.forEachIndexed { index, meal ->
+                    if (index < new.meals.size && old.meals[index] != new.meals[index]) store.replaceMeal(meal.id, new.meals[index])
+                }
+            }
+            result.warnings
+        }
+
+    /** Export RGPD (FR-1714) : fichier JSON dans le cache de l'app, proposé aux apps de partage. */
+    fun exportData(launch: (android.content.Intent) -> Unit) {
+        scope.launch {
+            val json = app.shreddish.data.DataExport.json(database, prices.level.value)
+            val file = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                java.io.File(java.io.File(context.cacheDir, "shares").apply { mkdirs() }, "shreddish-export.json").apply { writeText(json) }
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/json")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            launch(android.content.Intent.createChooser(send, context.getString(R.string.partager_l_export)))
+        }
+    }
+
+    /** Repas à venir qui contiennent un aliment banni. */
+    suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
+        store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
+
+    /** Ticket d'un planning (tous les repas, mangés compris) face au budget. */
+    suspend fun weekBudget(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.WeekBudget? {
+        val preferences = database.preferences().read() ?: return null
+        return app.shreddish.ui.week.WeekBudget(shopping.fullSummary(plan), preferences, app.shreddish.core.BudgetBasis.of(preferences.budgetBasisRaw))
+    }
+
+    /** Courses estimées au-dessus du plafond, tant qu'elles ne sont pas validées (planning en cours ou à venir). */
+    suspend fun overCeilingText(plan: app.shreddish.data.PlanWithDays): String? {
+        if (plan.endDay.isBefore(LocalDate.now())) return null
+        val preferences = database.preferences().read() ?: return null
+        if (shopping.isValidated(plan.plan.id)) return null
+        val cost = shopping.fullSummary(plan).budgetCostEur(app.shreddish.core.BudgetBasis.of(preferences.budgetBasisRaw))
+        val ceiling = preferences.settings().budget(plan.days.size) * (1 + preferences.tolerance)
+        if (prices.level.value.local(cost) <= ceiling + 0.005) return null
+        return context.getString(R.string.courses_estimees_a_au_dessus_du_plafond_1df4, Format.cost(cost), Format.money(ceiling))
+    }
+
+    /** Bannit un aliment ; renvoie les repas à venir qui le contiennent. */
+    suspend fun ban(food: String): List<app.shreddish.data.MealEntity> {
+        val preferences = database.preferences().read() ?: PreferencesEntity()
+        val name = food.trim()
+        val key = app.shreddish.core.TextNormalizer.singular(name)
+        if (key.isNotEmpty() && preferences.excludedFoods.none { app.shreddish.core.TextNormalizer.singular(it) == key }) {
+            database.preferences().save(preferences.withList(PreferencesEntity.ListField.EXCLUDED, preferences.excludedFoods + name))
+        }
+        return store.upcomingMeals(listOf(name), LocalDate.now())
+    }
+
+    /** Résolveur Ciqual de l'appareil (éditeur de repas). */
+    fun resolver(preferences: PreferencesEntity) = app.shreddish.core.NutritionResolver(cache = matchCache, supplements = preferences.settings().supplements)
+
+    fun setStatus(mealId: Long, status: app.shreddish.core.MealStatus, fraction: Double?) {
+        scope.launch {
+            store.setStatus(mealId, status, fraction)
+            if (status == app.shreddish.core.MealStatus.EATEN) askForReviewIfDeserved()
+        }
+    }
+
+    /** Demande de note Google Play, une fois l'app utilisée plusieurs jours (`ReviewPrompt`). */
+    val reviewRequests = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private suspend fun askForReviewIfDeserved() {
+        if (stub) return
+        val prefs = context.getSharedPreferences("review", Context.MODE_PRIVATE)
+        val last = prefs.getLong("lastAskedAt", 0L).takeIf { it > 0 }
+        val now = System.currentTimeMillis()
+        if (!app.shreddish.core.ReviewPrompt.shouldAsk(database.plans().trackedDays(), last, now)) return
+        prefs.edit().putLong("lastAskedAt", now).apply()
+        reviewRequests.tryEmit(Unit)
+    }
+
+    fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
+        scope.launch {
+            database.journal().insert(app.shreddish.data.ExtraEntity(dayId = dayId, name = name, quantityLabel = quantity, kcal = macros.kcal, proteinG = macros.proteinG,
+                carbsG = macros.carbsG, fatG = macros.fatG, loggedAtMillis = System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteExtra(id: Long) { scope.launch { database.journal().deleteExtra(id) } }
+
+    fun saveRecipe(recipe: app.shreddish.data.SavedRecipeEntity) { scope.launch { database.recipes().save(recipe) } }
+    fun deleteRecipe(id: String) { scope.launch { database.recipes().delete(id) } }
+
+    val calibration = Calibration(context, database)
+    /** Rappels locaux (spec 016). */
+    val reminders = app.shreddish.notifications.Reminders(context, database)
+    private val _notificationSettings = MutableStateFlow(reminders.settings)
+    val notificationSettings: StateFlow<app.shreddish.notifications.NotificationSettings> = _notificationSettings
+
+    fun saveNotificationSettings(settings: app.shreddish.notifications.NotificationSettings) {
+        reminders.settings = settings
+        _notificationSettings.value = settings
+        reschedule()
+    }
+
+    /** Écran à ouvrir (toucher d'un rappel) : nature, jour, rang du repas. */
+    data class DeepLink(val kind: String, val dayKey: Int, val order: Int)
+    val deepLink = MutableStateFlow<DeepLink?>(null)
+
+    /** Rappels recalculés : plannings, coches et pesées à jour. */
+    fun reschedule() { scope.launch { runCatching { reminders.reschedule() } } }
+    private val _calibrationMessage = MutableStateFlow<String?>(null)
+    /** Dernier ajustement de calibration appliqué (spec 002). */
+    val calibrationMessage: StateFlow<String?> = _calibrationMessage
+    fun dismissCalibration() { _calibrationMessage.value = null }
+
+    /** À l'ouverture : prix et calibration hebdomadaire si due. */
+    /** Jour courant, relu à minuit et au retour au premier plan : les écrans suivent le nouveau jour. */
+    private val _today = MutableStateFlow(LocalDate.now())
+    val today: StateFlow<LocalDate> = _today
+
+    fun refreshDay() { _today.value = LocalDate.now() }
+
+    /** Retour au premier plan : jour, prix, calibration due, courses passées figées, rappels. */
+    fun onResume() {
+        refreshDay()
+        scope.launch {
+            shopping.validatePast(LocalDate.now())
+            prices.refresh()
+            calibration.calibrateIfDue()?.let { _calibrationMessage.value = it }
+            reminders.reschedule()
+        }
+    }
+
+    /** Au lancement (prix, calibration et rappels : `onResume`, qui suit). */
+    fun onLaunch() {
+        scope.launch {
+            recipes.fillMissing()
+            app.shreddish.notifications.Reminders.ensureChannel(context)
+            reminders.reschedule()
+            if (network.isOnline.value && !pendingQueue.isEmpty) resumePending()
+        }
+    }
+
+    /** Pesée du jour (remplace celle du même jour). */
+    fun saveWeight(kg: Double) { scope.launch { database.profiles().saveWeight(app.shreddish.data.WeightEntryEntity(LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }, kg, System.currentTimeMillis())) } }
+    fun deleteWeight(dayKey: Int) { scope.launch { database.profiles().deleteWeight(dayKey) } }
+
+    /** Poids du profil recalé sur la dernière pesée : cibles recalculées. */
+    fun recalcTargets(kg: Double) { scope.launch { database.profiles().read()?.let { database.profiles().save(it.copy(weightKg = kg)) } } }
+
+    fun saveProfile(profile: app.shreddish.data.ProfileEntity) { scope.launch { database.profiles().save(profile) } }
+
+    fun recalibrate(observed: Double) {
+        scope.launch { database.profiles().read()?.let { p -> calibration.apply(observed, p)?.let { _calibrationMessage.value = it } } }
+    }
+
+    fun resetCalibration() {
+        scope.launch { database.profiles().read()?.let { database.profiles().save(it.copy(tdeeAdjustmentKcal = null, lastCalibrationAtMillis = null)) }; _calibrationMessage.value = null }
+    }
+
+    fun saveMeasurement(entry: app.shreddish.data.MeasurementEntity) { scope.launch { database.progress().save(entry) } }
+    fun deleteMeasurement(id: String) { scope.launch { database.progress().deleteMeasurement(id) } }
+
+    val photosDir: java.io.File get() = java.io.File(context.filesDir, "photos").apply { mkdirs() }
+
+    /** Photo réduite à 1600 px de côté, JPEG, gardée dans le stockage interne (jamais envoyée). */
+    fun addPhoto(uri: android.net.Uri) {
+        scope.launch {
+            val name = java.util.UUID.randomUUID().toString() + ".jpg"
+            val ok = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: return@runCatching false
+                    val ratio = minOf(1f, 1600f / maxOf(source.width, source.height))
+                    val bitmap = if (ratio < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * ratio).toInt(), (source.height * ratio).toInt(), true) else source
+                    java.io.File(photosDir, name).outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+                    true
+                }.getOrDefault(false)
+            }
+            if (ok) database.progress().save(app.shreddish.data.PhotoEntity(dayKey = LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }, fileName = name))
+        }
+    }
+
+    fun deletePhoto(photo: app.shreddish.data.PhotoEntity) {
+        scope.launch { database.progress().deletePhoto(photo.id); java.io.File(photosDir, photo.fileName).delete() }
+    }
+
+    fun toggleSaved(meal: app.shreddish.core.MealDTO) { scope.launch { database.recipes().toggle(meal) } }
+
+    fun updateMeal(mealId: Long, meal: app.shreddish.core.MealDTO) { scope.launch { store.updateMeal(mealId, meal) } }
+
+    fun deletePlan(planId: String) {
+        scope.launch {
+            store.deletePlan(planId)
+            _state.update { it.copy(warningMessage = null) }
+        }
+    }
+}

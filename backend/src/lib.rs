@@ -6,6 +6,7 @@ pub mod config;
 pub mod entities;
 pub mod entitlement;
 pub mod error;
+pub mod google_play;
 pub mod migration;
 pub mod prompts;
 pub mod quota;
@@ -39,6 +40,12 @@ pub struct AppState {
     /// Absent : service IA coupé (spec 023 FR-2308).
     pub ai: Option<AiClient>,
     pub verifier: Arc<dyn Verifier>,
+    /// Abonnements Google Play (spec 030).
+    pub play: Arc<dyn google_play::PlayVerifier>,
+    /// Secret attendu dans l'adresse des notifications Google Play (`?token=`) ; absent : route refusée.
+    pub play_push_token: Option<String>,
+    /// Nom du paquet Android attendu dans les notifications ; absent : non vérifié (dev).
+    pub play_package: Option<String>,
     /// Back-office (spec 028) ; absent : `/admin` non monté.
     pub admin: Option<Arc<admin::Admin>>,
     /// Limites de débit par adresse (spec 028 FR-2811).
@@ -88,6 +95,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::entitlements::router())
         .merge(routes::ai::router())
         .merge(routes::appstore::router())
+        .merge(routes::googleplay::router())
         .merge(site::router(state.clone()))
         .fallback(|| async { AppError::NotFound })
         .layer(axum::middleware::from_fn_with_state(state.clone(), security::rate_limit))

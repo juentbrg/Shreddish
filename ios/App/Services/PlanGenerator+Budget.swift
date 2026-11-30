@@ -42,7 +42,9 @@ extension PlanGenerator {
             }
         }
         var result = days
-        for (slot, candidate) in replacements.sorted(by: { $0.key.cost > $1.key.cost }) {
+        // Plus chers d'abord ; égalité départagée par jour puis rang (ordre stable, même ordre sur Android).
+        let ordered = replacements.sorted { ($1.key.cost, $0.key.offset, $0.key.index) < ($0.key.cost, $1.key.offset, $1.key.index) }
+        for (slot, candidate) in ordered {
             guard let dayIndex = result.firstIndex(where: { $0.dayOffset == slot.offset }) else { continue }
             var trial = result
             trial[dayIndex].meals[slot.index] = candidate

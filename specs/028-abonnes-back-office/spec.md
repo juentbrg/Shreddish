@@ -117,6 +117,22 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   abonnement reçus il y a plus de 25 mois ; compteurs d'IA de plus de 90 jours ; tickets IA expirés depuis
   plus d'un jour ; sessions admin expirées.
 
+- FR-2816 Plateformes (spec 030, 2026-11-30) : plateforme déclarée à l'enregistrement
+  (`POST /v1/installs` `{"platform": "android"}` ; sans corps : `ios`), boutique de chaque abonnement
+  (`app_store`, `google_play`). Back-office : pastille iOS / Android sur les appareils liés, boutique dans la
+  liste des abonnés (filtre), tableau « Par plateforme » (installations, nouvelles sur 30 jours, abonnés actifs).
+- FR-2817 Google Play (spec 030) : preuve `{"store": "google_play", "purchase_token": "…"}` ; abonnement relu
+  chez Google (`purchases.subscriptionsv2`, compte de service, jeton OAuth gardé jusqu'à 5 min de sa fin),
+  enregistré sous `gp:<purchaseToken>` dans le même modèle que l'App Store (installations liées, plafond de 5,
+  droits recalculés) ; achat non confirmé : accusé de réception envoyé (sinon remboursé par Google sous
+  3 jours). Essai ou prix de lancement : offre de type 1 ; autre offre (code promo, partenaire) : type 3,
+  identifiée par son `offerId`. Délai de grâce : accès gardé ; suspendu, en pause ou en attente : plus d'accès.
+  Achat de test : bac à sable.
+- FR-2818 Notifications Google Play (RTDN, Pub/Sub en push) : `POST /v1/googleplay/notifications?token=<secret>`,
+  secret comparé en temps constant ; paquet vérifié ; état toujours relu chez Google, jamais tiré du message ;
+  remboursement (type 12) : accès retiré tout de suite ; doublon (même identifiant de message) ignoré ; test de
+  la console et achat unique : 204 sans effet ; Google injoignable : 503, Pub/Sub renvoie plus tard.
+
 ## Hors champ (lots suivants)
 - Client App Store Server API (historique, recherche de commande) : demande une clé `.p8`, donc le compte payant.
 - App iOS : `appAccountToken` = identifiant d'installation à l'achat, envoi de la transaction signée, bouton
@@ -153,3 +169,9 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
    10 Mo × 3 au plus. Sans proxy de confiance, `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
 5. Vérifié en local (certificat interne pour `localhost`) : HTTPS, redirection HTTP, en-tête d'adresse,
    journaux. À contrôler à la mise en ligne : certificat réel, cookie `__Host-`, limites par adresse.
+6. Google Play (spec 030) : compte de service Google Cloud avec l'API Android Publisher activée, invité dans la
+   Play Console (droit « Gérer les commandes et les abonnements ») ; clé JSON dans `backend/certs/`,
+   `PLAY_VERIFIER=google`, `GOOGLE_PLAY_PACKAGE`, `GOOGLE_PLAY_SERVICE_ACCOUNT=/certs/<clé>.json`. Sujet Pub/Sub
+   relié dans la Play Console (Monétisation → Notifications temps réel), abonnement push vers
+   `https://<domaine>/v1/googleplay/notifications?token=<GOOGLE_PLAY_PUSH_TOKEN>`. Vérifié contre une API
+   simulée seulement : à refaire en test interne Play (offres, codes promo, délai de grâce, prix fournis).

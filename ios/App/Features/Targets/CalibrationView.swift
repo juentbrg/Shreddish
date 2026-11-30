@@ -45,7 +45,8 @@ struct CalibrationView: View {
                 }
                 LabeledContent("Apport moyen", value: Format.kcal(estimate.averageIntake))
                 let sign = estimate.weeklyChangeKg >= 0 ? "+" : "−"
-                LabeledContent("Poids", value: "\(sign)\(Format.number(abs(estimate.weeklyChangeKg), digits: 2)) kg / semaine")
+                let change = Format.number(abs(estimate.weeklyChangeKg), digits: 2)
+                LabeledContent("Poids", value: String(localized: "\(sign)\(change) kg / semaine"))
                 LabeledContent("Jours de journal complets", value: "\(estimate.completeDays)")
             }
         case let .insufficientData(completeDays, weightSpanDays):
@@ -62,7 +63,15 @@ struct CalibrationView: View {
                 }
             } footer: {
                 ListFooter {
-                    Text("Coche tous tes repas et pèse-toi 2 fois par semaine.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Coche tous tes repas et pèse-toi 2 fois par semaine.")
+                        if let profile = profiles.first, let active = CalibrationService.activityTdee(
+                            profile: profile, averageActiveKcal: model.health.isEnabled ? model.health.averageActiveKcal : nil,
+                            clock: model.clock
+                        ) {
+                            Text("En attendant, ta dépense active (Apple Santé) ajuste tes cibles : \(Format.kcal(active)) par jour estimés.")
+                        }
+                    }
                 }
             }
         case let .implausible(observed):
@@ -92,7 +101,7 @@ struct CalibrationView: View {
             }
             if case let .estimate(estimate) = outcome {
                 Button("Recalibrer maintenant") {
-                    model.calibrationMessage = CalibrationService.apply(estimate, to: profile, clock: model.clock)
+                    model.calibrationMessage = CalibrationService.apply(observedTdee: estimate.observedTdee, to: profile, clock: model.clock)
                     try? context.save()
                     refresh += 1
                 }

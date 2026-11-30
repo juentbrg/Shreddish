@@ -1,0 +1,704 @@
+package app.shreddish
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.google.android.play.core.ktx.launchReview
+import com.google.android.play.core.ktx.requestReview
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import app.shreddish.data.ProfileEntity
+import app.shreddish.data.ShreddishDatabase
+import app.shreddish.data.WeightEntryEntity
+import app.shreddish.data.key
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.res.stringResource
+import android.net.Uri
+import android.content.Intent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import app.shreddish.data.DeviceSettings
+import app.shreddish.data.PlanStore
+import app.shreddish.data.PreferencesEntity
+import app.shreddish.ui.settings.HouseholdScreen
+import app.shreddish.ui.settings.NotificationsScreen
+import app.shreddish.ui.settings.MemberEditScreen
+import app.shreddish.ui.settings.PreferencesScreen
+import app.shreddish.ui.settings.PrivacyScreen
+import app.shreddish.ui.settings.SettingsActions
+import app.shreddish.ui.settings.SettingsScreen
+import app.shreddish.ui.settings.SupplementScreen
+import app.shreddish.ui.week.AIConsentScreen
+import app.shreddish.ui.week.BusyOverlay
+import app.shreddish.ui.week.WeekActions
+import app.shreddish.ui.week.DayExtras
+import app.shreddish.ui.week.NewWeekScreen
+import app.shreddish.ui.week.RegenerateDayScreen
+import app.shreddish.ui.week.PrepSessionScreen
+import app.shreddish.ui.journal.JournalActions
+import app.shreddish.ui.targets.ProfileActions
+import app.shreddish.ui.profile.*
+import app.shreddish.ui.recipes.BLANK_RECIPE
+import app.shreddish.ui.recipes.RecipesScreen
+import app.shreddish.ui.recipes.SavedRecipeScreen
+import app.shreddish.ui.shopping.ShoppingActions
+import app.shreddish.ui.shopping.ShoppingData
+import app.shreddish.ui.shopping.ShoppingScreen
+import app.shreddish.ui.journal.JournalScreen
+import app.shreddish.ui.journal.QuickAddScreen
+import app.shreddish.ui.journal.AddExtraScreen
+import app.shreddish.ui.journal.WeeklySummaryScreen
+import app.shreddish.ui.meal.MealActions
+import app.shreddish.ui.meal.MealDetailScreen
+import app.shreddish.ui.meal.MealEditScreen
+import androidx.compose.runtime.LaunchedEffect
+import app.shreddish.ui.week.WeekGenerationScreen
+import app.shreddish.ui.week.WeekScreen
+import app.shreddish.ui.onboarding.OnboardingScreen
+import app.shreddish.ui.targets.TargetsScreen
+import app.shreddish.ui.theme.ShreddishTheme
+import app.shreddish.ui.theme.Theme
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    private fun readDeepLink(intent: Intent?) {
+        val kind = intent?.getStringExtra("reminderKind") ?: return
+        (application as ShreddishApplication).model.deepLink.value = AppModel.DeepLink(kind, intent.getIntExtra("dayKey", -1), intent.getIntExtra("order", -1))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readDeepLink(intent)
+    }
+
+    /** Minuit passé ou heure changée, l'app ouverte : planning du nouveau jour. */
+    private val dayChange = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) { (application as ShreddishApplication).model.refreshDay() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as ShreddishApplication).model.onResume()
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this, dayChange, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        unregisterReceiver(dayChange)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Rappels recalculés à la sortie : plannings, coches et pesées à jour.
+        (application as ShreddishApplication).model.reschedule()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val app = application as ShreddishApplication
+        // Debug : réponses simulées, aucun appel réseau (`adb shell am start … --ez stub true`).
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("stub", false)) app.model.stub = true
+        app.model.onLaunch()
+        readDeepLink(intent)
+        // Rappels : autorisation demandée au premier lancement (Android 13+).
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { app.model.reschedule() }
+                .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Note Google Play : feuille du système, jamais garantie (quota de Google).
+        lifecycleScope.launch {
+            app.model.reviewRequests.collect {
+                val manager = com.google.android.play.core.review.ReviewManagerFactory.create(this@MainActivity)
+                runCatching { manager.launchReview(this@MainActivity, manager.requestReview()) }
+            }
+        }
+        setContent {
+            val appearance by app.model.appearance.collectAsState()
+            val dark = when (appearance) {
+                DeviceSettings.Appearance.SYSTEM -> isSystemInDarkTheme()
+                DeviceSettings.Appearance.LIGHT -> false
+                DeviceSettings.Appearance.DARK -> true
+            }
+            ShreddishTheme(dark) { Root(app.database, app.model) }
+        }
+    }
+}
+
+/** Accueil tant qu'aucun profil n'existe, puis l'app. */
+@Composable
+private fun Root(database: ShreddishDatabase, model: AppModel) {
+    val profiles = database.profiles()
+    val profile by profiles.observe().collectAsState(initial = Loading)
+    val scope = rememberCoroutineScope()
+    val today by model.today.collectAsState()
+    // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
+        when (val current = profile) {
+            Loading -> Unit
+            null -> OnboardingScreen(today) { draft ->
+                val input = draft.input(today) ?: return@OnboardingScreen
+                scope.launch {
+                    profiles.save(
+                        ProfileEntity(
+                            sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm,
+                            weightKg = input.weightKg, goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw,
+                            trainingSessionsPerWeek = input.training?.sessionsPerWeek, trainingMinutes = input.training?.minutesPerSession,
+                            trainingIntensityRaw = input.training?.intensity?.raw, disclaimerAcceptedAtMillis = System.currentTimeMillis(),
+                        ),
+                    )
+                    profiles.saveWeight(WeightEntryEntity(today.key, input.weightKg, System.currentTimeMillis()))
+                }
+            }
+            else -> AppNavigation(database, model, current, today)
+        }
+    }
+}
+
+/** Écrans de l'app : onglets, puis écrans poussés (réglages…). */
+private object Route {
+    const val TABS = "tabs"
+    const val SETTINGS = "settings"
+    const val PREFERENCES = "settings/preferences"
+    const val SUPPLEMENT = "settings/supplement/{name}"
+    const val HOUSEHOLD = "settings/household"
+    const val MEMBER = "settings/member?id={id}"
+    const val PRIVACY = "settings/privacy"
+    const val MEAL = "meal/{id}"
+    const val MEAL_EDIT = "meal/{id}/edit"
+    const val PREP = "prep/{plan}?session={session}"
+    const val QUICK_ADD = "journal/add/{day}"
+    const val NOTIFICATIONS = "settings/notifications"
+    const val PROFILE_EDIT = "profile/edit"
+    const val WEIGHT = "profile/weight"
+    const val PROGRESS = "profile/progress"
+    const val MEASUREMENT = "profile/measurement"
+    const val MACROS = "profile/macros"
+    const val CALIBRATION = "profile/calibration"
+    const val RECIPE = "recipe/{id}"
+    const val RECIPE_EDIT = "recipe/edit?id={id}"
+    const val EXTRA = "journal/extra/{day}"
+    const val SUMMARY = "journal/summary/{plan}"
+    const val NEW_WEEK = "plan/new?from={from}"
+    const val REGENERATE = "day/{id}/regenerate"
+    const val HISTORY = "plan/history"
+    const val PAYWALL = "subscription/paywall"
+    const val SUBSCRIPTION = "settings/subscription"
+    const val LEGAL = "settings/legal/{privacy}"
+    const val MEMBER_JOURNAL = "settings/member/{id}/journal"
+    const val PLAN_VIEW = "plan/view/{id}"
+}
+
+@Composable
+private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate) {
+    val nav = rememberNavController()
+    val state by model.state.collectAsState()
+    val preferences by remember { database.preferences().observe() }.collectAsState(initial = null)
+    val members by remember { database.members().observe() }.collectAsState(initial = emptyList())
+    val prefs = preferences ?: model.newPreferences()
+    // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
+    val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
+    val tabState = rememberSaveable { mutableStateOf(Tab.WEEK) }
+    // Rappel touché : recette du repas, session, planification, pesée ou courses.
+    val link by model.deepLink.collectAsState()
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        model.deepLink.value = null
+        nav.popBackStack(Route.TABS, false)
+        val plans = PlanStore(database).active()
+        when (l.kind) {
+            "MEAL" -> plans.flatMap { it.days }.firstOrNull { it.day.dayKey == l.dayKey }?.meals?.firstOrNull { it.order == l.order }?.let { tabState.value = Tab.WEEK; nav.navigate("meal/${it.id}") }
+            "PREP" -> plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { nav.navigate("prep/${it.plan.id}") }
+            "PLAN_NEXT" -> { tabState.value = Tab.WEEK; nav.navigate("plan/new") }
+            "WEIGH_IN" -> nav.navigate(Route.PROFILE_EDIT)
+            "SHOPPING" -> tabState.value = Tab.SHOPPING
+            "RECAP" -> plans.maxByOrNull { it.plan.startDayKey }?.let { nav.navigate("journal/summary/${it.plan.id}") }
+        }
+    }
+    NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
+        composable(Route.TABS) {
+            Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
+                plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
+                openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
+                tabState = tabState, openHistory = { nav.navigate(Route.HISTORY) },
+                profileActions = ProfileActions(
+                    settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
+                    macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.PROFILE_EDIT) },
+                    dismissCalibration = model::dismissCalibration,
+                ),
+                openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
+                journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
+        }
+        composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeAll() }.collectAsState(initial = null)
+            val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+            val preparing by model.recipes.preparing.collectAsState()
+            val sessions by model.recipes.sessions.collectAsState()
+            val plan = plans?.firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == id } } }
+            val meal = plan?.days?.flatMap { it.meals }?.firstOrNull { it.id == id }
+            val scope = rememberCoroutineScope()
+            if (plans != null && meal == null) LaunchedEffect(Unit) { if (nav.currentBackStackEntry?.id == entry.id) back() }
+            if (meal != null && plan != null) {
+                val session = meal.prepSessionRef?.let { ref -> plan.plan.prepSessions.firstOrNull { it.index == ref } }
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealDetailScreen(
+                        meal, plan.plan.isCurrent, state.isBusy,
+                        meal.id in preparing || (meal.prepSessionRef != null && "${plan.plan.id}-${meal.prepSessionRef}" in sessions),
+                        saved, members, prefs.settings(members.flatMap { it.allergies }).allergies, prefs.supplements, session?.title,
+                        MealActions(
+                            replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
+                            prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
+                            openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
+                        ),
+                        back,
+                    )
+                }
+            }
+        }
+        composable(Route.MEAL_EDIT, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
+            LaunchedEffect(id) { meal = database.plans().meal(id) }
+            meal?.let { current ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealEditScreen(
+                        current.dto, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
+                        stringResource(R.string.modifier_le_repas), save = { model.updateMeal(id, it) }, back,
+                    )
+                }
+            }
+        }
+        composable(Route.PREP, listOf(navArgument("plan") { type = NavType.StringType }, navArgument("session") { type = NavType.IntType; defaultValue = -1 })) { entry ->
+            val planId = entry.arguments?.getString("plan")
+            val session = entry.arguments?.getInt("session")?.takeIf { it >= 0 }
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val writing by model.recipes.sessions.collectAsState()
+            plans.firstOrNull { it.plan.id == planId }?.let { plan ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    PrepSessionScreen(plan, session, today, app.shreddish.data.Household.portions(members), writing.isNotEmpty(), model.recipes::fillMissing,
+                        openMeal = { nav.navigate("meal/$it") }, back)
+                }
+            }
+        }
+        composable(Route.RECIPE, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
+            recipes?.firstOrNull { it.id == id }?.let { recipe ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    SavedRecipeScreen(recipe, prefs.supplements, setQueued = { model.saveRecipe(recipe.copy(isQueued = it)) },
+                        edit = { nav.navigate("recipe/edit?id=${recipe.id}") }, delete = { model.deleteRecipe(recipe.id) }, back)
+                }
+            }
+        }
+        composable(Route.RECIPE_EDIT, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
+            recipes?.let { list ->
+                val existing = list.firstOrNull { it.id == id }
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealEditScreen(
+                        existing?.dto ?: BLANK_RECIPE, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
+                        stringResource(if (existing == null) R.string.nouvelle_recette else R.string.modifier_la_recette),
+                        save = { meal -> model.saveRecipe(existing?.applying(meal) ?: app.shreddish.data.SavedRecipeEntity.of(meal, System.currentTimeMillis())) }, back,
+                    )
+                }
+            }
+        }
+        composable(Route.PROFILE_EDIT) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                ProfileEditScreen(profile, weights, model::saveWeight, model::recalcTargets, openWeight = { nav.navigate(Route.WEIGHT) }, save = { draft ->
+                    draft.input(today)?.let { input ->
+                        model.saveProfile(profile.copy(sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg,
+                            goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
+                            trainingMinutes = input.training?.minutesPerSession, trainingIntensityRaw = input.training?.intensity?.raw))
+                    }
+                }, back)
+            }
+        }
+        composable(Route.WEIGHT) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeightScreen(profile, weights, model::saveWeight, model::recalcTargets, model::deleteWeight, back) }
+        }
+        composable(Route.PROGRESS) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+            val measurements by remember { database.progress().observeMeasurements() }.collectAsState(initial = emptyList())
+            val photos by remember { database.progress().observePhotos() }.collectAsState(initial = emptyList())
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val report = app.shreddish.core.MonthlyReport.make(
+                today, weights.map { app.shreddish.core.WeightPoint(app.shreddish.data.dayOf(it.dayKey), it.weightKg) },
+                measurements.map { it.day to it.waistCm },
+                plans.flatMap { it.days }.filter { !it.day.day.isAfter(today) }.flatMap { d -> d.meals.map { d.day.day to it.status } },
+            )
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                BodyProgressScreen(report, measurements, photos, model.photosDir, addMeasurement = { nav.navigate(Route.MEASUREMENT) }, deleteMeasurement = model::deleteMeasurement,
+                    addPhoto = model::addPhoto, deletePhoto = model::deletePhoto, back)
+            }
+        }
+        composable(Route.MEASUREMENT) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MeasurementScreen(model::saveMeasurement, back) } }
+        composable(Route.MACROS) { Box(Modifier.statusBarsPadding().navigationBarsPadding()) { MacroSettingsScreen(profile, model::saveProfile, back) } }
+        composable(Route.CALIBRATION) {
+            val outcome by androidx.compose.runtime.produceState<app.shreddish.core.CalibrationOutcome?>(null, profile) { value = model.calibration.outcome(profile) }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                CalibrationScreen(profile, outcome, model.calibration.formulaTdee(profile), setAuto = { model.saveProfile(profile.copy(autoCalibrate = it)) },
+                    recalibrate = model::recalibrate, reset = model::resetCalibration, back)
+            }
+        }
+        composable(Route.NOTIFICATIONS) {
+            val settings by model.notificationSettings.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, model.reminders.areAllowed, model::saveNotificationSettings, back) }
+        }
+        composable(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+            val day = entry.arguments?.getLong("day") ?: 0
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                QuickAddScreen(database.journal(), day, prefs.settings(members.flatMap { it.allergies }).allergies, manual = { nav.navigate("journal/extra/$day") }, back)
+            }
+        }
+        composable(Route.EXTRA, listOf(navArgument("day") { type = NavType.LongType })) { entry ->
+            val day = entry.arguments?.getLong("day") ?: 0
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                AddExtraScreen(save = { name, quantity, macros -> model.addExtra(day, name, quantity, macros); nav.popBackStack(Route.TABS, false) }, back)
+            }
+        }
+        composable(Route.HISTORY) {
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.week.HistoryScreen(plans, today, open = { nav.navigate("plan/view/$it") }, delete = model::deletePlan, back = back)
+            }
+        }
+        composable(Route.PLAN_VIEW, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeAll() }.collectAsState(initial = null)
+            val plan = plans?.firstOrNull { it.plan.id == id }
+            if (plans != null && plan == null) LaunchedEffect(Unit) { if (nav.currentBackStackEntry?.id == entry.id) back() }
+            plan?.let {
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    app.shreddish.ui.week.HistoryPlanScreen(
+                        it, today,
+                        app.shreddish.ui.week.WeekActions(
+                            plan = {}, delete = {}, openMeal = { m -> nav.navigate("meal/$m") },
+                            openPrep = { p, s -> nav.navigate("prep/$p" + (s?.let { i -> "?session=$i" } ?: "")) }, budget = model::weekBudget,
+                        ),
+                        app.shreddish.ui.week.DayExtras(prefs.settings(members.flatMap { m -> m.allergies }).allergies, portions = app.shreddish.data.Household.portions(members)),
+                        back,
+                    )
+                }
+            }
+        }
+        composable(Route.SUMMARY, listOf(navArgument("plan") { type = NavType.StringType })) { entry ->
+            val planId = entry.arguments?.getString("plan")
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            plans.firstOrNull { it.plan.id == planId }?.let { plan ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeeklySummaryScreen(plan, today, back) }
+            }
+        }
+        composable(Route.NEW_WEEK, listOf(navArgument("from") { type = NavType.LongType; defaultValue = -1L })) { entry ->
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val saved by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+            val leftovers by androidx.compose.runtime.produceState(emptyList<app.shreddish.core.IngredientDTO>(), plans) {
+                value = plans.maxByOrNull { it.plan.startDayKey }?.let { last ->
+                    app.shreddish.core.ShoppingListBuilder.leftovers(database.shopping().items(last.plan.id).map { it.line })
+                } ?: emptyList()
+            }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
+                    back()
+                    model.generateWeek(start, days, pantry, recipes)
+                }, back)
+            }
+        }
+        composable(Route.REGENERATE, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0
+            val store = remember { PlanStore(database) }
+            var suggestions by remember { mutableStateOf(emptyList<app.shreddish.core.IngredientDTO>()) }
+            LaunchedEffect(id) {
+                val plan = store.active().firstOrNull { p -> p.days.any { it.day.id == id } } ?: return@LaunchedEffect
+                suggestions = store.uneatenIngredients(listOfNotNull(store.previousPlan(plan.plan), plan), today)
+            }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                RegenerateDayScreen(suggestions, start = { pantry -> back(); model.regenerateDay(id, pantry) }, back)
+            }
+        }
+        composable(Route.SETTINGS) {
+            val appearance by model.appearance.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                SettingsScreen(
+                    profile, prefs, members, appearance, model::setAppearance,
+                    SettingsActions(
+                        notifications = { nav.navigate(Route.NOTIFICATIONS) }, notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled,
+                        preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
+                        privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
+                        eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
+                        subscription = { nav.navigate(Route.SUBSCRIPTION) },
+                        subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
+                            stringResource(if (it.isYearly) R.string.annuelle else R.string.mensuelle)
+                        } ?: stringResource(R.string.essai_gratuit_de_7_jours),
+                    ),
+                    back,
+                )
+            }
+        }
+        composable(Route.PREFERENCES) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                val level by model.prices.level.collectAsState()
+                PreferencesScreen(prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+            }
+        }
+        composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                SupplementScreen(entry.arguments?.getString("name").orEmpty(), prefs, model::savePreferences, back)
+            }
+        }
+        composable(Route.HOUSEHOLD) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                val intakes by remember { database.members().observeIntakes() }.collectAsState(initial = emptyList())
+                val todayKey = today.year * 10_000 + today.monthValue * 100 + today.dayOfMonth
+                HouseholdScreen(members, edit = { id -> nav.navigate("settings/member" + (id?.let { "?id=$it" } ?: "")) }, back,
+                    todayKcal = intakes.filter { it.dayKey == todayKey }.groupBy { it.memberId }.mapValues { (_, list) -> list.sumOf { it.kcal } },
+                    openJournal = { nav.navigate("settings/member/$it/journal") })
+            }
+        }
+        composable(Route.MEMBER, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+            val id = entry.arguments?.getString("id")
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                val weights by remember { database.members().observeWeights() }.collectAsState(initial = emptyList())
+                MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back,
+                    weights = weights.filter { it.memberId == id })
+            }
+        }
+        composable(Route.MEMBER_JOURNAL, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val intakes by remember { database.members().observeIntakes() }.collectAsState(initial = emptyList())
+            members.firstOrNull { it.id == id }?.let { member ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    app.shreddish.ui.settings.MemberJournalScreen(
+                        member, intakes, plans.flatMap { it.days }, today,
+                        app.shreddish.ui.settings.MemberJournalActions(
+                            logMeal = { meal, day, fraction -> model.logMemberMeal(member, meal, day, fraction) },
+                            unlogMeal = { day, order -> model.unlogMemberMeal(member.id, day, order) },
+                            addExtra = { day, name, kcal, protein -> model.addMemberExtra(member.id, day, name, kcal, protein) },
+                            delete = model::deleteMemberIntake,
+                        ),
+                        back,
+                    )
+                }
+            }
+        }
+        composable(Route.PRIVACY) {
+            val consent by model.consentGranted.collectAsState()
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } })
+            }
+        }
+        composable(Route.PAYWALL) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.PaywallScreen(model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back)
+            }
+        }
+        composable(Route.SUBSCRIPTION) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
+            }
+        }
+        composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { app.shreddish.ui.settings.LegalTextScreen(entry.arguments?.getBoolean("privacy") ?: true, back) }
+        }
+    }
+    val week = state.liveWeek
+    when {
+        week != null && state.busyMessage != null -> WeekGenerationScreen(week, state.liveMeals, state.weekReady)
+        state.busyMessage != null -> BusyOverlay(state.busyMessage!!, state.liveMeals.map { it.name })
+    }
+    // Action demandée sans abonnement : écran d'abonnement.
+    LaunchedEffect(state.needsPaywall) {
+        if (state.needsPaywall) { model.dismissPaywall(); nav.navigate(Route.PAYWALL) }
+    }
+    if (state.needsConsent) AIConsentScreen(accept = model::grantConsent, later = model::dismissConsent)
+    state.errorMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = model::dismissError,
+            title = { Text(stringResource(R.string.generation_impossible)) },
+            text = { Text(message, modifier = Modifier.testTag("errorMessage")) },
+            confirmButton = { TextButton(onClick = model::dismissError) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+}
+
+enum class Tab { WEEK, JOURNAL, SHOPPING, RECIPES, PROFILE }
+
+@Composable
+private fun Tabs(
+    database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
+    preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
+    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, profileActions: ProfileActions,
+    tabState: androidx.compose.runtime.MutableState<Tab>, openHistory: () -> Unit,
+) {
+    var tab by tabState
+    val state by model.state.collectAsState()
+    val store = remember { PlanStore(database) }
+    val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+    val allPlans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
+    var sharing by remember { mutableStateOf<app.shreddish.data.PlanWithDays?>(null) }
+    sharing?.let { plan ->
+        // Courses de la semaine (tous les repas) et budget de la période.
+        val budget by androidx.compose.runtime.produceState<app.shreddish.ui.week.WeekBudget?>(null, plan) { value = model.weekBudget(plan) }
+        budget?.let { b ->
+            val cost = b.summary.budgetCostEur(b.basis)
+            val limit = b.preferences.settings().budget(plan.days.size)
+            app.shreddish.ui.share.ShareCardDialog(
+                stringResource(R.string.ma_semaine),
+                app.shreddish.ui.share.WeekCardStyle.entries.map { style -> { app.shreddish.ui.share.WeekShareCard(plan, cost, limit, profile.goal, style) } },
+                close = { sharing = null },
+            )
+        }
+    }
+    Scaffold(
+        containerColor = Theme.palette.paper,
+        bottomBar = {
+            NavigationBar(containerColor = Theme.palette.card) {
+                val colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Theme.palette.accent, selectedTextColor = Theme.palette.accent,
+                    indicatorColor = Theme.palette.tomatoSoft, unselectedIconColor = Theme.palette.muted, unselectedTextColor = Theme.palette.muted,
+                )
+                NavigationBarItem(tab == Tab.WEEK, { tab = Tab.WEEK }, { Icon(Icons.Outlined.CalendarMonth, null) },
+                    label = { Text(stringResource(R.string.semaine_3370)) }, colors = colors, modifier = Modifier.testTag("tab-week"))
+                NavigationBarItem(tab == Tab.JOURNAL, { tab = Tab.JOURNAL }, { Icon(Icons.Outlined.Checklist, null) },
+                    label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
+                NavigationBarItem(tab == Tab.SHOPPING, { tab = Tab.SHOPPING }, { Icon(Icons.Outlined.ShoppingCart, null) },
+                    label = { Text(stringResource(R.string.courses)) }, colors = colors, modifier = Modifier.testTag("tab-shopping"))
+                NavigationBarItem(tab == Tab.RECIPES, { tab = Tab.RECIPES }, { Icon(Icons.Outlined.BookmarkBorder, null) },
+                    label = { Text(stringResource(R.string.recettes)) }, colors = colors, modifier = Modifier.testTag("tab-recipes"))
+                NavigationBarItem(tab == Tab.PROFILE, { tab = Tab.PROFILE }, { Icon(Icons.Outlined.AccountCircle, null) },
+                    label = { Text(stringResource(R.string.profil)) }, colors = colors, modifier = Modifier.testTag("tab-profile"))
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) {
+            val online by model.network.isOnline.collectAsState()
+            if (!online) OfflineBanner()
+            Box(Modifier.fillMaxSize()) {
+            when (tab) {
+                Tab.WEEK -> WeekScreen(
+                    allPlans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
+                    WeekActions(
+                        plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
+                        regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
+                        reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
+                        history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
+                    ),
+                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
+                        model.calibrationMessage.collectAsState().value, model::dismissCalibration),
+                )
+                Tab.JOURNAL -> JournalScreen(plans, today, journal)
+                Tab.SHOPPING -> {
+                    val shopping = database.shopping()
+                    val items by remember { shopping.observeItems() }.collectAsState(initial = emptyList())
+                    val validations by remember { shopping.observeValidations() }.collectAsState(initial = emptyList())
+                    val receipts by remember { shopping.observeReceipts() }.collectAsState(initial = emptyList())
+                    val choices by remember { shopping.observeChoices() }.collectAsState(initial = emptyList())
+                    val level by model.prices.level.collectAsState()
+                    ShoppingScreen(
+                        plans, today, ShoppingData(items, validations, receipts, choices, preferences, level, app.shreddish.data.Household.portions(members)), model.shopping, state.isBusy,
+                        ShoppingActions(
+                            toggle = { item, plan -> model.toggleItem(item, plan.plan) }, uncheckAll = { model.uncheckAll(it.plan) },
+                            validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decideSmartBuy,
+                            ban = { model.ban(it) }, replaceAll = model::replaceAll, recordReceipt = model::recordReceipt,
+                            comparedLevel = { model.prices.level(it) },
+                        ),
+                    )
+                }
+                Tab.RECIPES -> {
+                    val recipes by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+                    RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
+                }
+                Tab.PROFILE -> profile.targets(today)?.let {
+                    val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
+                    val calibration by model.calibrationMessage.collectAsState()
+                    TargetsScreen(profile, it, openSettings, weights, calibration, profileActions)
+                }
+            }
+        }
+        }
+    }
+}
+
+/** Profil pas encore lu : rien n'est affiché (évite l'accueil furtif). */
+private val Loading = ProfileEntity(id = -1, sexRaw = "", birthDateEpochDay = 0, heightCm = 0.0, weightKg = 0.0, goalRaw = "")
+
+/** Bandeau hors ligne : le planning, le journal et les courses restent utilisables. */
+@Composable
+private fun OfflineBanner() {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.wheat).padding(vertical = 6.dp, horizontal = 16.dp).testTag("offlineBanner"),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.WifiOff, null, tint = Theme.palette.ink, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.hors_ligne_planning_journal_et_courses_restent), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+    }
+}
