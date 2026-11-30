@@ -75,11 +75,13 @@ fun PushedScreen(
     scrolls: Boolean = true,
     /** Titre en ligne dès l'ouverture (`.inline` iOS). */
     inline: Boolean = false,
+    /** Feuille : libellé du bouton de fermeture (« Fermer » ou « Annuler »). */
+    closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Écran poussé iOS : retour rond, grand titre qui se replie au défilement.
-    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, content = content)
-    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline) { scroll -> Column(scroll.fillMaxSize(), content = content) }
+    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, content = content)
+    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel) { scroll -> Column(scroll.fillMaxSize(), content = content) }
 }
 
 /** En-tête de page : pictogramme, titre, message (`PageHero` iOS). */
@@ -134,6 +136,18 @@ fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null
     }
 }
 
+/** Ligne-bouton iOS : icône et libellé à l'encre, sans chevron (Ajouter, Exporter, Restaurer…). */
+@Composable
+fun ActionRow(label: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = if (enabled) Theme.palette.ink else Theme.palette.muted, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Theme.palette.ink else Theme.palette.muted)
+    }
+}
+
 @Composable
 fun ChevronRow(label: String, modifier: Modifier = Modifier, detail: String? = null, value: String? = null, leading: ImageVector? = null, onClick: () -> Unit) {
     FormRow(label, modifier, detail, onClick, leading) {
@@ -169,13 +183,15 @@ fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** Choix dans une liste déroulante (`Picker` iOS, style menu). */
 @Composable
-fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
+fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, muted: Boolean = false, onChange: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     FormRow(label, modifier, onClick = { open = true }) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text(value), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
-                Icon(Icons.Outlined.UnfoldMore, null, tint = Theme.palette.muted, modifier = Modifier.size(18.dp))
+                // Menu iOS : valeur à la couleur de l'app (grise pour l'apparence, `.tint(Theme.muted)`).
+                val tint = if (muted) Theme.palette.muted else Theme.palette.accent
+                Text(text(value), style = MaterialTheme.typography.bodyLarge, color = tint)
+                Icon(Icons.Outlined.UnfoldMore, null, tint = tint, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 for (option in options) DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onChange(option) })
@@ -288,11 +304,11 @@ fun EditableListSection(
                 for (suggestion in matches) {
                     Row(
                         Modifier.background(Theme.palette.tomatoSoft, RoundedCornerShape(50)).clickable { add(suggestion) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp).testTag("suggestion-$suggestion"),
+                            .padding(horizontal = 14.dp, vertical = 8.dp).testTag("suggestion-$suggestion"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Outlined.Add, null, tint = Theme.palette.ink, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(suggestion, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
                     }
                 }

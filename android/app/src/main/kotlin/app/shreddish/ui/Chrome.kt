@@ -1,5 +1,7 @@
 package app.shreddish.ui
 
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -161,6 +163,8 @@ fun LargeTitleLayout(
     pinned: @Composable ColumnScope.() -> Unit = {}, state: LargeTitleState = rememberLargeTitleState(),
     /** Titre en ligne d'emblée (`navigationBarTitleDisplayMode(.inline)`). */
     inline: Boolean = false,
+    /** Libellé du bouton de fermeture dans une feuille (« Annuler » par défaut). */
+    closeLabel: String? = null,
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -172,10 +176,11 @@ fun LargeTitleLayout(
     state.max = with(density) { titleHeight.toPx() }
     val fraction = if (inline) 1f else state.fraction
     Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
-        Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)) {
-            if (inSheet) back?.let { cancel ->
+        // Feuille sans titre (abonnement) : pas de barre, le contenu commence en haut.
+        Box(Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp)) {
+            if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
                 ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
-                    Text(stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+                    Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
                 }
             } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
             Text(
@@ -203,9 +208,9 @@ fun LargeTitleLayout(
 @Composable
 fun LargeTitleColumn(
     title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
-    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    LargeTitleLayout(title, modifier, back, actions, inline = inline) { scroll ->
+    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { scroll ->
         Column(
             scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content,
@@ -370,7 +375,24 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val reduce = reduceMotion()
     var current by remember { androidx.compose.runtime.mutableStateOf(detent) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Fenêtre du dialogue en plein écran réel (sinon décalée sous la barre d'état et coupée en bas).
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
+            window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            window.setDimAmount(0f)
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.attributes = window.attributes.apply {
+                if (android.os.Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        }
+    }
+    // Fenêtre à part : identifiants de test exposés ici aussi (UI Automator).
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    BoxWithConstraints(Modifier.fillMaxSize().androidx_semantics()) {
         val full = with(LocalDensity.current) { maxHeight.toPx() }
         val height = full * current.fraction
         val offset = remember { androidx.compose.animation.core.Animatable(full) }
@@ -413,9 +435,9 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
                     },
                 ),
                 contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
+            ) { if (detent == SheetDetent.MEDIUM) Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
             androidx.compose.runtime.CompositionLocalProvider(LocalInSheet provides true, LocalSheetClose provides { close() }) {
-                Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPaddingCompat()) { content() }
+                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigationInset()).imePadding()) { content() }
             }
         }
     }
@@ -455,3 +477,17 @@ fun Modifier.zoom(key: String, corner: Dp = 20.dp): Modifier = this.then(Modifie
         )
     }
 })
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun Modifier.androidx_semantics() = this.then(Modifier.semantics { testTagsAsResourceId = true })
+
+/** Hauteur de la barre de navigation lue sur la fenêtre de l'activité (la fenêtre d'une feuille n'en reçoit pas). */
+@Composable
+private fun navigationInset(): Dp {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val density = LocalDensity.current
+    val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is android.app.Activity } as? android.app.Activity
+    val insets = activity?.window?.decorView?.let { androidx.core.view.ViewCompat.getRootWindowInsets(it) }
+    val bottom = insets?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+    return with(density) { bottom.toDp() }
+}

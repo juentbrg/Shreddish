@@ -124,7 +124,7 @@ fun SettingsScreen(
                             },
                         )
                     },
-                    modifier = Modifier.testTag("appearancePicker"), onChange = setAppearance,
+                    modifier = Modifier.testTag("appearancePicker"), muted = true, onChange = setAppearance,
                 )
             }
         }
