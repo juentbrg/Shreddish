@@ -532,3 +532,128 @@ struct SharedPromptsGoldenTests {
         ])
     }
 }
+
+/// Lecture des réponses de l'IA (spec 030) : `AIResponseDecoder` et `LiveMeals` sur les fixtures et leurs variantes.
+struct SharedDecodingGoldenTests {
+    static func outcome<T: Encodable>(_ body: () throws(AIError) -> T) -> [String: Any] {
+        do {
+            return ["ok": SharedPromptsGoldenTests.encoded(try body())]
+        } catch let .infeasible(reason) {
+            return ["infeasible": reason]
+        } catch {
+            return ["error": "invalid_output"]
+        }
+    }
+
+    static func liveJSON(_ meal: LiveMeal) -> [String: Any] {
+        var item: [String: Any] = ["day": meal.day, "name": meal.name]
+        if let v = meal.type { item["type"] = v.rawValue }
+        if let v = meal.kcal { item["kcal"] = v }
+        if let v = meal.time { item["time"] = v }
+        return item
+    }
+
+    @Test func decoding() throws {
+        func fixture(_ name: String) throws -> String { String(decoding: try Fixture.data(name), as: UTF8.self) }
+        // Fixture compactée sur une ligne (« , » suivie d'une espace) pour que les variantes ci-dessous s'appliquent.
+        let week = try fixture("valid_week").replacingOccurrences(of: #",\n\s*"#, with: ", ", options: .regularExpression)
+            .replacingOccurrences(of: #"\n\s*"#, with: "", options: .regularExpression)
+        let day = try fixture("valid_day"), meal = try fixture("valid_meal")
+        var inputs: [(String, String)] = []
+        for name in ["valid_week", "infeasible_week", "missing_field_week", "truncated_week", "unknown_enum_week"] {
+            inputs.append(("week", try fixture(name)))
+        }
+        inputs += [
+            ("day", day), ("meal", meal),
+            ("week", week.replacingOccurrences(of: "Porridge", with: "Porridge — maison 2–3 min")),
+            ("week", week.replacingOccurrences(of: #""infeasible": null"#, with: #""infeasible": "  ""#)),
+            ("week", week.replacingOccurrences(of: #""infeasible": null"#, with: #""infeasible": " Trop cher — vraiment ""#)),
+            ("week", week.replacingOccurrences(of: #""infeasible": null, "#, with: #""extra": {"a": [1, 2]}, "#)),
+            ("week", week.replacingOccurrences(of: #""prep_minutes": 5"#, with: #""prep_minutes": 5.0"#)),
+            ("week", week.replacingOccurrences(of: #", "cost_eur": 1.25"#, with: "")),
+            ("week", week.replacingOccurrences(of: #""cost_eur": 1.25"#, with: #""cost_eur": null"#)),
+            ("week", week.replacingOccurrences(of: #""steps": ["Préparer les ingrédients.", "Assembler et servir."], "#, with: "")),
+            ("week", week.replacingOccurrences(of: #""steps": ["Préparer les ingrédients.", "Assembler et servir."]"#, with: #""steps": null"#)),
+            ("week", week.replacingOccurrences(of: #""unit": "piece", "aisle": "fruits_legumes", "cost_eur": 0.25"#,
+                                               with: #""unit": "piece", "aisle": "fruits_legumes", "piece_g": 120, "food_code": 13005, "unit_price_eur": 0.3"#)),
+            ("week", week.replacingOccurrences(of: #""prep_sessions": []"#,
+                                               with: #""prep_sessions": [{"index": 0, "day_offset": 0, "title": "Batch — dimanche", "duration_minutes": 90, "steps": ["Cuire le riz"]}]"#)),
+            ("week", week.replacingOccurrences(of: #""prep_sessions": []"#,
+                                               with: #""prep_sessions": [{"index": 0, "day_offset": 0, "title": "Batch", "duration_minutes": 90}]"#)),
+            ("week", week.replacingOccurrences(of: #""prep_sessions": [], "#, with: "")),
+            ("week", week.replacingOccurrences(of: #""kcal": 495"#, with: #""kcal": "495""#)),
+            ("week", week.replacingOccurrences(of: #""type": "breakfast""#, with: #""type": null"#)),
+            ("week", "{}"), ("week", ""), ("week", "pas du json"),
+            ("day", #"{"infeasible": "Aucun repas possible", "day": null}"#),
+            ("day", #"{"infeasible": null, "day": {"day_offset": 2, "meals": []}}"#),
+            ("meal", #"{"infeasible": "Allergie"}"#),
+            ("recipe", #"{"steps": ["  Couper — finement ", "", "   ", "Cuire 2–3 min"]}"#),
+            ("recipe", #"{"steps": ["", "  "]}"#),
+            ("recipe", #"{"steps": []}"#),
+            ("recipe", #"{"infeasible": "Impossible", "steps": ["a"]}"#),
+            ("prep_session", #"{"duration_minutes": 75, "steps": [" Cuire ", ""], "meals": [{"index": 0, "steps": ["  Portionner", ""]}, {"index": 1, "steps": []}]}"#),
+            ("prep_session", #"{"duration_minutes": 75, "steps": [" "], "meals": []}"#),
+            ("prep_session", #"{"duration_minutes": 75, "steps": ["a"]}"#),
+            ("food_choices", #"{"matches": [{"index": 0, "code": 13005}, {"index": 1, "code": null}, {"index": 2}]}"#),
+            ("food_choices", #"{"matches": []}"#),
+            ("food_choices", #"{"matches": [{"code": 1}]}"#),
+        ]
+        for (offset, input) in inputs.enumerated() where input.0 == "week" && offset > 7 && input.1.count > 100 {
+            #expect(input.1 != week, "variante \(offset) sans effet")
+        }
+        let cases: [[String: Any]] = inputs.map { kind, text in
+            let data = Data(text.utf8)
+            let result: [String: Any] = switch kind {
+            case "week": Self.outcome { () throws(AIError) in try AIResponseDecoder.decodeWeek(data) }
+            case "day": Self.outcome { () throws(AIError) in try AIResponseDecoder.decodeDay(data) }
+            case "meal": Self.outcome { () throws(AIError) in try AIResponseDecoder.decodeMeal(data) }
+            case "recipe": Self.outcome { () throws(AIError) in try AIResponseDecoder.decodeRecipe(data) }
+            case "prep_session": Self.outcome { () throws(AIError) in
+                let r = try AIResponseDecoder.decodePrepSession(data)
+                return PrepSessionEcho(durationMinutes: r.durationMinutes, steps: r.steps, meals: r.meals.map { .init(index: $0.index, steps: $0.steps) })
+            }
+            default: Self.outcome { () throws(AIError) in try AIResponseDecoder.decodeFoodChoices(data) }
+            }
+            return ["kind": kind, "input": text, "result": result]
+        }
+
+        // Flux : texte entier, préfixes, et lecture incrémentale par morceaux de tailles variées.
+        let streams = [
+            week, day, week.replacingOccurrences(of: "Porridge", with: "Pörridge 🥣 \\\"maison\\\" é"),
+            #"{"prep_sessions":[],"days":[{"day_offset":0,"meals":[{"type":"breakfast","kcal":495,"name":"Porridge","time":"08:00"},"#
+                + #"{"name":"Poulet riz","ingredients":[{"name":"Riz","quantity":80}],"kcal":653.5,"type":"lunch"}]},"#
+                + #"{"day_offset":1,"meals":[{"type":"dinner","name":"Dahl","kcal":-4.5e2,"time":"20:00"},{"type":"snack","name":"Skyr"#,
+        ]
+        var live: [[String: Any]] = []
+        for text in streams {
+            var prefixes: [[String: Any]] = []
+            for fraction in [0.1, 0.33, 0.5, 0.77, 1.0] {
+                let prefix = String(text.prefix(Int(Double(text.count) * fraction)))
+                prefixes.append(["length": prefix.unicodeScalars.count, "meals": LiveMeals.meals(in: prefix).map(Self.liveJSON)])
+            }
+            var reads: [[String: Any]] = []
+            for size in [1, 7, 37, 211] {
+                let reader = LiveMeals.Reader()
+                var cut = text.startIndex
+                var counts: [Int] = []
+                var last: [LiveMeal] = []
+                while cut < text.endIndex {
+                    cut = text.index(cut, offsetBy: size, limitedBy: text.endIndex) ?? text.endIndex
+                    last = reader.read(String(text[..<cut]))
+                    counts.append(last.count)
+                }
+                reads.append(["chunk": size, "counts": counts, "meals": last.map(Self.liveJSON)])
+            }
+            live.append(["text": text, "prefixes": prefixes, "reads": reads])
+        }
+        try SharedGoldenTests.check("decoding", ["about": "AIResponseDecoder et LiveMeals (Swift). Préfixes en scalaires Unicode ; lectures par morceaux de caractères.",
+                                                "cases": cases, "live": live])
+    }
+}
+
+private struct PrepSessionEcho: Encodable {
+    struct Meal: Encodable { var index: Int; var steps: [String] }
+    var durationMinutes: Int
+    var steps: [String]
+    var meals: [Meal]
+}
