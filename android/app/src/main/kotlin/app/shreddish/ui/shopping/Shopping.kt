@@ -112,6 +112,8 @@ class ShoppingActions(
 class ShoppingData(
     val items: List<ShoppingItemEntity>, val validations: List<ShoppingValidationEntity>, val receipts: List<ReceiptEntity>,
     val choices: List<SmartBuyChoiceEntity>, val preferences: PreferencesEntity?, val level: PriceLevel,
+    /** Personnes du foyer en portions (coût par repas de la carte ticket). */
+    val portions: Double = 1.0,
 )
 
 /** Liste de courses agrégée par rayon (portage de `ShoppingListView`, US5 FR-015). */
@@ -456,11 +458,11 @@ private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolea
 
 /** Ticket réel (spec 017 FR-1718) : montant payé comparé au ticket estimé (`ReceiptSection`). */
 @Composable
-private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, @Suppress("UNUSED_PARAMETER") budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
+private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
     val receipt = data.receipts.firstOrNull { it.planId == plan.plan.id }
     var expanded by rememberSaveable(plan.plan.id) { mutableStateOf(false) }
     var amount by remember { mutableStateOf("") }
-    val context = LocalContext.current
+    var sharing by remember { mutableStateOf(false) }
     val estimated by produceState(0.0, plan.plan.id, receipt, items) {
         value = actions.comparedLevel(plan.plan.id).local(ShoppingListBuilder.summary(items.map { it.line }).checkoutEur)
     }
@@ -500,11 +502,13 @@ private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, @Suppress("UN
             parsed?.let { actions.recordReceipt(plan.plan.id, it); amount = "" }
         }
         if (receipt != null) {
-            val share = "${stringResource(R.string.mon_ticket)} — ${stringResource(R.string.paye_en_caisse)} ${Format.money(receipt.amount)}. $verdict"
-            OutlinedButton(onClick = {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, share), null))
-            }, modifier = Modifier.fillMaxWidth().testTag("shareReceipt"), shape = RoundedCornerShape(50)) {
+            OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth().testTag("shareReceipt"), shape = RoundedCornerShape(50)) {
                 Text(stringResource(R.string.partager_mon_ticket), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp))
+            }
+            if (sharing) {
+                app.shreddish.ui.share.ShareCardDialog(stringResource(R.string.mon_ticket), listOf({
+                    app.shreddish.ui.share.ReceiptShareCard(estimated, receipt.amount, budget, verdict, plan.days.sumOf { it.meals.size }, data.portions)
+                }), close = { sharing = false })
             }
         }
     }

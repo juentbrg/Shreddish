@@ -519,6 +519,20 @@ private fun Tabs(
     val store = remember { PlanStore(database) }
     val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
     val allPlans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
+    var sharing by remember { mutableStateOf<app.shreddish.data.PlanWithDays?>(null) }
+    sharing?.let { plan ->
+        // Courses de la semaine (tous les repas) et budget de la période.
+        val budget by androidx.compose.runtime.produceState<app.shreddish.ui.week.WeekBudget?>(null, plan) { value = model.weekBudget(plan) }
+        budget?.let { b ->
+            val cost = b.summary.budgetCostEur(b.basis)
+            val limit = b.preferences.settings().budget(plan.days.size)
+            app.shreddish.ui.share.ShareCardDialog(
+                stringResource(R.string.ma_semaine),
+                app.shreddish.ui.share.WeekCardStyle.entries.map { style -> { app.shreddish.ui.share.WeekShareCard(plan, cost, limit, profile.goal, style) } },
+                close = { sharing = null },
+            )
+        }
+    }
     Scaffold(
         containerColor = Theme.palette.paper,
         bottomBar = {
@@ -551,7 +565,7 @@ private fun Tabs(
                         plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
                         regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
                         reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
-                        history = openHistory, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
+                        history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
                     ),
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost),
                 )
@@ -564,7 +578,7 @@ private fun Tabs(
                     val choices by remember { shopping.observeChoices() }.collectAsState(initial = emptyList())
                     val level by model.prices.level.collectAsState()
                     ShoppingScreen(
-                        plans, today, ShoppingData(items, validations, receipts, choices, preferences, level), model.shopping, state.isBusy,
+                        plans, today, ShoppingData(items, validations, receipts, choices, preferences, level, app.shreddish.data.Household.portions(members)), model.shopping, state.isBusy,
                         ShoppingActions(
                             toggle = { item, plan -> model.toggleItem(item, plan.plan) }, uncheckAll = { model.uncheckAll(it.plan) },
                             validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decideSmartBuy,

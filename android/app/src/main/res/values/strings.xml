@@ -24,4 +24,7 @@
     <string name="android_photos_private">Privées : gardées sur ton téléphone, jamais envoyées à l\'IA. Même lumière et même pose à chaque fois.</string>
     <string name="android_allow_in_settings">Autoriser dans les réglages</string>
     <string name="android_reminders_channel">Rappels</string>
+    <string name="android_on_scale">sur la balance</string>
+    <string name="android_waist_change">de tour de taille</string>
+    <string name="android_meals_followed">des repas suivis</string>
 </resources>
