@@ -1,5 +1,7 @@
 package app.shreddish.ui.settings
 
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
@@ -66,11 +68,7 @@ fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: 
                 }
             }
             RowDivider()
-            TextButton(onClick = { edit(null) }, modifier = Modifier.fillMaxWidth().testTag("addMember")) {
-                Icon(Icons.Outlined.PersonAdd, null, tint = Theme.palette.accent)
-                androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 6.dp))
-                Text(stringResource(R.string.ajouter_une_personne), color = Theme.palette.accent)
-            }
+            app.shreddish.ui.ActionRow(stringResource(R.string.ajouter_une_personne), Icons.Outlined.PersonAdd, Modifier.testTag("addMember")) { edit(null) }
         }
         if (members.isNotEmpty()) {
             FormSection(stringResource(R.string.journal_du_foyer), stringResource(R.string.ce_que_chacun_a_mange_aujourd_hui)) {
@@ -143,8 +141,8 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
         } else {
             FormSection(footer = stringResource(R.string.t_1_meme_assiette_que_toi_0_5)) {
                 FormRow(Format.portion(portion), Modifier.testTag("memberPortion")) {
-                    StepButton("−", portion - 0.25 >= MemberEntity.PORTION_RANGE.start) { portion = MemberEntity.clamp(portion - 0.25) }
-                    StepButton("+", portion + 0.25 <= MemberEntity.PORTION_RANGE.endInclusive) { portion = MemberEntity.clamp(portion + 0.25) }
+                    app.shreddish.ui.StepperCapsule(portion - 0.25 >= MemberEntity.PORTION_RANGE.start, portion + 0.25 <= MemberEntity.PORTION_RANGE.endInclusive,
+                        { portion = MemberEntity.clamp(portion - 0.25) }, { portion = MemberEntity.clamp(portion + 0.25) })
                 }
             }
         }
@@ -195,7 +193,7 @@ private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
 @Composable
 fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit, openLegal: (Boolean) -> Unit = {}, export: () -> Unit = {}) {
     PushedScreen(stringResource(R.string.confidentialite), back) {
-        PageHero(Icons.Outlined.Lock, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_preferences_partent_a))
+        PageHero(Icons.Filled.Shield, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_preferences_partent_a))
         FormSection {
             app.shreddish.ui.ChevronRow(stringResource(R.string.politique_de_confidentialite), Modifier.testTag("privacyPolicy")) { openLegal(true) }
             RowDivider()
@@ -205,7 +203,7 @@ fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> U
             ToggleRow(stringResource(R.string.envoi_a_openai_autorise), consent, Modifier.testTag("aiConsentToggle"), onChange = setConsent)
         }
         FormSection(footer = stringResource(R.string.android_export_footer)) {
-            app.shreddish.ui.ChevronRow(stringResource(R.string.exporter_mes_donnees), Modifier.testTag("exportData"), onClick = export)
+            app.shreddish.ui.ActionRow(stringResource(R.string.exporter_mes_donnees), Icons.Outlined.IosShare, Modifier.testTag("exportData"), onClick = export)
         }
     }
 }

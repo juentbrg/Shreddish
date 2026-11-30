@@ -1,5 +1,6 @@
 package app.shreddish.ui.share
 
+import androidx.compose.material.icons.outlined.IosShare
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -113,21 +114,28 @@ fun ShareCardDialog(title: String, cards: List<@Composable () -> Unit>, close: (
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState { cards.size }
     val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(Theme.palette.paper, RoundedCornerShape(28.dp)).padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close, modifier = Modifier.testTag("closeShare")) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.ink) }
-                Text(title, Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Theme.palette.ink, textAlign = TextAlign.Center)
-                Spacer(Modifier.width(48.dp))
+    // Feuille pleine hauteur (`ShareCardSheet` iOS) : « Fermer », titre, cartes à faire défiler, bouton Partager.
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+      app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = close) {
+        val closeSheet = app.shreddish.ui.LocalSheetClose.current ?: close
+        Column(Modifier.fillMaxSize().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+          Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)) {
+                app.shreddish.ui.ToolbarTextButton(onClick = closeSheet, modifier = Modifier.align(Alignment.CenterStart).testTag("closeShare")) {
+                    Text(stringResource(R.string.fermer), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+                }
+                Text(title, Modifier.align(Alignment.Center), style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(fontFamily = app.shreddish.ui.theme.displayAt(18)), fontWeight = FontWeight.Bold, color = Theme.palette.ink)
             }
-            HorizontalPager(pager, Modifier.fillMaxWidth().height(CARD_H * 0.8f + 8.dp)) { page ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.height(24.dp))
+            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val layer = rememberGraphicsLayer()
                     layers[page] = layer
-                    // Carte à sa taille réelle (image partagée), montrée réduite.
-                    Box(Modifier.size(CARD_W * 0.8f, CARD_H * 0.8f), contentAlignment = Alignment.Center) {
+                    // Carte à sa taille réelle (image partagée), montrée réduite à la place disponible.
+                    val k = minOf(0.8f, (maxHeight / CARD_H) * 0.96f)
+                    Box(Modifier.size(CARD_W * k, CARD_H * k), contentAlignment = Alignment.Center) {
                         Box(
-                            Modifier.requiredSize(CARD_W, CARD_H).graphicsLayer { scaleX = 0.8f; scaleY = 0.8f }
+                            Modifier.requiredSize(CARD_W, CARD_H).graphicsLayer { scaleX = k; scaleY = k }
                                 .clip(RoundedCornerShape(24.dp))
                                 .drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) },
                         ) { ShreddishTheme(dark = false) { cards[page]() } }
@@ -141,11 +149,13 @@ fun ShareCardDialog(title: String, cards: List<@Composable () -> Unit>, close: (
                     }
                 }
             }
-            PillButton(stringResource(R.string.partager), Modifier.padding(horizontal = 20.dp).testTag("shareCard")) {
+          }
+            PillButton(stringResource(R.string.partager), Modifier.padding(horizontal = 20.dp).testTag("shareCard"), icon = Icons.Outlined.IosShare) {
                 val layer = layers[pager.currentPage] ?: return@PillButton
                 scope.launch { shareImage(context, layer.toImageBitmap(), title) }
             }
         }
+      }
     }
 }
 

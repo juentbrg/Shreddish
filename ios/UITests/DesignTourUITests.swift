@@ -110,4 +110,64 @@ final class DesignTourUITests: XCTestCase {
         scrollDown(3)
         shot("29-preferences-bottom")
     }
+
+    /// Second parcours : feuilles et écrans secondaires (foyer, notifications, abonnement, ajout rapide, historique…).
+    func testTourSecondary() {
+        app.buttons["acceptDisclaimer"].tap()
+        let height = app.textFields["height"]
+        height.tap()
+        height.typeText("180")
+        let weight = app.textFields["weight"]
+        weight.tap()
+        weight.typeText("80")
+        if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+        for _ in 0..<6 where !app.buttons["computeTargets"].isHittable { app.swipeUp() }
+        app.buttons["computeTargets"].tap()
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 15))
+        Thread.sleep(forTimeInterval: 1.5)
+
+        tapIfExists("weekMenu")
+        tapIfExists("shareWeek", timeout: 2)
+        shot("30-share-week", wait: 1.5)
+        if app.buttons["Fermer"].exists { app.buttons["Fermer"].tap() } else { app.swipeDown(velocity: .fast) }
+        tapIfExists("weekMenu")
+        if app.buttons["Historique"].waitForExistence(timeout: 2) { app.buttons["Historique"].tap() }
+        shot("31-history", wait: 1.2)
+        if app.navigationBars.buttons.firstMatch.exists { app.back() }
+
+        app.tab("Journal").tap()
+        tapIfExists("addExtra")
+        shot("32-quick-add", wait: 1.5)
+        if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
+
+        app.tab("Profil").tap()
+        tapIfExists("bodyProgress")
+        tapIfExists("addMeasurement")
+        shot("33-measurement", wait: 1.2)
+        if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
+        if app.navigationBars.buttons.firstMatch.exists { app.back() }
+
+        tapIfExists("settings")
+        tapIfExists("householdSettings")
+        shot("34-household", wait: 1)
+        tapIfExists("addMember")
+        shot("35-member", wait: 1.2)
+        if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
+        if app.navigationBars.buttons.firstMatch.exists { app.back() }
+        tapIfExists("notificationSettings")
+        shot("36-notifications", wait: 1)
+        if app.navigationBars.buttons.firstMatch.exists { app.back() }
+        scrollDown(1)
+        tapIfExists("subscriptionSettings")
+        shot("37-subscription", wait: 1.2)
+        tapIfExists("openPaywall")
+        shot("38-paywall", wait: 1.5)
+        if app.buttons["Plus tard"].exists { app.buttons["Plus tard"].tap() } else { app.swipeDown(velocity: .fast) }
+        if app.navigationBars.buttons.firstMatch.exists { app.back() }
+        tapIfExists("privacySettings")
+        shot("39-privacy", wait: 1)
+    }
 }
