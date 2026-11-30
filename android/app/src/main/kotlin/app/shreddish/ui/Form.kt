@@ -204,7 +204,8 @@ fun <T> Segmented(value: T, options: List<T>, text: @Composable (T) -> String, m
                 selected = option == value, onClick = { onChange(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 colors = SegmentedButtonDefaults.colors(activeContainerColor = Theme.palette.accent, activeContentColor = Theme.palette.onAccent),
-            ) { Text(text(option)) }
+                icon = {},
+            ) { Text(text(option), maxLines = 1, style = MaterialTheme.typography.labelMedium, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
         }
     }
 }

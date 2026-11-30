@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -64,6 +65,9 @@ import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.week.PrepSessionScreen
 import app.shreddish.ui.journal.JournalActions
+import app.shreddish.ui.recipes.BLANK_RECIPE
+import app.shreddish.ui.recipes.RecipesScreen
+import app.shreddish.ui.recipes.SavedRecipeScreen
 import app.shreddish.ui.shopping.ShoppingActions
 import app.shreddish.ui.shopping.ShoppingData
 import app.shreddish.ui.shopping.ShoppingScreen
@@ -145,6 +149,8 @@ private object Route {
     const val MEAL_EDIT = "meal/{id}/edit"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
+    const val RECIPE = "recipe/{id}"
+    const val RECIPE_EDIT = "recipe/edit?id={id}"
     const val EXTRA = "journal/extra/{day}"
     const val SUMMARY = "journal/summary/{plan}"
     const val NEW_WEEK = "plan/new?from={from}"
@@ -165,6 +171,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
+                openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
                 journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
@@ -218,6 +225,30 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                     PrepSessionScreen(plan, session, today, app.shreddish.data.Household.portions(members), writing.isNotEmpty(), model.recipes::fillMissing,
                         openMeal = { nav.navigate("meal/$it") }, back)
+                }
+            }
+        }
+        composable(Route.RECIPE, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
+            recipes?.firstOrNull { it.id == id }?.let { recipe ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    SavedRecipeScreen(recipe, prefs.supplements, setQueued = { model.saveRecipe(recipe.copy(isQueued = it)) },
+                        edit = { nav.navigate("recipe/edit?id=${recipe.id}") }, delete = { model.deleteRecipe(recipe.id) }, back)
+                }
+            }
+        }
+        composable(Route.RECIPE_EDIT, listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { entry ->
+            val id = entry.arguments?.getString("id")
+            val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
+            recipes?.let { list ->
+                val existing = list.firstOrNull { it.id == id }
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    MealEditScreen(
+                        existing?.dto ?: BLANK_RECIPE, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
+                        stringResource(if (existing == null) R.string.nouvelle_recette else R.string.modifier_la_recette),
+                        save = { meal -> model.saveRecipe(existing?.applying(meal) ?: app.shreddish.data.SavedRecipeEntity.of(meal, System.currentTimeMillis())) }, back,
+                    )
                 }
             }
         }
@@ -326,13 +357,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     }
 }
 
-private enum class Tab { WEEK, JOURNAL, SHOPPING, PROFILE }
+private enum class Tab { WEEK, JOURNAL, SHOPPING, RECIPES, PROFILE }
 
 @Composable
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
-    openPrep: (String, Int?) -> Unit, journal: JournalActions,
+    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
@@ -352,6 +383,8 @@ private fun Tabs(
                     label = { Text(stringResource(R.string.journal)) }, colors = colors, modifier = Modifier.testTag("tab-journal"))
                 NavigationBarItem(tab == Tab.SHOPPING, { tab = Tab.SHOPPING }, { Icon(Icons.Outlined.ShoppingCart, null) },
                     label = { Text(stringResource(R.string.courses)) }, colors = colors, modifier = Modifier.testTag("tab-shopping"))
+                NavigationBarItem(tab == Tab.RECIPES, { tab = Tab.RECIPES }, { Icon(Icons.Outlined.BookmarkBorder, null) },
+                    label = { Text(stringResource(R.string.recettes)) }, colors = colors, modifier = Modifier.testTag("tab-recipes"))
                 NavigationBarItem(tab == Tab.PROFILE, { tab = Tab.PROFILE }, { Icon(Icons.Outlined.AccountCircle, null) },
                     label = { Text(stringResource(R.string.profil)) }, colors = colors, modifier = Modifier.testTag("tab-profile"))
             }
@@ -384,6 +417,10 @@ private fun Tabs(
                             comparedLevel = { model.prices.level(it) },
                         ),
                     )
+                }
+                Tab.RECIPES -> {
+                    val recipes by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+                    RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
                 }
                 Tab.PROFILE -> profile.targets(today)?.let { TargetsScreen(profile, it, openSettings) }
             }
