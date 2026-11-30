@@ -6,6 +6,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -498,15 +510,19 @@ private fun Tabs(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) {
+            val online by model.network.isOnline.collectAsState()
+            if (!online) OfflineBanner()
+            Box(Modifier.fillMaxSize()) {
             when (tab) {
                 Tab.WEEK -> WeekScreen(
                     plans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
                     WeekActions(
                         plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
                         regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
+                        reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
                     ),
-                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
+                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost),
                 )
                 Tab.JOURNAL -> JournalScreen(plans, today, journal)
                 Tab.SHOPPING -> {
@@ -537,8 +553,22 @@ private fun Tabs(
                 }
             }
         }
+        }
     }
 }
 
 /** Profil pas encore lu : rien n'est affiché (évite l'accueil furtif). */
 private val Loading = ProfileEntity(id = -1, sexRaw = "", birthDateEpochDay = 0, heightCm = 0.0, weightKg = 0.0, goalRaw = "")
+
+/** Bandeau hors ligne : le planning, le journal et les courses restent utilisables. */
+@Composable
+private fun OfflineBanner() {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.wheat).padding(vertical = 6.dp, horizontal = 16.dp).testTag("offlineBanner"),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.WifiOff, null, tint = Theme.palette.ink, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.hors_ligne_planning_journal_et_courses_restent), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+    }
+}
