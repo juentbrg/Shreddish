@@ -159,7 +159,7 @@ struct BodyProgressView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityLabel("Photo du \(Format.day(photo.day, calendar: model.clock.calendar))")
             }
-            Text(label).font(Theme.text(.caption, .semibold)).foregroundStyle(Theme.muted)
+            Text(LocalizedStringKey(label)).font(Theme.text(.caption, .semibold)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity)
         .contextMenu {
@@ -182,8 +182,9 @@ struct BodyProgressView: View {
 
     static func summary(_ entry: BodyMeasurement) -> String {
         let parts: [(String, Double?)] = [
-            ("Taille", entry.waistCm), ("Hanches", entry.hipsCm), ("Poitrine", entry.chestCm),
-            ("Bras", entry.armCm), ("Cuisse", entry.thighCm),
+            (String(localized: "Taille"), entry.waistCm), (String(localized: "Hanches"), entry.hipsCm),
+            (String(localized: "Poitrine"), entry.chestCm), (String(localized: "Bras"), entry.armCm),
+            (String(localized: "Cuisse"), entry.thighCm),
         ]
         return parts.compactMap { label, value in value.map { "\(label) \(Format.number($0)) cm" } }.joined(separator: " · ")
     }
@@ -195,7 +196,10 @@ private struct MeasurementEditView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var values = ["", "", "", "", ""]
-    private let labels = ["Tour de taille", "Hanches", "Poitrine", "Bras", "Cuisse"]
+    private let labels = [
+        String(localized: "Tour de taille"), String(localized: "Hanches"), String(localized: "Poitrine"),
+        String(localized: "Bras"), String(localized: "Cuisse"),
+    ]
 
     var body: some View {
         NavigationStack {
