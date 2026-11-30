@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.LunchDining
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.OutdoorGrill
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.foundation.combinedClickable
@@ -76,6 +77,7 @@ class WeekActions(
     val regenerateDay: (Long) -> Unit = {},
     val undo: () -> Unit = {},
     val dismissUndo: () -> Unit = {},
+    val openPrep: (String, Int?) -> Unit = { _, _ -> },
 )
 
 /** Données de la journée affichée en plus du planning. */
@@ -187,6 +189,11 @@ private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, 
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
             DayHero(day, targets)
+            for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
+                PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
+                    actions.openPrep(plan.plan.id, session.index)
+                }
+            }
             extras.undoable?.takeIf { u -> u.dayId == day.day.id && day.meals.any { it.id == u.replacementId } }?.let {
                 app.shreddish.ui.meal.UndoReplacementCard(it.previous.name, actions.undo, actions.dismissUndo)
             }
@@ -207,7 +214,7 @@ private fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, 
                 ) { Text(stringResource(R.string.regenerer_cette_journee_92eb), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp)) }
             }
         }
-        WeekCard(plan, targets)
+        WeekCard(plan, targets) { actions.openPrep(plan.plan.id, null) }
         toReplace?.let { meal ->
             AlertDialog(
                 onDismissRequest = { toReplace = null },
@@ -408,7 +415,7 @@ fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: (
 
 /** Carte de la semaine : cible par jour et ticket estimé (paquets entiers, comme l'onglet Courses). */
 @Composable
-private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?) {
+private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, openPrep: () -> Unit) {
     val checkout = remember(plan) {
         val lines = app.shreddish.core.ShoppingListBuilder.buildFromDays(plan.days.map { it.dto }, pantry = plan.plan.pantry)
         app.shreddish.core.ShoppingListBuilder.summary(lines).checkoutEur
@@ -423,6 +430,22 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?) {
                 }
                 Spacer(Modifier.width(14.dp))
                 Stat(stringResource(R.string.ticket_estime), Format.cost(checkout), null)
+            }
+            val sessions = plan.plan.prepSessions
+            if (sessions.isNotEmpty()) {
+                androidx.compose.material3.HorizontalDivider(color = Theme.palette.line)
+                Row(Modifier.fillMaxWidth().clickable(onClick = openPrep).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(32.dp).background(Theme.palette.wheat, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.OutdoorGrill, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.batch_cooking_31e9), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                        Text(sessions.map { session ->
+                            val count = plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }
+                            stringResource(R.string.repas_3e8b, Format.capitalizedFirst(Format.weekdayShort(plan.plan.startDay.plusDays(session.dayOffset.toLong())).lowercase()), count)
+                        }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                    }
+                }
             }
         }
     }

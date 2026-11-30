@@ -60,6 +60,7 @@ import app.shreddish.ui.week.WeekActions
 import app.shreddish.ui.week.DayExtras
 import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
+import app.shreddish.ui.week.PrepSessionScreen
 import app.shreddish.ui.meal.MealActions
 import app.shreddish.ui.meal.MealDetailScreen
 import app.shreddish.ui.meal.MealEditScreen
@@ -132,6 +133,7 @@ private object Route {
     const val PRIVACY = "settings/privacy"
     const val MEAL = "meal/{id}"
     const val MEAL_EDIT = "meal/{id}/edit"
+    const val PREP = "prep/{plan}?session={session}"
     const val NEW_WEEK = "plan/new?from={from}"
     const val REGENERATE = "day/{id}/regenerate"
 }
@@ -148,7 +150,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     NavHost(nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper)) {
         composable(Route.TABS) {
             Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
-                plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") })
+                plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
+                openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) })
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             val id = entry.arguments?.getLong("id") ?: 0
@@ -171,7 +174,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         MealActions(
                             replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
-                            openSession = null,
+                            openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
                         ),
                         back,
                     )
@@ -188,6 +191,19 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         current.dto, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
                         stringResource(R.string.modifier_le_repas), save = { model.updateMeal(id, it) }, back,
                     )
+                }
+            }
+        }
+        composable(Route.PREP, listOf(navArgument("plan") { type = NavType.StringType }, navArgument("session") { type = NavType.IntType; defaultValue = -1 })) { entry ->
+            val planId = entry.arguments?.getString("plan")
+            val session = entry.arguments?.getInt("session")?.takeIf { it >= 0 }
+            val store = remember { PlanStore(database) }
+            val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
+            val writing by model.recipes.sessions.collectAsState()
+            plans.firstOrNull { it.plan.id == planId }?.let { plan ->
+                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                    PrepSessionScreen(plan, session, today, app.shreddish.data.Household.portions(members), writing.isNotEmpty(), model.recipes::fillMissing,
+                        openMeal = { nav.navigate("meal/$it") }, back)
                 }
             }
         }
@@ -281,6 +297,7 @@ private enum class Tab { WEEK, PROFILE }
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
+    openPrep: (String, Int?) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val state by model.state.collectAsState()
@@ -307,7 +324,7 @@ private fun Tabs(
                     plans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
                     WeekActions(
                         plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
-                        regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo,
+                        regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
                     ),
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
                 )
