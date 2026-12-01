@@ -359,7 +359,18 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
             PageHero(Icons.Filled.PieChart, Theme.palette.proteinInk, stringResource(R.string.par_jour_ae61, Format.kcal(it.targetKcal.toDouble())),
                 "P ${it.proteinG} g · G ${it.carbsG} g · L ${it.fatG} g · " + stringResource(R.string.valeurs_par_defaut_calculees_pour_ton_objectif))
         }
-        Override(stringResource(R.string.proteines_3171), profile.proteinPerKg, profile.goal.defaultProteinPerKg, NutritionCalculator.PROTEIN_PER_KG, 0.1, { "${Format.number(it)} g/kg" }) { save(profile.copy(proteinPerKg = it)) }
+        // Protéines (spec 027, FR-2717) : sèche sous 1,6 g/kg, réduites par le budget, ou réglage manuel au-dessus du budget.
+        val adjusted = profile.budgetProteinPerKg(today)
+        val note = when {
+            app.shreddish.core.BudgetProtein.risksMuscleLoss(profile.goal, profile.proteinPerKg) -> stringResource(R.string.attention_perte_musculaire_en_seche_sous_1)
+            adjusted != null -> stringResource(R.string.reduites_pour_tenir_ton_budget_jamais_sous)
+            profile.manualProteinExceedsBudget(today) -> stringResource(R.string.avec_ce_reglage_ton_budget_ne_suffit)
+            else -> null
+        }
+        Override(
+            stringResource(R.string.proteines_3171), profile.proteinPerKg, profile.goal.defaultProteinPerKg, NutritionCalculator.PROTEIN_PER_KG, 0.1, { "${Format.number(it)} g/kg" },
+            adjusted = adjusted, note = note,
+        ) { save(profile.copy(proteinPerKg = it)) }
         Override(stringResource(R.string.lipides_ad09), profile.fatPerKg, NutritionCalculator.DEFAULT_FAT_PER_KG, NutritionCalculator.FAT_PER_KG, 0.1, { "${Format.number(it)} g/kg" }) { save(profile.copy(fatPerKg = it)) }
         Override(stringResource(R.string.ajustement_calorique), profile.calorieAdjustment, profile.goal.defaultCalorieAdjustment, NutritionCalculator.CALORIE_ADJUSTMENT, 0.01, { Format.percent(it, signed = true) }) { save(profile.copy(calorieAdjustment = it)) }
         targets?.let {
@@ -373,8 +384,13 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
 }
 
 @Composable
-private fun Override(title: String, value: Double?, default: Double, range: ClosedFloatingPointRange<Double>, step: Double, format: (Double) -> String, change: (Double?) -> Unit) {
-    FormSection(title) {
+private fun Override(
+    title: String, value: Double?, default: Double, range: ClosedFloatingPointRange<Double>, step: Double, format: (Double) -> String,
+    adjusted: Double? = null, note: String? = null, change: (Double?) -> Unit,
+) {
+    FormSection(title, footerContent = note?.let { text ->
+        { Text(text, style = MaterialTheme.typography.bodySmall, color = if (adjusted == null) Theme.palette.tomato else Theme.palette.muted) }
+    }) {
         ToggleRow(stringResource(R.string.personnaliser), value != null) { change(if (it) default else null) }
         RowDivider()
         if (value != null) {
@@ -382,7 +398,8 @@ private fun Override(title: String, value: Double?, default: Double, range: Clos
                 StepButton("−", value - step >= range.start - 1e-9) { change((Math.rint((value - step) / step) * step).coerceIn(range)) }
                 StepButton("+", value + step <= range.endInclusive + 1e-9) { change((Math.rint((value + step) / step) * step).coerceIn(range)) }
             }
-        } else FormRow(stringResource(R.string.par_defaut)) { Text(format(default), color = Theme.palette.muted) }
+        } else if (adjusted != null) FormRow(stringResource(R.string.ajustees_a_ton_budget)) { Text(format(adjusted), color = Theme.palette.muted) }
+        else FormRow(stringResource(R.string.par_defaut)) { Text(format(default), color = Theme.palette.muted) }
     }
 }
 

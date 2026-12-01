@@ -10,6 +10,10 @@ struct NewWeekSheet: View {
     /// Premier jour, nombre de jours, ingrédients à écouler, recettes à replacer.
     let start: (LocalDay, Int, [IngredientDTO], [SavedRecipe]) -> Void
     @Query(sort: \SavedRecipe.savedAt, order: .reverse) var savedRecipes: [SavedRecipe]
+    @Query var profiles: [Profile]
+    @Query var allPreferences: [Preferences]
+    @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @State private var startDay: LocalDay?
     @State private var endDay: LocalDay?
     /// Recettes sauvegardées à replacer (spec 014) ; par défaut celles mises en attente.
@@ -17,6 +21,8 @@ struct NewWeekSheet: View {
     /// Questionnaire facultatif : ingrédients à écouler (spec 013).
     @State private var hasPantry = false
     @State private var pantry: [PantryRow] = []
+    /// Réponses aux astuces proposées (FR-2715) : minimum et propositions recalculés.
+    @State private var hackAnswers = 0
 
     private var chosen: LocalDay { startDay ?? defaultStart }
 
@@ -132,6 +138,13 @@ struct NewWeekSheet: View {
                         .font(Theme.text(.footnote, replacesActivePlan ? .semibold : .regular))
                         .foregroundStyle(replacesActivePlan ? Theme.tomato : Theme.muted)
                         .accessibilityIdentifier("periodSummary")
+                    if let preferences = allPreferences.first, let minimum = BudgetFloor.shortfall(
+                        days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
+                    ) {
+                        BudgetFloorNote(minimum: minimum)
+                        HackOffers(days: dayCount, profile: profiles.first, preferences: preferences) { hackAnswers += 1 }
+                            .id(hackAnswers)
+                    }
                     PantryQuestion(hasPantry: $hasPantry, rows: $pantry, suggestions: suggestions)
                     if !savedRecipes.isEmpty {
                         RecipePicker(recipes: savedRecipes, picked: Binding(
@@ -181,5 +194,33 @@ struct NewWeekSheet: View {
                 .accessibilityIdentifier(id)
             }
         }
+    }
+}
+
+/// Plafond sous le coût minimum estimé (spec 027, FR-2709).
+struct BudgetFloorNote: View {
+    let minimum: Double
+
+    var body: some View {
+        Label {
+            let amount = Format.money(minimum, whole: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("""
+                Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement \
+                le plafond. Les repas viseront les produits les moins chers.
+                """)
+                    .foregroundStyle(Theme.ink)
+                Text("""
+                Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance \
+                absorbe l'écart, et tes tickets de caisse ajustent les prix.
+                """)
+                    .foregroundStyle(Theme.muted)
+            }
+            .font(Theme.text(.footnote))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.tomato)
+        }
+        .card()
+        .accessibilityIdentifier("budgetFloorNote")
     }
 }

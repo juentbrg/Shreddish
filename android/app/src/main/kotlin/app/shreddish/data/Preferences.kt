@@ -30,7 +30,7 @@ data class PreferencesEntity(
     @PrimaryKey val id: Int = 1,
     val mealsPerDay: Int = 4,
     val maxPrepMinutes: Int = 20,
-    val weeklyBudget: Double = 56.0,
+    val weeklyBudget: Double = 60.0,
     val tolerance: Double = 0.10,
     val excludedFoodsJson: String = "[]",
     val likedFoodsJson: String = "[]",

@@ -46,6 +46,26 @@ object VarietyCheck {
         }
         return repeated
     }
+
+    /** Repas répété : jour, rang dans le jour, composition. */
+    data class Repeat(val dayOffset: Int, val index: Int, val signature: List<String>)
+
+    /** Déjeuners et dîners qui reprennent une composition déjà présente `MAX_REPEATS` fois : ceux à remplacer. */
+    fun repeatedMeals(days: List<DayPlanDTO>, catalog: FoodCatalog = FoodCatalog.shared): List<Repeat> {
+        val seen = HashMap<List<String>, Int>()
+        val repeats = mutableListOf<Repeat>()
+        for (day in days.sortedBy { it.dayOffset }) {
+            day.meals.forEachIndexed { index, meal ->
+                if ((meal.type != MealType.LUNCH && meal.type != MealType.DINNER) || meal.prepSessionRef != null) return@forEachIndexed
+                val signature = signature(meal, catalog)
+                if (signature.isEmpty()) return@forEachIndexed
+                val count = (seen[signature] ?: 0) + 1
+                seen[signature] = count
+                if (count > MAX_REPEATS) repeats += Repeat(day.dayOffset, index, signature)
+            }
+        }
+        return repeats
+    }
 }
 
 /** Étapes rédigées pour d'autres quantités que celles du repas (portage de `RecipeConsistency`) : à réécrire. */

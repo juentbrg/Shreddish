@@ -47,55 +47,101 @@ extension PlanGenerator {
         }
     }
 
-    /// Jours hors cible après ajustement, ou aux déjeuners et dîners trop répétés : une régénération avec retour
-    /// précis, gardée si elle corrige sans dégrader l'autre critère.
+    /// Jours hors cible après ajustement : une régénération du jour avec retour précis. Déjeuners et dîners trop
+    /// répétés sur un jour dans la cible : seul le repas en cause est remplacé (un appel court). Gardés s'ils
+    /// corrigent sans dégrader l'autre critère.
     func retryOffTargetDays(_ days: [DayPlanDTO], ctx: Context) async -> [DayPlanDTO] {
         let targets = ctx.targets.macros
-        let repeated = VarietyCheck.repeatedDays(days)
+        let repeatedDays = VarietyCheck.repeatedDays(days)
         // Jours avec une recette sauvegardée gardés : la régénération la perdrait.
         let recipeNames = Set(ctx.recipes.map(\.name))
         // Jours avec un repas de session gardés aussi (spec 025, FR-2504).
-        let toRetry = days.filter { day in
+        let eligible = days.filter { day in
             !day.meals.contains { recipeNames.contains($0.name) } && !BatchPlan.hasBatchMeal(day)
-                && (repeated[day.dayOffset] != nil || Totals.needsRegeneration(Totals.planned(day.meals), targets: targets))
         }
-        guard !toRetry.isEmpty else { return days }
+        let offTarget = Set(eligible.filter { Totals.needsRegeneration(Totals.planned($0.meals), targets: targets) }.map(\.dayOffset))
+        let eligibleOffsets = Set(eligible.map(\.dayOffset))
+        let repeatedMeals = VarietyCheck.repeatedMeals(days).filter {
+            !offTarget.contains($0.dayOffset) && eligibleOffsets.contains($0.dayOffset)
+        }
+        guard !offTarget.isEmpty || !repeatedMeals.isEmpty else { return days }
         let dayLimit = ctx.constraints.budgetCeilingEur / Double(ctx.constraints.dayCount)
-        var replacements: [Int: DayPlanDTO] = [:]
-        await withTaskGroup(of: DayPlanDTO?.self) { group in
-            for day in toRetry {
+        let allNames = days.flatMap(\.meals).map(\.name)
+        var dayDrafts: [DayPlanDTO] = []
+        var mealDrafts: [(VarietyCheck.Repeat, MealDTO)] = []
+        await withTaskGroup(of: Candidate.self) { group in
+            for day in eligible where offTarget.contains(day.dayOffset) {
                 let avoid = days.filter { $0.dayOffset != day.dayOffset }.flatMap(\.meals).map(\.name)
                 var feedback: [String] = []
-                if let signatures = repeated[day.dayOffset] { feedback.append(PromptBuilder.varietyFeedback(signatures)) }
-                if Totals.needsRegeneration(Totals.planned(day.meals), targets: targets) {
-                    feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets))
-                }
+                if let signatures = repeatedDays[day.dayOffset] { feedback.append(PromptBuilder.varietyFeedback(signatures)) }
+                feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets))
                 let correction = feedback.joined(separator: " ")
                 group.addTask {
                     guard let result = try? await self.requestDay(
                         ctx, offset: day.dayOffset, avoid: avoid, costLimit: dayLimit, correction: correction
-                    ), let draft = result.sanitized else { return nil }
-                    return await self.finish([draft], ctx: ctx).days.first
+                    ), let draft = result.sanitized else { return .none }
+                    return .day(draft)
                 }
             }
-            for await day in group {
-                if let day { replacements[day.dayOffset] = day }
+            for duplicate in repeatedMeals {
+                guard let day = days.first(where: { $0.dayOffset == duplicate.dayOffset }) else { continue }
+                let limit = max(day.meals[duplicate.index].costEur, dayLimit / Double(day.meals.count))
+                let feedback = PromptBuilder.varietyFeedback([duplicate.signature])
+                group.addTask {
+                    guard let meal = await self.mealDraft(
+                        at: duplicate.index, in: day, limit: limit, feedback: feedback, avoid: allNames, ctx: ctx
+                    ) else { return .none }
+                    return .meal(duplicate, meal)
+                }
+            }
+            for await candidate in group {
+                switch candidate {
+                case let .day(day): dayDrafts.append(day)
+                case let .meal(duplicate, meal): mealDrafts.append((duplicate, meal))
+                case .none: break
+                }
             }
         }
+        // Un seul appel pour les ingrédients ambigus de toutes les reprises.
+        await answerFoodQuestions(for: dayDrafts.flatMap(\.meals) + mealDrafts.map(\.1), ctx: ctx)
+        var dayCandidates: [Int: DayPlanDTO] = [:]
+        for draft in dayDrafts {
+            if let day = await finish([draft], ctx: ctx).days.first { dayCandidates[day.dayOffset] = day }
+        }
+        let mealCandidates = mealDrafts.compactMap { duplicate, draft -> (VarietyCheck.Repeat, MealDTO)? in
+            guard let day = days.first(where: { $0.dayOffset == duplicate.dayOffset }) else { return nil }
+            return (duplicate, finishMeal(draft, at: duplicate.index, in: day, ctx: ctx))
+        }
         var result = days
-        for (offset, candidate) in replacements.sorted(by: { $0.key < $1.key }) {
-            guard let index = result.firstIndex(where: { $0.dayOffset == offset }) else { continue }
-            var trial = result
-            trial[index] = candidate
+        func accept(_ trial: [DayPlanDTO], at index: Int) {
             let before = Totals.targetDistance(Totals.planned(result[index].meals), targets: targets)
-            let after = Totals.targetDistance(Totals.planned(candidate.meals), targets: targets)
+            let after = Totals.targetDistance(Totals.planned(trial[index].meals), targets: targets)
             let repeatsBefore = VarietyCheck.repeatedDays(result).count
             let repeatsAfter = VarietyCheck.repeatedDays(trial).count
             let fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15
             let fixesTargets = after < before && repeatsAfter <= repeatsBefore
             if fixesVariety || fixesTargets { result = trial }
         }
+        for (offset, candidate) in dayCandidates.sorted(by: { $0.key < $1.key }) {
+            guard let index = result.firstIndex(where: { $0.dayOffset == offset }) else { continue }
+            var trial = result
+            trial[index] = candidate
+            accept(trial, at: index)
+        }
+        for (duplicate, meal) in mealCandidates.sorted(by: { ($0.0.dayOffset, $0.0.index) < ($1.0.dayOffset, $1.0.index) }) {
+            guard let index = result.firstIndex(where: { $0.dayOffset == duplicate.dayOffset }) else { continue }
+            var trial = result
+            trial[index].meals[duplicate.index] = meal
+            accept(trial, at: index)
+        }
         return result
+    }
+
+    /// Résultat d'une reprise : jour régénéré ou repas remplacé.
+    private enum Candidate: Sendable {
+        case day(DayPlanDTO)
+        case meal(VarietyCheck.Repeat, MealDTO)
+        case none
     }
 
     /// Huile de cuisson, sauf si l'huile ou le colza est exclu.

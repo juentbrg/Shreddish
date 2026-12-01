@@ -76,8 +76,8 @@ class PromptsGoldenTest {
             text("off_target_feedback", PromptBuilder.offTargetFeedback(Totals.planned(meals), targets))
             text("over_budget_feedback", feedback)
             text("variety_feedback", PromptBuilder.varietyFeedback(listOf(listOf("poulet", "riz"), listOf("thon", "pâtes"))))
-            text("week_over_budget_feedback", PromptBuilder.weekOverBudgetFeedback(88.456, 60.0, 7.1, 3.5,
-                meals.flatMap { it.ingredients }.take(2), meals.flatMap { it.ingredients }.map { it.name }))
+            text("week_over_budget_feedback", PromptBuilder.weekOverBudgetFeedback(88.456, 60.0, 7.1,
+                meals.flatMap { it.ingredients }.take(2).map { it.name }, meals.flatMap { it.ingredients }.map { it.name }))
         }
         val fm = file["food_match"]!!.jsonObject
         val questions = listOf(FoodQuestion(0, "Riz basmati", listOf(FoodQuestion.Candidate(9100, "Riz basmati, cru"))))

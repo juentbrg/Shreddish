@@ -403,7 +403,7 @@ private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemE
 
 /** « Dégraisse, détaille en portions. Congèle ce qui ne sert pas dans les 3 jours. » (`SmartBuyText.prep`). */
 @Composable
-private fun prepText(smartBuy: SmartBuy): String {
+internal fun prepText(smartBuy: SmartBuy): String {
     val steps = smartBuy.prep.mapNotNull {
         when (it) {
             "degraisser" -> stringResource(R.string.degraisse); "detailler" -> stringResource(R.string.detaille_en_portions)

@@ -132,7 +132,7 @@ struct NutritionPipelineTests {
         #expect(result.fatal.contains(.implausiblePrice(ingredient: "Blanc de poulet")))
     }
 
-    @Test func repetitiveWeekIsFatal() {
+    @Test func repetitiveWeekIsKeptForMealReplacement() {
         let days = (0...6).map { offset in
             DayPlanDTO(dayOffset: offset, meals: [
                 meal(.breakfast, name: "Porridge \(offset)"), meal(.lunch, name: "Poulet riz"),
@@ -140,7 +140,8 @@ struct NutritionPipelineTests {
             ])
         }
         let result = AIOutputValidator.validate(week: WeekPlanDTO(prepSessions: [], days: days), constraints: constraints())
-        #expect(result.fatal.contains(.repetitiveMeal(name: "poulet riz", count: 7)))
+        #expect(result.corrected.contains(.repetitiveMeal(name: "poulet riz", count: 7)))
+        #expect(!result.fatal.contains(.repetitiveMeal(name: "poulet riz", count: 7)))
         var relaxed = constraints()
         relaxed.enforceVariety = false
         #expect(AIOutputValidator.validate(week: WeekPlanDTO(prepSessions: [], days: days), constraints: relaxed).isValid)

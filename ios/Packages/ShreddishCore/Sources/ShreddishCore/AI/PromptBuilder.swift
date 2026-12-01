@@ -38,6 +38,14 @@ public struct PromptPreferences: Codable, Sendable, Equatable {
     public var language: String?
     /// Structure de la journée choisie (spec 026) : repas dans l'ordre, moment et heure.
     public var dayStructure: [PromptSlot]?
+    /// Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés tels quels.
+    public var acceptedSmartBuys: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case mealsPerDay, maxPrepMinutes, weeklyBudgetEur, budgetTolerance, allergies, dislikedFoods, likedFoods, equipment
+        case batchCooking, ingredientAvailability, ownedSupplements, trainingTime, trainingSessionsPerWeek, eatingWindow, diets
+        case language, dayStructure
+    }
 
     public init(
         mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,
@@ -146,6 +154,8 @@ public enum PromptBuilder {
         var ingredientsToUse: [PantryItem]?
         /// Recettes sauvegardées à replacer (spec 014).
         var recipesToInclude: [RecipeItem]?
+        /// Repères de prix des protéines (spec 027, FR-2708).
+        var budgetGuide: GuidePayload?
     }
 
     /// Recette sauvegardée envoyée à l'IA : nom, type et ingrédients, sans étapes.
@@ -182,7 +192,11 @@ public enum PromptBuilder {
     ) -> String {
         encode(Input(
             task: "week", targets: TargetsPayload(targets), goal: goal, preferences: preferences, dayCount: dayCount,
-            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes)
+            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes),
+            budgetGuide: guidePayload(
+                targets: targets, preferences: preferences, days: dayCount,
+                dailyBudgetEur: preferences.weeklyBudgetEur / Double(max(dayCount, 1))
+            )
         ))
     }
 
@@ -193,7 +207,8 @@ public enum PromptBuilder {
         encode(Input(
             task: "day", targets: TargetsPayload(targets), goal: goal, preferences: preferences,
             dayOffset: dayOffset, avoidMealNames: avoidMealNames, costLimitEur: BudgetMath.cents(costLimitEur),
-            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes)
+            previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes),
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: 1, dailyBudgetEur: costLimitEur)
         ))
     }
 
@@ -202,8 +217,7 @@ public enum PromptBuilder {
         let items = expensive.map { "\($0.name) \(String(format: "%.2f", $0.costEur)) €" }.joined(separator: ", ")
         return "Proposition précédente : \(BudgetMath.cents(costEur)) € au prix moyen en supermarché, pour un plafond de "
             + "\(BudgetMath.cents(ceilingEur)) €." + (items.isEmpty ? "" : " Les plus chers : \(items).")
-            + " Remplace les produits chers (yaourt nature 0 % ou fromage blanc au lieu du skyr, œufs, légumineuses, "
-            + "poulet entier ou cuisses, légumes surgelés), macros identiques."
+            + " Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques."
     }
 
     /// Retour pour un jour hors cible après ajustement des portions (spec 010), valeurs Ciqual.
@@ -250,7 +264,8 @@ public enum PromptBuilder {
             task: "replace_meal", targets: TargetsPayload(targets), goal: goal, preferences: preferences,
             dayOffset: dayOffset, existingDayMeals: summaries, mealTypeToReplace: mealTypeToReplace,
             remainingTargets: TargetsPayload(remaining), avoidMealNames: avoidMealNames,
-            costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback
+            costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback,
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / 7)
         ))
     }
 
@@ -303,10 +318,25 @@ public enum PromptBuilder {
         qu'acheté (ex. « Riz basmati cru », « Lentilles vertes sèches », « Thon au naturel en boîte \
         égoutté », « Fromage blanc 0 % »).
         - Budget : weekly_budget_eur (task "week") ou cost_limit_eur (task "day", "replace_meal"), au prix moyen \
-        en supermarché en France ; l'application calcule le coût. Budget serré : produits les moins chers par \
-        gramme de protéine (œufs, yaourt nature 0 %, fromage blanc 0 %, lentilles, pois chiches, thon en boîte, \
-        poulet entier ou cuisses, porc, légumes surgelés, riz, pâtes, flocons d'avoine) plutôt que premium (skyr, \
-        saumon, avocat, fruits secs, portions individuelles). Jamais un motif d'infeasible.
+        en supermarché en France ; l'application calcule le coût sur les paquets entiers achetés. Jamais un motif \
+        d'infeasible.
+        - budget_guide : proteins = sources de protéines au prix moyen (eur_per_100g_protein : € pour 100 g de \
+        protéines mangées ; protein_g : protéines pour 100 g ; lean : assez maigre pour porter la protéine d'un \
+        repas). Protéine principale de chaque repas : une source lean dont eur_per_100g_protein ≤ \
+        protein_ceiling_eur_per_100g_protein ; légumineuses, fromages et œufs en complément seulement ; les plus \
+        chères jamais, même en petite quantité. Les cibles de protéines priment sur le budget. minimum_eur : coût le \
+        plus bas possible pour la tâche. cheap : féculents, huile, fruits et légumes les moins chers ; pricey : \
+        produits chers (huile d'olive, oléagineux, graines, sauces, fruits rouges…). budget_level, calculé par \
+        l'application : tight = protéine principale parmi les 2 ou 3 sources lean les moins chères adaptées au repas \
+        (laitages au petit-déjeuner et aux collations), féculents, huile de cuisson, fruits et légumes pris dans \
+        cheap, aucun produit de pricey, légumineuses sèches (lentilles, haricots, pois chiches) en féculent d'au \
+        moins 3 repas principaux sur 7 jours, à côté de la protéine lean ; normal = surtout cheap, au plus un produit \
+        de pricey sur la période, en petite quantité ; comfortable = libre. Thon et poissons en conserve : au plus 2 \
+        repas sur 7 jours, quel que soit le budget (mercure). Seitan maison (si dans proteins) : gluten de blé pétri \
+        avec du bouillon, 45 min à frémissement, préparé une fois pour plusieurs jours (étape dans le premier repas \
+        qui l'utilise) ; protéines de soja texturées : quantité réhydratée, 10 min dans un bouillon chaud. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
+        3 féculents, quelques légumes, surgelés bienvenus), chacun réutilisé sur plusieurs repas pour finir les \
+        paquets ; pas de portions individuelles.
         - previous_attempt_feedback : si présent, corrige ce qui y est signalé.
         - Produits frais et conserves entamés (viande, crème, conserve, brique) : finis le paquet sur des repas \
         proches plutôt que d'en laisser (ex. boîte de 400 g de pois chiches = 240 g égouttés sur 2 repas).
@@ -324,8 +354,8 @@ public enum PromptBuilder {
         semoule et pommes de terre se cuisent à la casserole : aucun cuiseur nécessaire, varie les féculents \
         (riz au moins 2 fois par semaine sauf si exclu).
         - owned_supplements : compléments déjà possédés, coût 0. kind "macro" (whey, gainer…) : utilise-le pour \
-        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g, \
-        aisle "autre". Si serving_g et les valeurs par dose sont présents, \
+        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g. \
+        Si serving_g et les valeurs par dose sont présents, \
         macros du complément = quantité ÷ serving_g × kcal_per_serving, protein_g_per_serving, \
         carbs_g_per_serving, fat_g_per_serving ; indique la dose en scoops (ex. « 1 scoop de 30 g »). \
         kind "dose" (créatine, vitamines, oméga-3…) : ni macro ni ingrédient, la prise est ajoutée par \
@@ -335,12 +365,15 @@ public enum PromptBuilder {
         - time : heure conseillée « HH:mm » de chaque repas, cohérente sur la journée (petit-déjeuner 7:00-9:00, \
         déjeuner 12:00-13:30, dîner 19:00-21:00, collation selon l'entraînement).
         \(fastingRules)
-        - Quantités en g, ml ou piece, pesées crues / non cuites. unit "piece" seulement pour ce qui se compte \
-        (œufs, fruits, tortillas), avec piece_g = poids d'une pièce en g ; sinon piece_g = null.
+        - Ingrédient = une ligne « nom | quantité unité », unité g, ml ou piece, pesée crue / non cuite (ex. « Riz \
+        basmati cru | 80 g », « Lait demi-écrémé | 200 ml »). piece seulement pour ce qui se compte (œufs, fruits, \
+        tortillas), suivi du poids d'une pièce (ex. « Œuf | 2 piece (60 g) »).
         - Semaine et jour : pas d'étapes, les recettes sont rédigées ensuite.
         - Variété : un même plat principal au plus 2 fois par semaine, sauf préparation batch cooking. Change \
-        vraiment de plat, pas seulement de nom : la même association protéine principale + féculent (ex. \
-        poulet + riz, thon + pâtes) au plus 2 fois par semaine sur les déjeuners et dîners.
+        vraiment de plat, pas seulement de nom : sur les déjeuners et dîners, la même composition au plus 2 fois \
+        par semaine. Composition = aliments de plus de 30 g hors légumes et matières grasses (protéines, \
+        féculents, légumineuses, pommes de terre) : poulet + riz, poulet + lentilles, poulet + pommes de terre \
+        sont 3 compositions différentes, chacune 2 fois au plus. Compte-les avant de répondre.
         - Privilégie liked_foods. Avocat, banane, pomme, citron, poivron, oignon et autre fruit ou légume entamé : ½ pièce minimum.
         - task "week" : toujours day_count jours, day_offset 0 à day_count - 1 (0 = jour de génération), \
         weekly_budget_eur couvre ces jours. La période est fixe : jamais un motif d'infeasible.

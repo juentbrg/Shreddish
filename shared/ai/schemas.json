@@ -28,49 +28,8 @@
         ]
       },
       "ingredient" : {
-        "additionalProperties" : false,
-        "properties" : {
-          "aisle" : {
-            "enum" : [
-              "fruits_legumes",
-              "viande_poisson",
-              "cremerie",
-              "epicerie",
-              "surgeles",
-              "boulangerie",
-              "autre"
-            ],
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "piece_g" : {
-            "type" : [
-              "number",
-              "null"
-            ]
-          },
-          "quantity" : {
-            "type" : "number"
-          },
-          "unit" : {
-            "enum" : [
-              "g",
-              "ml",
-              "piece"
-            ],
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "name",
-          "quantity",
-          "unit",
-          "piece_g",
-          "aisle"
-        ],
-        "type" : "object"
+        "pattern" : "^[^|]+ \\| [0-9]+([.,][0-9]+)? (g|ml|piece)( \\([0-9]+([.,][0-9]+)? g\\))?$",
+        "type" : "string"
       },
       "meal" : {
         "additionalProperties" : false,
@@ -285,6 +244,219 @@
     ],
     "type" : "object"
   },
+  "MealDraftResponse" : {
+    "$defs" : {
+      "day" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "day_offset" : {
+            "type" : "integer"
+          },
+          "meals" : {
+            "items" : {
+              "$ref" : "#/$defs/meal_draft"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "day_offset",
+          "meals"
+        ],
+        "type" : "object"
+      },
+      "infeasible" : {
+        "type" : [
+          "string",
+          "null"
+        ]
+      },
+      "ingredient" : {
+        "pattern" : "^[^|]+ \\| [0-9]+([.,][0-9]+)? (g|ml|piece)( \\([0-9]+([.,][0-9]+)? g\\))?$",
+        "type" : "string"
+      },
+      "meal" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "carbs_g" : {
+            "type" : "number"
+          },
+          "fat_g" : {
+            "type" : "number"
+          },
+          "ingredients" : {
+            "items" : {
+              "$ref" : "#/$defs/ingredient"
+            },
+            "type" : "array"
+          },
+          "kcal" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "prep_minutes" : {
+            "type" : "integer"
+          },
+          "prep_session_ref" : {
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "protein_g" : {
+            "type" : "number"
+          },
+          "steps" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "time" : {
+            "pattern" : "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "type" : {
+            "enum" : [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "type",
+          "name",
+          "ingredients",
+          "steps",
+          "prep_minutes",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "prep_session_ref",
+          "time"
+        ],
+        "type" : "object"
+      },
+      "meal_draft" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "carbs_g" : {
+            "type" : "number"
+          },
+          "fat_g" : {
+            "type" : "number"
+          },
+          "ingredients" : {
+            "items" : {
+              "$ref" : "#/$defs/ingredient"
+            },
+            "type" : "array"
+          },
+          "kcal" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "prep_minutes" : {
+            "type" : "integer"
+          },
+          "prep_session_ref" : {
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "protein_g" : {
+            "type" : "number"
+          },
+          "time" : {
+            "pattern" : "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "type" : {
+            "enum" : [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "type",
+          "name",
+          "ingredients",
+          "prep_minutes",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "prep_session_ref",
+          "time"
+        ],
+        "type" : "object"
+      },
+      "prep_session" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "day_offset" : {
+            "type" : "integer"
+          },
+          "duration_minutes" : {
+            "type" : "integer"
+          },
+          "index" : {
+            "type" : "integer"
+          },
+          "steps" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "index",
+          "day_offset",
+          "title",
+          "duration_minutes",
+          "steps"
+        ],
+        "type" : "object"
+      }
+    },
+    "additionalProperties" : false,
+    "properties" : {
+      "infeasible" : {
+        "$ref" : "#/$defs/infeasible"
+      },
+      "meal" : {
+        "$ref" : "#/$defs/meal_draft"
+      }
+    },
+    "required" : [
+      "infeasible",
+      "meal"
+    ],
+    "type" : "object"
+  },
   "MealReplacementResponse" : {
     "$defs" : {
       "day" : {
@@ -313,49 +485,8 @@
         ]
       },
       "ingredient" : {
-        "additionalProperties" : false,
-        "properties" : {
-          "aisle" : {
-            "enum" : [
-              "fruits_legumes",
-              "viande_poisson",
-              "cremerie",
-              "epicerie",
-              "surgeles",
-              "boulangerie",
-              "autre"
-            ],
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "piece_g" : {
-            "type" : [
-              "number",
-              "null"
-            ]
-          },
-          "quantity" : {
-            "type" : "number"
-          },
-          "unit" : {
-            "enum" : [
-              "g",
-              "ml",
-              "piece"
-            ],
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "name",
-          "quantity",
-          "unit",
-          "piece_g",
-          "aisle"
-        ],
-        "type" : "object"
+        "pattern" : "^[^|]+ \\| [0-9]+([.,][0-9]+)? (g|ml|piece)( \\([0-9]+([.,][0-9]+)? g\\))?$",
+        "type" : "string"
       },
       "meal" : {
         "additionalProperties" : false,
@@ -624,49 +755,8 @@
         ]
       },
       "ingredient" : {
-        "additionalProperties" : false,
-        "properties" : {
-          "aisle" : {
-            "enum" : [
-              "fruits_legumes",
-              "viande_poisson",
-              "cremerie",
-              "epicerie",
-              "surgeles",
-              "boulangerie",
-              "autre"
-            ],
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "piece_g" : {
-            "type" : [
-              "number",
-              "null"
-            ]
-          },
-          "quantity" : {
-            "type" : "number"
-          },
-          "unit" : {
-            "enum" : [
-              "g",
-              "ml",
-              "piece"
-            ],
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "name",
-          "quantity",
-          "unit",
-          "piece_g",
-          "aisle"
-        ],
-        "type" : "object"
+        "pattern" : "^[^|]+ \\| [0-9]+([.,][0-9]+)? (g|ml|piece)( \\([0-9]+([.,][0-9]+)? g\\))?$",
+        "type" : "string"
       },
       "meal" : {
         "additionalProperties" : false,

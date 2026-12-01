@@ -64,7 +64,23 @@ data class ProfileEntity(
         dailyActivity = dailyActivity, training = training, tdeeAdjustmentKcal = tdeeAdjustmentKcal ?: 0.0,
     )
 
-    fun targets(today: LocalDate): NutritionTargets? = runCatching { NutritionCalculator.targets(input(today)) }.getOrNull()
+    /** Cibles du jour ; protéines adaptées au budget sans réglage manuel (spec 027, FR-2717). */
+    fun targets(today: LocalDate): NutritionTargets? {
+        val input = input(today)
+        val adjusted = budgetProteinPerKg(today)?.let { input.copy(proteinPerKg = it) } ?: input
+        return runCatching { NutritionCalculator.targets(adjusted) }.getOrNull()
+    }
+
+    /** Protéines réduites par le budget (g/kg) ; null : réglage manuel, ou valeur de l'objectif qui tient. */
+    fun budgetProteinPerKg(today: LocalDate): Double? =
+        app.shreddish.core.BudgetProtein.device?.let { app.shreddish.core.BudgetProtein.perKg(input(today), it) }
+
+    /** Réglage manuel des protéines au-dessus de ce que permet le budget : à signaler. */
+    fun manualProteinExceedsBudget(today: LocalDate): Boolean {
+        val perKg = proteinPerKg ?: return false
+        val budget = app.shreddish.core.BudgetProtein.device ?: return false
+        return app.shreddish.core.BudgetProtein.fits(input(today).copy(proteinPerKg = null), perKg, budget) == false
+    }
 }
 
 /** Pesée, une par jour (`WeightEntry` iOS). */

@@ -70,6 +70,8 @@ struct PromptBuilderTests {
             "ingredients_to_use", "quantity", "unit", "recipes_to_include", "ingredients",
             "protein_g_per_serving", "serving_g", "kind", "kcal_per_serving", "carbs_g_per_serving",
             "fat_g_per_serving", "dose", "doses_per_day", "eating_window", "diets", "language", "flavor",
+            "budget_guide", "minimum_eur", "protein_ceiling_eur_per_100g_protein", "proteins", "eur_per_100g_protein", "lean",
+            "budget_level", "cheap", "pricey",
         ]
         for text in texts {
             let keys = Self.allKeys(try JSONSerialization.jsonObject(with: Data(text.utf8)))

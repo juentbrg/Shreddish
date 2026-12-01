@@ -383,6 +383,7 @@ struct WeekPlanList: View {
                         .card()
                     }
                     BannedMealsBanner()
+                    SavingTipCard(today: model.today)
                 }
                 DayStrip(days: days, selected: selectedDay?.offset, today: model.today) { offset in
                     withAnimation(Motion.snappy) { selectedOffset = offset }

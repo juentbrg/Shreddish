@@ -31,6 +31,8 @@ data class PromptPreferences(
     val diets: List<String>? = null,
     val language: String? = null,
     @SerialName("day_structure") val dayStructure: List<PromptSlot>? = null,
+    /** Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés. */
+    @kotlinx.serialization.Transient val acceptedSmartBuys: List<String> = emptyList(),
 )
 
 /** Messages envoyés à l'IA (portage de `PromptBuilder.swift`). Consignes : fichiers de `backend/prompts`. */
@@ -96,7 +98,36 @@ object PromptBuilder {
         @SerialName("previous_attempt_feedback") val previousAttemptFeedback: String? = null,
         @SerialName("ingredients_to_use") val ingredientsToUse: List<PantryItem>? = null,
         @SerialName("recipes_to_include") val recipesToInclude: List<RecipeItem>? = null,
+        @SerialName("budget_guide") val budgetGuide: GuidePayload? = null,
     )
+
+    /** Repères de budget envoyés à l'IA (spec 027, FR-2708). */
+    @Serializable
+    data class GuidePayload(
+        @SerialName("minimum_eur") val minimumEur: Double? = null,
+        @SerialName("budget_level") val budgetLevel: String? = null,
+        @SerialName("protein_ceiling_eur_per_100g_protein") val proteinCeiling: Double,
+        val proteins: List<GuideProtein>,
+        val cheap: List<String>,
+        val pricey: List<String>,
+    )
+
+    @Serializable
+    data class GuideProtein(val name: String, @SerialName("eur_per_100g_protein") val eurPer100gProtein: Double, @SerialName("protein_g") val proteinG: Int, val lean: Boolean)
+
+    /** Repères pour une portion : `days` jours au minimum (null : pas de minimum), budget d'un jour pour le plafond. */
+    private fun guide(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double): GuidePayload? {
+        val guide = BudgetGuide.make(
+            targets, preferences.dislikedFoods, preferences.allergies, preferences.diets.orEmpty().mapNotNull(Diets::of),
+            preferences.acceptedSmartBuys.toSet(),
+        )
+        if (guide.proteins.isEmpty()) return null
+        return GuidePayload(
+            days?.let { guide.minimumEur(it) }, guide.level(dailyBudgetEur)?.raw, guide.proteinCeiling(dailyBudgetEur),
+            guide.proteins.map { GuideProtein(it.name, it.eurPer100gProtein, it.proteinG.roundedSwift().toInt(), it.lean) },
+            guide.cheap, guide.pricey,
+        )
+    }
 
     private fun pantry(items: List<IngredientDTO>) = items.takeIf { it.isNotEmpty() }?.map(PantryItem::of)
     private fun recipes(items: List<MealDTO>) = items.takeIf { it.isNotEmpty() }?.map { RecipeItem(it.type, it.name, it.ingredients.map(PantryItem::of)) }
@@ -107,6 +138,7 @@ object PromptBuilder {
     ) = json.encodeToString(Input.serializer(), Input(
         "week", Targets.of(targets), goal, preferences, dayCount = dayCount, previousAttemptFeedback = feedback,
         ingredientsToUse = pantry(pantry), recipesToInclude = recipes(recipes),
+        budgetGuide = guide(targets, preferences, dayCount, preferences.weeklyBudgetEur / maxOf(dayCount, 1)),
     ))
 
     fun dayInput(
@@ -115,7 +147,7 @@ object PromptBuilder {
     ) = json.encodeToString(Input.serializer(), Input(
         "day", Targets.of(targets), goal, preferences, dayOffset = dayOffset, avoidMealNames = avoidMealNames,
         costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback, ingredientsToUse = pantry(pantry),
-        recipesToInclude = recipes(recipes),
+        recipesToInclude = recipes(recipes), budgetGuide = guide(targets, preferences, 1, costLimitEur),
     ))
 
     fun replaceMealInput(
@@ -131,6 +163,7 @@ object PromptBuilder {
             "replace_meal", Targets.of(targets), goal, preferences, dayOffset = dayOffset, existingDayMeals = summaries,
             mealTypeToReplace = mealTypeToReplace, remainingTargets = Targets.of(remaining), avoidMealNames = avoidMealNames,
             costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback,
+            budgetGuide = guide(targets, preferences, null, preferences.weeklyBudgetEur / 7),
         ))
     }
 
@@ -143,8 +176,7 @@ object PromptBuilder {
         val items = expensive.joinToString(", ") { "${it.name} ${twoDecimals(it.costEur)} €" }
         return "Proposition précédente : ${swiftNumber(BudgetMath.cents(costEur))} € au prix moyen en supermarché, pour un plafond de " +
             "${swiftNumber(BudgetMath.cents(ceilingEur))} €." + (if (items.isEmpty()) "" else " Les plus chers : $items.") +
-            " Remplace les produits chers (yaourt nature 0 % ou fromage blanc au lieu du skyr, œufs, légumineuses, " +
-            "poulet entier ou cuisses, légumes surgelés), macros identiques."
+            " Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques."
     }
 
     fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals): String {
@@ -171,17 +203,15 @@ object PromptBuilder {
             "planning le moins cher possible, même au-dessus du budget."
 
     fun weekOverBudgetFeedback(
-        weekCostEur: Double, budgetEur: Double, mealCostEur: Double, limitEur: Double, expensive: List<IngredientDTO>, weekIngredients: List<String>,
+        weekCostEur: Double, budgetEur: Double, mealCostEur: Double, drop: List<String>, weekIngredients: List<String>,
     ): String {
-        val items = expensive.joinToString(", ") { "${it.name} ${twoDecimals(it.costEur)} €" }
         val bought = weekIngredients.take(12).joinToString(", ")
-        return "Courses de la semaine : ${swiftNumber(BudgetMath.cents(weekCostEur))} € au prix moyen en supermarché, au-dessus du " +
-            "budget de ${swiftNumber(BudgetMath.cents(budgetEur))} €. Ce repas coûte ${swiftNumber(BudgetMath.cents(mealCostEur))} €" +
-            (if (items.isEmpty()) "" else " (les plus chers : $items)") +
-            ". Propose un repas moins cher, au plus ${swiftNumber(BudgetMath.cents(limitEur))} €, même moment, macros proches." +
-            (if (bought.isEmpty()) "" else " Réutilise de préférence ces ingrédients déjà achetés pour la semaine : $bought.") +
-            " Produits bon marché : œufs, yaourt nature ou fromage blanc, légumineuses, poulet entier ou cuisses, porc, " +
-            "légumes surgelés, riz, pâtes."
+        return "Courses de la semaine : ${swiftNumber(BudgetMath.cents(weekCostEur))} € au prix moyen en supermarché (paquets entiers), " +
+            "au-dessus du budget de ${swiftNumber(BudgetMath.cents(budgetEur))} €. Ce repas coûte ${swiftNumber(BudgetMath.cents(mealCostEur))} €." +
+            (if (drop.isEmpty()) "" else " Sans : ${drop.joinToString(", ")} (lignes les plus chères des courses).") +
+            " Propose un repas moins cher, même moment, macros proches, protéine principale parmi les moins chères " +
+            "de budget_guide." +
+            (if (bought.isEmpty()) "" else " Réutilise de préférence ces ingrédients déjà achetés pour la semaine : $bought.")
     }
 
     @Serializable
