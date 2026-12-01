@@ -24,6 +24,12 @@ habitudes), y compris en France.
   « ajustés à tes N derniers tickets : ±x % ») ; « Revenir aux prix moyens » ignore les tickets antérieurs.
 - FR-2405 Budget par défaut, bornes et raccourcis convertis par la base de la région (56 € → 75 CHF), arrondis
   à 5.
+- FR-2407 Habitudes d'achat (2026-11-30), Préférences repas → « Tes courses » : magasin (hyper ou supermarché ×1 ;
+  proximité ×1,08) et gamme (premier prix ×0,91 ; un peu de tout ×1 ; grandes marques ×1,28), multipliés à la base de
+  la région ; les tickets recalent ensuite autour de cette base. Mesures Open Prices : même produit, hyper ≈
+  supermarché, proximité +8 % (Franprix +20 %, Monoprix +9 %) ; panier type au 1er quartile −9 % du catalogue, à la
+  médiane +28 %. Départements à ±2 % (Annecy +14 %) : pas de prix par ville. Réglage de l'appareil (UserDefaults,
+  SharedPreferences), sans champ de schéma.
 - FR-2406 Export RGPD : région, devise, facteur ; budget et montants payés sans suffixe EUR.
 
 ## Hors champ

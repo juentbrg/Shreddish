@@ -129,6 +129,8 @@ class DayExtras(
 fun WeekScreen(
     plans: List<PlanWithDays>, today: LocalDate, hasKey: Boolean, busy: Boolean, warning: String?, actions: WeekActions,
     extras: DayExtras = DayExtras(),
+    /** Astuce d'économie du jour (spec 027, FR-2716). */
+    tip: @Composable () -> Unit = {},
 ) {
     val active = plans.filter { it.plan.isCurrent }.sortedBy { it.plan.startDayKey }
     val weeks = remember(plans) { app.shreddish.data.PlanStore.browsableWeeks(active, plans.filter { !it.plan.isCurrent }) }
@@ -194,7 +196,7 @@ fun WeekScreen(
                     if (kotlin.math.abs(dx) > 80 * density && index >= 0 && target in weeks.indices) selectedId = weeks[target].plan.id
                 }) { _, amount -> dx += amount }
             }) {
-                PlanContent(shown, today, warning, busy, actions, extras, planNext(shown))
+                PlanContent(shown, today, warning, busy, actions, extras, planNext(shown), tip = tip)
             }
         } else {
             // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
@@ -291,7 +293,10 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
 
 @Composable
 /** `showHeader` : ouvert depuis l'historique, en lecture seule (ni remplacement ni régénération). */
-fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?, showHeader: Boolean = false) {
+fun PlanContent(
+    plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?,
+    showHeader: Boolean = false, tip: @Composable () -> Unit = {},
+) {
     val editable = plan.plan.isCurrent && !showHeader
     var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
@@ -318,6 +323,7 @@ fun PlanContent(plan: PlanWithDays, today: LocalDate, warning: String?, busy: Bo
             }
         }
         if (editable) BannedMealsBanner(plan, busy, actions)
+        if (editable) tip()
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
             androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, targets) } }

@@ -12,13 +12,15 @@ enum BudgetFloor {
     @MainActor
     static func minimum(
         days: Int, profile: Profile?, preferences: Preferences, clock: any AppClock, in context: ModelContext,
-        basis: BudgetBasis = .stored()
+        basis: BudgetBasis = .stored(), accepting extra: Set<String> = []
     ) -> Double? {
         guard let profile, let targets = profile.targets(clock: clock) else { return nil }
         let prompt = preferences.promptPreferences
-        let key = "\(targets.macros)|\(prompt.dislikedFoods)|\(prompt.allergies)|\(prompt.diets ?? [])"
+        let key = "\(targets.macros)|\(prompt.dislikedFoods)|\(prompt.allergies)|\(prompt.diets ?? [])|"
+            + "\(prompt.acceptedSmartBuys)|\(extra.sorted())"
         let guide = cache[key] ?? BudgetGuide.make(
-            targets: targets.macros, excluded: prompt.dislikedFoods, allergies: prompt.allergies, diets: prompt.diets ?? []
+            targets: targets.macros, excluded: prompt.dislikedFoods, allergies: prompt.allergies, diets: prompt.diets ?? [],
+            accepted: Set(prompt.acceptedSmartBuys).union(extra)
         )
         cache = [key: guide]
         guard guide.floorPerDayEur > 0 else { return nil }

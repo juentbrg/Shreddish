@@ -67,6 +67,8 @@ private val TOLERANCES = listOf(0.0, 0.05, 0.10, 0.15, 0.20)
 fun PreferencesScreen(
     preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit,
     openSupplement: (String) -> Unit, back: () -> Unit, budgetMinimum: Double? = null,
+    habits: app.shreddish.core.ShoppingHabits = app.shreddish.core.ShoppingHabits.STANDARD, setHabits: (app.shreddish.core.ShoppingHabits) -> Unit = {},
+    hackChoices: Map<String, Boolean> = emptyMap(), decideHack: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
@@ -93,6 +95,8 @@ fun PreferencesScreen(
             }
         }
         BudgetSection(p, save, level, resetPrices, budgetMinimum)
+        ShoppingHabitsSection(habits, setHabits)
+        BudgetHacksSection(hackChoices, decideHack)
         FormSection(stringResource(R.string.ingredients_e753), Labels.availabilityDetail(p.availability)) {
             PickerRow(stringResource(R.string.ingredients_e753), p.availability, IngredientAvailability.entries, { Labels.availability(it) }, Modifier.testTag("availability")) {
                 save(p.copy(availabilityRaw = it.name.lowercase()))

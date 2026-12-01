@@ -152,7 +152,12 @@ fun NewWeekScreen(
     today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>, leftovers: List<IngredientDTO>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
     budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null },
+    offers: suspend (Int) -> Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? = { null },
+    decideHack: (String, Boolean) -> Unit = { _, _ -> },
 ) {
+    // Réponses aux astuces proposées : minimum et propositions recalculés (FR-2715).
+    var hackAnswers by remember { mutableStateOf(0) }
+    var answered by remember { mutableStateOf(emptySet<String>()) }
     val following = active.maxOfOrNull { it.endDay }?.plusDays(1)?.takeIf { it.isAfter(today) && !it.isAfter(today.plusDays(13)) }
     var startDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var endDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -203,8 +208,16 @@ fun NewWeekScreen(
             "$period $effect", style = MaterialTheme.typography.bodySmall, fontWeight = if (replaced.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
             color = if (replaced.isNotEmpty()) Theme.palette.tomato else Theme.palette.muted, modifier = Modifier.testTag("periodSummary"),
         )
-        val floor by produceState<Double?>(null, dayCount, budgetCeiling) { value = minimum(dayCount) }
-        floor?.takeIf { budgetCeiling * dayCount / 7 < it }?.let { BudgetFloorNote(it) }
+        val floor by produceState<Double?>(null, dayCount, budgetCeiling, hackAnswers) { value = minimum(dayCount) }
+        floor?.takeIf { budgetCeiling * dayCount / 7 < it }?.let { shortfall ->
+            BudgetFloorNote(shortfall)
+            val proposed by produceState<Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>?>(null, dayCount, hackAnswers) { value = offers(dayCount) }
+            proposed?.let { (base, list) ->
+                app.shreddish.ui.settings.HackOffers(list.filter { it.first.id !in answered }, base) { id, accepted ->
+                    decideHack(id, accepted); answered = answered + id; hackAnswers++
+                }
+            }
+        }
         PantryQuestion(hasPantry, pantry, leftovers, stringResource(R.string.restes_de_ta_derniere_liste)) { on, list -> hasPantry = on; pantry = list }
         if (recipes.isNotEmpty()) RecipePicker(recipes, picked ?: defaultPicked) { picked = it }
     }

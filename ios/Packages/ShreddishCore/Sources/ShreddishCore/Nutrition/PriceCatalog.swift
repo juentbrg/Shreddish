@@ -138,6 +138,8 @@ public final class PriceCatalog: Sendable {
     let productWords: [(words: [String], product: PurchaseProduct)]
     /// Achats malins possibles par identifiant du produit d'origine (spec 027), calculés depuis les morceaux.
     let smartBuys: [String: SmartBuy]
+    /// Morceaux de viande par identifiant de produit (spec 027).
+    let cuts: [String: Cut]
 
     public init(
         prices: [Int: FoodPrice], groupRanges: [Int: ClosedRange<Double>] = [:], groupMedians: [Int: Double] = [:],
@@ -148,7 +150,8 @@ public final class PriceCatalog: Sendable {
         self.groupMedians = groupMedians
         self.links = links
         var byAisle: [Aisle: [Double]] = [:]
-        let products = Dictionary(links.values.map { ($0.product.id, $0.product) }) { first, _ in first }.values
+        // Produits toujours préparés avant d'être mangés (gluten → seitan) : prix au kg acheté, pas au kg mangé.
+        let products = Dictionary(links.values.filter { $0.edibleYield <= 1 }.map { ($0.product.id, $0.product) }) { first, _ in first }.values
         for product in products where product.unit != .piece {
             if let price = product.price { byAisle[product.aisle, default: []].append(price) }
         }
@@ -165,6 +168,7 @@ public final class PriceCatalog: Sendable {
         productsById = byId
         productWords = byId.values.map { (TextNormalizer.words($0.id), $0) }.sorted { $0.product.id < $1.product.id }
         smartBuys = Self.smartBuys(products: byId, cuts: cuts)
+        self.cuts = cuts
     }
 
     /// Produit par identifiant (clé d'une ligne de courses).
@@ -205,9 +209,12 @@ public final class PriceCatalog: Sendable {
 
     /// Aliment Ciqual « tel qu'acheté » d'un produit (part mangée ≤ 1 la plus haute : cru, égoutté), pour
     /// exprimer un reste en quantité mangeable.
+    /// Produit toujours préparé avant d'être mangé (gluten → seitan maison, spec 027) : l'aliment préparé.
     public func purchasedFood(productId: String) -> (code: Int, edibleYield: Double)? {
-        links.filter { $0.value.product.id == productId && $0.value.edibleYield <= 1 }
+        let all = links.filter { $0.value.product.id == productId }
+        let raw = all.filter { $0.value.edibleYield <= 1 }
             .max { ($0.value.edibleYield, -$0.key) < ($1.value.edibleYield, -$1.key) }
+        return (raw ?? all.min { ($0.value.edibleYield, $0.key) < ($1.value.edibleYield, $1.key) })
             .map { ($0.key, $0.value.edibleYield) }
     }
 

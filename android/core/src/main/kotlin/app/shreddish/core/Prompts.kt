@@ -31,6 +31,8 @@ data class PromptPreferences(
     val diets: List<String>? = null,
     val language: String? = null,
     @SerialName("day_structure") val dayStructure: List<PromptSlot>? = null,
+    /** Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés. */
+    @kotlinx.serialization.Transient val acceptedSmartBuys: List<String> = emptyList(),
 )
 
 /** Messages envoyés à l'IA (portage de `PromptBuilder.swift`). Consignes : fichiers de `backend/prompts`. */
@@ -103,8 +105,11 @@ object PromptBuilder {
     @Serializable
     data class GuidePayload(
         @SerialName("minimum_eur") val minimumEur: Double? = null,
+        @SerialName("budget_level") val budgetLevel: String? = null,
         @SerialName("protein_ceiling_eur_per_100g_protein") val proteinCeiling: Double,
         val proteins: List<GuideProtein>,
+        val cheap: List<String>,
+        val pricey: List<String>,
     )
 
     @Serializable
@@ -112,11 +117,15 @@ object PromptBuilder {
 
     /** Repères pour une portion : `days` jours au minimum (null : pas de minimum), budget d'un jour pour le plafond. */
     private fun guide(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double): GuidePayload? {
-        val guide = BudgetGuide.make(targets, preferences.dislikedFoods, preferences.allergies, preferences.diets.orEmpty().mapNotNull(Diets::of))
+        val guide = BudgetGuide.make(
+            targets, preferences.dislikedFoods, preferences.allergies, preferences.diets.orEmpty().mapNotNull(Diets::of),
+            preferences.acceptedSmartBuys.toSet(),
+        )
         if (guide.proteins.isEmpty()) return null
         return GuidePayload(
-            days?.let { guide.minimumEur(it) }, guide.proteinCeiling(dailyBudgetEur),
+            days?.let { guide.minimumEur(it) }, guide.level(dailyBudgetEur)?.raw, guide.proteinCeiling(dailyBudgetEur),
             guide.proteins.map { GuideProtein(it.name, it.eurPer100gProtein, it.proteinG.roundedSwift().toInt(), it.lean) },
+            guide.cheap, guide.pricey,
         )
     }
 

@@ -44,6 +44,50 @@ dans le prompt.
   protéines sous la cible).
 - FR-2709 Avant de générer : plafond de la période sous le minimum estimé (foyer et niveau de prix compris)
   → note « Budget sous le minimum estimé… » dans « Planifier » et sous le budget dans Préférences.
+- FR-2711 Morceaux à préparer (2026-11-30) : poulet entier, cuisses à désosser, rôti à dégraisser ne sont
+  jamais envoyés à l'IA comme sources (le morceau courant reste : « Filet de poulet ») ; achat malin accepté
+  (FR-2706) : le morceau courant est chiffré au prix de l'équivalent préparé, dans les repères comme dans le
+  minimum. L'utilisateur qui ne décarcasse pas ne se voit jamais imposer un poulet entier.
+- FR-2712 Minimum réaliste : protéines comptées aussi depuis les féculents (riz, pâtes, avoine, lentilles :
+  ≈ 35 g par jour), féculents = produits céréaliers et pommes de terre (pas l'huile, la farine ni le sucre),
+  matière grasse manquante par l'huile la moins chère. Repère : semaine sobre sans poulet entier (fromage blanc,
+  filet, œufs, lentilles, féculents, surgelés, colza) chiffrée par `ShoppingListBuilder` à ≈ 63 € mangés,
+  ≈ 70 € de ticket la première semaine ; le minimum reste en dessous.
+- FR-2713 Produits courants dans `budget_guide`, calculés depuis le catalogue (jamais écrits en dur) :
+  `cheap` (féculents les moins chers aux 1 000 kcal, huile la moins chère, fruits et légumes les moins chers au
+  kg) et `pricey` (matières grasses, oléagineux, produits sucrés, sauces et fruits dont le plus petit paquet
+  coûte au moins 2,50 € et qui ne sont pas parmi les moins chers de leur rôle : huile d'olive, graines de chia,
+  amandes, sauce soja, fruits rouges surgelés…). `budget_level` calculé par l'application (budget sur le
+  ticket ÷ minimum) : `tight` (< 1,15), `normal`, `comfortable` (≥ 1,6). Consigne : tight = sources de
+  protéines les moins chères pour la plupart des repas, jamais de `pricey` ; normal = au plus un `pricey` sur
+  la période, en petite quantité ; comfortable = libre. Aucun rejet ni reprise automatique sur le coût
+  (FR-2703).
+- FR-2714 Restes reportés (FR-1706) comptés dans le coût de la génération comme dans l'onglet Courses : les
+  paquets entamés non périssables du planning précédent sont déduits avant l'avertissement de dépassement.
+
+- FR-2715 Astuces (2026-11-30), toujours proposées, jamais imposées : achats malins avec préparation (poulet entier
+  à découper, rôti de porc à dégraisser) et produits faits maison ajoutés au catalogue (gluten de blé → seitan maison,
+  15,90 €/kg, 2 relevés Open Prices, prix de repli ; protéines de soja texturées, 15,53 €/kg, 14 relevés ; aliment
+  Ciqual préparé, g achetés par g mangé tirés du bilan des protéines : 0,275 et 0,372). Réponses dans
+  `SmartBuyChoices` (oui, non, pas encore) : Préférences repas → « Astuces pour payer moins » (interrupteurs, prix
+  au kg préparé ou pour 100 g de protéines face au filet) ; avant de générer, budget sous le minimum → carte
+  « Astuces pour tenir ce budget » : astuces sans réponse qui baissent le minimum d'au moins 1 €, minimum avec et sans,
+  « Oui, j'essaie » ou « Non merci ». Les repas n'en utilisent qu'une fois acceptées (`budget_guide` sous le nom
+  mangé : « Seitan maison », « Protéines de soja texturées réhydratées »). Whey écartée : médiane Open Prices
+  40,88 €/kg (9 relevés), ≈ prix du filet par gramme de protéines. Consignes : légumineuses sèches en féculent d'au
+  moins 3 repas principaux en tight, thon et poissons en conserve au plus 2 repas sur 7 jours quel que soit le budget.
+- FR-2716 Astuce économie du jour sur l'accueil (onglet Semaine) : 7 conseils en rotation (même conseil le même jour
+  sur les deux plateformes), masquable jusqu'au lendemain ; aucun montant non tiré du catalogue ou d'Open Prices.
+- FR-2717 Protéines adaptées au budget (2026-12-01) : sans réglage manuel, le g/kg de l'objectif (2,0 en sèche et
+  recomposition, 1,8 en prise de masse) descend par paliers de 0,1 jusqu'à ce que le minimum estimé d'une semaine
+  (une portion, euros France, base du budget, astuces acceptées) tienne sous le plafond ; jamais sous 1,6 g/kg
+  (bénéfice plafonnant vers 1,6 g/kg, méta-analyse Morton 2018). Cibles du jour, journal et génération suivent.
+  Macros → Protéines : « Ajustées à ton budget » et note (réduites, jamais sous 1,6 g/kg ; personnaliser pour garder
+  sa valeur, panier plus cher), sans montant. Réglage manuel jamais ajusté ; budget insuffisant pour lui : note
+  « ton budget ne suffit pas : le panier coûtera plus cher et les repas ne pourront pas rester bon marché ».
+  Profil de référence (86,8 kg, sèche), plafond 60,50 € : 1,7 g/kg ; avec poulet entier accepté : 2,0 g/kg.
+  Sèche avec réglage manuel sous 1,6 g/kg : note prioritaire en rouge « Attention, perte musculaire » (remonter à
+  1,6 g/kg au moins) ; pas en prise de masse ni recomposition.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).
@@ -79,6 +123,26 @@ reprises par jour) ; après FR-2710 : 32 à 37 s, 4 à 7 appels, 4 400 à 6 800 
 176 g, tickets 58,62 / 64,09 / 69,73 € sans reprise du coût. Budget par défaut : 60 € + 10 %, note « prix moyens
 nationaux » sous le budget. Semaine jour par jour en parallèle mesurée : 33 s mais 13 à 16 appels et 1,5 fois
 les jetons ; écartée.
+
+### Phase budget (2026-11-30)
+Évals sur 3 semaines enchaînées (restes reportés, budget 55 €, n = 3) avant FR-2711 à FR-2714 : avec poulet
+entier, ticket moyen 66,8 € (mangé 47,8 €) ; sans poulet entier, 80,6 € (mangé 67,7 €), thon 14 à 21 € et filet
+15 à 18 € par semaine, extras (huile d'olive, chia, amandes, fruits rouges) ≈ 10 à 15 €. Minimum affiché sans
+poulet entier : 83,54 € (au-dessus de la semaine sobre de référence). Prix Open Prices : catalogue ≈ +10 % du
+1er quartile (−28 % de la médiane brute), à produit identique hyper ≈ supermarché, proximité +8 %, départements
+à ±2 % (Annecy +14 %) : réglage magasin et gamme reporté (≈ ±10 %).
+Après FR-2711 à FR-2714 (sans poulet entier) : ticket moyen 71,7 € (67 à 75 €), mangé 66,0 €, aucun produit
+`pricey`, 2 à 4 appels, 17 à 28 s ; protéines ≈ 48 € (thon 14 à 22 €, filet 16 à 22 €, fromage blanc). Avec
+légumineuses et thon limité : ticket 70,5 € (semaines 2 et 3 : 68,0 et 71,6 €), mangé 61,7 €, thon 0 à 10,70 €,
+2 à 9 appels, 18 à 31 s ; kcal +3 à +6 % certains jours (dans la tolérance de l'application, ±10 %). Avec astuces
+acceptées (poulet entier, seitan) à 55 € : ticket 59,8 € (65,5 / 52,3 / 61,5 € par semaine), sous le plafond de
+60,50 €, mangé 50,4 € ; seitan jamais choisi (poulet entier accepté moins cher par repas). Minimums affichés pour ce
+profil : 69,72 € sans astuce, 60,56 € poulet entier, 55,44 € seitan, 52,25 € toutes.
+Protéines adaptées (FR-2717), 55 €, sans astuce (1,7 g/kg, 148 g) : ticket 62,2 € (69,1 / 56,5 / 61,0 € par
+semaine), mangé 53,5 €, protéines 146 à 151 g, kcal 2 181 à 2 291, 2 à 9 appels, 17 à 29 s.
+Critères de réussite (sans poulet entier, 3 semaines enchaînées, n = 3) : mangé moyen ≤ 62 €, ticket des
+semaines 2 et 3 ≤ 68 €, protéines ≥ cible − 5 g et kcal à ±5 % chaque jour, variété inchangée, ≤ 7 appels et
+< 60 s par semaine dans la plupart des essais.
 
 ## Statut au 2026-11-29
 Implémenté : `BudgetBasis`, `Cut`, `SmartBuy`, `SmartBuyChoices` (ShreddishCore, testés), réglage, barre,

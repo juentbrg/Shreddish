@@ -38,6 +38,14 @@ public struct PromptPreferences: Codable, Sendable, Equatable {
     public var language: String?
     /// Structure de la journée choisie (spec 026) : repas dans l'ordre, moment et heure.
     public var dayStructure: [PromptSlot]?
+    /// Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés tels quels.
+    public var acceptedSmartBuys: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case mealsPerDay, maxPrepMinutes, weeklyBudgetEur, budgetTolerance, allergies, dislikedFoods, likedFoods, equipment
+        case batchCooking, ingredientAvailability, ownedSupplements, trainingTime, trainingSessionsPerWeek, eatingWindow, diets
+        case language, dayStructure
+    }
 
     public init(
         mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,
@@ -148,50 +156,6 @@ public enum PromptBuilder {
         var recipesToInclude: [RecipeItem]?
         /// Repères de prix des protéines (spec 027, FR-2708).
         var budgetGuide: GuidePayload?
-    }
-
-    /// Repères de budget envoyés à l'IA : coût minimum de la tâche, prix plafond des protéines, sources chiffrées.
-    struct GuidePayload: Encodable {
-        var minimumCostEur: Double?
-        var proteinCeilingEurPer100gProtein: Double
-        var proteins: [GuideProtein]
-
-        enum CodingKeys: String, CodingKey {
-            case minimumCostEur = "minimum_eur"
-            case proteinCeilingEurPer100gProtein = "protein_ceiling_eur_per_100g_protein"
-            case proteins
-        }
-    }
-
-    struct GuideProtein: Encodable {
-        var name: String
-        var eurPer100gProtein: Double
-        var proteinG: Int
-        var lean: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case name
-            case eurPer100gProtein = "eur_per_100g_protein"
-            case proteinG = "protein_g"
-            case lean
-        }
-    }
-
-    /// Repères pour une portion : `days` jours au minimum (nil : pas de minimum), budget d'un jour pour le plafond.
-    static func guidePayload(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double) -> GuidePayload? {
-        let guide = BudgetGuide.make(
-            targets: targets, excluded: preferences.dislikedFoods, allergies: preferences.allergies, diets: preferences.diets ?? []
-        )
-        guard !guide.proteins.isEmpty else { return nil }
-        return GuidePayload(
-            minimumCostEur: days.map { guide.minimumEur(days: $0) },
-            proteinCeilingEurPer100gProtein: guide.proteinCeiling(dailyBudgetEur: dailyBudgetEur),
-            proteins: guide.proteins.map {
-                GuideProtein(
-                    name: $0.name, eurPer100gProtein: $0.eurPer100gProtein, proteinG: Int($0.proteinG.rounded()), lean: $0.lean
-                )
-            }
-        )
     }
 
     /// Recette sauvegardée envoyée à l'IA : nom, type et ingrédients, sans étapes.
@@ -361,7 +325,16 @@ public enum PromptBuilder {
         repas). Protéine principale de chaque repas : une source lean dont eur_per_100g_protein ≤ \
         protein_ceiling_eur_per_100g_protein ; légumineuses, fromages et œufs en complément seulement ; les plus \
         chères jamais, même en petite quantité. Les cibles de protéines priment sur le budget. minimum_eur : coût le \
-        plus bas possible pour la tâche ; budget proche de ce minimum = surtout les sources les moins chères. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
+        plus bas possible pour la tâche. cheap : féculents, huile, fruits et légumes les moins chers ; pricey : \
+        produits chers (huile d'olive, oléagineux, graines, sauces, fruits rouges…). budget_level, calculé par \
+        l'application : tight = protéine principale parmi les 2 ou 3 sources lean les moins chères adaptées au repas \
+        (laitages au petit-déjeuner et aux collations), féculents, huile de cuisson, fruits et légumes pris dans \
+        cheap, aucun produit de pricey, légumineuses sèches (lentilles, haricots, pois chiches) en féculent d'au \
+        moins 3 repas principaux sur 7 jours, à côté de la protéine lean ; normal = surtout cheap, au plus un produit \
+        de pricey sur la période, en petite quantité ; comfortable = libre. Thon et poissons en conserve : au plus 2 \
+        repas sur 7 jours, quel que soit le budget (mercure). Seitan maison (si dans proteins) : gluten de blé pétri \
+        avec du bouillon, 45 min à frémissement, préparé une fois pour plusieurs jours (étape dans le premier repas \
+        qui l'utilise) ; protéines de soja texturées : quantité réhydratée, 10 min dans un bouillon chaud. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
         3 féculents, quelques légumes, surgelés bienvenus), chacun réutilisé sur plusieurs repas pour finir les \
         paquets ; pas de portions individuelles.
         - previous_attempt_feedback : si présent, corrige ce qui y est signalé.

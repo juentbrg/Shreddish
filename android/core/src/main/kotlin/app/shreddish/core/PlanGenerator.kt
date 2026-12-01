@@ -42,6 +42,8 @@ data class GenerationContext(
     val oil: IngredientDTO?,
     /** Ingrédients à écouler (spec 013), rapprochés de Ciqual. */
     val pantry: List<IngredientDTO> = emptyList(),
+    /** Restes du planning précédent (FR-1706), déduits du coût comme dans l'onglet Courses (spec 027, FR-2714). */
+    val carried: List<IngredientDTO> = emptyList(),
     /** Recettes sauvegardées à replacer (spec 014). */
     val recipes: List<MealDTO> = emptyList(),
     /** Texte de la semaine reçu en flux (spec 017, FR-1717). */
@@ -535,7 +537,7 @@ class PlanGenerator(private val client: AIClient) {
 
         /** Coût de la semaine comparé au budget, comme l'onglet Courses (spec 027). */
         fun weekCost(days: List<DayPlanDTO>, ctx: GenerationContext): Double {
-            val lines = ShoppingListBuilder.buildFromDays(days, ctx.constraints.ownedSupplements, ctx.pantry)
+            val lines = ShoppingListBuilder.buildFromDays(days, ctx.constraints.ownedSupplements, ctx.pantry + ctx.carried)
             return ShoppingListBuilder.summary(lines).budgetCostEur(ctx.constraints.budgetBasis)
         }
 

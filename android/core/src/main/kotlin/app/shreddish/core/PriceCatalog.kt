@@ -71,7 +71,7 @@ class PriceCatalog(
     private val prices: Map<Int, FoodPrice>,
     private val groupMedians: Map<Int, Double> = emptyMap(),
     private val links: Map<Int, PurchaseLink> = emptyMap(),
-    cuts: Map<String, Cut> = emptyMap(),
+    val cuts: Map<String, Cut> = emptyMap(),
 ) {
     private val aisleMedians: Map<Aisle, Double>
     private val productsByName: Map<String, PurchaseProduct>
@@ -81,7 +81,8 @@ class PriceCatalog(
 
     init {
         val unique = LinkedHashMap<String, PurchaseProduct>()
-        for (link in links.values) unique.putIfAbsent(link.product.id, link.product)
+        // Produits toujours préparés avant d'être mangés (gluten → seitan) : prix au kg acheté, pas au kg mangé.
+        for (link in links.values) if (link.edibleYield <= 1) unique.putIfAbsent(link.product.id, link.product)
         val byAisle = HashMap<Aisle, MutableList<Double>>()
         for (product in unique.values) if (product.unit != MeasureUnit.PIECE) product.price?.let { byAisle.getOrPut(product.aisle) { mutableListOf() } += it }
         aisleMedians = byAisle.mapValues { (_, list) -> list.sorted()[list.size / 2] }
@@ -101,6 +102,9 @@ class PriceCatalog(
 
     fun product(id: String) = productsById[id]
     fun smartBuy(productId: String) = smartBuys[productId]
+
+    /** Tous les achats malins possibles, par identifiant du produit d'origine. */
+    val allSmartBuys: Map<String, SmartBuy> get() = smartBuys
     fun price(code: Int) = prices[code]
 
     private fun computeSmartBuys(products: Map<String, PurchaseProduct>, cuts: Map<String, Cut>): Map<String, SmartBuy> {
@@ -133,10 +137,14 @@ class PriceCatalog(
     }
 
     /** Aliment Ciqual « tel qu'acheté » d'un produit (part mangée ≤ 1 la plus haute). */
-    fun purchasedFood(productId: String): Pair<Int, Double>? = links.entries
-        .filter { it.value.product.id == productId && it.value.edibleYield <= 1 }
-        .maxWithOrNull(compareBy<Map.Entry<Int, PurchaseLink>> { it.value.edibleYield }.thenBy { -it.key })
-        ?.let { it.key to it.value.edibleYield }
+    /** Produit toujours préparé avant d'être mangé (gluten → seitan maison, spec 027) : l'aliment préparé. */
+    fun purchasedFood(productId: String): Pair<Int, Double>? {
+        val all = links.entries.filter { it.value.product.id == productId }
+        val raw = all.filter { it.value.edibleYield <= 1 }
+            .maxWithOrNull(compareBy<Map.Entry<Int, PurchaseLink>> { it.value.edibleYield }.thenBy { -it.key })
+        return (raw ?: all.minWithOrNull(compareBy<Map.Entry<Int, PurchaseLink>> { it.value.edibleYield }.thenBy { it.key }))
+            ?.let { it.key to it.value.edibleYield }
+    }
 
     /** Produit acheté : par code Ciqual, sinon par nom exact, sinon par mots (spec 020). */
     fun purchase(ingredient: IngredientDTO): PurchaseLink? {

@@ -25,15 +25,24 @@ struct SharedBudgetGoldenTests {
             MacroTotals(kcal: 2222, proteinG: 174, carbsG: 222, fatG: 69), MacroTotals(kcal: 1650, proteinG: 120, carbsG: 170, fatG: 55),
             MacroTotals(kcal: 3100, proteinG: 190, carbsG: 380, fatG: 90),
         ]
-        let filters: [(excluded: [String], allergies: [String], diets: [Diet])] = [
-            ([], [], []), (["lentilles", "thon"], [], []), ([], ["Lait (lait, fromage, etc.)"], []), ([], [], [.vegetarian]),
+        struct Filter {
+            var excluded: [String] = [], allergies: [String] = [], diets: [Diet] = [], accepted: [String] = []
+        }
+        let filters = [
+            Filter(), Filter(excluded: ["lentilles", "thon"], accepted: ["gluten ble", "poulet filet", "soja texture"]),
+            Filter(allergies: ["Lait (lait, fromage, etc.)"]), Filter(diets: [.vegetarian]),
         ]
         for (t, targets) in targetSets.enumerated() {
             for (f, filter) in filters.enumerated() where (t + f) % 2 == 0 || f == 0 {
-                let guide = BudgetGuide.make(targets: targets, excluded: filter.excluded, allergies: filter.allergies, diets: filter.diets)
+                let guide = BudgetGuide.make(
+                    targets: targets, excluded: filter.excluded, allergies: filter.allergies, diets: filter.diets,
+                    accepted: Set(filter.accepted)
+                )
                 guides.append([
                     "targets": [targets.kcal, targets.proteinG, targets.carbsG, targets.fatG],
                     "excluded": filter.excluded, "allergies": filter.allergies, "diets": filter.diets.map(\.rawValue),
+                    "accepted": filter.accepted, "cheap": guide.cheap, "pricey": guide.pricey,
+                    "levels": [30.0, 55, 80, 150].map { guide.level(dailyBudgetEur: $0 / 7)?.rawValue ?? "" },
                     "proteins": guide.proteins.map { [$0.name, $0.eurPer100gProtein, $0.proteinG, $0.lean] as [Any] },
                     "floor_per_day_eur": guide.floorPerDayEur,
                     "minimum": [guide.minimumEur(days: 7), guide.minimumEur(days: 3, portions: 1.75, basis: .eaten)],
@@ -60,6 +69,26 @@ struct SharedBudgetGoldenTests {
                 ])
             }
         }
-        try SharedGoldenTests.check("budget", ["about": "BudgetGuide, BudgetReduction (Swift).", "guides": guides, "reductions": reductions])
+        // Protéines adaptées au budget (FR-2717) : g/kg retenu pour des profils, plafonds et astuces.
+        var proteins: [[String: Any]] = []
+        let profiles = [
+            ProfileInput(sex: .male, age: 30, heightCm: 188, weightKg: 86.8, activity: .moderate, goal: .cut),
+            ProfileInput(sex: .female, age: 27, heightCm: 165, weightKg: 60, activity: .light, goal: .bulk),
+        ]
+        for (p, input) in profiles.enumerated() {
+            for ceiling in [30.0, 50, 56, 60, 64, 70, 90] {
+                for accepted in [[], ["poulet filet"], ["gluten ble", "poulet filet"]] {
+                    let budget = BudgetProtein.Budget(weeklyCeilingEur: ceiling, accepted: Set(accepted))
+                    proteins.append([
+                        "profile": p, "ceiling": ceiling, "accepted": accepted,
+                        "per_kg": BudgetProtein.perKg(for: input, budget: budget) ?? 0,
+                    ])
+                }
+            }
+        }
+        try SharedGoldenTests.check("budget", [
+            "about": "BudgetGuide, BudgetReduction, BudgetProtein (Swift).", "guides": guides, "reductions": reductions,
+            "proteins": proteins,
+        ])
     }
 }

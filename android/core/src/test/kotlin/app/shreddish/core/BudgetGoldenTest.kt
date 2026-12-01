@@ -27,16 +27,35 @@ class BudgetGoldenTest {
             val t = c["targets"]!!.jsonArray.map { it.jsonPrimitive.double }
             val guide = BudgetGuide.make(
                 MacroTotals(t[0], t[1], t[2], t[3]), strings(c["excluded"]!!), strings(c["allergies"]!!),
-                strings(c["diets"]!!).map { Diets.of(it)!! },
+                strings(c["diets"]!!).map { Diets.of(it)!! }, strings(c["accepted"]!!).toSet(),
             )
             val actual = buildJsonObject {
                 put("proteins", JsonArray(guide.proteins.map { JsonArray(listOf(JsonPrimitive(it.name), JsonPrimitive(it.eurPer100gProtein), JsonPrimitive(it.proteinG), JsonPrimitive(it.lean))) }))
                 put("floor_per_day_eur", guide.floorPerDayEur)
                 put("minimum", JsonArray(listOf(guide.minimumEur(7), guide.minimumEur(3, 1.75, BudgetBasis.EATEN)).map(::JsonPrimitive)))
                 put("ceilings", JsonArray(listOf(30.0, 55.0, 80.0, 150.0).map { JsonPrimitive(guide.proteinCeiling(it / 7)) }))
+                put("cheap", JsonArray(guide.cheap.map(::JsonPrimitive)))
+                put("pricey", JsonArray(guide.pricey.map(::JsonPrimitive)))
+                put("levels", JsonArray(listOf(30.0, 55.0, 80.0, 150.0).map { JsonPrimitive(guide.level(it / 7)?.raw ?: "") }))
             }
             val expected = buildJsonObject { for (k in actual.keys) put(k, c[k]!!) }
             jsonDiff(actual, expected)?.let { failures += "guide $i $it" }
+        }
+        assertTrue(failures.isEmpty(), failures.take(5).joinToString("\n"))
+    }
+
+    @Test
+    fun proteins() {
+        val profiles = listOf(
+            ProfileInput(Sex.MALE, 30, 188.0, 86.8, ActivityLevel.MODERATE, Goal.CUT),
+            ProfileInput(Sex.FEMALE, 27, 165.0, 60.0, ActivityLevel.LIGHT, Goal.BULK),
+        )
+        val failures = mutableListOf<String>()
+        for ((i, e) in Shared.json("golden/budget.json")["proteins"]!!.jsonArray.withIndex()) {
+            val c = e.jsonObject
+            val budget = BudgetProtein.Budget(c["ceiling"]!!.jsonPrimitive.double, accepted = strings(c["accepted"]!!).toSet())
+            val actual = BudgetProtein.perKg(profiles[c["profile"]!!.jsonPrimitive.content.toInt()], budget) ?: 0.0
+            if (kotlin.math.abs(actual - c["per_kg"]!!.jsonPrimitive.double) > 1e-9) failures += "protéines $i : $actual ≠ ${c["per_kg"]}"
         }
         assertTrue(failures.isEmpty(), failures.take(5).joinToString("\n"))
     }
@@ -59,5 +78,13 @@ class BudgetGoldenTest {
             jsonDiff(actual, c["targets"]!!)?.let { failures += "réduction $i $it" }
         }
         assertTrue(failures.isEmpty(), failures.take(5).joinToString("\n"))
+    }
+
+    @Test
+    fun muscleLossWarning() {
+        assertTrue(BudgetProtein.risksMuscleLoss(Goal.CUT, 1.2))
+        assertTrue(!BudgetProtein.risksMuscleLoss(Goal.CUT, 1.6))
+        assertTrue(!BudgetProtein.risksMuscleLoss(Goal.CUT, null))
+        assertTrue(!BudgetProtein.risksMuscleLoss(Goal.BULK, 1.2))
     }
 }

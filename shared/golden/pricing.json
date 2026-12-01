@@ -2504,6 +2504,14 @@
       "unit_price_piece" : 0.87
     },
     {
+      "input" : "Gluten de blé (seitan maison)",
+      "purchase" : [
+        "gluten ble",
+        1
+      ],
+      "unit_price_fallback" : 7.2699999999999996
+    },
+    {
       "food_code" : 26264,
       "input" : "Gnocchi à la pomme de terre  à cuire",
       "purchase" : [
@@ -4676,6 +4684,21 @@
       "unit_price_piece" : 0.87
     },
     {
+      "food_code" : 20591,
+      "input" : "Protéines de soja texturées",
+      "purchase" : [
+        "soja texture",
+        1
+      ],
+      "purchase_coded" : [
+        "soja texture",
+        2.6880000000000002
+      ],
+      "unit_price_fallback" : 7.2699999999999996,
+      "unit_price_g" : 5.7800000000000002,
+      "unit_price_piece" : 1.8600000000000001
+    },
+    {
       "food_code" : 13041,
       "input" : "Prune Reine-Claude  sans noyau",
       "unit_price_fallback" : 7.2699999999999996,
@@ -6724,6 +6747,14 @@
       "unit_price_fallback" : 7.2699999999999996
     },
     {
+      "input" : "gluten ble",
+      "purchase" : [
+        "gluten ble",
+        1
+      ],
+      "unit_price_fallback" : 7.2699999999999996
+    },
+    {
       "food_code" : 20501,
       "input" : "haricots blancs",
       "purchase" : [
@@ -7495,6 +7526,14 @@
       "unit_price_fallback" : 7.2699999999999996
     },
     {
+      "input" : "soja texture",
+      "purchase" : [
+        "soja texture",
+        1
+      ],
+      "unit_price_fallback" : 7.2699999999999996
+    },
+    {
       "input" : "sucre",
       "purchase" : [
         "sucre",
@@ -8082,6 +8121,13 @@
       ]
     },
     {
+      "id" : "gluten ble",
+      "purchased_food" : [
+        25598,
+        3.6360000000000001
+      ]
+    },
+    {
       "id" : "haricots blancs",
       "purchased_food" : [
         20501,
@@ -8541,6 +8587,13 @@
       "purchased_food" : [
         9610,
         1
+      ]
+    },
+    {
+      "id" : "soja texture",
+      "purchased_food" : [
+        20591,
+        2.6880000000000002
       ]
     },
     {

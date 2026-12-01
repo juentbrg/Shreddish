@@ -172,7 +172,7 @@ extension PlanGenerator {
     /// les restes qui se gardent, selon le réglage (spec 027).
     static func weekCost(of days: [DayPlanDTO], ctx: Context) -> Double {
         let owned = ctx.constraints.ownedSupplements
-        let summary = ShoppingListBuilder.summary(ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry))
+        let summary = ShoppingListBuilder.summary(ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry + ctx.carried))
         return summary.budgetCostEur(ctx.constraints.budgetBasis)
     }
 }

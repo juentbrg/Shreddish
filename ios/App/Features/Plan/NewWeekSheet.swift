@@ -21,6 +21,8 @@ struct NewWeekSheet: View {
     /// Questionnaire facultatif : ingrédients à écouler (spec 013).
     @State private var hasPantry = false
     @State private var pantry: [PantryRow] = []
+    /// Réponses aux astuces proposées (FR-2715) : minimum et propositions recalculés.
+    @State private var hackAnswers = 0
 
     private var chosen: LocalDay { startDay ?? defaultStart }
 
@@ -140,6 +142,8 @@ struct NewWeekSheet: View {
                         days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
                     ) {
                         BudgetFloorNote(minimum: minimum)
+                        HackOffers(days: dayCount, profile: profiles.first, preferences: preferences) { hackAnswers += 1 }
+                            .id(hackAnswers)
                     }
                     PantryQuestion(hasPantry: $hasPantry, rows: $pantry, suggestions: suggestions)
                     if !savedRecipes.isEmpty {
