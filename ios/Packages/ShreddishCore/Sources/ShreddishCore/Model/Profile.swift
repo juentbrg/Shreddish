@@ -90,7 +90,42 @@ public final class Profile {
         )
     }
 
+    /// Cibles du jour ; protéines adaptées au budget sans réglage manuel (spec 027, FR-2717).
     public func targets(clock: any AppClock) -> NutritionTargets? {
-        try? NutritionCalculator.targets(for: input(clock: clock))
+        var input = input(clock: clock)
+        if let perKg = budgetProteinPerKg(input) { input.proteinPerKg = perKg }
+        return try? NutritionCalculator.targets(for: input)
+    }
+
+    /// Protéines réduites par le budget (g/kg) ; `nil` : réglage manuel, ou valeur de l'objectif qui tient.
+    public func budgetProteinPerKg(clock: any AppClock) -> Double? {
+        budgetProteinPerKg(input(clock: clock))
+    }
+
+    /// Réglage manuel des protéines au-dessus de ce que permet le budget (FR-2717) : à signaler.
+    public func manualProteinExceedsBudget(clock: any AppClock) -> Bool {
+        guard let perKg = proteinPerKg, let budget = deviceBudget() else { return false }
+        var input = input(clock: clock)
+        input.proteinPerKg = nil
+        return BudgetProtein.fits(input, perKg: perKg, budget: budget) == false
+    }
+
+    private func budgetProteinPerKg(_ input: ProfileInput) -> Double? {
+        guard proteinPerKg == nil, let budget = deviceBudget() else { return nil }
+        return BudgetProtein.perKg(for: input, budget: budget)
+    }
+
+    /// Budget de l'appareil pour une portion, en euros France (préférences, foyer, niveau de prix, astuces).
+    private func deviceBudget() -> BudgetProtein.Budget? {
+        guard let context = modelContext,
+              let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return nil }
+        let factor = UserDefaults.standard.object(forKey: PriceLevel.factorKey) as? Double ?? 1
+        let members = (try? context.fetch(FetchDescriptor<HouseholdMember>())) ?? []
+        let share = (1 + members.reduce(0) { $0 + $1.portion }) * (factor > 0 ? factor : 1)
+        let prompt = preferences.promptPreferences
+        return BudgetProtein.Budget(
+            weeklyCeilingEur: preferences.budgetCeiling / share, basis: .stored(), excluded: prompt.dislikedFoods,
+            allergies: prompt.allergies, diets: prompt.diets ?? [], accepted: Set(prompt.acceptedSmartBuys)
+        )
     }
 }

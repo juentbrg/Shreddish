@@ -181,7 +181,9 @@ def main(parquet, ciqual_path, foods_path, out_path):
             if any(re.search(p, key) for p in entry["ciqual"]):
                 per_kg, yield_ = priced[entry["id"]]
                 # « sold_cooked » : vendu tel quel cuit ou grillé (jambon cuit, cajou grillée), prix au g acheté.
-                if COOKED.search(key) and not entry.get("sold_cooked"):
+                # « cooked_all » : aliment Ciqual toujours préparé à partir du produit (seitan maison depuis le gluten,
+                # soja texturé réhydraté), "cooked" = g achetés par g mangé (bilan des protéines).
+                if (COOKED.search(key) or entry.get("cooked_all")) and not entry.get("sold_cooked"):
                     if "cooked" not in entry:
                         break
                     yield_ = round(yield_ / entry["cooked"], 3)

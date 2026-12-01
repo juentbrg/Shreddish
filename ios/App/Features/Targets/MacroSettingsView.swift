@@ -20,12 +20,15 @@ struct MacroSettingsView: View {
                         )
                     }
                 }
+                let budgetProtein = profile.budgetProteinPerKg(clock: model.clock)
                 overrideSection(
                     title: "Protéines", unit: "g/kg",
                     value: Binding(get: { profile.proteinPerKg }, set: { profile.proteinPerKg = $0 }),
                     defaultValue: profile.goal.defaultProteinPerKg,
                     range: NutritionCalculator.proteinPerKgRange, step: 0.1,
-                    format: { "\(Format.number($0)) g/kg" }
+                    format: { "\(Format.number($0)) g/kg" },
+                    adjusted: budgetProtein,
+                    note: proteinNote(profile, adjusted: budgetProtein)
                 )
                 overrideSection(
                     title: "Lipides", unit: "g/kg",
@@ -53,11 +56,35 @@ struct MacroSettingsView: View {
         .navigationTitle("Macros")
     }
 
+    /// Protéines (FR-2717) : sèche sous 1,6 g/kg, réduites par le budget, ou réglage manuel au-dessus du budget.
+    private func proteinNote(_ profile: Profile, adjusted: Double?) -> LocalizedStringKey? {
+        if BudgetProtein.risksMuscleLoss(goal: profile.goal, manualPerKg: profile.proteinPerKg) {
+            return """
+            Attention, perte musculaire : en sèche, sous 1,6 g/kg, le corps puise davantage dans les muscles. \
+            Remonte à 1,6 g/kg au moins pour les préserver.
+            """
+        }
+        if adjusted != nil {
+            return """
+            Réduites pour tenir ton budget, jamais sous 1,6 g/kg : au-delà, le bénéfice sur les muscles devient faible. \
+            Personnalise pour garder ta valeur ; le panier coûtera alors plus cher.
+            """
+        }
+        if profile.manualProteinExceedsBudget(clock: model.clock) {
+            return """
+            Avec ce réglage, ton budget ne suffit pas : le panier coûtera plus cher et les repas ne pourront pas rester \
+            bon marché.
+            """
+        }
+        return nil
+    }
+
     private func overrideSection(
         title: String, unit: String, value: Binding<Double?>, defaultValue: Double,
-        range: ClosedRange<Double>, step: Double, format: @escaping (Double) -> String
+        range: ClosedRange<Double>, step: Double, format: @escaping (Double) -> String,
+        adjusted: Double? = nil, note: LocalizedStringKey? = nil
     ) -> some View {
-        Section(title) {
+        Section {
             Toggle("Personnaliser", isOn: Binding(
                 get: { value.wrappedValue != nil },
                 set: { value.wrappedValue = $0 ? defaultValue : nil }
@@ -68,8 +95,16 @@ struct MacroSettingsView: View {
                     value: Binding(get: { current }, set: { value.wrappedValue = ($0 / step).rounded() * step }),
                     in: range, step: step
                 )
+            } else if let adjusted {
+                LabeledContent("Ajustées à ton budget", value: format(adjusted))
             } else {
                 LabeledContent("Par défaut", value: format(defaultValue))
+            }
+        } header: {
+            Text(title)
+        } footer: {
+            if let note {
+                Text(note).foregroundStyle(adjusted == nil ? Theme.tomato : Theme.muted)
             }
         }
     }

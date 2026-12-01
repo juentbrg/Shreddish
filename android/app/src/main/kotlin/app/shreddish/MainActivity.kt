@@ -525,7 +525,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
                     back()
                     model.generateWeek(start, days, pantry, recipes)
-                }, back)
+                }, back, budgetCeiling = prefs.budgetCeiling, minimum = { model.budgetMinimum(it) }, offers = model::hackOffers, decideHack = model::decideSmartBuy)
             }
         }
         }
@@ -565,7 +565,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.PREFERENCES) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 val level by model.prices.level.collectAsState()
-                PreferencesScreen(prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+                val habits by model.prices.habitsFlow.collectAsState()
+                val choices by remember { database.shopping().observeChoices() }.collectAsState(initial = emptyList())
+                val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs, choices, level) { value = model.budgetMinimum(7, prefs) }
+                PreferencesScreen(
+                    prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back, minimum,
+                    habits, model::setHabits, choices.associate { it.productId to it.accepted }, model::decideSmartBuy,
+                )
             }
         }
         composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
@@ -722,6 +728,11 @@ private fun Tabs(
                     ),
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
                         model.calibrationMessage.collectAsState().value, model::dismissCalibration),
+                    tip = {
+                        // Même astuce le même jour que sur iPhone : jour julien.
+                        val day = today.toEpochDay() + 2_440_588
+                        if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
+                    },
                 )
                 Tab.JOURNAL -> JournalScreen(plans, today, journal)
                 Tab.SHOPPING -> {

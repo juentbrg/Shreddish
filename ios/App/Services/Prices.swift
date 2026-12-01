@@ -12,7 +12,7 @@ final class Prices {
     /// Tickets antérieurs ignorés après « Réinitialiser » (UserDefaults).
     static let calibrationStartKey = "priceCalibrationStart"
 
-    private(set) var level = PriceLevel.calibrated(region: Prices.deviceRegion, receipts: [])
+    private(set) var level = PriceLevel.calibrated(region: Prices.deviceRegion, habits: .stored(), receipts: [])
 
     static var deviceRegion: PriceRegion { PriceRegion.of(Locale.autoupdatingCurrent.region?.identifier) }
 
@@ -26,12 +26,13 @@ final class Prices {
     }
 
     func refresh(in context: ModelContext) {
-        level = PriceLevel.calibrated(region: Self.deviceRegion, receipts: samples(in: context))
+        level = PriceLevel.calibrated(region: Self.deviceRegion, habits: .stored(), receipts: samples(in: context))
+        UserDefaults.standard.set(level.factor, forKey: PriceLevel.factorKey)
     }
 
     /// Niveau sans le ticket du planning comparé (sinon l'estimation se calerait sur lui).
     func level(excluding planID: UUID, in context: ModelContext) -> PriceLevel {
-        PriceLevel.calibrated(region: Self.deviceRegion, receipts: samples(in: context), excluding: planID)
+        PriceLevel.calibrated(region: Self.deviceRegion, habits: .stored(), receipts: samples(in: context), excluding: planID)
     }
 
     /// Bornes du budget hebdo dans la devise locale (20 à 300 € en France).
@@ -42,7 +43,7 @@ final class Prices {
     /// Raccourcis de budget dans la devise locale.
     var budgetPresets: [Double] { [40.0, 50, 60, 80, 100].map(level.localBudget) }
 
-    /// Préférences neuves : budget par défaut converti (56 € en France, 75 CHF en Suisse).
+    /// Préférences neuves : budget par défaut converti (60 € en France, 80 CHF en Suisse).
     func newPreferences() -> Preferences {
         let preferences = Preferences()
         preferences.weeklyBudget = level.localBudget(preferences.weeklyBudget)

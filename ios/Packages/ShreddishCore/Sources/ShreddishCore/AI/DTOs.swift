@@ -36,8 +36,16 @@ public struct IngredientDTO: Codable, Sendable, Equatable {
         case name, quantity, unit, aisle, costEur, unitPriceEur, pieceG, foodCode
     }
 
-    /// Prix absents des réponses de l'IA (spec 018) : coût 0 jusqu'au calcul par l'application.
+    /// Prix absents des réponses de l'IA (spec 018) : coût 0 jusqu'au calcul par l'application. Réponse compacte
+    /// de l'IA : une ligne « nom | quantité unité » (`IngredientLine`) ; objet pour les données enregistrées.
     public init(from decoder: any Decoder) throws {
+        if let single = try? decoder.singleValueContainer(), let line = try? single.decode(String.self) {
+            guard let parsed = IngredientLine.parse(line) else {
+                throw DecodingError.dataCorruptedError(in: single, debugDescription: "Ingrédient illisible : \(line)")
+            }
+            self = parsed
+            return
+        }
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             name: try container.decode(String.self, forKey: .name),

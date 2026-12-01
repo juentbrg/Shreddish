@@ -22,6 +22,8 @@ struct PreferencesView: View {
                 FastingSection(preferences: preferences)
                 DietSection(preferences: preferences)
                 BudgetSection(preferences: preferences)
+                ShoppingHabitsSection()
+                BudgetHacksSection()
                 StoreSection(preferences: preferences)
                 FoodsSections(preferences: preferences)
             }
@@ -149,6 +151,7 @@ private struct BudgetSection: View {
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
     @AppStorage(BudgetBasis.storageKey) private var basis = BudgetBasis.checkout
+    @Query private var profiles: [Profile]
 
     var body: some View {
         let budget = Binding(
@@ -162,7 +165,7 @@ private struct BudgetSection: View {
             HStack {
                 Text("Par semaine")
                 Spacer()
-                TextField("56", value: budget, format: .number.precision(.fractionLength(0...2)).locale(Format.locale))
+                TextField("60", value: budget, format: .number.precision(.fractionLength(0...2)).locale(Format.locale))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 90)
@@ -209,10 +212,22 @@ private struct BudgetSection: View {
             ListFooter {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Plafond \(Format.money(preferences.budgetCeiling)).")
+                    if let minimum = BudgetFloor.minimum(
+                        days: 7, profile: profiles.first, preferences: preferences, clock: model.clock, in: context, basis: basis
+                    ), preferences.budgetCeiling < minimum {
+                        let amount = Format.money(minimum, whole: true)
+                        Text("""
+                        Minimum estimé pour tes cibles : environ \(amount) par semaine. En dessous, les courses \
+                        dépasseront probablement le plafond.
+                        """)
+                            .foregroundStyle(Theme.tomato)
+                            .accessibilityIdentifier("budgetFloorNote")
+                    }
                     Text(basis == .checkout
                         ? LocalizedStringKey("Ticket de caisse : tout ce que tu paies, stock pour la suite compris.")
                         : "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.")
                     Text(Self.priceNote(Prices.shared.level))
+                    Text(Self.estimateNote)
                     if Prices.shared.level.isCalibrated {
                         Button("Revenir aux prix moyens") {
                             Prices.shared.resetCalibration(at: model.clock.now, in: context)
@@ -224,6 +239,12 @@ private struct BudgetSection: View {
             }
         }
     }
+
+    /// Limite de l'estimation, visible sous le budget (spec 027).
+    private static let estimateNote: LocalizedStringKey = """
+    Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance absorbe \
+    l'écart, et tes tickets de caisse ajustent les prix.
+    """
 
     /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets
     /// (automatique, discret).

@@ -16,10 +16,22 @@ extension PlanStore {
     /// Restes non périssables des articles cochés du planning précédent, hors ingrédients déjà déclarés à écouler.
     public static func carriedStock(for plan: WeeklyPlan, in context: ModelContext) -> [IngredientDTO] {
         guard let previous = previousPlan(before: plan, in: context) else { return [] }
+        return carriedStock(from: previous, declared: plan.pantry)
+    }
+
+    /// Restes du planning qui précède un planning à venir commençant `startDay` (génération, spec 027 FR-2714).
+    public static func carriedStock(before startDay: LocalDay, declared: [IngredientDTO], in context: ModelContext) -> [IngredientDTO] {
+        let plans = (try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []
+        guard let previous = plans
+            .filter({ $0.startDay < startDay && $0.endDay >= startDay.adding(days: -8) })
+            .max(by: { ($0.startDay, $0.createdAt) < ($1.startDay, $1.createdAt) }) else { return [] }
+        return carriedStock(from: previous, declared: declared)
+    }
+
+    private static func carriedStock(from previous: WeeklyPlan, declared: [IngredientDTO]) -> [IngredientDTO] {
         let bought = previous.shoppingItems.filter { $0.isChecked && !$0.packing.perishable }
-        let declared = Set(plan.pantry.map { TextNormalizer.singular($0.name) })
-        return ShoppingListBuilder.leftovers(bought.map(\.line))
-            .filter { !declared.contains(TextNormalizer.singular($0.name)) }
+        let names = Set(declared.map { TextNormalizer.singular($0.name) })
+        return ShoppingListBuilder.leftovers(bought.map(\.line)).filter { !names.contains(TextNormalizer.singular($0.name)) }
     }
 
     /// Courses du planning suivant recalculées après une coche (reste déjà acheté), coches conservées.

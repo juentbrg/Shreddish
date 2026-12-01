@@ -7,6 +7,8 @@ public enum ResponseSchemas {
         case week = "WeekPlanResponse"
         case day = "DayPlanResponse"
         case meal = "MealReplacementResponse"
+        /// Repas remplacé pendant la génération, sans étapes : recette rédigée ensuite (spec 027).
+        case mealDraft = "MealDraftResponse"
         case recipe = "RecipeResponse"
         case foodMatch = "FoodMatchResponse"
         /// Déroulé d'une session de batch cooking (spec 025).
@@ -33,6 +35,11 @@ public enum ResponseSchemas {
             {"type":"object","additionalProperties":false,"required":["infeasible","meal"],
              "properties":{"infeasible":{"$ref":"#/$defs/infeasible"},"meal":{"$ref":"#/$defs/meal"}}}
             """
+        case .mealDraft:
+            """
+            {"type":"object","additionalProperties":false,"required":["infeasible","meal"],
+             "properties":{"infeasible":{"$ref":"#/$defs/infeasible"},"meal":{"$ref":"#/$defs/meal_draft"}}}
+            """
         case .recipe:
             """
             {"type":"object","additionalProperties":false,"required":["steps"],
@@ -53,7 +60,7 @@ public enum ResponseSchemas {
             """
         }
         var object = parse(root)
-        if [.week, .day, .meal].contains(kind) { object["$defs"] = definitionsWithDraft() }
+        if [.week, .day, .meal, .mealDraft].contains(kind) { object["$defs"] = definitionsWithDraft() }
         return object
     }
 
@@ -74,16 +81,16 @@ public enum ResponseSchemas {
     }
 
     private static func parse(_ json: String) -> [String: Any] {
-        (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+        // Motif de l'ingrédient échappé pour le JSON (antislashs doublés).
+        let text = json.replacingOccurrences(
+            of: "INGREDIENT_PATTERN", with: IngredientLine.pattern.replacingOccurrences(of: "\\", with: "\\\\")
+        )
+        return (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] ?? [:]
     }
 
     private static let definitions = """
     {
-     "ingredient":{"type":"object","additionalProperties":false,
-      "required":["name","quantity","unit","piece_g","aisle"],
-      "properties":{"name":{"type":"string"},"quantity":{"type":"number"},
-       "unit":{"type":"string","enum":["g","ml","piece"]},"piece_g":{"type":["number","null"]},
-       "aisle":{"type":"string","enum":["fruits_legumes","viande_poisson","cremerie","epicerie","surgeles","boulangerie","autre"]}}},
+     "ingredient":{"type":"string","pattern":"INGREDIENT_PATTERN"},
      "meal":{"type":"object","additionalProperties":false,
       "required":["type","name","ingredients","steps","prep_minutes","kcal","protein_g","carbs_g","fat_g",
        "prep_session_ref","time"],

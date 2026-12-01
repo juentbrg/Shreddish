@@ -84,7 +84,24 @@ class AppModel(private val context: Context, private val database: ShreddishData
     val prices = Prices(context, database)
     val shopping = app.shreddish.data.ShoppingStore(database)
 
-    init { scope.launch { prices.refresh() } }
+    init {
+        scope.launch { prices.refresh() }
+        // Budget de l'appareil pour les protéines adaptées (spec 027, FR-2717) : préférences, foyer, astuces, prix.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(
+                database.preferences().observe(), database.members().observe(), database.shopping().observeChoices(), prices.level,
+            ) { prefs, members, choices, level ->
+                prefs?.let { p ->
+                    val settings = p.settings(members.flatMap { it.allergies })
+                    app.shreddish.core.BudgetProtein.Budget(
+                        p.budgetCeiling / (app.shreddish.data.Household.portions(members) * level.factor), settings.budgetBasis,
+                        settings.excludedFoods, app.shreddish.core.AllergyGuard.promptAllergies(settings.allergies), settings.diets,
+                        choices.filter { it.accepted }.map { it.productId }.toSet(),
+                    )
+                }
+            }.collect { app.shreddish.core.BudgetProtein.device = it }
+        }
+    }
 
     /** Préférences neuves : budget par défaut dans la devise locale. */
     fun newPreferences() = PreferencesEntity(weeklyBudget = prices.defaultBudget)
@@ -199,8 +216,46 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun validateShopping(planId: String) { scope.launch { shopping.validate(planId) } }
     fun reopenShopping(planId: String) { scope.launch { shopping.reopen(planId) } }
     fun decideSmartBuy(productId: String, accepted: Boolean) { scope.launch { shopping.decide(productId, accepted) } }
+    fun setHabits(habits: app.shreddish.core.ShoppingHabits) { scope.launch { prices.setHabits(habits) } }
+
+    /** Astuce du jour masquée jusqu'au lendemain (FR-2716), jour julien. */
+    private val tipStore = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+    private val _savingTipHiddenDay = MutableStateFlow(tipStore.getLong("savingTipHiddenDay", 0L))
+    val savingTipHiddenDay: StateFlow<Long> = _savingTipHiddenDay
+    fun hideSavingTip(day: Long) { tipStore.edit().putLong("savingTipHiddenDay", day).apply(); _savingTipHiddenDay.value = day }
+
+    /**
+     * Astuces pas encore répondues qui baissent le minimum de `days` jours d'au moins 1 € (FR-2715), avec le minimum
+     * actuel ; null sans minimum connu.
+     */
+    suspend fun hackOffers(days: Int): Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? {
+        val base = budgetMinimum(days) ?: return null
+        val decided = database.shopping().choices().map { it.productId }.toSet()
+        val offers = app.shreddish.core.BudgetHack.available().filter { it.id !in decided }.mapNotNull { hack ->
+            budgetMinimum(days, extra = setOf(hack.id))?.takeIf { base - it >= 1.0 }?.let { hack to it }
+        }
+        return base to offers
+    }
     fun recordReceipt(planId: String, amount: Double) { scope.launch { shopping.recordReceipt(planId, amount); prices.refresh() } }
     fun resetPriceCalibration() { scope.launch { prices.resetCalibration() } }
+
+    /**
+     * Coût minimum estimé de `days` jours pour le profil et le foyer (spec 027, FR-2709), devise locale ; null sans profil
+     * ou sans repères de prix. `preferences` : réglages en cours d'édition, sinon ceux enregistrés.
+     */
+    suspend fun budgetMinimum(days: Int, preferences: PreferencesEntity? = null, extra: Set<String> = emptySet()): Double? = kotlinx.coroutines.withContext(Dispatchers.Default) {
+        val profile = database.profiles().observe().first() ?: return@withContext null
+        val targets = profile.targets(LocalDate.now()) ?: return@withContext null
+        val prefs = preferences ?: database.preferences().read() ?: return@withContext null
+        val members = database.members().all()
+        val settings = prefs.settings(members.flatMap { it.allergies })
+        val guide = app.shreddish.core.BudgetGuide.make(
+            targets.macros, settings.excludedFoods, app.shreddish.core.AllergyGuard.promptAllergies(settings.allergies), settings.diets,
+            shopping.accepted() + extra,
+        )
+        if (guide.floorPerDayEur <= 0) return@withContext null
+        guide.minimumEur(days, app.shreddish.data.Household.portions(members) * prices.level.value.factor, settings.budgetBasis)
+    }
 
     /** Efface toutes les données locales (FR-211, RGPD) : base, accord IA, correspondances Ciqual, apparence. */
     fun eraseAll() {
@@ -233,7 +288,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         val preferences = database.preferences().read() ?: newPreferences().also { database.preferences().save(it) }
         // Portions des membres avec profil recalculées ; allergies du foyer entier (mêmes plats pour tous).
         val members = database.members().all().map { it.refreshedPortion(targets.targetKcal, today).also { m -> database.members().save(m) } }
-        val settings = preferences.settings(members.flatMap { it.allergies })
+        val settings = preferences.settings(members.flatMap { it.allergies }).copy(acceptedSmartBuys = shopping.accepted())
         // Budget local d'une portion en euros France : portions × facteur de prix (spec 024).
         val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
         val start = maxOf(startDay, today)
@@ -245,7 +300,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             val ctx = settings.context(
                 targets.macros, profile.goal, profile.training?.sessionsPerWeek,
                 app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
-            )
+            ).copy(carried = shopping.carriedStock(start, pantry))
             val result = PlanGenerator(client).generateWeek(ctx, live.dayCount, pantry, recipes.map { it.dto }, onText = { text ->
                 // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.
                 if (text.length - parsedAt < 400) return@generateWeek
@@ -446,11 +501,12 @@ class AppModel(private val context: Context, private val database: ShreddishData
         val targets = plan.plan.targets ?: profile.targets(today) ?: return null
         val members = database.members().all()
         val settings = (database.preferences().read() ?: PreferencesEntity()).settings(members.flatMap { it.allergies })
+            .copy(acceptedSmartBuys = shopping.accepted())
         val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
         val ctx = settings.context(
             targets.macros, profile.goal, profile.training?.sessionsPerWeek,
             app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
-        ).copy(pantry = plan.plan.pantry)
+        ).copy(pantry = plan.plan.pantry, carried = shopping.carriedStock(plan.plan))
         return Triple(ctx, settings, share)
     }
 

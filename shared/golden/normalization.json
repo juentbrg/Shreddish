@@ -22083,6 +22083,19 @@
       ]
     },
     {
+      "basic" : "gluten de ble (seitan maison)",
+      "input" : "Gluten de blé (seitan maison)",
+      "singular" : "gluten de ble (seitan maison)",
+      "without_dashes" : "Gluten de blé (seitan maison)",
+      "words" : [
+        "gluten",
+        "de",
+        "ble",
+        "seitan",
+        "maison"
+      ]
+    },
+    {
       "basic" : "gnocchi a la pomme de terre, cuit",
       "input" : "Gnocchi à la pomme de terre, cuit",
       "singular" : "gnocchi a la pomme de terre, cuit",
@@ -37268,6 +37281,18 @@
       ]
     },
     {
+      "basic" : "proteines de soja texturees",
+      "input" : "Protéines de soja texturées",
+      "singular" : "proteine de soja texturee",
+      "without_dashes" : "Protéines de soja texturées",
+      "words" : [
+        "proteine",
+        "de",
+        "soja",
+        "texturee"
+      ]
+    },
+    {
       "basic" : "provolone",
       "input" : "Provolone",
       "singular" : "provolone",
@@ -51565,6 +51590,16 @@
       ]
     },
     {
+      "basic" : "gluten ble",
+      "input" : "gluten ble",
+      "singular" : "gluten ble",
+      "without_dashes" : "gluten ble",
+      "words" : [
+        "gluten",
+        "ble"
+      ]
+    },
+    {
       "basic" : "glutine",
       "input" : "glutine",
       "singular" : "glutine",
@@ -54389,6 +54424,16 @@
       "without_dashes" : "soja",
       "words" : [
         "soja"
+      ]
+    },
+    {
+      "basic" : "soja texture",
+      "input" : "soja texture",
+      "singular" : "soja texture",
+      "without_dashes" : "soja texture",
+      "words" : [
+        "soja",
+        "texture"
       ]
     },
     {

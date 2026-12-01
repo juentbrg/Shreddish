@@ -521,8 +521,8 @@ struct SharedPromptsGoldenTests {
                 "over_budget_feedback": feedback,
                 "variety_feedback": PromptBuilder.varietyFeedback([["poulet", "riz"], ["thon", "pâtes"]]),
                 "week_over_budget_feedback": PromptBuilder.weekOverBudgetFeedback(
-                    weekCostEur: 88.456, budgetEur: 60, mealCostEur: 7.1, limitEur: 3.5,
-                    expensive: Array(meals.flatMap(\.ingredients).prefix(2)), weekIngredients: meals.flatMap(\.ingredients).map(\.name)
+                    weekCostEur: 88.456, budgetEur: 60, mealCostEur: 7.1,
+                    drop: meals.flatMap(\.ingredients).prefix(2).map(\.name), weekIngredients: meals.flatMap(\.ingredients).map(\.name)
                 ),
             ])
         }
@@ -586,6 +586,13 @@ struct SharedDecodingGoldenTests {
             ("week", week.replacingOccurrences(of: #""kcal": 495"#, with: #""kcal": "495""#)),
             ("week", week.replacingOccurrences(of: #""type": "breakfast""#, with: #""type": null"#)),
             ("week", "{}"), ("week", ""), ("week", "pas du json"),
+            // Réponse compacte : ingrédients en lignes « nom | quantité unité » (rayon déduit).
+            ("meal", #"{"infeasible": null, "meal": {"type": "lunch", "name": "Poulet riz", "ingredients": ["#
+                + #""Blanc de poulet cru | 150 g", "Riz basmati cru | 80,5 g", "Œuf | 2 piece (60 g)", "Banane | 1 pièce", "#
+                + #""Lait demi-écrémé | 200 ml", "Haricots verts surgelés | 150 g"], "prep_minutes": 15, "kcal": 700, "#
+                + #""protein_g": 50, "carbs_g": 70, "fat_g": 15, "prep_session_ref": null, "time": "12:30"}}"#),
+            ("meal", #"{"infeasible": null, "meal": {"type": "lunch", "name": "Poulet", "ingredients": ["Poulet 150 g"], "#
+                + #""prep_minutes": 15, "kcal": 700, "protein_g": 50, "carbs_g": 70, "fat_g": 15, "prep_session_ref": null, "time": null}}"#),
             ("day", #"{"infeasible": "Aucun repas possible", "day": null}"#),
             ("day", #"{"infeasible": null, "day": {"day_offset": 2, "meals": []}}"#),
             ("meal", #"{"infeasible": "Allergie"}"#),
@@ -625,6 +632,9 @@ struct SharedDecodingGoldenTests {
             #"{"prep_sessions":[],"days":[{"day_offset":0,"meals":[{"type":"breakfast","kcal":495,"name":"Porridge","time":"08:00"},"#
                 + #"{"name":"Poulet riz","ingredients":[{"name":"Riz","quantity":80}],"kcal":653.5,"type":"lunch"}]},"#
                 + #"{"day_offset":1,"meals":[{"type":"dinner","name":"Dahl","kcal":-4.5e2,"time":"20:00"},{"type":"snack","name":"Skyr"#,
+            #"{"infeasible":null,"prep_sessions":[],"days":[{"day_offset":0,"meals":[{"type":"lunch","name":"Poulet riz","#
+                + #""ingredients":["Riz basmati cru | 80 g","Œuf | 2 piece (60 g)"],"prep_minutes":15,"kcal":650,"time":"12:30"},"#
+                + #"{"type":"dinner","name":"Dahl [maison]","ingredients":["Lentilles | 70 g","Riz | 6"#,
         ]
         var live: [[String: Any]] = []
         for text in streams {

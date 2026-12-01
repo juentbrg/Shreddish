@@ -30,7 +30,7 @@ pub const MAX_STRING_CHARS: usize = 1_000;
 /// Consignes système d'un schéma de réponse ; `None` : schéma inconnu.
 pub fn instructions(schema: &str) -> Option<&'static str> {
     match schema {
-        "WeekPlanResponse" | "DayPlanResponse" | "MealReplacementResponse" => Some(SYSTEM),
+        "WeekPlanResponse" | "DayPlanResponse" | "MealReplacementResponse" | "MealDraftResponse" => Some(SYSTEM),
         "RecipeResponse" => Some(RECIPE),
         "FoodMatchResponse" => Some(FOOD_MATCH),
         "PrepSessionResponse" => Some(PREP_SESSION),
@@ -56,7 +56,7 @@ pub fn check_input(schema: &str, input: &str) -> Result<(), AppError> {
     let expected = match schema {
         "WeekPlanResponse" => task == Some("week"),
         "DayPlanResponse" => task == Some("day"),
-        "MealReplacementResponse" => task == Some("replace_meal"),
+        "MealReplacementResponse" | "MealDraftResponse" => task == Some("replace_meal"),
         "FoodMatchResponse" => task == Some("food_match"),
         "RecipeResponse" => {
             task == Some("recipe") && object.get("meal").is_some_and(Value::is_object)
@@ -111,6 +111,7 @@ mod tests {
             "WeekPlanResponse",
             "DayPlanResponse",
             "MealReplacementResponse",
+            "MealDraftResponse",
             "RecipeResponse",
             "FoodMatchResponse",
         ] {
