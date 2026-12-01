@@ -61,7 +61,7 @@ public final class WeeklyPlan {
 
     /// Ticket estimé de la liste de courses (spec 013).
     public var shoppingSummary: ShoppingSummary {
-        ShoppingListBuilder.summary(shoppingItems.map(\.line))
+        ShoppingListBuilder.summary(shoppingItems.map(\.line), accepted: PlanHacks.accepted(planId: id))
     }
 
     /// Reste à acheter : prix des articles pas encore cochés (déjà chez soi ou dans le panier), spec 018.
@@ -71,7 +71,7 @@ public final class WeeklyPlan {
 
     /// Paquets entamés de la liste, à proposer comme ingrédients à écouler (spec 013).
     public var leftovers: [IngredientDTO] {
-        ShoppingListBuilder.leftovers(shoppingItems.map(\.line))
+        ShoppingListBuilder.leftovers(shoppingItems.map(\.line), accepted: PlanHacks.accepted(planId: id))
     }
 
     public var sortedDays: [DayPlan] { days.sorted { $0.offset < $1.offset } }
@@ -277,7 +277,9 @@ public final class ShoppingItem {
     }
 
     /// Paquets à acheter et reste (spec 013).
-    public var packing: Packing { ShoppingListBuilder.packing(key: key, quantity: totalQuantity, unit: unit) }
+    public var packing: Packing {
+        ShoppingListBuilder.packing(key: key, quantity: totalQuantity, unit: unit, accepted: PlanHacks.accepted(planId: plan?.id))
+    }
 
     /// Nom sans tirets et rayon corrigé d'après le nom (spec 008), pour les listes déjà enregistrées.
     func cleanUp(with clean: (String) -> String) {

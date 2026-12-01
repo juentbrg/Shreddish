@@ -115,7 +115,18 @@ public final class Profile {
         return BudgetProtein.perKg(for: input, budget: budget)
     }
 
-    /// Budget de l'appareil pour une portion, en euros France (préférences, foyer, niveau de prix, astuces).
+    /// Variété retenue (FR-2720) : réglage de l'utilisateur, sinon adaptée au budget ; équilibré sans préférences.
+    public func variety(clock: any AppClock) -> Variety {
+        guard let budget = deviceBudget() else { return Variety.choice() ?? .balanced }
+        return BudgetProtein.variety(for: input(clock: clock), budget: budget)
+    }
+
+    /// Variété que choisirait le réglage automatique, même avec un choix manuel (avertissement au-dessus).
+    public func adaptedVariety(clock: any AppClock) -> Variety? {
+        deviceBudget().map { BudgetProtein.adaptedVariety(for: input(clock: clock), budget: $0) }
+    }
+
+    /// Budget de l'appareil pour une portion, en euros France (préférences, foyer, niveau de prix, astuces, variété).
     private func deviceBudget() -> BudgetProtein.Budget? {
         guard let context = modelContext,
               let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return nil }
@@ -125,7 +136,8 @@ public final class Profile {
         let prompt = preferences.promptPreferences
         return BudgetProtein.Budget(
             weeklyCeilingEur: preferences.budgetCeiling / share, basis: .stored(), excluded: prompt.dislikedFoods,
-            allergies: prompt.allergies, diets: prompt.diets ?? [], accepted: Set(prompt.acceptedSmartBuys)
+            allergies: prompt.allergies, diets: prompt.diets ?? [], accepted: Set(prompt.acceptedSmartBuys),
+            variety: preferences.varietyChoice ?? .balanced, autoVariety: preferences.varietyChoice == nil
         )
     }
 }

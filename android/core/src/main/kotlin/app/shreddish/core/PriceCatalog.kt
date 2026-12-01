@@ -101,6 +101,10 @@ class PriceCatalog(
     }
 
     fun product(id: String) = productsById[id]
+
+    /** Codes Ciqual rattachés à un produit et leur part comestible, par code croissant. */
+    internal fun links(productId: String): List<Pair<Int, Double>> =
+        links.filterValues { it.product.id == productId }.toSortedMap().map { (code, link) -> code to link.edibleYield }
     fun smartBuy(productId: String) = smartBuys[productId]
 
     /** Tous les achats malins possibles, par identifiant du produit d'origine. */

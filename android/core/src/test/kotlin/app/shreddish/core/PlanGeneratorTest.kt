@@ -149,7 +149,7 @@ class PlanGeneratorTest {
     }
 
     private fun cheap(text: String) = text.replace("Boeuf, steak haché 5% MG cru", "Poulet, filet sans peau cru")
-        .replace("Thon, au naturel, appertisé, égoutté", "Poulet, filet sans peau cru")
+        .replace("Dinde, escalope crue", "Poulet, filet sans peau cru")
 
     /** Spec 027 : courses au-dessus du plafond à la génération : avertissement seulement, aucun appel de plus. */
     @Test

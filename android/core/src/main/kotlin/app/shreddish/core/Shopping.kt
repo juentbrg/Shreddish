@@ -45,7 +45,7 @@ enum class BudgetBasis(val raw: String) {
     companion object { fun of(raw: String?) = entries.firstOrNull { it.raw == raw } ?: CHECKOUT }
 }
 
-/** Liste de courses (portage de `ShoppingListBuilder.swift`). `accepted` : achats malins acceptés (spec 027). */
+/** Liste de courses (portage de `ShoppingListBuilder.swift`). `accepted` : achats malins du planning (spec 027, FR-2718). */
 object ShoppingListBuilder {
     private val FROZEN_PACKS = listOf(750.0, 1000.0)
     private const val FROZEN_SUFFIX = " surgele"
@@ -216,20 +216,20 @@ object ShoppingListBuilder {
         return s.zip(counts).filter { it.second > 0 }.map { PackCount(it.first, it.second) }
     }
 
-    fun summary(lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared): ShoppingSummary {
+    fun summary(lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): ShoppingSummary {
         var checkout = 0.0; var kept = 0.0; var wasted = 0.0
         for (line in lines) {
             checkout += line.costEur
-            val packing = packing(line.key, line.totalQuantity, line.unit, prices)
+            val packing = packing(line.key, line.totalQuantity, line.unit, prices, accepted)
             if (packing.perishable) wasted += packing.leftoverValue else kept += packing.leftoverValue
         }
         return ShoppingSummary(checkout, kept, wasted)
     }
 
-    fun leftovers(lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared): List<IngredientDTO> = lines.mapNotNull { line ->
-        val packing = packing(line.key, line.totalQuantity, line.unit, prices)
+    fun leftovers(lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): List<IngredientDTO> = lines.mapNotNull { line ->
+        val packing = packing(line.key, line.totalQuantity, line.unit, prices, accepted)
         if (packing.leftover < (if (line.unit == MeasureUnit.PIECE) 1.0 else 10.0)) return@mapNotNull null
-        val product = product(line.key, prices) ?: return@mapNotNull null
+        val product = product(line.key, prices, accepted) ?: return@mapNotNull null
         val food = prices.purchasedFood(product.id) ?: return@mapNotNull null
         val quantity = if (line.unit == MeasureUnit.PIECE) packing.leftover else (packing.leftover * food.second).roundedSwift()
         IngredientDTO(line.name, quantity, line.unit.raw, product.aisle, 0.0, pieceG = product.pieceG, foodCode = food.first)

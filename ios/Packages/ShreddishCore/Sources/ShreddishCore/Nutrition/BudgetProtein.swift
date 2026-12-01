@@ -14,7 +14,7 @@ public enum BudgetProtein {
         return perKg < floorPerKg - 1e-9
     }
 
-    /// Conditions du budget : plafond d'une semaine en euros France pour une portion, base, filtres et astuces.
+    /// Conditions du budget : plafond d'une semaine en euros France pour une portion, base, filtres, astuces, variété.
     public struct Budget: Sendable, Hashable {
         public var weeklyCeilingEur: Double
         public var basis: BudgetBasis
@@ -22,10 +22,13 @@ public enum BudgetProtein {
         public var allergies: [String]
         public var diets: [Diet]
         public var accepted: Set<String>
+        public var variety: Variety
+        /// Variété automatique (FR-2720) : `variety` ignorée, adaptée au budget.
+        public var autoVariety: Bool
 
         public init(
             weeklyCeilingEur: Double, basis: BudgetBasis = .checkout, excluded: [String] = [], allergies: [String] = [],
-            diets: [Diet] = [], accepted: Set<String> = []
+            diets: [Diet] = [], accepted: Set<String> = [], variety: Variety = .balanced, autoVariety: Bool = false
         ) {
             self.weeklyCeilingEur = weeklyCeilingEur
             self.basis = basis
@@ -33,12 +36,43 @@ public enum BudgetProtein {
             self.allergies = allergies
             self.diets = diets
             self.accepted = accepted
+            self.variety = variety
+            self.autoVariety = autoVariety
         }
+    }
+
+    /// Variété adaptée au budget (FR-2720) : marge du plafond sur le minimum d'une semaine en équilibré, protéines de
+    /// l'objectif (ou du réglage manuel).
+    public static func adaptedVariety(for input: ProfileInput, budget: Budget) -> Variety {
+        let key = "variety|\(input)|\(budget)"
+        if let cached = cache.value(for: key), let rank = cached { return Variety.allCases[Int(rank)] }
+        var balanced = budget
+        balanced.variety = .balanced
+        var result = Variety.balanced
+        if let minimum = minimum(input, perKg: input.proteinPerKg ?? input.goal.defaultProteinPerKg, budget: balanced), minimum > 0 {
+            result = Variety.adapted(budgetToMinimum: budget.weeklyCeilingEur / minimum)
+        }
+        cache.store(Double(result.rank), for: key)
+        return result
+    }
+
+    /// Variété retenue : réglage de l'utilisateur, sinon adaptée au budget.
+    public static func variety(for input: ProfileInput, budget: Budget) -> Variety {
+        budget.autoVariety ? adaptedVariety(for: input, budget: budget) : budget.variety
+    }
+
+    /// Budget à la variété retenue.
+    static func resolved(_ input: ProfileInput, _ budget: Budget) -> Budget {
+        var budget = budget
+        budget.variety = variety(for: input, budget: budget)
+        budget.autoVariety = false
+        return budget
     }
 
     /// g/kg adapté au budget ; `nil` : réglage manuel, valeur de l'objectif qui tient déjà, ou minimum inconnu.
     public static func perKg(for input: ProfileInput, budget: Budget) -> Double? {
         guard input.proteinPerKg == nil, budget.weeklyCeilingEur > 0 else { return nil }
+        let budget = resolved(input, budget)
         let key = "\(input)|\(budget)"
         if let cached = cache.value(for: key) { return cached }
         let startTenths = Int((input.goal.defaultProteinPerKg * 10).rounded())
@@ -58,7 +92,7 @@ public enum BudgetProtein {
 
     /// Le minimum estimé d'une semaine avec ce g/kg tient-il sous le plafond ? `nil` si minimum inconnu.
     public static func fits(_ input: ProfileInput, perKg: Double, budget: Budget) -> Bool? {
-        minimum(input, perKg: perKg, budget: budget).map { $0 <= budget.weeklyCeilingEur }
+        minimum(input, perKg: perKg, budget: resolved(input, budget)).map { $0 <= budget.weeklyCeilingEur }
     }
 
     static func minimum(_ input: ProfileInput, perKg: Double, budget: Budget) -> Double? {
@@ -67,7 +101,7 @@ public enum BudgetProtein {
         guard let targets = try? NutritionCalculator.targets(for: trial) else { return nil }
         let guide = BudgetGuide.make(
             targets: targets.macros, excluded: budget.excluded, allergies: budget.allergies, diets: budget.diets,
-            accepted: budget.accepted
+            accepted: budget.accepted, variety: budget.variety
         )
         return guide.floorPerDayEur > 0 ? guide.minimumEur(days: 7, basis: budget.basis) : nil
     }

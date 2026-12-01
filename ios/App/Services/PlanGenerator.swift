@@ -41,6 +41,10 @@ final class PlanGenerator {
         var carried: [IngredientDTO] = []
         /// Recettes sauvegardées à replacer (spec 014).
         var recipes: [MealDTO] = []
+        /// Achats malins appliqués d'office (spec 027, FR-2718) : recettes nommées et chiffrées comme le produit acheté.
+        var hacks: Set<String> = []
+        /// Achats malins du planning comptés dans le ticket (appliqués ou acceptés sur la carte des courses).
+        var shoppingAccepted: Set<String> = []
         /// Texte de la semaine reçu en flux (spec 017, FR-1717).
         var onText: (@Sendable (String) -> Void)?
     }
@@ -55,6 +59,8 @@ final class PlanGenerator {
         // Arrondi au centime : 137 CHF ÷ 1,37 = 99,999… sinon (spec 024).
         promptPreferences.weeklyBudgetEur = BudgetMath.cents(promptPreferences.weeklyBudgetEur / portions)
         promptPreferences.language = Self.outputLanguage
+        // Variété : réglage, sinon adaptée au budget (FR-2720).
+        promptPreferences.variety = profile.variety(clock: clock)
         var constraints = preferences.constraints(targets: targets.macros)
         constraints.weeklyBudgetEur /= portions
         return Context(
@@ -64,6 +70,13 @@ final class PlanGenerator {
             resolver: NutritionResolver(cache: matchCache, supplements: preferences.ownedSupplementDetails),
             oil: Self.allowedOil(preferences.constraints(targets: targets.macros))
         )
+    }
+
+    /// Astuces d'un planning dans le contexte : repères de l'IA, réécriture des recettes, ticket.
+    private func applyHacks(_ uses: [String: PlanHacks.Use], to ctx: inout Context) {
+        ctx.hacks = Set(uses.filter { $0.value == .applied }.keys)
+        ctx.shoppingAccepted = Set(uses.filter { $0.value != .declined }.keys)
+        ctx.preferences.acceptedSmartBuys = PlanHacks.guideAccepted(choices: SmartBuyChoices.all(), uses: uses).sorted()
     }
 
     /// Langue de l'appareil pour les plats et recettes ; nil en français (spec 017, FR-1712).
@@ -105,6 +118,14 @@ final class PlanGenerator {
         ctx.constraints.dayCount = dayCount
         ctx.pantry = Self.resolvedPantry(pantry, resolver: ctx.resolver)
         ctx.carried = PlanStore.carriedStock(before: startDay, declared: ctx.pantry, in: store)
+        // Astuces (FR-2718) : achats malins déjà acceptés appliqués d'office seulement en budget serré sans eux.
+        let hackUses = PlanHacks.atGeneration(
+            choices: SmartBuyChoices.all(),
+            tight: BudgetFloor.tight(
+                days: dayCount, profile: profile, preferences: preferences, clock: clock, in: store, withCuts: false
+            ) != nil
+        )
+        applyHacks(hackUses, to: &ctx)
         // Recette sauvegardée qui touche une allergie du foyer (ajoutée depuis) : jamais replacée.
         ctx.recipes = recipes.filter { AllergyGuard.conflict(in: $0, allergies: ctx.constraints.allergies) == nil }
         ctx.onText = onText
@@ -125,7 +146,7 @@ final class PlanGenerator {
         do {
             try PlanStore.saveWeek(
                 plan, startDay: startDay, targets: ctx.targets, createdAt: clock.now, today: clock.today,
-                pantry: ctx.pantry, in: store
+                pantry: ctx.pantry, hacks: hackUses, in: store
             )
         } catch {
             throw .unexpected("Enregistrement impossible")
@@ -251,6 +272,7 @@ final class PlanGenerator {
             // Ingrédients à écouler choisis pour ce jour, sinon ceux de la semaine.
             pantry: pantry.isEmpty ? plan.pantry : Self.resolvedPantry(pantry, resolver: ctx.resolver)
         )
+        applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let avoid = plan.days.flatMap(\.meals).map(\.name)
         let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
         let limit = BudgetMath.dayLimit(
@@ -281,7 +303,9 @@ final class PlanGenerator {
     ) async throws(AIError) -> [ValidationIssue] {
         guard let day = meal.day, let plan = day.plan else { throw .unexpected("Repas sans planning") }
         let portions = budgetShare(in: store)
-        let base = try context(profile: profile, preferences: preferences, portions: portions)
+        var planContext = try context(profile: profile, preferences: preferences, portions: portions)
+        applyHacks(PlanHacks.uses(planId: plan.id), to: &planContext)
+        let base = planContext
         let targets = plan.targets ?? base.targets
         let others = day.sortedMeals.filter { $0.persistentModelID != meal.persistentModelID }.map(\.dto)
         let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
@@ -326,6 +350,7 @@ final class PlanGenerator {
         let (resolved, verified) = resolvedWithParts(draft, resolver: base.resolver)
         let remaining = targets.macros - Totals.planned(others)
         var replacement = PortionAdjuster.adjust([resolved], to: remaining, resolver: base.resolver, oil: base.oil)[0]
+        replacement = BudgetHack.applied(to: replacement, hacks: base.hacks)
         // Étapes écrites pour les quantités d'avant ajustement : réécrites par le rédacteur de recettes.
         if !RecipeConsistency.stepsMatch(replacement) { replacement.steps = [] }
         do { try PlanStore.replaceMeal(meal, with: replacement, in: store) } catch { throw .unexpected("Enregistrement impossible") }
@@ -355,6 +380,7 @@ final class PlanGenerator {
             model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry,
             carried: PlanStore.carriedStock(for: plan, in: store)
         )
+        applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let days = plan.sortedDays
         let locked = Set(days.flatMap { day in
             day.sortedMeals.enumerated().filter { $0.element.status != .planned }.map { "\(day.offset)-\($0.offset)" }

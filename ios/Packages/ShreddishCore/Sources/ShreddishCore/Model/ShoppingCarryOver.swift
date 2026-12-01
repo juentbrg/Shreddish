@@ -31,7 +31,9 @@ extension PlanStore {
     private static func carriedStock(from previous: WeeklyPlan, declared: [IngredientDTO]) -> [IngredientDTO] {
         let bought = previous.shoppingItems.filter { $0.isChecked && !$0.packing.perishable }
         let names = Set(declared.map { TextNormalizer.singular($0.name) })
-        return ShoppingListBuilder.leftovers(bought.map(\.line)).filter { !names.contains(TextNormalizer.singular($0.name)) }
+        let accepted = PlanHacks.accepted(planId: previous.id)
+        return ShoppingListBuilder.leftovers(bought.map(\.line), accepted: accepted)
+            .filter { !names.contains(TextNormalizer.singular($0.name)) }
     }
 
     /// Courses du planning suivant recalculées après une coche (reste déjà acheté), coches conservées.

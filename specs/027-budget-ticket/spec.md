@@ -88,6 +88,41 @@ dans le prompt.
   Profil de référence (86,8 kg, sèche), plafond 60,50 € : 1,7 g/kg ; avec poulet entier accepté : 2,0 g/kg.
   Sèche avec réglage manuel sous 1,6 g/kg : note prioritaire en rouge « Attention, perte musculaire » (remonter à
   1,6 g/kg au moins) ; pas en prise de masse ni recomposition.
+- FR-2718 Astuces par planning (2026-12-01) : un « oui » à un achat malin (poulet entier, rôti de porc) ne s'applique
+  d'office que si, à la génération, le budget est serré : plafond de la période sous 1,15 × le minimum estimé sans
+  achat malin (le minimum est optimiste : à 55 €, « Routine », minimum sous le plafond mais tickets de 73 et 80 €
+  sans le rôti, évals du 2026-12-01). Les astuces sont aussi proposées avant de générer dès que le budget est
+  serré (le minimum n'est affiché que s'il dépasse le plafond) ; sinon jamais
+  d'office : la carte « Astuce pour payer moins cher » des courses le propose à chaque planning et sa réponse ne vaut
+  que pour lui (gardée aussi pour l'appareil). Réponses par planning dans `PlanHacks` (appliquée, acceptée, refusée ;
+  UserDefaults iOS, préférences « device » Android). Appliquée : `budget_guide` nomme le produit acheté (« Rôti de porc
+  dégraissé », « Poulet entier découpé ») au prix préparé, les recettes sont réécrites sous ce nom, rattachées au
+  morceau d'origine et chiffrées au kg préparé : coût des repas, ticket de l'accueil et courses concordent ; la ligne
+  de courses montre seulement la préparation (le client n'a jamais vu le morceau d'origine). Acceptée sur la carte :
+  « Au lieu de … » et « Revenir à … ». Seitan et soja texturé suivent toujours leur interrupteur. Constat du
+  2026-12-01 (A12, 55 €, rôti accepté de longue date) : filet mignon à 19 €/kg dans les 14 repas principaux, recettes
+  à 81 € face à un ticket de 62 €, rôti remplacé sans avoir été vu.
+- FR-2719 Façon de manger (2026-12-01), Préférences repas → « Comment tu veux manger ? » : routine (mêmes plats
+  souvent), équilibré (défaut), varié. Même composition de déjeuner ou dîner au plus 3 / 2 / 1 fois par semaine ; une
+  même protéine principale (source maigre qui apporte le plus de protéines au repas) dans au plus 50 / 35 / 25 % des
+  déjeuners et dîners (7 / 5 / 4 sur 14) ; au-delà, repas remplacés un par un avec un retour « prends une autre
+  source de protéines ». Consigne `variety` dans le prompt. Minimum estimé : sources maigres les moins chères mêlées
+  à parts égales, 2 / 3 / 4 selon la variété (varié un peu plus cher). Réglage de l'appareil. Thon et poissons en
+  conserve : 2 repas au plus, aussi dans la détection. Semaine : `budget_guide.main_protein_max_meals` (maximum par
+  protéine principale) ; remplacement : protéines déjà au maximum à éviter et 3 sources maigres encore possibles,
+  les moins chères, avec les repas restants. Évals du 2026-12-01 : 9 semaines sur 10 sans repas en trop.
+- FR-2720 Prix avant variété (2026-12-01) : réglage « Auto » par défaut, variété selon la marge du plafond sur le
+  minimum estimé en équilibré (sous 1,15 × : routine ; à partir de 1,6 × : varié ; équilibré entre les deux), comme
+  les protéines adaptées. Choix manuel gardé ; plus varié que l'automatique : « Avec ce réglage, ton budget risque de
+  ne pas suffire : le panier coûtera plus cher. » Toujours affiché : « Plus tu manges varié, plus le panier coûte
+  cher. » Ordre : santé, puis prix, puis variété. Une reprise de variété est refusée si elle fait passer ou monter
+  le ticket au-dessus du plafond, sauf pour retirer un poisson en conserve en trop (mercure) ; la réduction du coût
+  n'est bloquée que par des compositions répétées ou un poisson en conserve en trop, jamais par une autre protéine
+  plus présente.
+- FR-2721 Courses dans l'onboarding (2026-12-01) : après le profil (« Continuer »), étape « Tes courses » : budget
+  (mêmes réglages que Préférences repas), magasin et gamme, façon de manger (Auto par défaut) ; bouton « Calculer mes
+  besoins » toujours visible en bas, « Modifiable à tout moment dans Préférences repas. » Préférences enregistrées
+  avec le profil.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

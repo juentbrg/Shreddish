@@ -2,6 +2,7 @@
   "about" : "VarietyCheck, RecipeConsistency, SavedRecipeMatcher (Swift).",
   "meals" : [
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.6799999999999997,
@@ -75,6 +76,7 @@
       ]
     },
     {
+      "main_protein" : "coquille",
       "meal" : {
         "carbs_g" : 134,
         "cost_eur" : 6.5499999999999998,
@@ -161,6 +163,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.0499999999999998,
@@ -243,6 +246,7 @@
       ]
     },
     {
+      "main_protein" : "coquille",
       "meal" : {
         "carbs_g" : 22,
         "cost_eur" : 3.4300000000000002,
@@ -330,6 +334,7 @@
       ]
     },
     {
+      "main_protein" : "rouget",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.8799999999999999,
@@ -394,6 +399,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 9.8800000000000008,
@@ -490,6 +496,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.3099999999999996,
@@ -565,6 +572,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.5800000000000001,
@@ -638,6 +646,7 @@
       ]
     },
     {
+      "main_protein" : "gibier",
       "meal" : {
         "carbs_g" : 3,
         "cost_eur" : 2.1000000000000001,
@@ -721,6 +730,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 14.640000000000001,
@@ -804,6 +814,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 4.0099999999999998,
@@ -878,6 +889,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.29999999999999999,
@@ -940,6 +952,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.25,
@@ -1011,6 +1024,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 24,
         "cost_eur" : 0.98999999999999999,
@@ -1075,6 +1089,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 144,
         "cost_eur" : 5.2699999999999996,
@@ -1162,6 +1177,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.96,
@@ -1235,6 +1251,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.1600000000000001,
@@ -1315,6 +1332,7 @@
       ]
     },
     {
+      "main_protein" : "langoustine",
       "meal" : {
         "carbs_g" : 46,
         "cost_eur" : 3.7999999999999998,
@@ -1380,6 +1398,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 121,
         "cost_eur" : 3.75,
@@ -1466,6 +1485,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.1000000000000001,
@@ -1539,6 +1559,7 @@
       ]
     },
     {
+      "main_protein" : "fruit",
       "meal" : {
         "carbs_g" : 42,
         "cost_eur" : 2.8300000000000001,
@@ -1606,6 +1627,7 @@
       ]
     },
     {
+      "main_protein" : "oeuf",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 7.2199999999999998,
@@ -1690,6 +1712,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 197,
         "cost_eur" : 3.9100000000000001,
@@ -1776,6 +1799,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 73,
         "cost_eur" : 2.5099999999999998,
@@ -1842,6 +1866,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 20,
         "cost_eur" : 1.3899999999999999,
@@ -1916,6 +1941,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 174,
         "cost_eur" : 2.52,
@@ -1983,6 +2009,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.4800000000000004,
@@ -2067,6 +2094,7 @@
       ]
     },
     {
+      "main_protein" : "truite",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.0899999999999999,
@@ -2138,6 +2166,7 @@
       ]
     },
     {
+      "main_protein" : "cerf",
       "meal" : {
         "carbs_g" : 2,
         "cost_eur" : 3.8399999999999999,
@@ -2204,6 +2233,7 @@
       ]
     },
     {
+      "main_protein" : "cheval",
       "meal" : {
         "carbs_g" : 113,
         "cost_eur" : 2.48,
@@ -2270,6 +2300,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.48,
@@ -2333,6 +2364,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.45000000000000001,
@@ -2403,6 +2435,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.6000000000000001,
@@ -2477,6 +2510,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 7,
         "cost_eur" : 1.7,
@@ -2559,6 +2593,7 @@
       ]
     },
     {
+      "main_protein" : "dinde",
       "meal" : {
         "carbs_g" : 180,
         "cost_eur" : 5.75,
@@ -2634,6 +2669,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.6600000000000001,
@@ -2707,6 +2743,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 56,
         "cost_eur" : 1.74,
@@ -2773,6 +2810,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.2999999999999998,
@@ -2845,6 +2883,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.5800000000000001,
@@ -2909,6 +2948,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.7400000000000002,
@@ -2990,6 +3030,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 46,
         "cost_eur" : 2.3300000000000001,
@@ -3064,6 +3105,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 204,
         "cost_eur" : 3.3900000000000001,
@@ -3150,6 +3192,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 8,
         "cost_eur" : 6.0599999999999996,
@@ -3216,6 +3259,7 @@
       ]
     },
     {
+      "main_protein" : "crevette",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.6600000000000001,
@@ -3300,6 +3344,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 100,
         "cost_eur" : 2.8100000000000001,
@@ -3365,6 +3410,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 75,
         "cost_eur" : 1.6899999999999999,
@@ -3429,6 +3475,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 15,
         "cost_eur" : 2.9399999999999999,
@@ -3494,6 +3541,7 @@
       ]
     },
     {
+      "main_protein" : "veau",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.21,
@@ -3566,6 +3614,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.8700000000000001,
@@ -3647,6 +3696,7 @@
       ]
     },
     {
+      "main_protein" : "cabillaud",
       "meal" : {
         "carbs_g" : 262,
         "cost_eur" : 3.96,
@@ -3742,6 +3792,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.5099999999999998,
@@ -3823,6 +3874,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.2699999999999996,
@@ -3913,6 +3965,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 5,
         "cost_eur" : 1.5700000000000001,
@@ -3978,6 +4031,7 @@
       ]
     },
     {
+      "main_protein" : "cerf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.4500000000000002,
@@ -4049,6 +4103,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.9800000000000004,
@@ -4132,6 +4187,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 92,
         "cost_eur" : 4.4699999999999998,
@@ -4207,6 +4263,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 27,
         "cost_eur" : 3.8399999999999999,
@@ -4273,6 +4330,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.6200000000000001,
@@ -4345,6 +4403,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.1399999999999997,
@@ -4429,6 +4488,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.3999999999999999,
@@ -4493,6 +4553,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 120,
         "cost_eur" : 3.54,
@@ -4570,6 +4631,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 82,
         "cost_eur" : 5.21,
@@ -4636,6 +4698,7 @@
       ]
     },
     {
+      "main_protein" : "cabillaud",
       "meal" : {
         "carbs_g" : 71,
         "cost_eur" : 5.8700000000000001,
@@ -4720,6 +4783,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 45,
         "cost_eur" : 4.8499999999999996,
@@ -4786,6 +4850,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.4399999999999999,
@@ -4850,6 +4915,7 @@
       ]
     },
     {
+      "main_protein" : "crevette",
       "meal" : {
         "carbs_g" : 114,
         "cost_eur" : 4.5300000000000002,
@@ -4934,6 +5000,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 237,
         "cost_eur" : 6.8200000000000003,
@@ -5009,6 +5076,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.6699999999999999,
@@ -5072,6 +5140,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 71,
         "cost_eur" : 1.6200000000000001,
@@ -5137,6 +5206,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.26,
@@ -5218,6 +5288,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 103,
         "cost_eur" : 4.2699999999999996,
@@ -5283,6 +5354,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.49,
@@ -5356,6 +5428,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.05,
@@ -5419,6 +5492,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.8200000000000003,
@@ -5501,6 +5575,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 23,
         "cost_eur" : 4.0999999999999996,
@@ -5576,6 +5651,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 19,
         "cost_eur" : 9.1199999999999992,
@@ -5664,6 +5740,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 194,
         "cost_eur" : 4.54,
@@ -5730,6 +5807,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 271,
         "cost_eur" : 3.04,
@@ -5805,6 +5883,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.27000000000000002,
@@ -5868,6 +5947,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 2.8199999999999998,
@@ -5941,6 +6021,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.5,
@@ -6024,6 +6105,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 43,
         "cost_eur" : 2.1099999999999999,
@@ -6098,6 +6180,7 @@
       ]
     },
     {
+      "main_protein" : "crevette",
       "meal" : {
         "carbs_g" : 38,
         "cost_eur" : 8.8900000000000006,
@@ -6171,6 +6254,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.60999999999999999,
@@ -6243,6 +6327,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 5.6100000000000003,
@@ -6309,6 +6394,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 36,
         "cost_eur" : 5.3499999999999996,
@@ -6385,6 +6471,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.77,
@@ -6465,6 +6552,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.26,
@@ -6536,6 +6624,7 @@
       ]
     },
     {
+      "main_protein" : "lieu",
       "meal" : {
         "carbs_g" : 35,
         "cost_eur" : 8.6699999999999999,
@@ -6621,6 +6710,7 @@
       ]
     },
     {
+      "main_protein" : "foie",
       "meal" : {
         "carbs_g" : 8,
         "cost_eur" : 11.68,
@@ -6695,6 +6785,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.8600000000000003,
@@ -6771,6 +6862,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.3300000000000001,
@@ -6854,6 +6946,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 26,
         "cost_eur" : 1.5900000000000001,
@@ -6929,6 +7022,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.3099999999999996,
@@ -7004,6 +7098,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 139,
         "cost_eur" : 10.51,
@@ -7072,6 +7167,7 @@
       ]
     },
     {
+      "main_protein" : "tripe",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.6099999999999999,
@@ -7154,6 +7250,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.0900000000000001,
@@ -7218,6 +7315,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 16.219999999999999,
@@ -7302,6 +7400,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 334,
         "cost_eur" : 11.369999999999999,
@@ -7389,6 +7488,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 22,
         "cost_eur" : 2.6899999999999999,
@@ -7455,6 +7555,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 69,
         "cost_eur" : 3.6200000000000001,
@@ -7539,6 +7640,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 107,
         "cost_eur" : 0.91000000000000003,
@@ -7604,6 +7706,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 246,
         "cost_eur" : 1.78,
@@ -7669,6 +7772,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 44,
         "cost_eur" : 4.8499999999999996,
@@ -7755,6 +7859,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.23,
@@ -7819,6 +7924,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.75,
@@ -7911,6 +8017,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 43,
         "cost_eur" : 1.8999999999999999,
@@ -7975,6 +8082,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 174,
         "cost_eur" : 4.9000000000000004,
@@ -8069,6 +8177,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 89,
         "cost_eur" : 9.2799999999999994,
@@ -8156,6 +8265,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.2,
@@ -8220,6 +8330,7 @@
       ]
     },
     {
+      "main_protein" : "dinde",
       "meal" : {
         "carbs_g" : 89,
         "cost_eur" : 5.4400000000000004,
@@ -8304,6 +8415,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 59,
         "cost_eur" : 3.4199999999999999,
@@ -8380,6 +8492,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.0999999999999996,
@@ -8462,6 +8575,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.5599999999999996,
@@ -8526,6 +8640,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.3399999999999999,
@@ -8606,6 +8721,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.6699999999999999,
@@ -8670,6 +8786,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 144,
         "cost_eur" : 2.2799999999999998,
@@ -8735,6 +8852,7 @@
       ]
     },
     {
+      "main_protein" : "ecrevisse",
       "meal" : {
         "carbs_g" : 27,
         "cost_eur" : 3,
@@ -8800,6 +8918,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.7599999999999998,
@@ -8883,6 +9002,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 30,
         "cost_eur" : 6.0899999999999999,
@@ -8967,6 +9087,7 @@
       ]
     },
     {
+      "main_protein" : "baudroie",
       "meal" : {
         "carbs_g" : 220,
         "cost_eur" : 7.7000000000000002,
@@ -9043,6 +9164,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 26,
         "cost_eur" : 0.70999999999999996,
@@ -9107,6 +9229,7 @@
       ]
     },
     {
+      "main_protein" : "brochette",
       "meal" : {
         "carbs_g" : 71,
         "cost_eur" : 2.9300000000000002,
@@ -9173,6 +9296,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.2200000000000002,
@@ -9255,6 +9379,7 @@
       ]
     },
     {
+      "main_protein" : "dorade",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.8799999999999999,
@@ -9328,6 +9453,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 44,
         "cost_eur" : 2.4100000000000001,
@@ -9413,6 +9539,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.53,
@@ -9476,6 +9603,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 9.0800000000000001,
@@ -9551,6 +9679,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 64,
         "cost_eur" : 4.9100000000000001,
@@ -9627,6 +9756,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 118,
         "cost_eur" : 2.1600000000000001,
@@ -9693,6 +9823,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 20.52,
@@ -9765,6 +9896,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 88,
         "cost_eur" : 2.5,
@@ -9830,6 +9962,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 22.510000000000002,
@@ -9913,6 +10046,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 71,
         "cost_eur" : 2.9700000000000002,
@@ -9989,6 +10123,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 62,
         "cost_eur" : 3.46,
@@ -10075,6 +10210,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.1599999999999999,
@@ -10140,6 +10276,7 @@
       ]
     },
     {
+      "main_protein" : "extrait",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.0199999999999996,
@@ -10225,6 +10362,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.6500000000000004,
@@ -10298,6 +10436,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 4,
         "cost_eur" : 1.5800000000000001,
@@ -10362,6 +10501,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.8799999999999999,
@@ -10419,6 +10559,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.1299999999999999,
@@ -10481,6 +10622,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 10.029999999999999,
@@ -10564,6 +10706,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.0600000000000001,
@@ -10637,6 +10780,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 126,
         "cost_eur" : 5.1399999999999997,
@@ -10723,6 +10867,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.6200000000000001,
@@ -10798,6 +10943,7 @@
       ]
     },
     {
+      "main_protein" : "poule",
       "meal" : {
         "carbs_g" : 8,
         "cost_eur" : 2.9199999999999999,
@@ -10862,6 +11008,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.0700000000000001,
@@ -10943,6 +11090,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.1499999999999999,
@@ -11007,6 +11155,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.6600000000000001,
@@ -11081,6 +11230,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 103,
         "cost_eur" : 2.2799999999999998,
@@ -11147,6 +11297,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.4100000000000001,
@@ -11212,6 +11363,7 @@
       ]
     },
     {
+      "main_protein" : "cheval",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 10.789999999999999,
@@ -11295,6 +11447,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 3,
         "cost_eur" : 2.5099999999999998,
@@ -11360,6 +11513,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 36,
         "cost_eur" : 4.2400000000000002,
@@ -11435,6 +11589,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 237,
         "cost_eur" : 8.4199999999999999,
@@ -11511,6 +11666,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.0499999999999998,
@@ -11585,6 +11741,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.5,
@@ -11648,6 +11805,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 32,
         "cost_eur" : 10.98,
@@ -11713,6 +11871,7 @@
       ]
     },
     {
+      "main_protein" : "foie",
       "meal" : {
         "carbs_g" : 6,
         "cost_eur" : 1.98,
@@ -11778,6 +11937,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 9.1799999999999997,
@@ -11850,6 +12010,7 @@
       ]
     },
     {
+      "main_protein" : "cabillaud",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.46,
@@ -11923,6 +12084,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 76,
         "cost_eur" : 3.1099999999999999,
@@ -11998,6 +12160,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 20.800000000000001,
@@ -12071,6 +12234,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 51,
         "cost_eur" : 5.0700000000000003,
@@ -12156,6 +12320,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 42,
         "cost_eur" : 2.0299999999999998,
@@ -12222,6 +12387,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 11,
         "cost_eur" : 3.2000000000000002,
@@ -12296,6 +12462,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 53,
         "cost_eur" : 4.2300000000000004,
@@ -12380,6 +12547,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 27,
         "cost_eur" : 1.78,
@@ -12455,6 +12623,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 63,
         "cost_eur" : 2.3399999999999999,
@@ -12529,6 +12698,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.5099999999999998,
@@ -12611,6 +12781,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.48,
@@ -12672,6 +12843,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 21,
         "cost_eur" : 2.7400000000000002,
@@ -12747,6 +12919,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 164,
         "cost_eur" : 1.22,
@@ -12814,6 +12987,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 309,
         "cost_eur" : 3.6400000000000001,
@@ -12890,6 +13064,7 @@
       ]
     },
     {
+      "main_protein" : "ecrevisse",
       "meal" : {
         "carbs_g" : 207,
         "cost_eur" : 4.1799999999999997,
@@ -12974,6 +13149,7 @@
       ]
     },
     {
+      "main_protein" : "rouget",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.0700000000000003,
@@ -13056,6 +13232,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 100,
         "cost_eur" : 2.9399999999999999,
@@ -13131,6 +13308,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 8,
         "cost_eur" : 2.4399999999999999,
@@ -13195,6 +13373,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 2.29,
@@ -13270,6 +13449,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 85,
         "cost_eur" : 7.3300000000000001,
@@ -13337,6 +13517,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 28,
         "cost_eur" : 4.79,
@@ -13421,6 +13602,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.5500000000000007,
@@ -13507,6 +13689,7 @@
       ]
     },
     {
+      "main_protein" : "gibier",
       "meal" : {
         "carbs_g" : 52,
         "cost_eur" : 4.3499999999999996,
@@ -13573,6 +13756,7 @@
       ]
     },
     {
+      "main_protein" : "baudroie",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.8599999999999999,
@@ -13636,6 +13820,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 258,
         "cost_eur" : 4.9199999999999999,
@@ -13702,6 +13887,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.5099999999999998,
@@ -13766,6 +13952,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.9399999999999999,
@@ -13850,6 +14037,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.8899999999999999,
@@ -13922,6 +14110,7 @@
       ]
     },
     {
+      "main_protein" : "jambon",
       "meal" : {
         "carbs_g" : 14,
         "cost_eur" : 4.1200000000000001,
@@ -13997,6 +14186,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 63,
         "cost_eur" : 6.0800000000000001,
@@ -14083,6 +14273,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 53,
         "cost_eur" : 1.72,
@@ -14166,6 +14357,7 @@
       ]
     },
     {
+      "main_protein" : "thon",
       "meal" : {
         "carbs_g" : 201,
         "cost_eur" : 4.7300000000000004,
@@ -14242,6 +14434,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.54,
@@ -14301,6 +14494,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 135,
         "cost_eur" : 13.390000000000001,
@@ -14386,6 +14580,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 25,
         "cost_eur" : 2.46,
@@ -14451,6 +14646,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.1600000000000001,
@@ -14525,6 +14721,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.3500000000000001,
@@ -14606,6 +14803,7 @@
       ]
     },
     {
+      "main_protein" : "hareng",
       "meal" : {
         "carbs_g" : 45,
         "cost_eur" : 4.6500000000000004,
@@ -14672,6 +14870,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 35,
         "cost_eur" : 4.54,
@@ -14748,6 +14947,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.6399999999999997,
@@ -14831,6 +15031,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.4000000000000004,
@@ -14905,6 +15106,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.3999999999999999,
@@ -14978,6 +15180,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 7.7199999999999998,
@@ -15062,6 +15265,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 37,
         "cost_eur" : 16.149999999999999,
@@ -15138,6 +15342,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 33,
         "cost_eur" : 3,
@@ -15212,6 +15417,7 @@
       ]
     },
     {
+      "main_protein" : "rognon",
       "meal" : {
         "carbs_g" : 87,
         "cost_eur" : 2.8500000000000001,
@@ -15297,6 +15503,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.2200000000000002,
@@ -15376,6 +15583,7 @@
       ]
     },
     {
+      "main_protein" : "homard",
       "meal" : {
         "carbs_g" : 38,
         "cost_eur" : 4.21,
@@ -15460,6 +15668,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 61,
         "cost_eur" : 2.6600000000000001,
@@ -15526,6 +15735,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 175,
         "cost_eur" : 2.7400000000000002,
@@ -15600,6 +15810,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.2999999999999998,
@@ -15680,6 +15891,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.29,
@@ -15752,6 +15964,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 22,
         "cost_eur" : 2.1800000000000002,
@@ -15816,6 +16029,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.46,
@@ -15890,6 +16104,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.7199999999999998,
@@ -15957,6 +16172,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.8400000000000001,
@@ -16020,6 +16236,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.3899999999999999,
@@ -16084,6 +16301,7 @@
       ]
     },
     {
+      "main_protein" : "saumon",
       "meal" : {
         "carbs_g" : 12,
         "cost_eur" : 4.5700000000000003,
@@ -16158,6 +16376,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 51,
         "cost_eur" : 8.1400000000000006,
@@ -16224,6 +16443,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 8.2200000000000006,
@@ -16308,6 +16528,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 5.1799999999999997,
@@ -16382,6 +16603,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 0.64000000000000001,
@@ -16461,6 +16683,7 @@
       ]
     },
     {
+      "main_protein" : "orphie",
       "meal" : {
         "carbs_g" : 29,
         "cost_eur" : 5.3099999999999996,
@@ -16537,6 +16760,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 2.04,
@@ -16616,6 +16840,7 @@
       ]
     },
     {
+      "main_protein" : "poulet",
       "meal" : {
         "carbs_g" : 36,
         "cost_eur" : 4.7400000000000002,
@@ -16682,6 +16907,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 128,
         "cost_eur" : 4.54,
@@ -16765,6 +16991,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.2999999999999998,
@@ -16824,6 +17051,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.0800000000000001,
@@ -16908,6 +17136,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 69,
         "cost_eur" : 2.3799999999999999,
@@ -16974,6 +17203,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 11,
         "cost_eur" : 2.9700000000000002,
@@ -17049,6 +17279,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 1.3200000000000001,
@@ -17113,6 +17344,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.4100000000000001,
@@ -17186,6 +17418,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 5,
         "cost_eur" : 1.22,
@@ -17252,6 +17485,7 @@
       ]
     },
     {
+      "main_protein" : "roussette",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 4.4400000000000004,
@@ -17335,6 +17569,7 @@
       ]
     },
     {
+      "main_protein" : "coquille",
       "meal" : {
         "carbs_g" : 37,
         "cost_eur" : 6.4199999999999999,
@@ -17401,6 +17636,7 @@
       ]
     },
     {
+      "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 6.1900000000000004,
@@ -17475,6 +17711,7 @@
       ]
     },
     {
+      "main_protein" : "porc",
       "meal" : {
         "carbs_g" : 29,
         "cost_eur" : 3.8599999999999999,
@@ -17549,6 +17786,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 3,
         "cost_eur" : 1.5600000000000001,
@@ -17615,6 +17853,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 3.8500000000000001,
@@ -17690,6 +17929,7 @@
       ]
     },
     {
+      "main_protein" : "",
       "meal" : {
         "carbs_g" : 50,
         "cost_eur" : 15.74,
@@ -25973,6 +26213,116 @@
             "saumon"
           ]
         ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cerf"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cerf"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cerf"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "galette",
+              "goyave"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "avocat"
+            ]
+          }
+        ]
       }
     },
     {
@@ -27399,6 +27749,55 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 1,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lait",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "bouillon",
+              "miso",
+              "vin",
+              "whey"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "fougasse",
+              "fromage"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "glace",
+              "oeuf",
+              "thon"
+            ]
+          }
+        ]
       }
     },
     {
@@ -28742,6 +29141,50 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crouton"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "boeuf",
+              "veau"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "amarante",
+              "comte"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "sandwich"
+            ]
+          }
+        ]
       }
     },
     {
@@ -30145,6 +30588,75 @@
             "panai"
           ]
         ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "lentille",
+              "maquereau"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "gateau",
+              "maquereau",
+              "panai"
+            ]
+          }
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "lentille",
+              "maquereau"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "gateau",
+              "maquereau",
+              "panai"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "lentille",
+              "maquereau"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "gateau",
+              "maquereau",
+              "panai"
+            ]
+          }
+        ]
       }
     },
     {
@@ -31521,6 +32033,35 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "galette",
+              "petale",
+              "vodka"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "buche",
+              "rouget"
+            ]
+          }
+        ]
       }
     },
     {
@@ -32894,6 +33435,84 @@
             "viande"
           ]
         ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "flocon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "boulgour",
+              "viande"
+            ]
+          }
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "flocon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "boulgour",
+              "viande"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "flocon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "boulgour",
+              "viande"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cerf"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "laurier",
+              "saumon"
+            ]
+          }
+        ]
       }
     },
     {
@@ -34259,6 +34878,25 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "confiture",
+              "yaourt"
+            ]
+          }
+        ]
       }
     },
     {
@@ -35584,6 +36222,53 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "lentille",
+              "maquereau"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "gateau",
+              "maquereau",
+              "panai"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "biscuit",
+              "kiwi"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "specialite"
+            ]
+          }
+        ]
       }
     },
     {
@@ -36940,6 +37625,35 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "jambon",
+              "raisin",
+              "semoule"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "sprat"
+            ]
+          }
+        ]
       }
     },
     {
@@ -38419,6 +39133,146 @@
             "pain",
             "pomme"
           ]
+        ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "oeuf",
+              "pate",
+              "poi"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "fromage",
+              "pain",
+              "pomme"
+            ]
+          }
         ]
       }
     },
@@ -39932,6 +40786,56 @@
             "semoule"
           ]
         ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "jambon",
+              "raisin",
+              "semoule"
+            ]
+          }
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "jambon",
+              "raisin",
+              "semoule"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "haricot",
+              "jambon",
+              "raisin",
+              "semoule"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "sprat"
+            ]
+          }
+        ]
       }
     },
     {
@@ -41301,6 +42205,52 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "brioche",
+              "compote",
+              "patate",
+              "whey"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "baudroie"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "jambon",
+              "specialite"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "pate"
+            ]
+          }
+        ]
       }
     },
     {
@@ -42630,6 +43580,24 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crouton"
+            ]
+          }
+        ]
       }
     },
     {
@@ -44091,6 +45059,32 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "sandwich"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "avocat"
+            ]
+          }
+        ]
       }
     },
     {
@@ -45475,6 +46469,34 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "confiture",
+              "yaourt"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "banane",
+              "brick"
+            ]
+          }
+        ]
       }
     },
     {
@@ -46862,6 +47884,136 @@
             "cereale"
           ]
         ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lait",
+              "saumon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "bouillon",
+              "miso",
+              "vin",
+              "whey"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pain"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "cereale"
+            ]
+          }
+        ]
       }
     },
     {
@@ -48174,6 +49326,54 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "biscuit",
+              "cheval",
+              "fromage"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "riz"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "pate",
+              "roussette",
+              "sandwich"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "boeuf",
+              "haricot",
+              "homard"
+            ]
+          }
+        ]
       }
     },
     {
@@ -49602,6 +50802,27 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "agneau",
+              "biscuit",
+              "haricot",
+              "lin"
+            ]
+          }
+        ]
       }
     },
     {
@@ -50961,6 +52182,26 @@
       ],
       "repeated" : {
 
+      },
+      "repeats" : {
+        "balanced" : [
+
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cafe",
+              "porc",
+              "potatoe"
+            ]
+          }
+        ]
       }
     },
     {
@@ -52334,6 +53575,3226 @@
           [
             "avocat"
           ]
+        ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "galette",
+              "goyave"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "avocat"
+            ]
+          }
+        ],
+        "routine" : [
+
+        ],
+        "varied" : [
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cafe",
+              "porc",
+              "potatoe"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "galette",
+              "goyave"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "avocat"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "crevette",
+              "galette",
+              "goyave"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 3,
+            "protein" : "",
+            "signature" : [
+              "avocat"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "days" : [
+        {
+          "day_offset" : 0,
+          "meals" : [
+            {
+              "carbs_g" : 8,
+              "cost_eur" : 6.0599999999999996,
+              "fat_g" : 78,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.6799999999999999,
+                  "food_code" : 28105,
+                  "name" : "Porc  carré cuit",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 3.5800000000000001,
+                  "food_code" : 28476,
+                  "name" : "Porc  maigre 80/20 cru",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 20132,
+                  "name" : "Potimarron  chair sans peau",
+                  "quantity" : 200,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                }
+              ],
+              "kcal" : 1242,
+              "name" : "Repas 10-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 125,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 82,
+              "cost_eur" : 5.21,
+              "fat_g" : 23,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.14999999999999999,
+                  "food_code" : 18160,
+                  "name" : "Café au lait  café crème ou cappuccino",
+                  "quantity" : 80,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.5,
+                  "food_code" : 4052,
+                  "name" : "Potatoes ou wedges ou quartiers de pommes de terre épicés  surgelées",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 4.5599999999999996,
+                  "food_code" : 28204,
+                  "name" : "porc filet",
+                  "quantity" : 240,
+                  "unit" : "g",
+                  "unit_price_eur" : 19
+                }
+              ],
+              "kcal" : 804,
+              "name" : "Repas 15-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 64,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 1,
+          "meals" : [
+            {
+              "carbs_g" : 14,
+              "cost_eur" : 2.8199999999999998,
+              "fat_g" : 127,
+              "ingredients" : [
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.02,
+                  "food_code" : 2023,
+                  "name" : "Jus de mangue  frais",
+                  "quantity" : 10,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.78000000000000003,
+                  "food_code" : 28300,
+                  "name" : "Rôti ou côtes de porc",
+                  "quantity" : 90,
+                  "unit" : "g",
+                  "unit_price_eur" : 8.7100000000000009
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.58999999999999997,
+                  "food_code" : 20034,
+                  "name" : "Oignons",
+                  "quantity" : 200,
+                  "unit" : "g",
+                  "unit_price_eur" : 2.9500000000000002
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 1.4299999999999999,
+                  "food_code" : 16030,
+                  "name" : "cacao",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 11.92
+                }
+              ],
+              "kcal" : 1300,
+              "name" : "Repas 19-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 22,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 89,
+              "cost_eur" : 9.2799999999999994,
+              "fat_g" : 157,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.52,
+                  "food_code" : 28010,
+                  "name" : "Épaule de porc  cuite",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 5.3700000000000001,
+                  "food_code" : 28476,
+                  "name" : "Porc  maigre 80/20 cru",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.19,
+                  "food_code" : 18003,
+                  "name" : "cafe",
+                  "quantity" : 105,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0.35999999999999999,
+                  "food_code" : 4101,
+                  "name" : "Patate douce  pulpe",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 2.9900000000000002
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.83999999999999997,
+                  "food_code" : 30996,
+                  "name" : "Confiture d'abricot  allégée en sucres",
+                  "quantity" : 115,
+                  "unit" : "g",
+                  "unit_price_eur" : 7.2699999999999996
+                }
+              ],
+              "kcal" : 2613,
+              "name" : "Repas 27-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 187,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 2,
+          "meals" : [
+            {
+              "carbs_g" : 62,
+              "cost_eur" : 3.46,
+              "fat_g" : 25,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.6799999999999999,
+                  "food_code" : 28300,
+                  "name" : "Rôti ou côtes de porc",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.96999999999999997,
+                  "food_code" : 22050,
+                  "name" : "Oeuf de caille  cru",
+                  "quantity" : 65,
+                  "unit" : "ml",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.35999999999999999,
+                  "food_code" : 20072,
+                  "name" : "Petits pois",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.5699999999999998
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.01,
+                  "food_code" : 1022,
+                  "name" : "Cocktail type punch  16% alcool",
+                  "quantity" : 6,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.44,
+                  "food_code" : 32130,
+                  "name" : "Blé khorasan complet soufflé",
+                  "quantity" : 60,
+                  "unit" : "g",
+                  "unit_price_eur" : 7.2699999999999996
+                }
+              ],
+              "kcal" : 785,
+              "name" : "Repas 33-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 71,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 61,
+              "cost_eur" : 2.6600000000000001,
+              "fat_g" : 30,
+              "ingredients" : [
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 25431,
+                  "name" : "Sandwich baguette  thon crudités mayonnaise",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0.5,
+                  "food_code" : 53200,
+                  "name" : "Taro  tubercule",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.3600000000000001,
+                  "food_code" : 28100,
+                  "name" : "Porc haché",
+                  "quantity" : 195,
+                  "unit" : "g",
+                  "unit_price_eur" : 6.9699999999999998
+                }
+              ],
+              "kcal" : 726,
+              "name" : "Repas 52-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 51,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 3,
+          "meals" : [
+            {
+              "carbs_g" : 11,
+              "cost_eur" : 2.9700000000000002,
+              "fat_g" : 35,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1,
+                  "food_code" : 28301,
+                  "name" : "Porc  rôti cuit",
+                  "quantity" : 115,
+                  "unit" : "ml",
+                  "unit_price_eur" : 8.7100000000000009
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.4199999999999999,
+                  "food_code" : 28910,
+                  "name" : "Jambon cuit  choix",
+                  "quantity" : 95,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.26000000000000001,
+                  "food_code" : 12306,
+                  "name" : "Fromage blanc fondu en portion (carré)  non enrichi en vitamines",
+                  "quantity" : 90,
+                  "unit" : "g",
+                  "unit_price_eur" : 2.9199999999999999
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.28999999999999998,
+                  "food_code" : 13034,
+                  "name" : "Oranges",
+                  "quantity" : 70,
+                  "unit" : "ml",
+                  "unit_price_eur" : 4.1699999999999999
+                }
+              ],
+              "kcal" : 610,
+              "name" : "Repas 57-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 62,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 29,
+              "cost_eur" : 3.8599999999999999,
+              "fat_g" : 68,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 1.1699999999999999,
+                  "food_code" : 13034,
+                  "name" : "orange",
+                  "quantity" : 280,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.1699999999999999
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.49,
+                  "food_code" : 8328,
+                  "name" : "Foie gras  canard",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.71999999999999997,
+                  "food_code" : 20125,
+                  "name" : "Champignon de Paris ou champignon de couche  sauté/poêlé",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.71999999999999997
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.47999999999999998,
+                  "food_code" : 28300,
+                  "name" : "Rôti ou côtes de porc",
+                  "quantity" : 55,
+                  "unit" : "g",
+                  "unit_price_eur" : 8.7100000000000009
+                }
+              ],
+              "kcal" : 847,
+              "name" : "Repas 59-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 26,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 4,
+          "meals" : [
+            {
+              "carbs_g" : 8,
+              "cost_eur" : 6.0599999999999996,
+              "fat_g" : 78,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.6799999999999999,
+                  "food_code" : 28105,
+                  "name" : "Porc  carré cuit",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 3.5800000000000001,
+                  "food_code" : 28476,
+                  "name" : "Porc  maigre 80/20 cru",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 20132,
+                  "name" : "Potimarron  chair sans peau",
+                  "quantity" : 200,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                }
+              ],
+              "kcal" : 1242,
+              "name" : "Repas 10-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 125,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 82,
+              "cost_eur" : 5.21,
+              "fat_g" : 23,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.14999999999999999,
+                  "food_code" : 18160,
+                  "name" : "Café au lait  café crème ou cappuccino",
+                  "quantity" : 80,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.5,
+                  "food_code" : 4052,
+                  "name" : "Potatoes ou wedges ou quartiers de pommes de terre épicés  surgelées",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 4.5599999999999996,
+                  "food_code" : 28204,
+                  "name" : "porc filet",
+                  "quantity" : 240,
+                  "unit" : "g",
+                  "unit_price_eur" : 19
+                }
+              ],
+              "kcal" : 804,
+              "name" : "Repas 15-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 64,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 5,
+          "meals" : [
+            {
+              "carbs_g" : 14,
+              "cost_eur" : 2.8199999999999998,
+              "fat_g" : 127,
+              "ingredients" : [
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.02,
+                  "food_code" : 2023,
+                  "name" : "Jus de mangue  frais",
+                  "quantity" : 10,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.78000000000000003,
+                  "food_code" : 28300,
+                  "name" : "Rôti ou côtes de porc",
+                  "quantity" : 90,
+                  "unit" : "g",
+                  "unit_price_eur" : 8.7100000000000009
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.58999999999999997,
+                  "food_code" : 20034,
+                  "name" : "Oignons",
+                  "quantity" : 200,
+                  "unit" : "g",
+                  "unit_price_eur" : 2.9500000000000002
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 1.4299999999999999,
+                  "food_code" : 16030,
+                  "name" : "cacao",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 11.92
+                }
+              ],
+              "kcal" : 1300,
+              "name" : "Repas 19-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 22,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 89,
+              "cost_eur" : 9.2799999999999994,
+              "fat_g" : 157,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.52,
+                  "food_code" : 28010,
+                  "name" : "Épaule de porc  cuite",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 5.3700000000000001,
+                  "food_code" : 28476,
+                  "name" : "Porc  maigre 80/20 cru",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.19,
+                  "food_code" : 18003,
+                  "name" : "cafe",
+                  "quantity" : 105,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0.35999999999999999,
+                  "food_code" : 4101,
+                  "name" : "Patate douce  pulpe",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 2.9900000000000002
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.83999999999999997,
+                  "food_code" : 30996,
+                  "name" : "Confiture d'abricot  allégée en sucres",
+                  "quantity" : 115,
+                  "unit" : "g",
+                  "unit_price_eur" : 7.2699999999999996
+                }
+              ],
+              "kcal" : 2613,
+              "name" : "Repas 27-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 187,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 6,
+          "meals" : [
+            {
+              "carbs_g" : 62,
+              "cost_eur" : 3.46,
+              "fat_g" : 25,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.6799999999999999,
+                  "food_code" : 28300,
+                  "name" : "Rôti ou côtes de porc",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.83999999999999997
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.96999999999999997,
+                  "food_code" : 22050,
+                  "name" : "Oeuf de caille  cru",
+                  "quantity" : 65,
+                  "unit" : "ml",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.35999999999999999,
+                  "food_code" : 20072,
+                  "name" : "Petits pois",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.5699999999999998
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.01,
+                  "food_code" : 1022,
+                  "name" : "Cocktail type punch  16% alcool",
+                  "quantity" : 6,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.44,
+                  "food_code" : 32130,
+                  "name" : "Blé khorasan complet soufflé",
+                  "quantity" : 60,
+                  "unit" : "g",
+                  "unit_price_eur" : 7.2699999999999996
+                }
+              ],
+              "kcal" : 785,
+              "name" : "Repas 33-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 71,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 61,
+              "cost_eur" : 2.6600000000000001,
+              "fat_g" : 30,
+              "ingredients" : [
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 25431,
+                  "name" : "Sandwich baguette  thon crudités mayonnaise",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0.5,
+                  "food_code" : 53200,
+                  "name" : "Taro  tubercule",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.3600000000000001,
+                  "food_code" : 28100,
+                  "name" : "Porc haché",
+                  "quantity" : 195,
+                  "unit" : "g",
+                  "unit_price_eur" : 6.9699999999999998
+                }
+              ],
+              "kcal" : 726,
+              "name" : "Repas 52-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 51,
+              "type" : "dinner"
+            }
+          ]
+        }
+      ],
+      "repeated" : {
+        "2" : [
+          [
+            "porc"
+          ]
+        ],
+        "3" : [
+          [
+            "porc"
+          ],
+          [
+            "porc"
+          ]
+        ],
+        "4" : [
+          [
+            "porc"
+          ],
+          [
+            "porc"
+          ]
+        ],
+        "5" : [
+          [
+            "porc"
+          ],
+          [
+            "porc"
+          ]
+        ],
+        "6" : [
+          [
+            "porc"
+          ],
+          [
+            "porc"
+          ]
+        ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "porc",
+              "sandwich",
+              "taro"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "porc",
+            "signature" : [
+              "fromage",
+              "jambon",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "cafe",
+              "porc",
+              "potatoe"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "cafe",
+              "confiture",
+              "patate",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "porc",
+            "signature" : [
+              "ble",
+              "oeuf",
+              "petit",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "porc",
+              "sandwich",
+              "taro"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "cafe",
+              "porc",
+              "potatoe"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "cafe",
+              "confiture",
+              "patate",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "porc",
+            "signature" : [
+              "ble",
+              "oeuf",
+              "petit",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "porc",
+              "sandwich",
+              "taro"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 1,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "porc",
+            "signature" : [
+              "porc",
+              "sandwich",
+              "taro"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "porc",
+            "signature" : [
+              "fromage",
+              "jambon",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cafe",
+              "porc",
+              "potatoe"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "cafe",
+              "confiture",
+              "patate",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "ble",
+              "oeuf",
+              "petit",
+              "porc"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "porc",
+              "sandwich",
+              "taro"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "days" : [
+        {
+          "day_offset" : 0,
+          "meals" : [
+            {
+              "carbs_g" : 50,
+              "cost_eur" : 5.4800000000000004,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.56000000000000005,
+                  "food_code" : 36003,
+                  "name" : "Poulet entier",
+                  "quantity" : 130,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.2,
+                  "food_code" : 25599,
+                  "name" : "Sandwich pain de mie complet  jambon",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.71999999999999997,
+                  "food_code" : 20019,
+                  "name" : "concombre",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.35999999999999999
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 3,
+                  "food_code" : 12810,
+                  "name" : "Fromage de chèvre demi-sec",
+                  "quantity" : 230,
+                  "unit" : "g",
+                  "unit_price_eur" : 13.06
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0,
+                  "food_code" : 12060,
+                  "name" : "Feta",
+                  "quantity" : 1,
+                  "unit" : "piece"
+                }
+              ],
+              "kcal" : 500,
+              "name" : "Repas 6-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 30,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 23,
+              "cost_eur" : 4.0999999999999996,
+              "fat_g" : 29,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 36017,
+                  "name" : "poulet filet",
+                  "quantity" : 65,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 2.6400000000000001,
+                  "food_code" : 11013,
+                  "name" : "moutarde",
+                  "quantity" : 250,
+                  "unit" : "g",
+                  "unit_price_eur" : 10.539999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.17999999999999999,
+                  "food_code" : 14007,
+                  "name" : "Cerf  viande rôtie/cuite au four",
+                  "quantity" : 12,
+                  "unit" : "ml",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.47999999999999998,
+                  "food_code" : 13195,
+                  "name" : "Pêche jaune  chair sans peau",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.47999999999999998
+                }
+              ],
+              "kcal" : 520,
+              "name" : "Repas 18-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 37,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 1,
+          "meals" : [
+            {
+              "carbs_g" : 22,
+              "cost_eur" : 2.6899999999999999,
+              "fat_g" : 25,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.29,
+                  "food_code" : 36008,
+                  "name" : "Poulet fermier  viande et peau crues",
+                  "quantity" : 300,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.27,
+                  "food_code" : 26236,
+                  "name" : "Chinchard gras  cru",
+                  "quantity" : 85,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.13,
+                  "food_code" : 38417,
+                  "name" : "Tortillas",
+                  "quantity" : 35,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                }
+              ],
+              "kcal" : 656,
+              "name" : "Repas 24-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 85,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 88,
+              "cost_eur" : 2.5,
+              "fat_g" : 17,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.96,
+                  "food_code" : 36024,
+                  "name" : "Cuisses de poulet",
+                  "quantity" : 320,
+                  "unit" : "g",
+                  "unit_price_eur" : 6.1399999999999997
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.070000000000000034,
+                  "food_code" : 2072,
+                  "name" : "Jus de fruits  pur jus (aliment moyen)",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.46999999999999997,
+                  "food_code" : 9380,
+                  "name" : "Sarrasin complet  cru",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                }
+              ],
+              "kcal" : 836,
+              "name" : "Repas 32-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 79,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 2,
+          "meals" : [
+            {
+              "carbs_g" : 71,
+              "cost_eur" : 2.9700000000000002,
+              "fat_g" : 20,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.64000000000000001,
+                  "food_code" : 19682,
+                  "name" : "Yaourt ou lait fermenté  aromatisé ou aux fruits",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.32000000000000001
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.01,
+                  "food_code" : 19041,
+                  "name" : "Lait demi-écrémé",
+                  "quantity" : 10,
+                  "unit" : "ml",
+                  "unit_price_eur" : 1.3300000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.0600000000000001,
+                  "food_code" : 9660,
+                  "name" : "Germe de blé",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 17.149999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.26000000000000001,
+                  "food_code" : 36008,
+                  "name" : "Poulet fermier  viande et peau crues",
+                  "quantity" : 60,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                }
+              ],
+              "kcal" : 738,
+              "name" : "Repas 33-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 54,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 35,
+              "cost_eur" : 4.54,
+              "fat_g" : 56,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.95999999999999996,
+                  "food_code" : 25207,
+                  "name" : "Porc au caramel  préemballé",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.95999999999999996
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 2.9100000000000001,
+                  "food_code" : 15047,
+                  "name" : "Graines de chia",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 19.399999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.48999999999999999,
+                  "food_code" : 36029,
+                  "name" : "Poulet  poitrine",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.17999999999999999,
+                  "food_code" : 18352,
+                  "name" : "Boisson énergisante  sucrée",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                }
+              ],
+              "kcal" : 952,
+              "name" : "Repas 49-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 45,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 3,
+          "meals" : [
+            {
+              "carbs_g" : 36,
+              "cost_eur" : 4.7400000000000002,
+              "fat_g" : 36,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.48,
+                  "food_code" : 36007,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 2.8799999999999999,
+                  "food_code" : 25606,
+                  "name" : "Salade de pommes de terre  faite maison",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.95999999999999996
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.38,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "quantity" : 25,
+                  "unit" : "ml",
+                  "unit_price_eur" : 15.17
+                }
+              ],
+              "kcal" : 639,
+              "name" : "Repas 56-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 41,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 50,
+              "cost_eur" : 5.4800000000000004,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.56000000000000005,
+                  "food_code" : 36003,
+                  "name" : "Poulet entier",
+                  "quantity" : 130,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.2,
+                  "food_code" : 25599,
+                  "name" : "Sandwich pain de mie complet  jambon",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.71999999999999997,
+                  "food_code" : 20019,
+                  "name" : "concombre",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.35999999999999999
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 3,
+                  "food_code" : 12810,
+                  "name" : "Fromage de chèvre demi-sec",
+                  "quantity" : 230,
+                  "unit" : "g",
+                  "unit_price_eur" : 13.06
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0,
+                  "food_code" : 12060,
+                  "name" : "Feta",
+                  "quantity" : 1,
+                  "unit" : "piece"
+                }
+              ],
+              "kcal" : 500,
+              "name" : "Repas 6-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 30,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 4,
+          "meals" : [
+            {
+              "carbs_g" : 23,
+              "cost_eur" : 4.0999999999999996,
+              "fat_g" : 29,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.80000000000000004,
+                  "food_code" : 36017,
+                  "name" : "poulet filet",
+                  "quantity" : 65,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 2.6400000000000001,
+                  "food_code" : 11013,
+                  "name" : "moutarde",
+                  "quantity" : 250,
+                  "unit" : "g",
+                  "unit_price_eur" : 10.539999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.17999999999999999,
+                  "food_code" : 14007,
+                  "name" : "Cerf  viande rôtie/cuite au four",
+                  "quantity" : 12,
+                  "unit" : "ml",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.47999999999999998,
+                  "food_code" : 13195,
+                  "name" : "Pêche jaune  chair sans peau",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.47999999999999998
+                }
+              ],
+              "kcal" : 520,
+              "name" : "Repas 18-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 37,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 22,
+              "cost_eur" : 2.6899999999999999,
+              "fat_g" : 25,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.29,
+                  "food_code" : 36008,
+                  "name" : "Poulet fermier  viande et peau crues",
+                  "quantity" : 300,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.27,
+                  "food_code" : 26236,
+                  "name" : "Chinchard gras  cru",
+                  "quantity" : 85,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.13,
+                  "food_code" : 38417,
+                  "name" : "Tortillas",
+                  "quantity" : 35,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                }
+              ],
+              "kcal" : 656,
+              "name" : "Repas 24-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 85,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 5,
+          "meals" : [
+            {
+              "carbs_g" : 88,
+              "cost_eur" : 2.5,
+              "fat_g" : 17,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.96,
+                  "food_code" : 36024,
+                  "name" : "Cuisses de poulet",
+                  "quantity" : 320,
+                  "unit" : "g",
+                  "unit_price_eur" : 6.1399999999999997
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.070000000000000034,
+                  "food_code" : 2072,
+                  "name" : "Jus de fruits  pur jus (aliment moyen)",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.46999999999999997,
+                  "food_code" : 9380,
+                  "name" : "Sarrasin complet  cru",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                }
+              ],
+              "kcal" : 836,
+              "name" : "Repas 32-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 79,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 71,
+              "cost_eur" : 2.9700000000000002,
+              "fat_g" : 20,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.64000000000000001,
+                  "food_code" : 19682,
+                  "name" : "Yaourt ou lait fermenté  aromatisé ou aux fruits",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.32000000000000001
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.01,
+                  "food_code" : 19041,
+                  "name" : "Lait demi-écrémé",
+                  "quantity" : 10,
+                  "unit" : "ml",
+                  "unit_price_eur" : 1.3300000000000001
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.0600000000000001,
+                  "food_code" : 9660,
+                  "name" : "Germe de blé",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 17.149999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.26000000000000001,
+                  "food_code" : 36008,
+                  "name" : "Poulet fermier  viande et peau crues",
+                  "quantity" : 60,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.29
+                }
+              ],
+              "kcal" : 738,
+              "name" : "Repas 33-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 54,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 6,
+          "meals" : [
+            {
+              "carbs_g" : 35,
+              "cost_eur" : 4.54,
+              "fat_g" : 56,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.95999999999999996,
+                  "food_code" : 25207,
+                  "name" : "Porc au caramel  préemballé",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.95999999999999996
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 2.9100000000000001,
+                  "food_code" : 15047,
+                  "name" : "Graines de chia",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 19.399999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.48999999999999999,
+                  "food_code" : 36029,
+                  "name" : "Poulet  poitrine",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.17999999999999999,
+                  "food_code" : 18352,
+                  "name" : "Boisson énergisante  sucrée",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                }
+              ],
+              "kcal" : 952,
+              "name" : "Repas 49-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 45,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 36,
+              "cost_eur" : 4.7400000000000002,
+              "fat_g" : 36,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.48,
+                  "food_code" : 36007,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 120,
+                  "unit" : "g",
+                  "unit_price_eur" : 12.300000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 2.8799999999999999,
+                  "food_code" : 25606,
+                  "name" : "Salade de pommes de terre  faite maison",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.95999999999999996
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.38,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "quantity" : 25,
+                  "unit" : "ml",
+                  "unit_price_eur" : 15.17
+                }
+              ],
+              "kcal" : 639,
+              "name" : "Repas 56-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 41,
+              "type" : "dinner"
+            }
+          ]
+        }
+      ],
+      "repeated" : {
+        "2" : [
+          [
+            "poulet"
+          ]
+        ],
+        "3" : [
+          [
+            "poulet"
+          ],
+          [
+            "poulet"
+          ]
+        ],
+        "4" : [
+          [
+            "poulet"
+          ],
+          [
+            "poulet"
+          ]
+        ],
+        "5" : [
+          [
+            "poulet"
+          ],
+          [
+            "poulet"
+          ]
+        ],
+        "6" : [
+          [
+            "poulet"
+          ],
+          [
+            "poulet"
+          ]
+        ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "chia",
+              "porc",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "salade"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "fromage",
+              "poulet",
+              "sandwich"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "moutarde",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "chinchard",
+              "chip",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "sarrasin"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "germe",
+              "poulet",
+              "yaourt"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "chia",
+              "porc",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "salade"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "fromage",
+              "poulet",
+              "sandwich"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "moutarde",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "chinchard",
+              "chip",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "sarrasin"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "germe",
+              "poulet",
+              "yaourt"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "chia",
+              "porc",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "salade"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 2,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "germe",
+              "poulet",
+              "yaourt"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "poulet",
+            "signature" : [
+              "chia",
+              "porc",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "poulet",
+            "signature" : [
+              "poulet",
+              "salade"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "fromage",
+              "poulet",
+              "sandwich"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "moutarde",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "chinchard",
+              "chip",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "poulet",
+              "sarrasin"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "germe",
+              "poulet",
+              "yaourt"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "chia",
+              "porc",
+              "poulet"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "poulet",
+              "salade"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "days" : [
+        {
+          "day_offset" : 0,
+          "meals" : [
+            {
+              "carbs_g" : 19,
+              "cost_eur" : 9.1199999999999992,
+              "fat_g" : 81,
+              "ingredients" : [
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.46999999999999997,
+                  "food_code" : 11013,
+                  "name" : "Moutarde de Dijon",
+                  "quantity" : 45,
+                  "unit" : "ml",
+                  "unit_price_eur" : 10.539999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.79,
+                  "food_code" : 40404,
+                  "name" : "Rognon  porc",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 3.5800000000000001,
+                  "food_code" : 8120,
+                  "name" : "Confit de foie de porc",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.9099999999999999,
+                  "food_code" : 20085,
+                  "name" : "Poivron  vert",
+                  "quantity" : 375,
+                  "unit" : "g",
+                  "unit_price_eur" : 5.0899999999999999
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 1.3700000000000001,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.3700000000000001
+                }
+              ],
+              "kcal" : 1210,
+              "name" : "Repas 18-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 95,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 14,
+              "cost_eur" : 5.6100000000000003,
+              "fat_g" : 98,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.080000000000000002,
+                  "food_code" : 20532,
+                  "name" : "Pois chiches en conserve",
+                  "quantity" : 12,
+                  "unit" : "ml",
+                  "unit_price_eur" : 6.2999999999999998
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 4.4800000000000004,
+                  "food_code" : 26053,
+                  "name" : "thon huile",
+                  "quantity" : 300,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 1.05,
+                  "food_code" : 12060,
+                  "name" : "Feta",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.34999999999999998
+                }
+              ],
+              "kcal" : 1462,
+              "name" : "Repas 21-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 128,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 1,
+          "meals" : [
+            {
+              "carbs_g" : 334,
+              "cost_eur" : 11.369999999999999,
+              "fat_g" : 72,
+              "ingredients" : [
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 1.22,
+                  "food_code" : 20085,
+                  "name" : "poivron",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.60999999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.6099999999999999,
+                  "food_code" : 31052,
+                  "name" : "Praline",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.87
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 1.8700000000000001,
+                  "food_code" : 26068,
+                  "name" : "Thon listao ou bonite à ventre rayé  cru",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.27000000000000002,
+                  "food_code" : 18298,
+                  "name" : "Boisson plate aux fruits (teneur en fruits >= 50%)  rayon ambiant",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 5.4000000000000004,
+                  "food_code" : 11000,
+                  "name" : "Ail",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.8
+                }
+              ],
+              "kcal" : 2368,
+              "name" : "Repas 24-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 80,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 44,
+              "cost_eur" : 4.8499999999999996,
+              "fat_g" : 112,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.94999999999999996,
+                  "food_code" : 16030,
+                  "name" : "Huile ou beurre de cacao",
+                  "quantity" : 80,
+                  "unit" : "g",
+                  "unit_price_eur" : 11.92
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.27,
+                  "food_code" : 21518,
+                  "name" : "Agneau  gigot grillé/poêlé",
+                  "quantity" : 85,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.14000000000000001,
+                  "food_code" : 25431,
+                  "name" : "Sandwich baguette  thon crudités mayonnaise",
+                  "quantity" : 18,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.79,
+                  "food_code" : 26053,
+                  "name" : "thon naturel",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.69999999999999996,
+                  "food_code" : 39250,
+                  "name" : "Mousse aux fruits  au fromage frais",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.34999999999999998
+                }
+              ],
+              "kcal" : 1449,
+              "name" : "Repas 25-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 66,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 2,
+          "meals" : [
+            {
+              "carbs_g" : 50,
+              "cost_eur" : 10.029999999999999,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0,
+                  "food_code" : 2023,
+                  "name" : "Jus de mangue  frais",
+                  "quantity" : 3,
+                  "unit" : "piece"
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.92000000000000004,
+                  "food_code" : 20349,
+                  "name" : "Asperge  bouillie/cuite à l'eau (aliment moyen)",
+                  "quantity" : 230,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 4.7400000000000002,
+                  "food_code" : 6250,
+                  "name" : "boeuf hache 15",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 2.3700000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.57999999999999996,
+                  "food_code" : 13034,
+                  "name" : "Oranges",
+                  "quantity" : 140,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.1699999999999999
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 3.79,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "quantity" : 250,
+                  "unit" : "g",
+                  "unit_price_eur" : 15.17
+                }
+              ],
+              "kcal" : 500,
+              "name" : "Repas 35-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 30,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 8,
+              "cost_eur" : 2.4399999999999999,
+              "fat_g" : 9,
+              "ingredients" : [
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.40000000000000002,
+                  "food_code" : 13043,
+                  "name" : "Pêche  chair et peau",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.27000000000000002,
+                  "food_code" : 76013,
+                  "name" : "Eau minérale Chateauneuf  embouteillée",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.77,
+                  "food_code" : 26180,
+                  "name" : "Thon à l'huile de tournesol  entier",
+                  "quantity" : 70,
+                  "unit" : "g",
+                  "unit_price_eur" : 25.329999999999998
+                }
+              ],
+              "kcal" : 182,
+              "name" : "Repas 44-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 17,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 3,
+          "meals" : [
+            {
+              "carbs_g" : 201,
+              "cost_eur" : 4.7300000000000004,
+              "fat_g" : 18,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.68999999999999995,
+                  "food_code" : 20585,
+                  "name" : "lentilles",
+                  "quantity" : 180,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.8100000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 3.5899999999999999,
+                  "food_code" : 26053,
+                  "name" : "Thon à l'huile",
+                  "quantity" : 240,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.14999999999999999,
+                  "food_code" : 9100,
+                  "name" : "riz blanc",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.29999999999999999,
+                  "food_code" : 9810,
+                  "name" : "Pâtes",
+                  "quantity" : 115,
+                  "unit" : "ml",
+                  "unit_price_eur" : 2.5800000000000001
+                }
+              ],
+              "kcal" : 1519,
+              "name" : "Repas 47-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 119,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 19,
+              "cost_eur" : 9.1199999999999992,
+              "fat_g" : 81,
+              "ingredients" : [
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.46999999999999997,
+                  "food_code" : 11013,
+                  "name" : "Moutarde de Dijon",
+                  "quantity" : 45,
+                  "unit" : "ml",
+                  "unit_price_eur" : 10.539999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.79,
+                  "food_code" : 40404,
+                  "name" : "Rognon  porc",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 3.5800000000000001,
+                  "food_code" : 8120,
+                  "name" : "Confit de foie de porc",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.9099999999999999,
+                  "food_code" : 20085,
+                  "name" : "Poivron  vert",
+                  "quantity" : 375,
+                  "unit" : "g",
+                  "unit_price_eur" : 5.0899999999999999
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 1.3700000000000001,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.3700000000000001
+                }
+              ],
+              "kcal" : 1210,
+              "name" : "Repas 18-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 95,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 4,
+          "meals" : [
+            {
+              "carbs_g" : 14,
+              "cost_eur" : 5.6100000000000003,
+              "fat_g" : 98,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.080000000000000002,
+                  "food_code" : 20532,
+                  "name" : "Pois chiches en conserve",
+                  "quantity" : 12,
+                  "unit" : "ml",
+                  "unit_price_eur" : 6.2999999999999998
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 4.4800000000000004,
+                  "food_code" : 26053,
+                  "name" : "thon huile",
+                  "quantity" : 300,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 1.05,
+                  "food_code" : 12060,
+                  "name" : "Feta",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.34999999999999998
+                }
+              ],
+              "kcal" : 1462,
+              "name" : "Repas 21-breakfast",
+              "prep_minutes" : 20,
+              "protein_g" : 128,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 334,
+              "cost_eur" : 11.369999999999999,
+              "fat_g" : 72,
+              "ingredients" : [
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 1.22,
+                  "food_code" : 20085,
+                  "name" : "poivron",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.60999999999999999
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 2.6099999999999999,
+                  "food_code" : 31052,
+                  "name" : "Praline",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.87
+                },
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 1.8700000000000001,
+                  "food_code" : 26068,
+                  "name" : "Thon listao ou bonite à ventre rayé  cru",
+                  "quantity" : 125,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.27000000000000002,
+                  "food_code" : 18298,
+                  "name" : "Boisson plate aux fruits (teneur en fruits >= 50%)  rayon ambiant",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 5.4000000000000004,
+                  "food_code" : 11000,
+                  "name" : "Ail",
+                  "piece_g" : 120,
+                  "quantity" : 3,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.8
+                }
+              ],
+              "kcal" : 2368,
+              "name" : "Repas 24-snack",
+              "prep_minutes" : 20,
+              "protein_g" : 80,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 5,
+          "meals" : [
+            {
+              "carbs_g" : 44,
+              "cost_eur" : 4.8499999999999996,
+              "fat_g" : 112,
+              "ingredients" : [
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.94999999999999996,
+                  "food_code" : 16030,
+                  "name" : "Huile ou beurre de cacao",
+                  "quantity" : 80,
+                  "unit" : "g",
+                  "unit_price_eur" : 11.92
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.27,
+                  "food_code" : 21518,
+                  "name" : "Agneau  gigot grillé/poêlé",
+                  "quantity" : 85,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.14000000000000001,
+                  "food_code" : 25431,
+                  "name" : "Sandwich baguette  thon crudités mayonnaise",
+                  "quantity" : 18,
+                  "unit" : "g",
+                  "unit_price_eur" : 8
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.79,
+                  "food_code" : 26053,
+                  "name" : "thon naturel",
+                  "piece_g" : 120,
+                  "quantity" : 1,
+                  "unit" : "piece",
+                  "unit_price_eur" : 1.79
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.69999999999999996,
+                  "food_code" : 39250,
+                  "name" : "Mousse aux fruits  au fromage frais",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 0.34999999999999998
+                }
+              ],
+              "kcal" : 1449,
+              "name" : "Repas 25-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 66,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 50,
+              "cost_eur" : 10.029999999999999,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "autre",
+                  "cost_eur" : 0,
+                  "food_code" : 2023,
+                  "name" : "Jus de mangue  frais",
+                  "quantity" : 3,
+                  "unit" : "piece"
+                },
+                {
+                  "aisle" : "boulangerie",
+                  "cost_eur" : 0.92000000000000004,
+                  "food_code" : 20349,
+                  "name" : "Asperge  bouillie/cuite à l'eau (aliment moyen)",
+                  "quantity" : 230,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 4.7400000000000002,
+                  "food_code" : 6250,
+                  "name" : "boeuf hache 15",
+                  "piece_g" : 120,
+                  "quantity" : 2,
+                  "unit" : "piece",
+                  "unit_price_eur" : 2.3700000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.57999999999999996,
+                  "food_code" : 13034,
+                  "name" : "Oranges",
+                  "quantity" : 140,
+                  "unit" : "g",
+                  "unit_price_eur" : 4.1699999999999999
+                },
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 3.79,
+                  "food_code" : 26039,
+                  "name" : "Thon en conserve",
+                  "quantity" : 250,
+                  "unit" : "g",
+                  "unit_price_eur" : 15.17
+                }
+              ],
+              "kcal" : 500,
+              "name" : "Repas 35-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 30,
+              "type" : "dinner"
+            }
+          ]
+        },
+        {
+          "day_offset" : 6,
+          "meals" : [
+            {
+              "carbs_g" : 8,
+              "cost_eur" : 2.4399999999999999,
+              "fat_g" : 9,
+              "ingredients" : [
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.40000000000000002,
+                  "food_code" : 13043,
+                  "name" : "Pêche  chair et peau",
+                  "quantity" : 100,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.9900000000000002
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 0.27000000000000002,
+                  "food_code" : 76013,
+                  "name" : "Eau minérale Chateauneuf  embouteillée",
+                  "quantity" : 150,
+                  "unit" : "g",
+                  "unit_price_eur" : 1.8200000000000001
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 1.77,
+                  "food_code" : 26180,
+                  "name" : "Thon à l'huile de tournesol  entier",
+                  "quantity" : 70,
+                  "unit" : "g",
+                  "unit_price_eur" : 25.329999999999998
+                }
+              ],
+              "kcal" : 182,
+              "name" : "Repas 44-lunch",
+              "prep_minutes" : 20,
+              "protein_g" : 17,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 201,
+              "cost_eur" : 4.7300000000000004,
+              "fat_g" : 18,
+              "ingredients" : [
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 0.68999999999999995,
+                  "food_code" : 20585,
+                  "name" : "lentilles",
+                  "quantity" : 180,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.8100000000000001
+                },
+                {
+                  "aisle" : "surgeles",
+                  "cost_eur" : 3.5899999999999999,
+                  "food_code" : 26053,
+                  "name" : "Thon à l'huile",
+                  "quantity" : 240,
+                  "unit" : "g",
+                  "unit_price_eur" : 14.94
+                },
+                {
+                  "aisle" : "cremerie",
+                  "cost_eur" : 0.14999999999999999,
+                  "food_code" : 9100,
+                  "name" : "riz blanc",
+                  "quantity" : 40,
+                  "unit" : "g",
+                  "unit_price_eur" : 3.7799999999999998
+                },
+                {
+                  "aisle" : "fruits_legumes",
+                  "cost_eur" : 0.29999999999999999,
+                  "food_code" : 9810,
+                  "name" : "Pâtes",
+                  "quantity" : 115,
+                  "unit" : "ml",
+                  "unit_price_eur" : 2.5800000000000001
+                }
+              ],
+              "kcal" : 1519,
+              "name" : "Repas 47-dinner",
+              "prep_minutes" : 20,
+              "protein_g" : 119,
+              "type" : "dinner"
+            }
+          ]
+        }
+      ],
+      "repeated" : {
+        "1" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ],
+        "2" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ],
+        "3" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ],
+        "4" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ],
+        "5" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ],
+        "6" : [
+          [
+            "thon"
+          ],
+          [
+            "thon"
+          ]
+        ]
+      },
+      "repeats" : {
+        "balanced" : [
+          {
+            "day_offset" : 1,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "confit",
+              "moutarde",
+              "rognon",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "fromage",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          }
+        ],
+        "routine" : [
+          {
+            "day_offset" : 1,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "confit",
+              "moutarde",
+              "rognon",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "fromage",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          }
+        ],
+        "varied" : [
+          {
+            "day_offset" : 1,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 2,
+            "index" : 1,
+            "protein" : "thon",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 0,
+            "protein" : "thon",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 3,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "confit",
+              "moutarde",
+              "rognon",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "fromage",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 4,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "ail",
+              "praline",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "agneau",
+              "mousse",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 5,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "boeuf",
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 0,
+            "protein" : "",
+            "signature" : [
+              "thon"
+            ]
+          },
+          {
+            "day_offset" : 6,
+            "index" : 1,
+            "protein" : "",
+            "signature" : [
+              "lentille",
+              "pate",
+              "riz",
+              "thon"
+            ]
+          }
         ]
       }
     }

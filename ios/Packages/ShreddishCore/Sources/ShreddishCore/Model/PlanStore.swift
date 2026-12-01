@@ -45,7 +45,7 @@ public enum PlanStore {
     @discardableResult
     public static func saveWeek(
         _ week: WeekPlanDTO, startDay: LocalDay, targets: NutritionTargets, createdAt: Date, today: LocalDay? = nil,
-        pantry: [IngredientDTO] = [], in context: ModelContext
+        pantry: [IngredientDTO] = [], hacks: [String: PlanHacks.Use] = [:], in context: ModelContext
     ) throws -> WeeklyPlan {
         let today = today ?? startDay
         let endDay = startDay.adding(days: max(week.days.map(\.dayOffset).max() ?? 6, 0))
@@ -60,6 +60,8 @@ public enum PlanStore {
         let plan = WeeklyPlan(startDay: startDay, createdAt: createdAt, targets: targets, prepSessions: week.prepSessions)
         plan.pantry = pantry
         context.insert(plan)
+        // Astuces du planning (FR-2718) avant la liste de courses.
+        PlanHacks.store(hacks, planId: plan.id)
         for dayDTO in week.days {
             let day = DayPlan(day: startDay.adding(days: dayDTO.dayOffset), offset: dayDTO.dayOffset)
             plan.days.append(day)
@@ -237,7 +239,7 @@ public enum PlanStore {
         let ingredients = meals.flatMap(\.ingredients)
         return ShoppingListBuilder.build(
             from: Household.scaled(ingredients, portions: Household.portions(in: context)), owned: owned,
-            pantry: plan.pantry + carriedStock(for: plan, in: context)
+            pantry: plan.pantry + carriedStock(for: plan, in: context), accepted: PlanHacks.accepted(planId: plan.id)
         )
     }
 
@@ -269,7 +271,9 @@ public enum PlanStore {
     public static func fullShoppingSummary(for plan: WeeklyPlan, in context: ModelContext) -> ShoppingSummary {
         let key = summaryKey(for: plan, in: context)
         if let cached = summaryMemo.value(for: key) { return cached }
-        let summary = ShoppingListBuilder.summary(shoppingLines(for: plan, in: context, allMeals: true))
+        let summary = ShoppingListBuilder.summary(
+            shoppingLines(for: plan, in: context, allMeals: true), accepted: PlanHacks.accepted(planId: plan.id)
+        )
         summaryMemo.store(summary, for: key)
         return summary
     }
@@ -302,6 +306,7 @@ public enum PlanStore {
         }
         var hasher = Hasher()
         hasher.combine(plan.id)
+        hasher.combine(PlanHacks.accepted(planId: plan.id).sorted())
         plan.pantryData?.withUnsafeBytes { hasher.combine(bytes: $0) }
         hasher.combine(meals)
         hasher.combine(items)
@@ -316,13 +321,19 @@ public enum PlanStore {
         let resolver = NutritionResolver(cache: InMemoryFoodMatchCache(), supplements: owned)
         var changed = 0
         let plans = activePlans(in: context).filter { plan in today.map { plan.endDay >= $0 } ?? true }
-        for meal in plans.flatMap(\.days).flatMap(\.meals) where meal.status == .planned {
-            let ingredients = meal.ingredients.map { $0.foodCode == nil ? $0 : resolver.priced($0) }
-            let cost = BudgetMath.cents(ingredients.reduce(0) { $0 + $1.costEur })
-            guard ingredients != meal.ingredients || cost != meal.costEUR else { continue }
-            meal.ingredientsData = (try? JSONEncoder().encode(ingredients)) ?? meal.ingredientsData
-            meal.costEUR = cost
-            changed += 1
+        for plan in plans {
+            // Achats malins appliqués d'office (FR-2718) : prix du produit acheté gardé.
+            let hacks = Set(PlanHacks.uses(planId: plan.id).filter { $0.value == .applied }.keys)
+            for meal in plan.days.flatMap(\.meals) where meal.status == .planned {
+                var dto = meal.dto
+                dto.ingredients = dto.ingredients.map { $0.foodCode == nil ? $0 : resolver.priced($0) }
+                let ingredients = BudgetHack.applied(to: dto, hacks: hacks).ingredients
+                let cost = BudgetMath.cents(ingredients.reduce(0) { $0 + $1.costEur })
+                guard ingredients != meal.ingredients || cost != meal.costEUR else { continue }
+                meal.ingredientsData = (try? JSONEncoder().encode(ingredients)) ?? meal.ingredientsData
+                meal.costEUR = cost
+                changed += 1
+            }
         }
         return changed
     }

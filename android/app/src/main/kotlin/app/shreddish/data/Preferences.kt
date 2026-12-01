@@ -154,5 +154,10 @@ class DeviceSettings(context: Context) {
         get() = Appearance.entries.firstOrNull { it.name == store.getString("appearance", null) } ?: Appearance.SYSTEM
         set(value) = store.edit().putString("appearance", value.name).apply()
 
+    /** Façon de manger (spec 027, FR-2719), réglage de l'appareil comme sur iOS ; null : automatique (FR-2720). */
+    var variety: app.shreddish.core.Variety?
+        get() = app.shreddish.core.Variety.choice(store.getString("variety", null))
+        set(value) = store.edit().putString("variety", value?.raw ?: app.shreddish.core.Variety.AUTO_RAW).apply()
+
     fun clear() = store.edit().clear().apply()
 }

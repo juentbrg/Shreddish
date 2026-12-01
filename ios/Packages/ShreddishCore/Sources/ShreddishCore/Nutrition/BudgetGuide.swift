@@ -12,6 +12,12 @@ public struct BudgetGuide: Sendable, Equatable {
         public var eurPer100gProtein: Double
         public var proteinG: Double
         public var lean: Bool
+        /// Protéine principale qu'elle donne à un repas (`VarietyCheck.mainProtein` : « porc », « poulet »), FR-2719.
+        public var word: String = ""
+
+        enum CodingKeys: String, CodingKey {
+            case name, eurPer100gProtein, proteinG, lean
+        }
     }
 
     /// Marge du budget sur le minimum (FR-2713), calculée par l'application : l'IA ne fait pas le calcul.
@@ -48,7 +54,8 @@ public struct BudgetGuide: Sendable, Equatable {
     /// Source maigre : au moins 45 % des kcal en protéines (poulet, porc maigre, fromage blanc, thon ; pas les
     /// légumineuses, fromages affinés ni œufs, gardés en complément).
     static let leanProteinShare = 0.45
-    /// Minimum : protéines par les 3 sources maigres les moins chères, kcal par les 3 féculents les moins chers.
+    /// Minimum : kcal par les 3 féculents les moins chers ; protéines par les sources maigres les moins chères, autant
+    /// que la façon de manger en mêle (`Variety`, FR-2719 : 2 en routine, 3 équilibré, 4 varié).
     static let floorSources = 3
     /// Fruits et légumes comptés au plus bas : 400 g par jour.
     static let produceGramsPerDay = 400.0
@@ -77,11 +84,12 @@ public struct BudgetGuide: Sendable, Equatable {
     static let tightRatio = 1.15
     static let comfortableRatio = 1.6
 
-    /// Repères pour `targets` (une portion, un jour), hors produits exclus. `accepted` : achats malins acceptés
-    /// (FR-2706) ; morceaux à préparer (poulet entier, rôti à dégraisser) jamais envoyés comme sources (FR-2711).
+    /// Repères pour `targets` (une portion, un jour), hors produits exclus. `accepted` : achats malins appliqués
+    /// (FR-2718), sous le nom du produit acheté ; morceaux à préparer (poulet entier, rôti à dégraisser) jamais
+    /// envoyés comme sources sinon (FR-2711).
     public static func make(
         targets: MacroTotals, excluded: [String] = [], allergies: [String] = [], diets: [Diet] = [],
-        accepted: Set<String> = [], prices: PriceCatalog = .shared, foods: FoodCatalog = .shared
+        accepted: Set<String> = [], variety: Variety = .balanced, prices: PriceCatalog = .shared, foods: FoodCatalog = .shared
     ) -> BudgetGuide {
         let all = candidates(prices: prices, foods: foods, accepted: accepted).filter { item in
             let probe = MealDTO(
@@ -95,7 +103,7 @@ public struct BudgetGuide: Sendable, Equatable {
         let items = all.filter { !$0.isCondiment }
         let proteins = items.filter(\.isProtein)
             .sorted { ($0.eurPer100gProtein, $0.name) < ($1.eurPer100gProtein, $1.name) }
-        let picks = Array(proteins.filter { $0.proteinShare >= leanProteinShare }.prefix(floorSources))
+        let picks = Array(proteins.filter { $0.proteinShare >= leanProteinShare }.prefix(variety.floorSources))
         guard !picks.isEmpty, targets.kcal > 0 else {
             return BudgetGuide(
                 proteins: [], cheap: [], pricey: [], floorPerDayEur: 0, otherPerDayEur: 0, cheapestEurPer100gProtein: 0,
@@ -122,7 +130,7 @@ public struct BudgetGuide: Sendable, Equatable {
             proteins: proteins.map {
                 Protein(
                     name: $0.name, eurPer100gProtein: BudgetMath.cents($0.eurPer100gProtein), proteinG: $0.per100g.proteinG,
-                    lean: $0.proteinShare >= leanProteinShare
+                    lean: $0.proteinShare >= leanProteinShare, word: $0.word
                 )
             },
             cheap: cheap.map(\.name), pricey: pricey.map(\.name),
@@ -201,6 +209,8 @@ public struct BudgetGuide: Sendable, Equatable {
         let smallestPackEur: Double?
         /// Vendu à la pièce (fruits, œufs).
         let byPiece: Bool
+        /// Premier mot de l'aliment Ciqual (protéine principale d'un repas).
+        var word = ""
 
         var proteinShare: Double { per100g.kcal > 0 ? per100g.proteinG * 4 / per100g.kcal : 0 }
         var eurPer100gProtein: Double { per100g.proteinG > 0 ? eurPerGram * 100 * 100 / per100g.proteinG : .infinity }
@@ -214,8 +224,8 @@ public struct BudgetGuide: Sendable, Equatable {
         var isProduce: Bool { (aisle == .fruitsLegumes || aisle == .surgeles) && !isProtein && group != BudgetGuide.starchGroup }
     }
 
-    /// Produits chiffrés du catalogue. Morceau à préparer (FR-2711) écarté ; achat malin accepté : le morceau
-    /// courant au prix de l'équivalent préparé ; astuce (FR-2715) seulement acceptée.
+    /// Produits chiffrés du catalogue. Morceau à préparer (FR-2711) écarté ; achat malin appliqué : le morceau
+    /// courant au prix et sous le nom de l'équivalent préparé ; astuce (FR-2715) seulement acceptée.
     static func candidates(prices: PriceCatalog, foods: FoodCatalog, accepted: Set<String> = []) -> [Item] {
         prices.productsById.values.sorted { $0.id < $1.id }.compactMap { product -> Item? in
             guard prices.cuts[product.id]?.prep.isEmpty ?? true,
@@ -233,13 +243,16 @@ public struct BudgetGuide: Sendable, Equatable {
                 perGramBought = price / 1000
                 pack = product.packs.min().map { $0 * price / 1000 }
             }
+            var name = hackProducts[product.id] ?? product.label
             if accepted.contains(product.id), let smartBuy = prices.smartBuy(productId: product.id), smartBuy.originalPerKg > 0 {
                 perGramBought *= smartBuy.perKg / smartBuy.originalPerKg
+                name = BudgetHack.ingredientName(smartBuy)
             }
             return Item(
-                id: product.id, name: hackProducts[product.id] ?? product.label, aisle: product.aisle, group: food.group,
+                id: product.id, name: name, aisle: product.aisle, group: food.group,
                 per100g: food.per100g,
-                eurPerGram: perGramBought / link.edibleYield, smallestPackEur: pack, byPiece: product.unit == .piece
+                eurPerGram: perGramBought / link.edibleYield, smallestPackEur: pack, byPiece: product.unit == .piece,
+                word: FoodMatcher.tokens(food.name).first ?? ""
             )
         }
     }
