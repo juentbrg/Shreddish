@@ -106,10 +106,22 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     /** Restes non périssables des articles cochés du planning précédent, hors ingrédients déjà déclarés à écouler. */
     suspend fun carriedStock(plan: PlanEntity): List<IngredientDTO> {
         val previous = previousPlan(plan) ?: return emptyList()
+        return carriedStock(previous, plan.pantry)
+    }
+
+    /** Restes du planning qui précède un planning à venir commençant `startDay` (génération, spec 027 FR-2714). */
+    suspend fun carriedStock(startDay: java.time.LocalDate, declared: List<IngredientDTO>): List<IngredientDTO> {
+        val previous = allPlans()
+            .filter { it.plan.startDay.isBefore(startDay) && !it.endDay.isBefore(startDay.minusDays(8)) }
+            .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis })) ?: return emptyList()
+        return carriedStock(previous, declared)
+    }
+
+    private suspend fun carriedStock(previous: PlanWithDays, declared: List<IngredientDTO>): List<IngredientDTO> {
         val accepted = accepted()
         val bought = dao.items(previous.plan.id).filter { it.isChecked && !it.packing(accepted).perishable }
-        val declared = plan.pantry.map { TextNormalizer.singular(it.name) }.toSet()
-        return ShoppingListBuilder.leftovers(bought.map { it.line }).filter { TextNormalizer.singular(it.name) !in declared }
+        val names = declared.map { TextNormalizer.singular(it.name) }.toSet()
+        return ShoppingListBuilder.leftovers(bought.map { it.line }).filter { TextNormalizer.singular(it.name) !in names }
     }
 
     /** Lignes de courses ; `allMeals` : tous les repas (coût de la semaine face au budget). */

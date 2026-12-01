@@ -1,20 +1,28 @@
 package app.shreddish.core
 
 /**
- * Repères de budget tirés du catalogue de prix (portage de `BudgetGuide.swift`, spec 027, FR-2707 à FR-2709) :
- * sources de protéines avec leur prix (envoyées à l'IA), prix plafond des protéines pour un budget, coût minimum
- * estimé d'une période (montré avant de générer). Prix moyens France, une portion.
+ * Repères de budget tirés du catalogue de prix (portage de `BudgetGuide.swift`, spec 027, FR-2707 à FR-2713) :
+ * sources de protéines avec leur prix, produits courants les moins chers et produits chers (envoyés à l'IA), prix
+ * plafond des protéines pour un budget, coût minimum estimé d'une période (montré avant de générer). Prix moyens
+ * France, une portion.
  */
 data class BudgetGuide(
     /** Toutes les sources, de la moins chère à la plus chère. */
     val proteins: List<Protein>,
+    /** Produits courants les moins chers : féculents, huile, fruits et légumes. */
+    val cheap: List<String>,
+    /** Produits chers hors protéines (plus petit paquet ≥ 2,50 €). */
+    val pricey: List<String>,
     /** Coût d'un jour au plus bas pour les cibles, hors paquets ; 0 si inconnu. */
     val floorPerDayEur: Double,
     internal val otherPerDayEur: Double,
     internal val cheapestEurPer100gProtein: Double,
-    internal val proteinTargetG: Double,
+    internal val leanProteinG: Double,
 ) {
     data class Protein(val name: String, val eurPer100gProtein: Double, val proteinG: Double, val lean: Boolean)
+
+    /** Marge du budget sur le minimum (FR-2713). */
+    enum class Level(val raw: String) { TIGHT("tight"), NORMAL("normal"), COMFORTABLE("comfortable") }
 
     /** Coût minimum estimé de `days` jours pour `portions` portions, paquets compris selon la base du budget. */
     fun minimumEur(days: Int, portions: Double = 1.0, basis: BudgetBasis = BudgetBasis.CHECKOUT) =
@@ -22,36 +30,98 @@ data class BudgetGuide(
 
     /** Prix le plus haut d'une source de protéines (€ pour 100 g de protéines) pour un budget d'un jour, une portion. */
     fun proteinCeiling(dailyBudgetEur: Double): Double {
-        if (proteinTargetG <= 0) return 0.0
-        val allowance = (dailyBudgetEur / packagingMargin(BudgetBasis.CHECKOUT) - otherPerDayEur) / (proteinTargetG / 100)
+        if (leanProteinG <= 0) return BudgetMath.cents(cheapestEurPer100gProtein * CEILING_HEADROOM)
+        val allowance = (dailyBudgetEur / packagingMargin(BudgetBasis.CHECKOUT) - otherPerDayEur) / (leanProteinG / 100)
         return BudgetMath.cents(maxOf(allowance, cheapestEurPer100gProtein) * CEILING_HEADROOM)
     }
 
-    internal class Item(val name: String, val aisle: Aisle, val per100g: MacroTotals, val eurPerGram: Double) {
+    /** Marge d'un budget d'un jour (une portion, sur le ticket) au-dessus du minimum ; null si minimum inconnu. */
+    fun level(dailyBudgetEur: Double): Level? {
+        if (floorPerDayEur <= 0) return null
+        val ratio = dailyBudgetEur / (floorPerDayEur * packagingMargin(BudgetBasis.CHECKOUT))
+        return if (ratio < TIGHT_RATIO) Level.TIGHT else if (ratio >= COMFORTABLE_RATIO) Level.COMFORTABLE else Level.NORMAL
+    }
+
+    /** Jour au plus bas (FR-2712) : protéines des féculents et légumes déduites, lipides manquants par l'huile. */
+    internal class Floor(targets: MacroTotals, lean: List<Item>, starches: List<Item>, fat: Item?, produce: List<Item>) {
+        val leanProteinG: Double
+        val eurPer100gProtein: Double
+        val proteinCost: Double
+        val otherCost: Double
+
+        init {
+            fun mean(list: List<Item>, value: (Item) -> Double) = if (list.isEmpty()) 0.0 else list.fold(0.0) { acc, it -> acc + value(it) } / list.size
+            eurPer100gProtein = mean(lean) { it.eurPer100gProtein }
+            val leanKcal = mean(lean) { it.per100g.kcal / maxOf(it.per100g.proteinG, 1.0) }
+            val leanFat = mean(lean) { it.per100g.fatG / maxOf(it.per100g.proteinG, 1.0) }
+            val starchProtein = mean(starches) { it.per100g.proteinG / maxOf(it.per100g.kcal, 1.0) }
+            val starchFat = mean(starches) { it.per100g.fatG / maxOf(it.per100g.kcal, 1.0) }
+            val grams = if (produce.isEmpty()) 0.0 else PRODUCE_GRAMS_PER_DAY
+            val produceKcal = mean(produce) { it.per100g.kcal } * grams / 100
+            val produceProtein = mean(produce) { it.per100g.proteinG } * grams / 100
+            val produceFat = mean(produce) { it.per100g.fatG } * grams / 100
+            var leanG = 0.0; var starch = 0.0; var oil = 0.0
+            repeat(20) {
+                starch = maxOf(0.0, targets.kcal - leanG * leanKcal - oil - produceKcal)
+                leanG = maxOf(0.0, targets.proteinG - starch * starchProtein - produceProtein)
+                oil = if (fat == null) 0.0 else maxOf(0.0, targets.fatG - leanG * leanFat - starch * starchFat - produceFat) * 9
+            }
+            leanProteinG = leanG
+            proteinCost = leanG / 100 * eurPer100gProtein
+            val produceCost = if (produce.isEmpty()) 0.0 else produce[produce.size / 2].eurPerGram * grams
+            otherCost = starch / 1000 * mean(starches) { it.eurPer1000Kcal } + oil / 1000 * (fat?.eurPer1000Kcal ?: 0.0) + produceCost
+        }
+    }
+
+    internal class Item(
+        val id: String, val name: String, val aisle: Aisle, val group: Int, val per100g: MacroTotals, val eurPerGram: Double,
+        val smallestPackEur: Double?, val byPiece: Boolean,
+    ) {
         val proteinShare get() = if (per100g.kcal > 0) per100g.proteinG * 4 / per100g.kcal else 0.0
         val eurPer100gProtein get() = if (per100g.proteinG > 0) eurPerGram * 100 * 100 / per100g.proteinG else Double.POSITIVE_INFINITY
         val eurPer1000Kcal get() = if (per100g.kcal > 0) eurPerGram * 100 * 1000 / per100g.kcal else Double.POSITIVE_INFINITY
+        val isProtein get() = per100g.proteinG >= MIN_PROTEIN && proteinShare >= MIN_PROTEIN_SHARE
+        val isCondiment get() = group in IGNORED_GROUPS && per100g.proteinG < CULINARY_PROTEIN_G
+        val isStarch get() = group == STARCH_GROUP && id !in RECIPE_ONLY && per100g.kcal > 0 && per100g.carbsG * 4 / per100g.kcal >= STARCH_CARB_SHARE
+        val isProduce get() = (aisle == Aisle.FRUITS_LEGUMES || aisle == Aisle.SURGELES) && !isProtein && group != STARCH_GROUP
     }
 
     companion object {
         const val MIN_PROTEIN = 7.0
         val IGNORED_GROUPS = setOf(6, 10)
+        /** Aides culinaires riches en protéines (seitan, soja texturé, tofu) gardées : au moins 12 g pour 100 g. */
+        const val CULINARY_PROTEIN_G = 12.0
+        /** Astuces (FR-2715) : produits proposés seulement une fois acceptés, sous le nom de ce qui est mangé. */
+        val HACK_PRODUCTS = mapOf("gluten ble" to "Seitan maison", "soja texture" to "Protéines de soja texturées réhydratées")
         const val MIN_PROTEIN_SHARE = 0.25
         /** Source maigre : au moins 45 % des kcal en protéines. */
         const val LEAN_PROTEIN_SHARE = 0.45
-        /** Minimum : protéines par les 3 sources maigres les moins chères. */
+        /** Minimum : protéines par les 3 sources maigres les moins chères, kcal par les 3 féculents les moins chers. */
         const val FLOOR_SOURCES = 3
         const val PRODUCE_GRAMS_PER_DAY = 400.0
         const val CEILING_HEADROOM = 1.5
+        const val STARCH_GROUP = 3
+        const val FAT_GROUP = 9
+        const val STARCH_CARB_SHARE = 0.6
+        val RECIPE_ONLY = setOf("farine")
+        const val CHEAP_STARCHES = 4
+        const val CHEAP_FATS = 1
+        const val CHEAP_VEGETABLES = 6
+        const val CHEAP_FRUITS = 3
+        const val PRICEY_PACK_EUR = 2.5
+        const val PRICEY_PRODUCE_FACTOR = 2.0
+        const val TIGHT_RATIO = 1.15
+        const val COMFORTABLE_RATIO = 1.6
 
-        fun packagingMargin(basis: BudgetBasis) = if (basis == BudgetBasis.CHECKOUT) 1.3 else 1.1
+        /** Ticket ≈ +10 à +22 % du mangé (mesuré le 2026-11-30, restes reportés compris). */
+        fun packagingMargin(basis: BudgetBasis) = if (basis == BudgetBasis.CHECKOUT) 1.2 else 1.1
 
         fun make(
             targets: MacroTotals, excluded: List<String> = emptyList(), allergies: List<String> = emptyList(), diets: List<Diet> = emptyList(),
-            prices: PriceCatalog = PriceCatalog.shared, foods: FoodCatalog = FoodCatalog.shared,
+            accepted: Set<String> = emptySet(), prices: PriceCatalog = PriceCatalog.shared, foods: FoodCatalog = FoodCatalog.shared,
         ): BudgetGuide {
             val labels = PurchaseLabels { prices.purchase(it)?.product?.label }
-            val items = candidates(prices, foods).filter { item ->
+            val all = candidates(prices, foods, accepted).filter { item ->
                 val probe = MealDTO(
                     MealType.LUNCH, "", listOf(IngredientDTO(item.name, 100.0, "g", item.aisle, 0.0)),
                     prepMinutes = 0, kcal = 0.0, proteinG = 0.0, carbsG = 0.0, fatG = 0.0,
@@ -59,36 +129,55 @@ data class BudgetGuide(
                 AIOutputValidator.excludedFood(probe, excluded) == null && AllergyGuard.conflict(probe, allergies, labels) == null &&
                     Diets.violation(probe, diets) == null
             }
-            val proteins = items.filter { it.per100g.proteinG >= MIN_PROTEIN && it.proteinShare >= MIN_PROTEIN_SHARE }
-                .sortedWith(compareBy<Item> { it.eurPer100gProtein }.thenBy { it.name })
+            val items = all.filter { !it.isCondiment }
+            val proteins = items.filter { it.isProtein }.sortedWith(compareBy<Item> { it.eurPer100gProtein }.thenBy { it.name })
             val picks = proteins.filter { it.proteinShare >= LEAN_PROTEIN_SHARE }.take(FLOOR_SOURCES)
-            if (picks.isEmpty() || targets.kcal <= 0) return BudgetGuide(emptyList(), 0.0, 0.0, 0.0, 0.0)
-            val eurPer100gProtein = picks.sumOf { it.eurPer100gProtein } / picks.size
-            val kcalPerGramProtein = picks.sumOf { it.per100g.kcal / maxOf(it.per100g.proteinG, 1.0) } / picks.size
-            val proteinCost = targets.proteinG / 100 * eurPer100gProtein
-            val remainingKcal = maxOf(0.0, targets.kcal - targets.proteinG * kcalPerGramProtein)
-            val energy = items.filter { it.per100g.kcal >= 300 }.sortedBy { it.eurPer1000Kcal }.take(3)
-            val energyCost = if (energy.isEmpty()) 0.0 else remainingKcal / 1000 * energy.sumOf { it.eurPer1000Kcal } / energy.size
-            val produce = items.filter { it.aisle == Aisle.FRUITS_LEGUMES }.map { it.eurPerGram }.sorted()
-            val produceCost = if (produce.isEmpty()) 0.0 else produce[produce.size / 2] * PRODUCE_GRAMS_PER_DAY
+            if (picks.isEmpty() || targets.kcal <= 0) return BudgetGuide(emptyList(), emptyList(), emptyList(), 0.0, 0.0, 0.0, 0.0)
+            val starches = items.filter { it.isStarch }.sortedWith(compareBy<Item> { it.eurPer1000Kcal }.thenBy { it.name })
+            val fats = items.filter { it.group == FAT_GROUP }.sortedWith(compareBy<Item> { it.eurPer1000Kcal }.thenBy { it.name })
+            val produce = items.filter { it.isProduce }.sortedWith(compareBy<Item> { it.eurPerGram }.thenBy { it.name })
+            val floor = Floor(targets, picks, starches.take(FLOOR_SOURCES), fats.firstOrNull(), produce)
+            val cheap = starches.take(CHEAP_STARCHES) + fats.take(CHEAP_FATS) +
+                produce.filter { !it.byPiece }.take(CHEAP_VEGETABLES) + produce.filter { it.byPiece }.take(CHEAP_FRUITS)
+            val cheapNames = cheap.map { it.name }.toSet()
+            val produceMedian = if (produce.isEmpty()) 0.0 else produce[produce.size / 2].eurPerGram
+            val pricey = all.filter { item ->
+                !item.isStarch && (!item.isProtein || item.isCondiment) && item.name !in cheapNames &&
+                    (item.smallestPackEur ?: 0.0) >= PRICEY_PACK_EUR &&
+                    (item.group == FAT_GROUP || item.aisle != Aisle.VIANDE_POISSON && item.aisle != Aisle.CREMERIE) &&
+                    (!item.isProduce || item.eurPerGram >= produceMedian * PRICEY_PRODUCE_FACTOR)
+            }.sortedWith(compareByDescending<Item> { it.smallestPackEur ?: 0.0 }.thenByDescending { it.name })
             return BudgetGuide(
                 proteins.map { Protein(it.name, BudgetMath.cents(it.eurPer100gProtein), it.per100g.proteinG, it.proteinShare >= LEAN_PROTEIN_SHARE) },
-                BudgetMath.cents(proteinCost + energyCost + produceCost), energyCost + produceCost, eurPer100gProtein, targets.proteinG,
+                cheap.map { it.name }, pricey.map { it.name },
+                BudgetMath.cents(floor.proteinCost + floor.otherCost), floor.otherCost, floor.eurPer100gProtein, floor.leanProteinG,
             )
         }
 
-        internal fun candidates(prices: PriceCatalog, foods: FoodCatalog): List<Item> =
+        /** Produits chiffrés ; morceau à préparer écarté, achat malin accepté au prix de l'équivalent (FR-2711). */
+        internal fun candidates(prices: PriceCatalog, foods: FoodCatalog, accepted: Set<String> = emptySet()): List<Item> =
             prices.productsById.values.sortedBy { it.id }.mapNotNull { product ->
+                if (prices.cuts[product.id]?.prep?.isNotEmpty() == true) return@mapNotNull null
+                if (product.id in HACK_PRODUCTS && product.id !in accepted) return@mapNotNull null
                 val price = product.price?.takeIf { it > 0 } ?: return@mapNotNull null
                 val (code, edibleYield) = prices.purchasedFood(product.id) ?: return@mapNotNull null
                 if (edibleYield <= 0) return@mapNotNull null
                 val food = foods.food(code) ?: return@mapNotNull null
-                if (food.group in IGNORED_GROUPS) return@mapNotNull null
-                val perGramBought = when (product.unit) {
-                    MeasureUnit.PIECE -> price / (product.pieceG?.takeIf { it > 0 } ?: return@mapNotNull null)
-                    MeasureUnit.G, MeasureUnit.ML -> price / 1000
+                var perGramBought: Double
+                val pack: Double?
+                when (product.unit) {
+                    MeasureUnit.PIECE -> {
+                        perGramBought = price / (product.pieceG?.takeIf { it > 0 } ?: return@mapNotNull null)
+                        pack = product.packs.minOrNull()?.let { it * price }
+                    }
+                    MeasureUnit.G, MeasureUnit.ML -> {
+                        perGramBought = price / 1000
+                        pack = product.packs.minOrNull()?.let { it * price / 1000 }
+                    }
                 }
-                Item(product.label, product.aisle, food.per100g, perGramBought / edibleYield)
+                val smartBuy = prices.smartBuy(product.id)
+                if (product.id in accepted && smartBuy != null && smartBuy.originalPerKg > 0) perGramBought *= smartBuy.perKg / smartBuy.originalPerKg
+                Item(product.id, HACK_PRODUCTS[product.id] ?: product.label, product.aisle, food.group, food.per100g, perGramBought / edibleYield, pack, product.unit == MeasureUnit.PIECE)
             }
     }
 }
@@ -142,5 +231,24 @@ object BudgetReduction {
             picked += taken.map { Target(it.offset, it.index, it.cost, line.name, listOf(line.name)) }
         }
         return picked
+    }
+}
+
+/**
+ * Astuce d'achat (portage de `BudgetHack.swift`, spec 027, FR-2715) : morceau à préparer soi-même ou produit fait
+ * maison, proposée et jamais imposée ; réponse gardée avec les achats malins.
+ */
+data class BudgetHack(val id: String, val kind: Kind, val label: String, val prep: List<String>) {
+    enum class Kind { CUT, HOMEMADE }
+
+    companion object {
+        fun available(prices: PriceCatalog = PriceCatalog.shared): List<BudgetHack> {
+            val cuts = prices.allSmartBuys.values.filter { it.prep.isNotEmpty() }.sortedBy { it.original.id }
+                .map { BudgetHack(it.original.id, Kind.CUT, it.product.label, it.prep) }
+            val homemade = BudgetGuide.HACK_PRODUCTS.keys.sorted().mapNotNull { id ->
+                prices.product(id)?.let { BudgetHack(id, Kind.HOMEMADE, it.label, emptyList()) }
+            }
+            return cuts + homemade
+        }
     }
 }

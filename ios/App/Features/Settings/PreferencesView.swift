@@ -22,6 +22,8 @@ struct PreferencesView: View {
                 FastingSection(preferences: preferences)
                 DietSection(preferences: preferences)
                 BudgetSection(preferences: preferences)
+                ShoppingHabitsSection()
+                BudgetHacksSection()
                 StoreSection(preferences: preferences)
                 FoodsSections(preferences: preferences)
             }

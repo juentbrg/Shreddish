@@ -180,7 +180,7 @@ public final class Preferences {
     }
 
     public var promptPreferences: PromptPreferences {
-        PromptPreferences(
+        var preferences = PromptPreferences(
             mealsPerDay: mealsPerDay, maxPrepMinutes: maxPrepMinutes, weeklyBudgetEur: weeklyBudget,
             budgetTolerance: tolerance, allergies: AllergyGuard.promptAllergies(householdAllergies), dislikedFoods: excludedFoods, likedFoods: likedFoods,
             equipment: equipment, batchCooking: batchCooking, ingredientAvailability: availability,
@@ -188,6 +188,8 @@ public final class Preferences {
             diets: diets.isEmpty ? nil : diets,
             dayStructure: dayStructure?.map { PromptSlot(type: $0.type, time: $0.time) }
         )
+        preferences.acceptedSmartBuys = SmartBuyChoices.accepted().sorted()
+        return preferences
     }
 
     public func constraints(targets: MacroTotals, costLimitEur: Double? = nil) -> GenerationConstraints {

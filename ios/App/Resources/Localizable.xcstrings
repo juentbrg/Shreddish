@@ -4283,6 +4283,34 @@
         }
       }
     },
+    "Attention, perte musculaire : en sèche, sous 1,6 g/kg, le corps puise davantage dans les muscles. Remonte à 1,6 g/kg au moins pour les préserver.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achtung, Muskelabbau: in der Diät greift der Körper unter 1,6 g/kg stärker auf die Muskeln zurück. Geh wieder auf mindestens 1,6 g/kg, um sie zu erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch out, muscle loss: when cutting, below 1.6 g/kg your body draws more on your muscles. Go back to at least 1.6 g/kg to preserve them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuidado, pérdida muscular: en definición, por debajo de 1,6 g/kg el cuerpo tira más de los músculos. Vuelve a 1,6 g/kg como mínimo para conservarlos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attenzione, perdita muscolare: in definizione, sotto 1,6 g/kg il corpo attinge di più ai muscoli. Torna ad almeno 1,6 g/kg per preservarli."
+          }
+        }
+      }
+    },
     "Au frigo moins de 2 h après la cuisson": {
       "localizations": {
         "de": {
@@ -24241,6 +24269,976 @@
           "stringUnit": {
             "state": "translated",
             "value": "sulla bilancia"
+          }
+        }
+      }
+    },
+    "Poulet entier à découper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Hähnchen zum Zerlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole chicken to cut up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollo entero para trocear"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollo intero da tagliare"
+          }
+        }
+      }
+    },
+    "Rôti de porc à dégraisser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweinebraten zum Entfetten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pork roast to trim"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asado de cerdo para desgrasar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrosto di maiale da sgrassare"
+          }
+        }
+      }
+    },
+    "Seitan maison": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbstgemachter Seitan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homemade seitan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitán casero"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitan fatto in casa"
+          }
+        }
+      }
+    },
+    "Soja texturé": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texturiertes Soja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textured soy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soja texturizada"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soia testurizzata"
+          }
+        }
+      }
+    },
+    "Au lieu de : %@. Environ %@ le kg une fois préparé, au lieu de %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statt: %1$@. Etwa %2$@ pro kg nach der Zubereitung, statt %3$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instead of: %1$@. About %2$@ per kg once prepared, instead of %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugar de: %1$@. Unos %2$@ el kg una vez preparado, en lugar de %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Au lieu de : %1$@. Environ %2$@ le kg une fois préparé, au lieu de %3$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invece di: %1$@. Circa %2$@ al kg una volta preparato, invece di %3$@."
+          }
+        }
+      }
+    },
+    "Gluten de blé pétri avec du bouillon, 45 min de cuisson sans surveiller, une fois pour plusieurs jours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weizengluten mit Brühe geknetet, 45 Min. Garzeit ohne Aufsicht, einmal für mehrere Tage."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wheat gluten kneaded with stock, 45 min of hands-off cooking, once for several days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gluten de trigo amasado con caldo, 45 min de cocción sin vigilar, una vez para varios días."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glutine di frumento impastato con brodo, 45 min di cottura senza sorvegliare, una volta per più giorni."
+          }
+        }
+      }
+    },
+    "Protéines de soja séchées, réhydratées 10 min dans un bouillon chaud.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrocknetes Sojaprotein, 10 Min. in heißer Brühe eingeweicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dried soy protein, rehydrated for 10 min in hot stock."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteína de soja seca, rehidratada 10 min en caldo caliente."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteine di soia essiccate, reidratate 10 min in brodo caldo."
+          }
+        }
+      }
+    },
+    "Environ %@ les 100 g de protéines, contre %@ pour le filet de poulet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %1$@ pro 100 g Protein, gegenüber %2$@ für Hähnchenbrust."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %1$@ per 100 g of protein, versus %2$@ for chicken breast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unos %1$@ por 100 g de proteína, frente a %2$@ de la pechuga de pollo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Environ %1$@ les 100 g de protéines, contre %2$@ pour le filet de poulet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circa %1$@ per 100 g di proteine, contro %2$@ del petto di pollo."
+          }
+        }
+      }
+    },
+    "Magasin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschäft"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienda"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negozio"
+          }
+        }
+      }
+    },
+    "Hyper ou supermarché": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbraucher- oder Supermarkt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypermarket or supermarket"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hipermercado o supermercado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iper o supermercato"
+          }
+        }
+      }
+    },
+    "Proximité, centre-ville": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahversorger, Innenstadt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convenience store, city center"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienda de barrio, centro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negozio di quartiere, centro"
+          }
+        }
+      }
+    },
+    "Gamme": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortiment"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gama"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamma"
+          }
+        }
+      }
+    },
+    "Premier prix, marque du magasin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preiseinstieg, Eigenmarke"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, store brand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer precio, marca blanca"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo prezzo, marca del negozio"
+          }
+        }
+      }
+    },
+    "Un peu de tout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von allem etwas"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bit of everything"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un poco de todo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un po' di tutto"
+          }
+        }
+      }
+    },
+    "Grandes marques": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markenprodukte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Big brands"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grandes marcas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grandi marche"
+          }
+        }
+      }
+    },
+    "Tes courses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Einkauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your shopping"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu compra"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua spesa"
+          }
+        }
+      }
+    },
+    "Ajuste les prix estimés : la proximité coûte environ 8 % de plus, le premier prix environ 9 % de moins, les grandes marques environ 28 % de plus.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt die geschätzten Preise an: Nahversorger kosten etwa 8 % mehr, Preiseinstieg etwa 9 % weniger, Marken etwa 28 % mehr."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusts estimated prices: convenience stores cost about 8% more, budget ranges about 9% less, big brands about 28% more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta los precios estimados: las tiendas de barrio cuestan un 8 % más, el primer precio un 9 % menos, las grandes marcas un 28 % más."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adegua i prezzi stimati: i negozi di quartiere costano circa l'8 % in più, il primo prezzo circa il 9 % in meno, le grandi marche circa il 28 % in più."
+          }
+        }
+      }
+    },
+    "Astuces pour payer moins": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipps zum Sparen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tips to pay less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucos para pagar menos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucchi per spendere meno"
+          }
+        }
+      }
+    },
+    "Proposées, jamais imposées : les repas n'en utilisent que si tu les actives.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagen, nie aufgezwungen: Mahlzeiten nutzen sie nur, wenn du sie aktivierst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested, never imposed: meals only use them if you turn them on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propuestos, nunca impuestos: las comidas solo los usan si los activas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposti, mai imposti: i pasti li usano solo se li attivi."
+          }
+        }
+      }
+    },
+    "Astuces pour tenir ce budget": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipps für dieses Budget"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tips to stay on budget"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucos para cumplir este presupuesto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucchi per rispettare questo budget"
+          }
+        }
+      }
+    },
+    "Minimum estimé avec cette astuce : %@ au lieu de %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes Minimum mit diesem Tipp: %1$@ statt %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated minimum with this tip: %1$@ instead of %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mínimo estimado con este truco: %1$@ en lugar de %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Minimum estimé avec cette astuce : %1$@ au lieu de %2$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimo stimato con questo trucco: %1$@ invece di %2$@."
+          }
+        }
+      }
+    },
+    "Oui, j'essaie": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, probiere ich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I'll try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí, lo pruebo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sì, provo"
+          }
+        }
+      }
+    },
+    "Astuce économie": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spartipp"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving tip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Truco de ahorro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucco per risparmiare"
+          }
+        }
+      }
+    },
+    "Masquer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausblenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi"
+          }
+        }
+      }
+    },
+    "Premier prix ou marque du magasin : riz, pâtes, conserves et surgelés y coûtent souvent jusqu'à 40 % de moins.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preiseinstieg oder Eigenmarke: Reis, Nudeln, Konserven und Tiefkühlware kosten oft bis zu 40 % weniger."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget or store brand: rice, pasta, canned and frozen food often cost up to 40% less."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer precio o marca blanca: arroz, pasta, conservas y congelados cuestan a menudo hasta un 40 % menos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo prezzo o marca del negozio: riso, pasta, scatolame e surgelati costano spesso fino al 40 % in meno."
+          }
+        }
+      }
+    },
+    "Légumes surgelés : même apport que le frais, rien ne se perd, souvent moins chers au kg.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefkühlgemüse: gleiche Nährstoffe wie frisch, nichts verdirbt, oft günstiger pro kg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frozen vegetables: same nutrition as fresh, nothing goes to waste, often cheaper per kg."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verduras congeladas: mismo aporte que las frescas, nada se pierde, a menudo más baratas por kg."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdure surgelate: stesso apporto del fresco, niente si spreca, spesso più economiche al kg."
+          }
+        }
+      }
+    },
+    "Lentilles, pois chiches, haricots secs : environ 4 fois moins chers que le poulet pour la même quantité de protéines.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linsen, Kichererbsen, getrocknete Bohnen: etwa 4-mal günstiger als Hähnchen für die gleiche Proteinmenge."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lentils, chickpeas, dried beans: about 4 times cheaper than chicken for the same amount of protein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lentejas, garbanzos, alubias secas: unas 4 veces más baratas que el pollo por la misma proteína."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenticchie, ceci, fagioli secchi: circa 4 volte meno cari del pollo per la stessa quantità di proteine."
+          }
+        }
+      }
+    },
+    "Rayon des dates courtes : viande et laitages souvent bien remisés, à congeler le jour même.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regal mit kurzem Haltbarkeitsdatum: Fleisch und Milchprodukte oft stark reduziert, am selben Tag einfrieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short-date shelf: meat and dairy often heavily discounted, freeze them the same day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estante de fechas cortas: carne y lácteos a menudo muy rebajados, congélalos el mismo día."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banco delle scadenze brevi: carne e latticini spesso molto scontati, da congelare il giorno stesso."
+          }
+        }
+      }
+    },
+    "Gros formats pour ce qui se garde (riz, pâtes, avoine, huile) : le reste passe à la semaine suivante.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Packungen für Haltbares (Reis, Nudeln, Hafer, Öl): der Rest geht in die nächste Woche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large packs for what keeps (rice, pasta, oats, oil): leftovers carry over to next week."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formatos grandes para lo que se conserva (arroz, pasta, avena, aceite): lo que sobra pasa a la semana siguiente."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formati grandi per ciò che si conserva (riso, pasta, avena, olio): il resto passa alla settimana dopo."
+          }
+        }
+      }
+    },
+    "Whey : pratique, mais à son prix courant elle revient au prix du filet de poulet par gramme de protéines. Intéressante en promo seulement.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whey: praktisch, kostet aber zum üblichen Preis pro Gramm Protein so viel wie Hähnchenbrust. Nur im Angebot lohnend."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whey: handy, but at its usual price it costs about as much as chicken breast per gram of protein. Only worth it on sale."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whey: práctica, pero a su precio habitual cuesta lo mismo que la pechuga de pollo por gramo de proteína. Solo interesa en oferta."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whey: pratica, ma al prezzo abituale costa quanto il petto di pollo per grammo di proteine. Conviene solo in offerta."
+          }
+        }
+      }
+    },
+    "Poulet entier, rôti de porc, seitan maison : des astuces à activer dans Préférences repas, jamais imposées.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Hähnchen, Schweinebraten, selbstgemachter Seitan: Tipps zum Aktivieren in den Essenseinstellungen, nie aufgezwungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole chicken, pork roast, homemade seitan: tips to turn on in Meal preferences, never imposed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollo entero, asado de cerdo, seitán casero: trucos que activar en Preferencias de comidas, nunca impuestos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollo intero, arrosto di maiale, seitan fatto in casa: trucchi da attivare in Preferenze pasti, mai imposti."
+          }
+        }
+      }
+    },
+    "Ajustées à ton budget": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An dein Budget angepasst"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusted to your budget"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustadas a tu presupuesto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adattate al tuo budget"
+          }
+        }
+      }
+    },
+    "Réduites pour tenir ton budget, jamais sous 1,6 g/kg : au-delà, le bénéfice sur les muscles devient faible. Personnalise pour garder ta valeur ; le panier coûtera alors plus cher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduziert, um dein Budget einzuhalten, nie unter 1,6 g/kg: darüber wird der Nutzen für die Muskeln gering. Passe sie an, um deinen Wert zu behalten; der Einkauf kostet dann mehr."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced to fit your budget, never below 1.6 g/kg: beyond that, the benefit for muscle becomes small. Customize to keep your value; your basket will then cost more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducidas para cumplir tu presupuesto, nunca por debajo de 1,6 g/kg: por encima, el beneficio para el músculo es pequeño. Personaliza para mantener tu valor; la cesta costará entonces más."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ridotte per rispettare il tuo budget, mai sotto 1,6 g/kg: oltre, il beneficio per i muscoli diventa scarso. Personalizza per mantenere il tuo valore; la spesa costerà di più."
+          }
+        }
+      }
+    },
+    "Avec ce réglage, ton budget ne suffit pas : le panier coûtera plus cher et les repas ne pourront pas rester bon marché.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Einstellung reicht dein Budget nicht: der Einkauf wird teurer und die Mahlzeiten können nicht günstig bleiben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this setting, your budget isn't enough: your basket will cost more and meals won't be able to stay cheap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con este ajuste, tu presupuesto no basta: la cesta costará más y las comidas no podrán seguir siendo baratas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con questa impostazione, il tuo budget non basta: la spesa costerà di più e i pasti non potranno restare economici."
           }
         }
       }

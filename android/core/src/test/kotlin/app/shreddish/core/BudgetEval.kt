@@ -81,35 +81,54 @@ class BudgetEval {
     @Test fun week() = runBlocking {
         val runs = System.getenv("SHREDDISH_EVAL")?.toIntOrNull() ?: return@runBlocking
         val key = key() ?: error("Clé OpenAI absente")
-        val targets = NutritionCalculator.targets(
-            ProfileInput(Sex.MALE, 30, 188.0, 86.8, ActivityLevel.MODERATE, Goal.CUT,
-                dailyActivity = DailyActivity.LIGHT, training = TrainingLoad(5, 60, TrainingIntensity.MODERATE)),
+        val budget = System.getenv("SHREDDISH_EVAL_BUDGET")?.toDoubleOrNull() ?: 55.0
+        val accepted = System.getenv("SHREDDISH_EVAL_ACCEPT")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
+        val profile = ProfileInput(Sex.MALE, 30, 188.0, 86.8, ActivityLevel.MODERATE, Goal.CUT,
+            dailyActivity = DailyActivity.LIGHT, training = TrainingLoad(5, 60, TrainingIntensity.MODERATE))
+        // Protéines adaptées au budget (FR-2717) si SHREDDISH_EVAL_ADAPT=1, comme l'application.
+        val adapted = if (System.getenv("SHREDDISH_EVAL_ADAPT") == "1")
+            BudgetProtein.perKg(profile, BudgetProtein.Budget(budget * 1.1, accepted = accepted)) else null
+        val targets = NutritionCalculator.targets(profile.copy(proteinPerKg = adapted))
+        val weeks = System.getenv("SHREDDISH_EVAL_WEEKS")?.toIntOrNull() ?: 1
+        val excluded = System.getenv("SHREDDISH_EVAL_EXCLUDE")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        val settings = GenerationSettings(
+            mealsPerDay = 4, maxPrepMinutes = 20, weeklyBudget = budget, tolerance = 0.10, budgetBasis = BudgetBasis.CHECKOUT, excludedFoods = excluded,
+            acceptedSmartBuys = accepted,
         )
-        val settings = GenerationSettings(mealsPerDay = 4, maxPrepMinutes = 20, weeklyBudget = 55.0, tolerance = 0.10, budgetBasis = BudgetBasis.CHECKOUT)
         val out = StringBuilder("Cibles : ${targets.targetKcal} kcal, P ${targets.proteinG} g · G ${targets.carbsG} g · L ${targets.fatG} g\n")
+        out.append("Protéines ${adapted ?: "objectif"} g/kg · Budget ${budget} € · ${weeks} semaine(s) enchaînée(s) · exclus ${excluded} · astuces ${accepted}\n")
         val report = File(System.getenv("SHREDDISH_EVAL_OUT") ?: "build/budget-eval.txt")
         report.parentFile?.mkdirs()
         repeat(runs) { run ->
-          try {
+          // Restes non périssables reportés d'une semaine à l'autre, comme `PlanStore.carriedStock`.
+          var stock = emptyList<IngredientDTO>()
+          for (week in 1..weeks) try {
             val client = Client(key)
             val ctx = settings.context(targets.macros, Goal.CUT, 5, null, MemoryCache())
             client.constraints = ctx.constraints
             val started = System.currentTimeMillis()
             val result = PlanGenerator(client).generateWeek(ctx, 7)
-            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), emptyList())
+            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), stock, accepted = accepted)
+            stock = ShoppingListBuilder.leftovers(lines.filter { !ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = accepted).perishable })
             val summary = ShoppingListBuilder.summary(lines)
             val kcal = result.plan.days.map { d -> d.meals.sumOf { it.kcal } }
             val protein = result.plan.days.map { d -> d.meals.sumOf { it.proteinG } }
-            out.append("\n# Essai ${run + 1} : ticket ${"%.2f".format(summary.checkoutEur)} € · mangé ${"%.2f".format(summary.weekCostEur)} € · " +
+            out.append("\n# Essai ${run + 1}.${week} : ticket ${"%.2f".format(summary.checkoutEur)} € · mangé ${"%.2f".format(summary.weekCostEur)} € · " +
                 "${client.calls} appels ${client.byKind} · ${(System.currentTimeMillis() - started) / 1000} s\n")
             out.append("kcal/jour ${kcal.joinToString { "%.0f".format(it) }} · protéines ${protein.joinToString { "%.0f".format(it) }}\n")
             out.append("Avertissements : ${result.warnings}\n")
             out.append("Jetons : entrée ${client.inputTokens} (dont cache ${client.cachedTokens}) · sortie ${client.outputTokens} (dont raisonnement ${client.reasoningTokens})\n")
             out.append("Chronologie : ${client.timeline.joinToString(" | ")}\n")
+            val guide = BudgetGuide.make(targets.macros, excluded, accepted = accepted)
+            val proteinNames = guide.proteins.map { it.name }.toSet()
+            val split = lines.groupBy { line ->
+                when (line.name) { in proteinNames -> "protéines"; in guide.cheap -> "courants"; in guide.pricey -> "chers"; else -> "autres" }
+            }.mapValues { (_, l) -> "%.2f".format(l.sumOf { it.costEur }) }
+            out.append("Répartition du ticket : $split · niveau ${guide.level(budget / 7)?.raw}\n")
             for (line in lines.sortedByDescending { it.costEur }.take(8)) out.append("  ${line.name} : ${"%.2f".format(line.costEur)} €\n")
             out.append("Plats : ${result.plan.days.flatMap { d -> d.meals.map { it.name } }.distinct().joinToString(" | ")}\n")
           } catch (e: Exception) {
-            out.append("\n# Essai ${run + 1} : échec ${e::class.simpleName} ${e.message}\n")
+            out.append("\n# Essai ${run + 1}.${week} : échec ${e::class.simpleName} ${e.message}\n")
           }
             report.writeText(out.toString())
         }

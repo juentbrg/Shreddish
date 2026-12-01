@@ -37,6 +37,8 @@ final class PlanGenerator {
         let oil: IngredientDTO?
         /// Ingrédients à écouler (spec 013), rapprochés de Ciqual.
         var pantry: [IngredientDTO] = []
+        /// Restes du planning précédent (FR-1706), déduits du coût comme dans l'onglet Courses (spec 027, FR-2714).
+        var carried: [IngredientDTO] = []
         /// Recettes sauvegardées à replacer (spec 014).
         var recipes: [MealDTO] = []
         /// Texte de la semaine reçu en flux (spec 017, FR-1717).
@@ -102,6 +104,7 @@ final class PlanGenerator {
         ctx.constraints.weeklyBudgetEur *= Double(dayCount) / 7
         ctx.constraints.dayCount = dayCount
         ctx.pantry = Self.resolvedPantry(pantry, resolver: ctx.resolver)
+        ctx.carried = PlanStore.carriedStock(before: startDay, declared: ctx.pantry, in: store)
         // Recette sauvegardée qui touche une allergie du foyer (ajoutée depuis) : jamais replacée.
         ctx.recipes = recipes.filter { AllergyGuard.conflict(in: $0, allergies: ctx.constraints.allergies) == nil }
         ctx.onText = onText
@@ -349,7 +352,8 @@ final class PlanGenerator {
         ctx.constraints.dayCount = plan.days.count
         ctx = Context(
             apiKey: ctx.apiKey, targets: targets, goal: ctx.goal, preferences: ctx.preferences, constraints: ctx.constraints,
-            model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry
+            model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry,
+            carried: PlanStore.carriedStock(for: plan, in: store)
         )
         let days = plan.sortedDays
         let locked = Set(days.flatMap { day in

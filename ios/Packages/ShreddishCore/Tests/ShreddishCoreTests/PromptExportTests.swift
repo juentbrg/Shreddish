@@ -38,6 +38,7 @@ struct PromptExportTests {
         preferences.diets = [Diet.allCases[0]]
         preferences.language = "fr"
         preferences.dayStructure = DayStructure.mealSnack.map { PromptSlot(type: $0.type, time: $0.time) }
+        preferences.acceptedSmartBuys = ["poulet filet"]
         return preferences
     }()
 
