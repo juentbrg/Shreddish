@@ -696,6 +696,21 @@ struct SharedGenerationGoldenTests {
         return item
     }
 
+    /// Semaine et ses répétitions : jours répétés (équilibré), repas à remplacer selon la variété (FR-2719).
+    static func varietyWeek(_ week: [DayPlanDTO]) -> [String: Any] {
+        let repeated = VarietyCheck.repeatedDays(week)
+        let byVariety = Dictionary(uniqueKeysWithValues: Variety.allCases.map { variety in
+            (variety.rawValue, VarietyCheck.repeatedMeals(week, variety: variety).map {
+                ["day_offset": $0.dayOffset, "index": $0.index, "signature": $0.signature, "protein": $0.protein ?? ""] as [String: Any]
+            })
+        })
+        return [
+            "days": week.map { ["day_offset": $0.dayOffset, "meals": $0.meals.map(SharedPipelineGoldenTests.mealJSON)] },
+            "repeated": Dictionary(uniqueKeysWithValues: repeated.map { (String($0.key), $0.value) }),
+            "repeats": byVariety,
+        ]
+    }
+
     @Test func generation() throws {
         var random = SharedPipelineGoldenTests.Seeded(state: 2026)
         let file = try JSONSerialization.jsonObject(with: Data(contentsOf: SharedGoldenTests.root.appending(path: "pipeline.json"))) as! [String: Any]
@@ -719,6 +734,7 @@ struct SharedGenerationGoldenTests {
             variants.append([])
             meals.append([
                 "meal": SharedPipelineGoldenTests.mealJSON(meal), "signature": VarietyCheck.signature(meal),
+                "main_protein": VarietyCheck.mainProtein(meal) ?? "",
                 "steps": variants.map { steps -> [String: Any] in
                     var m = meal
                     m.steps = steps
@@ -738,11 +754,21 @@ struct SharedGenerationGoldenTests {
             }
             // Ordre mélangé (tirage maison : `shuffled` de la bibliothèque standard peut changer d'une version à l'autre).
             .map { (random.next(), $0) }.sorted { $0.0 < $1.0 }.map(\.1)
-            let repeated = VarietyCheck.repeatedDays(week)
-            weeks.append([
-                "days": week.map { ["day_offset": $0.dayOffset, "meals": $0.meals.map(SharedPipelineGoldenTests.mealJSON)] },
-                "repeated": Dictionary(uniqueKeysWithValues: repeated.map { (String($0.key), $0.value) }),
-            ])
+            weeks.append(Self.varietyWeek(week))
+        }
+        // Semaines où une protéine domine (FR-2719) : déjeuners et dîners pris parmi les repas de cette protéine.
+        let all = days.flatMap(\.self)
+        for protein in ["porc", "poulet", "thon"] {
+            let pool = all.filter { VarietyCheck.mainProtein($0) == protein }
+            guard !pool.isEmpty else { continue }
+            weeks.append(Self.varietyWeek((0..<7).map { offset in
+                DayPlanDTO(dayOffset: offset, meals: [MealType.lunch, .dinner].enumerated().map { slot, type in
+                    var meal = pool[(offset * 2 + slot) % pool.count]
+                    meal.type = type
+                    meal.prepSessionRef = nil
+                    return meal
+                })
+            }))
         }
 
         // Recettes sauvegardées replacées : nom au pluriel, quantités à ±10 % ou plus, étapes déjà écrites.

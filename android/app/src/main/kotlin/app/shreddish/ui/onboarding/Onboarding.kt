@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,11 +77,32 @@ import app.shreddish.ui.SectionHeader
 import app.shreddish.ui.theme.Theme
 import java.time.LocalDate
 
-/** Premier lancement : avertissement puis profil (US1, FR-005), comme l'app iOS. */
+/**
+ * Premier lancement : avertissement, profil (US1, FR-005), puis courses : budget, magasin et façon de manger (spec 027,
+ * FR-2721), comme l'app iOS. `shopping` : réglages des courses ; `onSave` : profil saisi, à la fin.
+ */
 @Composable
-fun OnboardingScreen(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
+fun OnboardingScreen(today: LocalDate, shopping: @Composable ColumnScope.() -> Unit, onSave: (ProfileDraft) -> Unit) {
     var accepted by rememberSaveable { mutableStateOf(false) }
-    if (!accepted) Disclaimer { accepted = true } else ProfileStep(today, onSave)
+    var profile by remember { mutableStateOf<ProfileDraft?>(null) }
+    when {
+        !accepted -> Disclaimer { accepted = true }
+        profile == null -> ProfileStep(today) { profile = it }
+        else -> ShoppingStep(shopping, back = { profile = null }) { profile?.let(onSave) }
+    }
+}
+
+/** Courses du premier lancement : réglages modifiables ensuite dans Préférences repas ; bouton toujours visible. */
+@Composable
+private fun ShoppingStep(content: @Composable ColumnScope.() -> Unit, back: () -> Unit, done: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        app.shreddish.ui.LargeTitleColumn(stringResource(R.string.tes_courses), Modifier.weight(1f), back = back, spacing = 14.dp, content = content)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.widthIn(max = 460.dp).testTag("computeTargets"), onClick = done)
+            Text(stringResource(R.string.modifiable_a_tout_moment_dans_preferences_repas), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        }
+    }
 }
 
 /**
@@ -188,7 +210,7 @@ private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
 }
 
 @Composable
-private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
+private fun ProfileStep(today: LocalDate, onNext: (ProfileDraft) -> Unit) {
     val state = rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
     val draft by state
     val message = validationMessage(draft, today)
@@ -196,8 +218,8 @@ private fun ProfileStep(today: LocalDate, onSave: (ProfileDraft) -> Unit) {
         app.shreddish.ui.LargeTitleColumn(stringResource(R.string.ton_profil), spacing = 14.dp) {
             ProfileForm(state, today)
             app.shreddish.ui.FormSection {
-                Box(Modifier.fillMaxWidth().clickable(enabled = draft.input(today) != null && message == null) { onSave(draft) }.padding(vertical = 14.dp).testTag("computeTargets"), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.calculer_mes_besoins), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                Box(Modifier.fillMaxWidth().clickable(enabled = draft.input(today) != null && message == null) { onNext(draft) }.padding(vertical = 14.dp).testTag("profileNext"), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.continuer), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
                         color = if (draft.input(today) != null && message == null) Theme.palette.accent else Theme.palette.muted)
                 }
             }

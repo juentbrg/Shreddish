@@ -121,7 +121,11 @@ struct BudgetHacksSection: View {
             }
         } footer: {
             ListFooter {
-                Text("Proposées, jamais imposées : les repas n'en utilisent que si tu les actives.")
+                Text("""
+                Proposées, jamais imposées : les repas n'en utilisent que si tu les actives. Poulet entier et rôti \
+                de porc ne s'appliquent d'office que si ton budget est serré ; sinon ils te sont proposés \
+                dans les courses.
+                """)
             }
         }
     }

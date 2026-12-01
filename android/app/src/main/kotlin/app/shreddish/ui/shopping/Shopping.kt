@@ -49,6 +49,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,7 +108,8 @@ class ShoppingActions(
     val uncheckAll: (PlanWithDays) -> Unit,
     val validate: (String) -> Unit,
     val reopen: (String) -> Unit,
-    val decide: (String, Boolean) -> Unit,
+    /** Réponse à la carte d'un achat malin : planning, produit d'origine, oui ou non (FR-2718). */
+    val decide: (String, String, Boolean) -> Unit,
     val ban: suspend (String) -> List<MealEntity>,
     val replaceAll: (List<Long>) -> Unit,
     val recordReceipt: (String, Double) -> Unit,
@@ -132,7 +134,10 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     var banned by remember { mutableStateOf<Pair<String, List<MealEntity>>?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val accepted = data.choices.filter { it.accepted }.map { it.productId }.toSet()
+    // Astuces du planning affiché (FR-2718), relues à chaque réponse.
+    val revision by app.shreddish.data.PlanHackStore.revision.collectAsState()
+    val hacks = remember(plan?.plan?.id, revision) { plan?.let { app.shreddish.data.PlanHackStore.uses(it.plan.id) } ?: emptyMap() }
+    val accepted = app.shreddish.core.PlanHacks.accepted(hacks)
     app.shreddish.ui.LargeTitleLayout(stringResource(R.string.ma_liste), actions = {
         if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
             val text = exportText(plan, items, accepted)
@@ -154,7 +159,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         // Repas cochés ou décochés ailleurs (journal) : liste recalculée à l'affichage (spec 019).
         val logged = plan.days.flatMap { it.meals }.count { it.status != MealStatus.PLANNED }
         LaunchedEffect(plan.plan.id, logged, plan.days.flatMap { it.meals }.map { it.ingredientsJson }.hashCode()) { store.rebuildIfStale(plan) }
-        val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }), plan, data.items, data.level) { value = store.fullSummary(plan) }
+        val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }, accepted = accepted), plan, data.items, data.level, revision) { value = store.fullSummary(plan) }
         val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
         val carried by produceState(emptyList<String>(), plan.plan.id, data.items) { value = store.carriedStock(plan.plan).map { it.name } }
         val checked = items.count { it.isChecked }
@@ -165,15 +170,14 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             Status(validation, logged, carried, reopen = { actions.reopen(plan.plan.id) })
             if (validation == null) {
                 val seen = HashSet<String>()
-                val decided = data.choices.map { it.productId }.toSet()
-                for (offer in items.filter { it.totalQuantity > 0 }.mapNotNull { item -> item.productId.takeIf { it !in decided && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
-                    SmartBuyOffer(offer, data.level) { actions.decide(offer.original.id, it) }
+                for (offer in items.filter { it.totalQuantity > 0 }.mapNotNull { item -> item.productId.takeIf { it !in hacks && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
+                    SmartBuyOffer(offer, data.level) { actions.decide(plan.plan.id, offer.original.id, it) }
                 }
             }
             for ((aisle, group) in items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex })) {
-                AisleCard(aisle, group, accepted, toggle = { actions.toggle(it, plan) }, ban = { food ->
+                AisleCard(aisle, group, hacks, toggle = { actions.toggle(it, plan) }, ban = { food ->
                     scope.launch { banned = food to actions.ban(food) }
-                }, revert = { actions.decide(it.original.id, false) })
+                }, revert = { actions.decide(plan.plan.id, it.original.id, false) })
             }
             if (validation == null && checked == items.size) {
                 PillButton(stringResource(R.string.valider_les_courses), Modifier.testTag("validateShopping")) { actions.validate(plan.plan.id) }
@@ -386,7 +390,7 @@ private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: 
 
 /** Carte d'un rayon avec ses articles (`AisleCard`). */
 @Composable
-private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemEntity>, accepted: Set<String>, toggle: (ShoppingItemEntity) -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemEntity>, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, toggle: (ShoppingItemEntity) -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
     val sorted = items.sortedWith(compareBy(java.text.Collator.getInstance()) { it.name })
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) {
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -395,7 +399,7 @@ private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemE
             Text(stringResource(R.string.sur, items.count { it.isChecked }, items.size), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
         sorted.forEachIndexed { index, item ->
-            ShoppingRow(item, accepted, { toggle(item) }, ban, revert)
+            ShoppingRow(item, hacks, { toggle(item) }, ban, revert)
             if (index < sorted.size - 1) HorizontalDivider(color = Theme.palette.line)
         }
     }
@@ -419,10 +423,13 @@ internal fun prepText(smartBuy: SmartBuy): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ShoppingRow(item: ShoppingItemEntity, accepted: Set<String>, toggle: () -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, toggle: () -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    val smartBuy = item.productId.takeIf { it in accepted }?.let { PriceCatalog.shared.smartBuy(it) }
-    val packing = item.packing(accepted)
+    val use = hacks[item.productId]
+    val smartBuy = item.productId.takeIf { use != null && use != app.shreddish.core.PlanHacks.Use.DECLINED }?.let { PriceCatalog.shared.smartBuy(it) }
+    // Accepté sur la carte : la ligne dit ce qu'elle remplace ; appliqué d'office, les recettes le nomment déjà.
+    val replaces = use == app.shreddish.core.PlanHacks.Use.ACCEPTED
+    val packing = item.packing(app.shreddish.core.PlanHacks.accepted(hacks))
     val ink = if (item.isChecked) Theme.palette.muted else Theme.palette.ink
     val view = rememberHapticView()
     Box {
@@ -443,7 +450,7 @@ private fun ShoppingRow(item: ShoppingItemEntity, accepted: Set<String>, toggle:
                 if (smartBuy != null && item.totalQuantity > 0) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(14.dp))
-                        Text(stringResource(R.string.au_lieu_de, smartBuy.original.label, prepText(smartBuy)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.wheatInk)
+                        Text(if (replaces) stringResource(R.string.au_lieu_de, smartBuy.original.label, prepText(smartBuy)) else prepText(smartBuy), style = MaterialTheme.typography.labelSmall, color = Theme.palette.wheatInk)
                     }
                 }
                 if (packing.leftover >= (if (item.unit == MeasureUnit.PIECE) 1.0 else 10.0)) {
@@ -457,7 +464,7 @@ private fun ShoppingRow(item: ShoppingItemEntity, accepted: Set<String>, toggle:
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.ne_plus_jamais_proposer), color = Theme.palette.tomatoInk) }, onClick = { menu = false; ban(smartBuy?.original?.label ?: item.name) })
-            smartBuy?.let { s -> DropdownMenuItem(text = { Text(stringResource(R.string.revenir_a, s.original.label)) }, onClick = { menu = false; revert(s) }) }
+            smartBuy?.takeIf { replaces }?.let { s -> DropdownMenuItem(text = { Text(stringResource(R.string.revenir_a, s.original.label)) }, onClick = { menu = false; revert(s) }) }
         }
     }
 }

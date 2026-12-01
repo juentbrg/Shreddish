@@ -103,7 +103,14 @@ extension PlanGenerator {
             let proteinFloor = min(oldTotals.proteinG, targets.proteinG) - BudgetReduction.proteinSlackG
             if after > before + 0.15 || newTotals.proteinG < proteinFloor { return nil }
         }
-        guard VarietyCheck.repeatedDays(trial).count <= VarietyCheck.repeatedDays(days).count,
+        // Santé, puis prix, puis variété (FR-2720) : compositions répétées et poisson en conserve en trop bloquent, pas une
+        // autre protéine plus présente.
+        let variety = ctx.preferences.variety
+        func blocking(_ days: [DayPlanDTO]) -> Int {
+            VarietyCheck.repeatedMeals(days, variety: variety).filter { $0.protein == nil }.count
+                + VarietyCheck.healthRepeats(days, variety: variety)
+        }
+        guard blocking(trial) <= blocking(days),
               Self.weekCost(of: trial, ctx: ctx) < Self.weekCost(of: days, ctx: ctx) - 0.01 else { return nil }
         return trial
     }
@@ -146,6 +153,7 @@ extension PlanGenerator {
         let (resolved, _) = resolvedWithParts(draft, resolver: ctx.resolver)
         let remaining = ctx.targets.macros - Totals.planned(others)
         var replacement = PortionAdjuster.adjust([resolved], to: remaining, resolver: ctx.resolver, oil: ctx.oil)[0]
+        replacement = BudgetHack.applied(to: replacement, hacks: ctx.hacks)
         if !RecipeConsistency.stepsMatch(replacement) { replacement.steps = [] }
         return replacement
     }
@@ -172,7 +180,8 @@ extension PlanGenerator {
     /// les restes qui se gardent, selon le réglage (spec 027).
     static func weekCost(of days: [DayPlanDTO], ctx: Context) -> Double {
         let owned = ctx.constraints.ownedSupplements
-        let summary = ShoppingListBuilder.summary(ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry + ctx.carried))
+        let lines = ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry + ctx.carried, accepted: ctx.shoppingAccepted)
+        let summary = ShoppingListBuilder.summary(lines, accepted: ctx.shoppingAccepted)
         return summary.budgetCostEur(ctx.constraints.budgetBasis)
     }
 }

@@ -98,7 +98,8 @@ object StubAI {
 
     private val PROTEINS = listOf(
         StubFood("Poulet, filet sans peau cru", 23.4, 0.0, 1.5, 7.0, Aisle.VIANDE_POISSON),
-        StubFood("Thon, au naturel, appertisé, égoutté", 26.8, 0.0, 3.9, 9.0, Aisle.EPICERIE),
+        // Pas de thon : au plus 2 repas par semaine (FR-2719), la semaine simulée déclencherait des remplacements.
+        StubFood("Dinde, escalope crue", 23.7, 0.0, 1.5, 9.0, Aisle.VIANDE_POISSON),
         StubFood("Boeuf, steak haché 5% MG cru", 21.9, 0.3, 4.6, 9.0, Aisle.VIANDE_POISSON),
     )
     private val STARCHES = listOf(

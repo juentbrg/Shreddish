@@ -88,6 +88,7 @@ public enum DataExport {
             "city": opt(prefs.city), "ingredientAvailability": prefs.availability.rawValue,
             "dayStructure": opt(prefs.dayStructure?.map { ["type": $0.type.rawValue, "time": $0.time] }),
             "budgetBasis": prefs.budgetBasis.rawValue,
+            "variety": prefs.varietyChoice?.rawValue ?? Variety.autoRawValue,
             "smartBuyChoices": SmartBuyChoices.all(),
         ]
     }

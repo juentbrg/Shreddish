@@ -54,6 +54,7 @@
     "training_time",
     "type",
     "unit",
+    "variety",
     "weekly_budget_eur"
   ],
   "food_match" : [
@@ -154,6 +155,7 @@
     "training_sessions_per_week",
     "training_time",
     "type",
+    "variety",
     "weekly_budget_eur"
   ],
   "week" : [
@@ -187,6 +189,7 @@
     "language",
     "lean",
     "liked_foods",
+    "main_protein_max_meals",
     "max_prep_minutes",
     "meals_per_day",
     "minimum_eur",
@@ -209,6 +212,7 @@
     "training_time",
     "type",
     "unit",
+    "variety",
     "weekly_budget_eur"
   ]
 }
