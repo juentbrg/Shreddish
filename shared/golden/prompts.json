@@ -234,6 +234,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 52.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -542,6 +543,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 52.5
       },
       "prep_session" : {
@@ -913,6 +915,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 52.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 71.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Coquille Saint-Jacques  noix et corail 5.37 €, Sauce soja 3.01 €, Beurre de cacahuète 1.90 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -956,6 +959,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 12.949999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -1162,6 +1166,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 52.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 71.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Coquille Saint-Jacques  noix et corail 5.37 €, Sauce soja 3.01 €, Beurre de cacahuète 1.90 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -1444,6 +1449,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -1709,6 +1715,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 40.5
       },
       "prep_session" : {
@@ -2125,6 +2132,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 72.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Blanc de dinde 5.91 €, Rouget-barbet de roche  vapeur 2.99 €, raisins secs 2.10 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -2168,6 +2176,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 17.23,
           "pricey" : [
             "Huile d'olive",
@@ -2410,6 +2419,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "recipes_to_include" : [
@@ -2734,6 +2744,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 74.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -3026,6 +3037,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 74.5
       },
       "prep_session" : {
@@ -3459,6 +3471,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 74.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 73.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noisettes 10.45 €, Saumon frais 3.14 €, Rillettes du Mans (porc) 1.72 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -3502,6 +3515,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 26.890000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -3764,6 +3778,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 74.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 73.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noisettes 10.45 €, Saumon frais 3.14 €, Rillettes du Mans (porc) 1.72 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -3890,6 +3905,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 45.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -4151,6 +4167,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 45.5
       },
       "prep_session" : {
@@ -4327,6 +4344,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 45.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 74.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Caviar  semi-conserve 3.06 €, Cumin 2.63 €, Œufs 1.97 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -4392,6 +4410,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 45.5
         },
         "targets" : {
@@ -4683,6 +4702,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 41.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -4978,6 +4998,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 41.5
       },
       "prep_session" : {
@@ -5398,6 +5419,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 41.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 75.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Foie gras  canard 5.37 €, Langoustine  crue 2.69 €, petits pois 1.29 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -5441,6 +5463,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 4,
           "minimum_eur" : 43.740000000000002,
           "pricey" : [
             "Huile d'olive",
@@ -5693,6 +5716,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 41.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 75.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Foie gras  canard 5.37 €, Langoustine  crue 2.69 €, petits pois 1.29 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -6024,6 +6048,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 44.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -6298,6 +6323,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 44.5
       },
       "prep_session" : {
@@ -6719,6 +6745,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 44.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 76.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Oeuf  blanc (blanc d'oeuf) 3.58 €, Jambon sec 1.49 €, Fruits de mer  mélange ou cocktail 1.42 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -6762,6 +6789,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 50.759999999999998,
           "pricey" : [
             "Huile d'olive",
@@ -7020,6 +7048,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 44.5
         },
         "recipes_to_include" : [
@@ -7332,6 +7361,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -7613,6 +7643,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 92.5
       },
       "prep_session" : {
@@ -7993,6 +8024,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 77.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Cornichon  au vinaigre 5.15 €, Fromage de chèvre demi-sec 3.00 €, Truite  rôtie/cuite au four 1.94 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -8036,6 +8068,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 80.810000000000002,
           "pricey" : [
             "Huile d'olive",
@@ -8255,6 +8288,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 77.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Cornichon  au vinaigre 5.15 €, Fromage de chèvre demi-sec 3.00 €, Truite  rôtie/cuite au four 1.94 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -8537,6 +8571,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -8761,6 +8796,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 92.5
       },
       "prep_session" : {
@@ -9152,6 +9188,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 78.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : sauce soja 1.94 €, Whey chocolat 1.24 €, Cerf  viande rôtie/cuite au four 1.20 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -9195,6 +9232,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 8.6600000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -9437,6 +9475,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "recipes_to_include" : [
@@ -9668,6 +9707,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 85.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -9959,6 +9999,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 85.5
       },
       "prep_session" : {
@@ -10293,6 +10334,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 85.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 79.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Escalope de dinde 3.60 €, Raisins secs 1.75 €, Fromage de chèvre demi-sec 1.11 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -10336,6 +10378,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 17.829999999999998,
           "pricey" : [
             "Huile d'olive",
@@ -10505,6 +10548,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 85.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 79.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Escalope de dinde 3.60 €, Raisins secs 1.75 €, Fromage de chèvre demi-sec 1.11 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -10801,6 +10845,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -11043,6 +11088,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 56.5
       },
       "prep_session" : {
@@ -11395,6 +11441,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 80.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 6.18 €, raisins secs 3.50 €, Crêpe ou galette béchamel  jambon et fromage 1.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -11438,6 +11485,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 34.780000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -11635,6 +11683,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "targets" : {
@@ -11939,6 +11988,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 96.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -12233,6 +12283,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 96.5
       },
       "prep_session" : {
@@ -12662,6 +12713,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 96.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 81.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Porc  maigre 80/20 cru 3.58 €, Crevettes cuites décortiquées 1.82 €, Porc  carré cuit 1.68 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -12705,6 +12757,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 32.590000000000003,
           "pricey" : [
             "Huile d'olive",
@@ -12970,6 +13023,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 96.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 81.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Porc  maigre 80/20 cru 3.58 €, Crevettes cuites décortiquées 1.82 €, Porc  carré cuit 1.68 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -13278,6 +13332,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 72.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -13503,6 +13558,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 72.5
       },
       "prep_session" : {
@@ -13892,6 +13948,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 72.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 82.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Veau  noix rôtie/cuite au four 3.74 €, Boeuf  steak haché 5% MG cuit 2.47 €, Salade verte 1.76 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -13935,6 +13992,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 4,
           "minimum_eur" : 45.840000000000003,
           "pricey" : [
             "Huile d'olive",
@@ -14175,6 +14233,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 72.5
         },
         "recipes_to_include" : [
@@ -14482,6 +14541,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -14833,6 +14893,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 54.5
       },
       "prep_session" : {
@@ -15241,6 +15302,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 83.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : gluten ble 3.64 €, Rond de jambon cuit 2.09 €, riz blanc 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -15284,6 +15346,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 76.609999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -15508,6 +15571,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 83.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : gluten ble 3.64 €, Rond de jambon cuit 2.09 €, riz blanc 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -15698,6 +15762,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 73.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -15953,6 +16018,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 73.5
       },
       "prep_session" : {
@@ -16257,6 +16323,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 73.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 84.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Chocolat noir fourré praliné  tablette 4.19 €, Cerf  viande rôtie/cuite au four 3.14 €, saumon 2.69 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -16300,6 +16367,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 56.200000000000003,
           "pricey" : [
             "Huile d'olive",
@@ -16450,6 +16518,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 73.5
         },
         "recipes_to_include" : [
@@ -16774,6 +16843,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -17038,6 +17108,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 68.5
       },
       "prep_session" : {
@@ -17460,6 +17531,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 85.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Miso 3.77 €, Foie gras  canard 2.99 €, Foie gras  canard 2.09 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -17503,6 +17575,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 8.8399999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -17765,6 +17838,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 85.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Miso 3.77 €, Foie gras  canard 2.99 €, Foie gras  canard 2.09 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -18051,6 +18125,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 86.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -18302,6 +18377,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 86.5
       },
       "prep_session" : {
@@ -18647,6 +18723,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 86.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 86.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : porc filet 4.56 €, Salade de cervelas  avec sauce 2.88 €, Poulet rôti 2.22 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -18690,6 +18767,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 24.289999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -18887,6 +18965,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 86.5
         },
         "targets" : {
@@ -19178,6 +19257,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 83.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -19445,6 +19525,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 83.5
       },
       "prep_session" : {
@@ -19855,6 +19936,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 83.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 87.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Safran 6.18 €, Crevettes 2.15 €, avocat 2.05 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -19898,6 +19980,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 27.539999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -20150,6 +20233,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 83.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 87.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Safran 6.18 €, Crevettes 2.15 €, avocat 2.05 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -20453,6 +20537,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 75.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -20697,6 +20782,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 75.5
       },
       "prep_session" : {
@@ -21100,6 +21186,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 75.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 88.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 2.57 €, Poires 1.38 €, Paëlla (poulet fruit de mer  chorizo 1.28 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -21143,6 +21230,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 33.07,
           "pricey" : [
             "Huile d'olive",
@@ -21383,6 +21471,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 75.5
         },
         "recipes_to_include" : [
@@ -21520,6 +21609,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 67.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -21810,6 +21900,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 67.5
       },
       "prep_session" : {
@@ -22016,6 +22107,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 67.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 89.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : chocolat noir 4.78 €, Saindoux 3.58 €, Confit de foie de porc 3.58 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -22103,6 +22195,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 67.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 89.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : chocolat noir 4.78 €, Saindoux 3.58 €, Confit de foie de porc 3.58 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -22403,6 +22496,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -22659,6 +22753,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 62.5
       },
       "prep_session" : {
@@ -23074,6 +23169,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 90.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : galettes riz 2.96 €, cacao 1.43 €, champignons 1.32 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -23117,6 +23213,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 52.420000000000002,
           "pricey" : [
             "Huile d'olive",
@@ -23377,6 +23474,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "recipes_to_include" : [
@@ -23688,6 +23786,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -23979,6 +24078,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 80.5
       },
       "prep_session" : {
@@ -24401,6 +24501,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 91.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : crevettes 7.60 €, epices 4.12 €, Feuilleté ou friand jambon fromage  préemballé 1.84 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -24444,6 +24545,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 62.579999999999998,
           "pricey" : [
             "Huile d'olive",
@@ -24693,6 +24795,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 91.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : crevettes 7.60 €, epices 4.12 €, Feuilleté ou friand jambon fromage  préemballé 1.84 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -24989,6 +25092,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 49.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -25239,6 +25343,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 49.5
       },
       "prep_session" : {
@@ -25589,6 +25694,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 49.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 92.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : thon huile 4.48 €, Orphie commune  crue 2.09 €, Jambon sec 1.94 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -25632,6 +25738,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 12.26,
           "pricey" : [
             "Huile d'olive",
@@ -25829,6 +25936,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 49.5
         },
         "targets" : {
@@ -26133,6 +26241,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -26441,6 +26550,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 92.5
       },
       "prep_session" : {
@@ -26876,6 +26986,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 93.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Curry en poudre 9.87 €, Steak de bœuf 6.66 €, Lieu ou colin d'Alaska  fumé 4.40 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -26919,6 +27030,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 17.57,
           "pricey" : [
             "Huile d'olive",
@@ -27184,6 +27296,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 92.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 93.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Curry en poudre 9.87 €, Steak de bœuf 6.66 €, Lieu ou colin d'Alaska  fumé 4.40 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -27405,6 +27518,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 46.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -27670,6 +27784,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 46.5
       },
       "prep_session" : {
@@ -27982,6 +28097,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 46.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 94.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 6.18 €, Chapon  viande et peau crues 3.58 €, Tarte aux légumes  préemballée 3.20 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -28025,6 +28141,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 24.59,
           "pricey" : [
             "Huile d'olive",
@@ -28173,6 +28290,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 46.5
         },
         "recipes_to_include" : [
@@ -28472,6 +28590,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -28747,6 +28866,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 40.5
       },
       "prep_session" : {
@@ -29108,6 +29228,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 95.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Herbes de Provence  séchées 13.15 €, Ail 5.40 €, Praline 2.61 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -29151,6 +29272,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 45.07,
           "pricey" : [
             "Huile d'olive",
@@ -29357,6 +29479,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 40.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 95.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Herbes de Provence  séchées 13.15 €, Ail 5.40 €, Praline 2.61 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -29639,6 +29762,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 81.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -29906,6 +30030,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 81.5
       },
       "prep_session" : {
@@ -30302,6 +30427,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 81.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 96.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : saumon 1.79 €, thon naturel 1.79 €, Agneau  gigot grillé/poêlé 1.27 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -30345,6 +30471,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 4,
           "minimum_eur" : 44.219999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -30587,6 +30714,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 81.5
         },
         "recipes_to_include" : [
@@ -30939,6 +31067,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -31248,6 +31377,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 80.5
       },
       "prep_session" : {
@@ -31688,6 +31818,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -31731,6 +31862,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 55.009999999999998,
           "pricey" : [
             "Huile d'olive",
@@ -32011,6 +32143,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -32307,6 +32440,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 90.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -32581,6 +32715,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 90.5
       },
       "prep_session" : {
@@ -32936,6 +33071,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 90.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 98.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Porc  maigre 80/20 cru 5.37 €, Épaule de porc  cuite 2.52 €, Escalope de dinde 2.25 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -32979,6 +33115,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 71.819999999999993,
           "pricey" : [
             "Huile d'olive",
@@ -33176,6 +33313,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 90.5
         },
         "targets" : {
@@ -33387,6 +33525,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 88.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -33674,6 +33813,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 88.5
       },
       "prep_session" : {
@@ -34016,6 +34156,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 88.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 99.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : saumon fume 3.52 €, amandes 3.52 €, Brioche (ou briochettes) aux pépites de chocolat ou fourrée au chocolat  préemballée 2.91 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -34059,6 +34200,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 8.8000000000000007,
           "pricey" : [
             "Huile d'olive",
@@ -34231,6 +34373,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 88.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 99.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : saumon fume 3.52 €, amandes 3.52 €, Brioche (ou briochettes) aux pépites de chocolat ou fourrée au chocolat  préemballée 2.91 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -34544,6 +34687,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 61.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -34796,6 +34940,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 61.5
       },
       "prep_session" : {
@@ -35179,6 +35324,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 61.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.66 €, Écrevisse  cuite 2.47 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -35222,6 +35368,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 17.859999999999999,
           "pricey" : [
             "Huile d'olive",
@@ -35462,6 +35609,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 61.5
         },
         "recipes_to_include" : [
@@ -35764,6 +35912,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 69.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -36034,6 +36183,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 69.5
       },
       "prep_session" : {
@@ -36403,6 +36553,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 69.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 101.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Maquereau en boîte 3.74 €, Germe de blé 1.97 €, Sardine  à l'huile d'arachide 1.80 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -36446,6 +36597,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 33.770000000000003,
           "pricey" : [
             "Huile d'olive",
@@ -36665,6 +36817,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 69.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 101.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Maquereau en boîte 3.74 €, Germe de blé 1.97 €, Sardine  à l'huile d'arachide 1.80 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -36947,6 +37100,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 82.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -37205,6 +37359,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 82.5
       },
       "prep_session" : {
@@ -37611,6 +37766,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 82.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 102.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Maquereau en boîte 4.48 €, Gâteau moelleux sans gluten (cake  brownie…) 3.64 €, Gluten de blé (seitan maison) 2.73 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -37654,6 +37810,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 34.509999999999998,
           "pricey" : [
             "Huile d'olive",
@@ -37896,6 +38053,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 82.5
         },
         "recipes_to_include" : [
@@ -38212,6 +38370,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 50.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -38472,6 +38631,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 50.5
       },
       "prep_session" : {
@@ -38876,6 +39036,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 50.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 103.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Poivre 19.73 €, Cumin 3.62 €, Cuisses de poulet 1.96 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -38919,6 +39080,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 4,
           "minimum_eur" : 44.340000000000003,
           "pricey" : [
             "Huile d'olive",
@@ -39168,6 +39330,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 50.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 103.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Poivre 19.73 €, Cumin 3.62 €, Cuisses de poulet 1.96 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -39297,6 +39460,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -39591,6 +39755,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 68.5
       },
       "prep_session" : {
@@ -39795,6 +39960,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 104.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Curry en poudre 16.44 €, Courge  graine 4.43 €, Germe de blé 2.06 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -39878,6 +40044,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 68.5
         },
         "targets" : {
@@ -40182,6 +40349,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 42.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -40459,6 +40627,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 42.5
       },
       "prep_session" : {
@@ -40888,6 +41057,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 42.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 105.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sandwich panini  trois fromages 2.88 €, Extrait de levure  à tartiner 2.06 €, Soupe à la tomate  déshydratée reconstituée 2.00 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -40931,6 +41101,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 5,
           "minimum_eur" : 60.140000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -41196,6 +41367,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 42.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 105.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sandwich panini  trois fromages 2.88 €, Extrait de levure  à tartiner 2.06 €, Soupe à la tomate  déshydratée reconstituée 2.00 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -41509,6 +41681,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 76.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -41771,6 +41944,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 76.5
       },
       "prep_session" : {
@@ -42177,6 +42351,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 76.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 106.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : boeuf hache 15 4.74 €, Thon en conserve 3.79 €, saumon fume 3.13 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -42220,6 +42395,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 8.5399999999999991,
           "pricey" : [
             "Huile d'olive",
@@ -42460,6 +42636,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 76.5
         },
         "recipes_to_include" : [
@@ -42759,6 +42936,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -43027,6 +43205,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 54.5
       },
       "prep_session" : {
@@ -43388,6 +43567,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 107.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Préparation culinaire à base de soja  type \"crème de soja\" 4.12 €, Poule  viande crue 1.94 €, Œuf dur 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -43431,6 +43611,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 2,
           "minimum_eur" : 23.640000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -43637,6 +43818,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 54.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 107.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Préparation culinaire à base de soja  type \"crème de soja\" 4.12 €, Poule  viande crue 1.94 €, Œuf dur 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -43919,6 +44101,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -44169,6 +44352,7 @@
         ],
         "training_sessions_per_week" : 4,
         "training_time" : "18:30",
+        "variety" : "balanced",
         "weekly_budget_eur" : 62.5
       },
       "prep_session" : {
@@ -44561,6 +44745,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 108.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Saumon fumé 7.43 €, ail 4.49 €, Graines de chia 3.49 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -44604,6 +44789,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 26.100000000000001,
           "pricey" : [
             "Huile d'olive",
@@ -44846,6 +45032,7 @@
           ],
           "training_sessions_per_week" : 4,
           "training_time" : "18:30",
+          "variety" : "balanced",
           "weekly_budget_eur" : 62.5
         },
         "recipes_to_include" : [
@@ -45083,6 +45270,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -45354,6 +45542,7 @@
             "name" : "Oméga-3"
           }
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 56.5
       },
       "prep_session" : {
@@ -45680,6 +45869,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 109.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Fromage de tête 5.37 €, Sardine  à l'huile d'arachide 2.24 €, Biscuit sec petit beurre au chocolat (tablette ou pépites) 2.18 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -45723,6 +45913,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 3,
           "minimum_eur" : 33.5,
           "pricey" : [
             "Huile d'olive",
@@ -45893,6 +46084,7 @@
               "name" : "Oméga-3"
             }
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 56.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 109.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Fromage de tête 5.37 €, Sardine  à l'huile d'arachide 2.24 €, Biscuit sec petit beurre au chocolat (tablette ou pépites) 2.18 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -46179,6 +46371,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 70.5
         },
         "previous_attempt_feedback" : "Refus précédent : « Budget serré ». Le budget n'est jamais un motif de refus : infeasible = null, planning le moins cher possible, même au-dessus du budget.",
@@ -46403,6 +46596,7 @@
         "owned_supplements" : [
 
         ],
+        "variety" : "balanced",
         "weekly_budget_eur" : 70.5
       },
       "prep_session" : {
@@ -46748,6 +46942,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 70.5
         },
         "previous_attempt_feedback" : "Proposition précédente : 110.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Terrine de canard 7.47 €, Amandes 5.86 €, Jambon cuit  choix 4.48 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
@@ -46791,6 +46986,7 @@
             "Pommes",
             "Oranges"
           ],
+          "main_protein_max_meals" : 4,
           "minimum_eur" : 58.740000000000002,
           "pricey" : [
             "Huile d'olive",
@@ -46988,6 +47184,7 @@
           "owned_supplements" : [
 
           ],
+          "variety" : "balanced",
           "weekly_budget_eur" : 70.5
         },
         "targets" : {

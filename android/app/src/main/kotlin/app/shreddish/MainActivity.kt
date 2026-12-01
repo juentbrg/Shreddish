@@ -198,10 +198,21 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
         when (val current = profile) {
             Loading -> Unit
-            null -> OnboardingScreen(today) { draft ->
+            null -> {
+                // Courses du premier lancement (FR-2721) : préférences enregistrées avec le profil.
+                var onboardingPrefs by remember { mutableStateOf(model.newPreferences()) }
+                val level by model.prices.level.collectAsState()
+                val habits by model.prices.habitsFlow.collectAsState()
+                val variety by model.variety.collectAsState()
+                OnboardingScreen(today, shopping = {
+                    app.shreddish.ui.settings.BudgetSection(onboardingPrefs, { onboardingPrefs = it }, level, model::resetPriceCalibration, null)
+                    app.shreddish.ui.settings.ShoppingHabitsSection(habits, model::setHabits)
+                    app.shreddish.ui.settings.VarietySection(variety, null, model::setVariety)
+                }) { draft ->
                 val input = draft.input(today) ?: return@OnboardingScreen
                 justOnboarded = true
                 scope.launch {
+                    if (database.preferences().read() == null) database.preferences().save(onboardingPrefs)
                     profiles.save(
                         ProfileEntity(
                             sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm,
@@ -211,6 +222,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                         ),
                     )
                     profiles.saveWeight(WeightEntryEntity(today.key, input.weightKg, System.currentTimeMillis()))
+                }
                 }
             }
             else -> AppNavigation(database, model, current, today, if (justOnboarded) Tab.PROFILE else Tab.WEEK)
@@ -571,6 +583,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 PreferencesScreen(
                     prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back, minimum,
                     habits, model::setHabits, choices.associate { it.productId to it.accepted }, model::decideSmartBuy,
+                    model.variety.collectAsState().value, profile?.adaptedVariety(java.time.LocalDate.now()), model::setVariety,
                 )
             }
         }
@@ -746,7 +759,7 @@ private fun Tabs(
                         plans, today, ShoppingData(items, validations, receipts, choices, preferences, level, app.shreddish.data.Household.portions(members)), model.shopping, state.isBusy,
                         ShoppingActions(
                             toggle = { item, plan -> model.toggleItem(item, plan.plan) }, uncheckAll = { model.uncheckAll(it.plan) },
-                            validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decideSmartBuy,
+                            validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decidePlanHack,
                             ban = { model.ban(it) }, replaceAll = model::replaceAll, recordReceipt = model::recordReceipt,
                             comparedLevel = { model.prices.level(it) },
                         ),

@@ -27,6 +27,8 @@ class GenerationGoldenTest {
             val meal = meal(o["meal"]!!)
             val signature = VarietyCheck.signature(meal)
             if (signature != strings(o["signature"]!!)) failures += "repas $index signature $signature ≠ ${o["signature"]}"
+            val protein = VarietyCheck.mainProtein(meal) ?: ""
+            if (protein != o["main_protein"]!!.jsonPrimitive.content) failures += "repas $index protéine $protein ≠ ${o["main_protein"]}"
             for (s in o["steps"]!!.jsonArray) {
                 val steps = strings(s.jsonObject["steps"]!!)
                 val match = RecipeConsistency.stepsMatch(meal.copy(steps = steps))
@@ -39,6 +41,15 @@ class GenerationGoldenTest {
             val got = VarietyCheck.repeatedDays(days).mapKeys { it.key.toString() }
             val expected = o["repeated"]!!.jsonObject.mapValues { (_, v) -> v.jsonArray.map(::strings) }
             if (got != expected) failures += "semaine $index : $got ≠ $expected"
+            // Façon de manger (FR-2719) : repas à remplacer selon la variété.
+            for (variety in Variety.entries) {
+                val repeats = VarietyCheck.repeatedMeals(days, variety).map { listOf(it.dayOffset.toString(), it.index.toString(), it.signature.joinToString("+"), it.protein ?: "") }
+                val wanted = o["repeats"]!!.jsonObject[variety.raw]!!.jsonArray.map { r ->
+                    val x = r.jsonObject
+                    listOf(x["day_offset"]!!.jsonPrimitive.content, x["index"]!!.jsonPrimitive.content, strings(x["signature"]!!).joinToString("+"), x["protein"]!!.jsonPrimitive.content)
+                }
+                if (repeats != wanted) failures += "semaine $index ${variety.raw} : $repeats ≠ $wanted"
+            }
         }
         file["restores"]!!.jsonArray.forEachIndexed { index, e ->
             val o = e.jsonObject

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -69,6 +70,7 @@ fun PreferencesScreen(
     openSupplement: (String) -> Unit, back: () -> Unit, budgetMinimum: Double? = null,
     habits: app.shreddish.core.ShoppingHabits = app.shreddish.core.ShoppingHabits.STANDARD, setHabits: (app.shreddish.core.ShoppingHabits) -> Unit = {},
     hackChoices: Map<String, Boolean> = emptyMap(), decideHack: (String, Boolean) -> Unit = { _, _ -> },
+    variety: app.shreddish.core.Variety? = null, adaptedVariety: app.shreddish.core.Variety? = null, setVariety: (app.shreddish.core.Variety?) -> Unit = {},
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
@@ -83,6 +85,7 @@ fun PreferencesScreen(
             RowDivider()
             ToggleRow(stringResource(R.string.batch_cooking_31e9), p.batchCooking, Modifier.testTag("batchCookingToggle")) { save(p.copy(batchCooking = it)) }
         }
+        VarietySection(variety, adaptedVariety, setVariety)
         DayStructureSection(p, save)
         FastingSection(p, save)
         FormSection(stringResource(R.string.regime), stringResource(R.string.cumulables_respectes_dans_chaque_ingredient_comme_les)) {
@@ -132,6 +135,35 @@ fun PreferencesScreen(
                 TimeRow(stringResource(R.string.seance_vers), minutes) { save(p.copy(trainingTimeMinutes = it)) }
             }
         }
+    }
+}
+
+/** Façon de manger (spec 027, FR-2719, FR-2720) : automatique selon le budget, routine, équilibré, varié. */
+@Composable
+internal fun VarietySection(choice: app.shreddish.core.Variety?, adapted: app.shreddish.core.Variety?, setVariety: (app.shreddish.core.Variety?) -> Unit) {
+    val shown = choice ?: adapted ?: app.shreddish.core.Variety.BALANCED
+    val description = when (shown) {
+        app.shreddish.core.Variety.ROUTINE -> if (choice == null) R.string.selon_ton_budget_serre_pour_l_instant else R.string.manger_souvent_la_meme_chose_ne_te
+        app.shreddish.core.Variety.BALANCED -> if (choice == null) R.string.selon_ton_budget_quelques_plats_qui_reviennent else R.string.quelques_plats_qui_reviennent_des_proteines_qui
+        app.shreddish.core.Variety.VARIED -> if (choice == null) R.string.selon_ton_budget_confortable_des_repas_toujours else R.string.des_repas_toujours_differents_et_plus_de
+    }
+    // Choix plus varié que ce que permet le budget : prévenu, comme pour les protéines.
+    val warning = choice != null && adapted != null && choice.rank > adapted.rank
+    FormSection(stringResource(R.string.comment_tu_veux_manger), footerContent = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(description), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            Text(stringResource(R.string.plus_tu_manges_varie_plus_le_panier), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            if (warning) Text(stringResource(R.string.avec_ce_reglage_ton_budget_risque_de), style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato)
+        }
+    }) {
+        Segmented(choice, listOf(null) + app.shreddish.core.Variety.entries, {
+            stringResource(when (it) {
+                null -> R.string.auto
+                app.shreddish.core.Variety.ROUTINE -> R.string.routine
+                app.shreddish.core.Variety.BALANCED -> R.string.equilibre
+                app.shreddish.core.Variety.VARIED -> R.string.varie
+            })
+        }, Modifier.testTag("varietyPicker"), onChange = setVariety)
     }
 }
 
@@ -192,7 +224,7 @@ private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
 
 /** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
 @Composable
-private fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?) {
+internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?) {
     val BUDGET_RANGE = level.localBudget(20.0)..level.localBudget(300.0)
     val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(level::localBudget)
     fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))

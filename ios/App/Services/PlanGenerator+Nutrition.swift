@@ -16,7 +16,8 @@ extension PlanGenerator {
             // Étapes éventuelles de l'IA écrites pour d'autres quantités : la recette est rédigée ensuite.
             let adjusted = PortionAdjuster.adjust(meals, to: ctx.targets.macros, resolver: ctx.resolver, oil: ctx.oil)
             return DayPlanDTO(dayOffset: day.dayOffset, meals: adjusted.map { meal in
-                var meal = meal
+                // Achats malins appliqués (FR-2718) : le produit acheté, à son prix.
+                var meal = BudgetHack.applied(to: meal, hacks: ctx.hacks)
                 meal.steps = []
                 return meal
             })
@@ -52,7 +53,8 @@ extension PlanGenerator {
     /// corrigent sans dégrader l'autre critère.
     func retryOffTargetDays(_ days: [DayPlanDTO], ctx: Context) async -> [DayPlanDTO] {
         let targets = ctx.targets.macros
-        let repeatedDays = VarietyCheck.repeatedDays(days)
+        let variety = ctx.preferences.variety
+        let guide = PromptBuilder.guide(targets: targets, preferences: ctx.preferences)
         // Jours avec une recette sauvegardée gardés : la régénération la perdrait.
         let recipeNames = Set(ctx.recipes.map(\.name))
         // Jours avec un repas de session gardés aussi (spec 025, FR-2504).
@@ -61,7 +63,8 @@ extension PlanGenerator {
         }
         let offTarget = Set(eligible.filter { Totals.needsRegeneration(Totals.planned($0.meals), targets: targets) }.map(\.dayOffset))
         let eligibleOffsets = Set(eligible.map(\.dayOffset))
-        let repeatedMeals = VarietyCheck.repeatedMeals(days).filter {
+        let allRepeats = VarietyCheck.repeatedMeals(days, variety: variety)
+        let repeatedMeals = allRepeats.filter {
             !offTarget.contains($0.dayOffset) && eligibleOffsets.contains($0.dayOffset)
         }
         guard !offTarget.isEmpty || !repeatedMeals.isEmpty else { return days }
@@ -72,8 +75,8 @@ extension PlanGenerator {
         await withTaskGroup(of: Candidate.self) { group in
             for day in eligible where offTarget.contains(day.dayOffset) {
                 let avoid = days.filter { $0.dayOffset != day.dayOffset }.flatMap(\.meals).map(\.name)
-                var feedback: [String] = []
-                if let signatures = repeatedDays[day.dayOffset] { feedback.append(PromptBuilder.varietyFeedback(signatures)) }
+                var feedback = allRepeats.filter { $0.dayOffset == day.dayOffset }
+                    .map { PromptBuilder.varietyFeedback($0, days: days, variety: variety, guide: guide) }
                 feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets))
                 let correction = feedback.joined(separator: " ")
                 group.addTask {
@@ -86,7 +89,7 @@ extension PlanGenerator {
             for duplicate in repeatedMeals {
                 guard let day = days.first(where: { $0.dayOffset == duplicate.dayOffset }) else { continue }
                 let limit = max(day.meals[duplicate.index].costEur, dayLimit / Double(day.meals.count))
-                let feedback = PromptBuilder.varietyFeedback([duplicate.signature])
+                let feedback = PromptBuilder.varietyFeedback(duplicate, days: days, variety: variety, guide: guide)
                 group.addTask {
                     guard let meal = await self.mealDraft(
                         at: duplicate.index, in: day, limit: limit, feedback: feedback, avoid: allNames, ctx: ctx
@@ -116,9 +119,15 @@ extension PlanGenerator {
         func accept(_ trial: [DayPlanDTO], at index: Int) {
             let before = Totals.targetDistance(Totals.planned(result[index].meals), targets: targets)
             let after = Totals.targetDistance(Totals.planned(trial[index].meals), targets: targets)
-            let repeatsBefore = VarietyCheck.repeatedDays(result).count
-            let repeatsAfter = VarietyCheck.repeatedDays(trial).count
-            let fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15
+            let repeatsBefore = VarietyCheck.repeatedMeals(result, variety: variety).count
+            let repeatsAfter = VarietyCheck.repeatedMeals(trial, variety: variety).count
+            // Santé, puis prix, puis variété (FR-2720) : poisson en conserve en trop retiré quel que soit le prix ; une
+            // reprise de variété ne fait ni passer ni monter le ticket au-dessus du plafond.
+            let fixesHealth = VarietyCheck.healthRepeats(trial, variety: variety) < VarietyCheck.healthRepeats(result, variety: variety)
+            let costAfter = Self.weekCost(of: trial, ctx: ctx)
+            let affordable = fixesHealth
+                || costAfter <= max(ctx.constraints.budgetCeilingEur, Self.weekCost(of: result, ctx: ctx) + 0.01)
+            let fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15 && affordable
             let fixesTargets = after < before && repeatsAfter <= repeatsBefore
             if fixesVariety || fixesTargets { result = trial }
         }

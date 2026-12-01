@@ -114,7 +114,7 @@ struct UITestAITransport: AITransport {
 
     static let proteins = [
         StubFood(name: "Poulet, filet sans peau cru", protein: 23.4, carbs: 0, fat: 1.5, price: 7, aisle: .viandePoisson),
-        StubFood(name: "Thon, au naturel, appertisé, égoutté", protein: 26.8, carbs: 0, fat: 3.9, price: 9, aisle: .epicerie),
+        StubFood(name: "Dinde, escalope crue", protein: 23.7, carbs: 0, fat: 1.5, price: 9, aisle: .viandePoisson),
         StubFood(name: "Boeuf, steak haché 5% MG cru", protein: 21.9, carbs: 0.3, fat: 4.6, price: 9, aisle: .viandePoisson),
     ]
     static let starches = [

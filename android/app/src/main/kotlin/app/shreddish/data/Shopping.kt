@@ -1,5 +1,7 @@
 package app.shreddish.data
 
+import app.shreddish.core.PlanHacks
+
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -90,10 +92,49 @@ interface ShoppingDao {
  * Listes de courses (portage des fonctions de courses de `PlanStore` iOS et de `ShoppingCarryOver`) : avant validation,
  * repas mangés ou sautés retirés ; quantités pour tout le foyer ; restes déjà achetés la semaine d'avant déduits.
  */
+/**
+ * Astuces d'achat par planning (spec 027, FR-2718), réglage de l'appareil comme sur iOS (`PlanHacks`, UserDefaults) :
+ * planning → produit d'origine → usage. Sans stockage (tests) : aucune.
+ */
+object PlanHackStore {
+    @Volatile var prefs: android.content.SharedPreferences? = null
+    private const val KEY = "planHacks"
+    private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Change à chaque réponse : écrans recalculés. */
+    val revision: kotlinx.coroutines.flow.StateFlow<Int> = _revision
+
+    private fun all(): org.json.JSONObject = runCatching { org.json.JSONObject(prefs?.getString(KEY, null) ?: "{}") }.getOrDefault(org.json.JSONObject())
+
+    fun uses(planId: String): Map<String, PlanHacks.Use> {
+        val plan = all().optJSONObject(planId) ?: return emptyMap()
+        return plan.keys().asSequence().mapNotNull { key -> PlanHacks.Use.of(plan.optString(key))?.let { key to it } }.toMap()
+    }
+
+    fun accepted(planId: String) = PlanHacks.accepted(uses(planId))
+
+    fun store(planId: String, uses: Map<String, PlanHacks.Use>) {
+        val prefs = prefs ?: return
+        val all = all()
+        if (uses.isEmpty()) all.remove(planId) else all.put(planId, org.json.JSONObject(uses.mapValues { it.value.raw }))
+        prefs.edit().putString(KEY, all.toString()).apply()
+        _revision.value += 1
+    }
+
+    /** null : de nouveau proposée. */
+    fun set(planId: String, productId: String, use: PlanHacks.Use?) =
+        store(planId, uses(planId).toMutableMap().apply { if (use == null) remove(productId) else put(productId, use) })
+
+    fun clear() { prefs?.edit()?.remove(KEY)?.apply(); _revision.value += 1 }
+}
+
 class ShoppingStore(private val database: ShreddishDatabase) {
     private val dao = database.shopping()
     private val plans = database.plans()
 
+    /** Réponses de l'appareil aux astuces (oui, non) : appliquées d'office sous le minimum seulement (FR-2718). */
+    suspend fun choices() = dao.choices().associate { it.productId to it.accepted }
+
+    /** Achats malins acceptés sur l'appareil (repères du minimum estimé, propositions avant de générer). */
     suspend fun accepted() = dao.choices().filter { it.accepted }.map { it.productId }.toSet()
 
     private suspend fun allPlans() = (plans.activePlans() + plans.pastPlans()).map { plans.withDays(it) }
@@ -118,10 +159,10 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     }
 
     private suspend fun carriedStock(previous: PlanWithDays, declared: List<IngredientDTO>): List<IngredientDTO> {
-        val accepted = accepted()
+        val accepted = PlanHackStore.accepted(previous.plan.id)
         val bought = dao.items(previous.plan.id).filter { it.isChecked && !it.packing(accepted).perishable }
         val names = declared.map { TextNormalizer.singular(it.name) }.toSet()
-        return ShoppingListBuilder.leftovers(bought.map { it.line }).filter { TextNormalizer.singular(it.name) !in names }
+        return ShoppingListBuilder.leftovers(bought.map { it.line }, accepted = accepted).filter { TextNormalizer.singular(it.name) !in names }
     }
 
     /** Lignes de courses ; `allMeals` : tous les repas (coût de la semaine face au budget). */
@@ -130,7 +171,7 @@ class ShoppingStore(private val database: ShreddishDatabase) {
         val portions = Household.portions(database.members().all())
         val ingredients = plan.days.flatMap { it.meals }.filter { allMeals || it.status == MealStatus.PLANNED }.flatMap { it.ingredients }
             .map { if (portions == 1.0) it else it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) }
-        return ShoppingListBuilder.build(ingredients, owned, plan.plan.pantry + carriedStock(plan.plan), accepted = accepted())
+        return ShoppingListBuilder.build(ingredients, owned, plan.plan.pantry + carriedStock(plan.plan), accepted = PlanHackStore.accepted(plan.plan.id))
     }
 
     suspend fun isValidated(planId: String) = dao.validation(planId) != null
@@ -184,7 +225,8 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     }
 
     /** Ticket de tous les repas, mangés compris : coût de la semaine face au budget (spec 019). */
-    suspend fun fullSummary(plan: PlanWithDays): ShoppingSummary = ShoppingListBuilder.summary(lines(plan, allMeals = true))
+    suspend fun fullSummary(plan: PlanWithDays): ShoppingSummary =
+        ShoppingListBuilder.summary(lines(plan, allMeals = true), accepted = PlanHackStore.accepted(plan.plan.id))
 
     suspend fun toggle(item: ShoppingItemEntity) = dao.setChecked(item.id, !item.isChecked)
 
@@ -195,10 +237,16 @@ class ShoppingStore(private val database: ShreddishDatabase) {
         rebuild(planId)
     }
 
-    /** Achat malin accepté ou refusé ; listes recalculées (coches gardées). */
+    /** Astuce acceptée ou refusée sur l'appareil (Préférences, avant de générer) : appliquée d'office sous le minimum. */
     suspend fun decide(productId: String, accepted: Boolean) {
         dao.setChoice(SmartBuyChoiceEntity(productId, accepted))
-        rebuildActive()
+    }
+
+    /** Réponse de la carte des courses : pour ce planning, gardée aussi pour l'appareil ; liste recalculée (coches gardées). */
+    suspend fun decide(planId: String, productId: String, accepted: Boolean) {
+        PlanHackStore.set(planId, productId, if (accepted) PlanHacks.Use.ACCEPTED else PlanHacks.Use.DECLINED)
+        dao.setChoice(SmartBuyChoiceEntity(productId, accepted))
+        rebuild(planId)
     }
 
     /** Montant payé enregistré ou remplacé. */

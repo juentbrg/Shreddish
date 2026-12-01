@@ -19,7 +19,11 @@ data class BudgetGuide(
     internal val cheapestEurPer100gProtein: Double,
     internal val leanProteinG: Double,
 ) {
-    data class Protein(val name: String, val eurPer100gProtein: Double, val proteinG: Double, val lean: Boolean)
+    data class Protein(
+        val name: String, val eurPer100gProtein: Double, val proteinG: Double, val lean: Boolean,
+        /** Protéine principale qu'elle donne à un repas (`VarietyCheck.mainProtein`), FR-2719. */
+        val word: String = "",
+    )
 
     /** Marge du budget sur le minimum (FR-2713). */
     enum class Level(val raw: String) { TIGHT("tight"), NORMAL("normal"), COMFORTABLE("comfortable") }
@@ -75,7 +79,7 @@ data class BudgetGuide(
 
     internal class Item(
         val id: String, val name: String, val aisle: Aisle, val group: Int, val per100g: MacroTotals, val eurPerGram: Double,
-        val smallestPackEur: Double?, val byPiece: Boolean,
+        val smallestPackEur: Double?, val byPiece: Boolean, val word: String = "",
     ) {
         val proteinShare get() = if (per100g.kcal > 0) per100g.proteinG * 4 / per100g.kcal else 0.0
         val eurPer100gProtein get() = if (per100g.proteinG > 0) eurPerGram * 100 * 100 / per100g.proteinG else Double.POSITIVE_INFINITY
@@ -118,7 +122,8 @@ data class BudgetGuide(
 
         fun make(
             targets: MacroTotals, excluded: List<String> = emptyList(), allergies: List<String> = emptyList(), diets: List<Diet> = emptyList(),
-            accepted: Set<String> = emptySet(), prices: PriceCatalog = PriceCatalog.shared, foods: FoodCatalog = FoodCatalog.shared,
+            accepted: Set<String> = emptySet(), variety: Variety = Variety.BALANCED, prices: PriceCatalog = PriceCatalog.shared,
+            foods: FoodCatalog = FoodCatalog.shared,
         ): BudgetGuide {
             val labels = PurchaseLabels { prices.purchase(it)?.product?.label }
             val all = candidates(prices, foods, accepted).filter { item ->
@@ -131,7 +136,8 @@ data class BudgetGuide(
             }
             val items = all.filter { !it.isCondiment }
             val proteins = items.filter { it.isProtein }.sortedWith(compareBy<Item> { it.eurPer100gProtein }.thenBy { it.name })
-            val picks = proteins.filter { it.proteinShare >= LEAN_PROTEIN_SHARE }.take(FLOOR_SOURCES)
+            // Sources maigres mêlées selon la façon de manger (FR-2719 : 2 en routine, 3 équilibré, 4 varié).
+            val picks = proteins.filter { it.proteinShare >= LEAN_PROTEIN_SHARE }.take(variety.floorSources)
             if (picks.isEmpty() || targets.kcal <= 0) return BudgetGuide(emptyList(), emptyList(), emptyList(), 0.0, 0.0, 0.0, 0.0)
             val starches = items.filter { it.isStarch }.sortedWith(compareBy<Item> { it.eurPer1000Kcal }.thenBy { it.name })
             val fats = items.filter { it.group == FAT_GROUP }.sortedWith(compareBy<Item> { it.eurPer1000Kcal }.thenBy { it.name })
@@ -148,13 +154,13 @@ data class BudgetGuide(
                     (!item.isProduce || item.eurPerGram >= produceMedian * PRICEY_PRODUCE_FACTOR)
             }.sortedWith(compareByDescending<Item> { it.smallestPackEur ?: 0.0 }.thenByDescending { it.name })
             return BudgetGuide(
-                proteins.map { Protein(it.name, BudgetMath.cents(it.eurPer100gProtein), it.per100g.proteinG, it.proteinShare >= LEAN_PROTEIN_SHARE) },
+                proteins.map { Protein(it.name, BudgetMath.cents(it.eurPer100gProtein), it.per100g.proteinG, it.proteinShare >= LEAN_PROTEIN_SHARE, it.word) },
                 cheap.map { it.name }, pricey.map { it.name },
                 BudgetMath.cents(floor.proteinCost + floor.otherCost), floor.otherCost, floor.eurPer100gProtein, floor.leanProteinG,
             )
         }
 
-        /** Produits chiffrés ; morceau à préparer écarté, achat malin accepté au prix de l'équivalent (FR-2711). */
+        /** Produits chiffrés ; morceau à préparer écarté, achat malin appliqué au prix et nom de l'équivalent (FR-2718). */
         internal fun candidates(prices: PriceCatalog, foods: FoodCatalog, accepted: Set<String> = emptySet()): List<Item> =
             prices.productsById.values.sortedBy { it.id }.mapNotNull { product ->
                 if (prices.cuts[product.id]?.prep?.isNotEmpty() == true) return@mapNotNull null
@@ -176,8 +182,12 @@ data class BudgetGuide(
                     }
                 }
                 val smartBuy = prices.smartBuy(product.id)
-                if (product.id in accepted && smartBuy != null && smartBuy.originalPerKg > 0) perGramBought *= smartBuy.perKg / smartBuy.originalPerKg
-                Item(product.id, HACK_PRODUCTS[product.id] ?: product.label, product.aisle, food.group, food.per100g, perGramBought / edibleYield, pack, product.unit == MeasureUnit.PIECE)
+                var name = HACK_PRODUCTS[product.id] ?: product.label
+                if (product.id in accepted && smartBuy != null && smartBuy.originalPerKg > 0) {
+                    perGramBought *= smartBuy.perKg / smartBuy.originalPerKg
+                    name = BudgetHack.ingredientName(smartBuy)
+                }
+                Item(product.id, name, product.aisle, food.group, food.per100g, perGramBought / edibleYield, pack, product.unit == MeasureUnit.PIECE, FoodMatcher.tokens(food.name).firstOrNull() ?: "")
             }
     }
 }
@@ -250,5 +260,66 @@ data class BudgetHack(val id: String, val kind: Kind, val label: String, val pre
             }
             return cuts + homemade
         }
+
+        /** Produit acheté par un achat malin appliqué, tel que nommé dans les recettes (FR-2718). */
+        val INGREDIENT_NAMES = mapOf("porc filet" to "Rôti de porc dégraissé", "poulet entier" to "Poulet entier découpé")
+
+        fun ingredientName(smartBuy: SmartBuy) = INGREDIENT_NAMES[smartBuy.productId] ?: smartBuy.product.label
+
+        /**
+         * Repas aux achats malins appliqués d'office (FR-2718) : ingrédient du morceau d'origine ou de son équivalent
+         * nommé comme le produit acheté, rattaché au morceau d'origine et chiffré au kg préparé.
+         */
+        fun applied(meal: MealDTO, hacks: Set<String>, prices: PriceCatalog = PriceCatalog.shared): MealDTO {
+            val swaps = hacks.mapNotNull { prices.smartBuy(it) }
+            if (swaps.isEmpty()) return meal
+            var changed = false
+            val ingredients = meal.ingredients.map { ingredient ->
+                if (ingredient.measureUnit == MeasureUnit.PIECE) return@map ingredient
+                val link = prices.purchase(ingredient) ?: return@map ingredient
+                val swap = swaps.firstOrNull { link.product.id == it.original.id || link.product.id == it.productId } ?: return@map ingredient
+                var code = ingredient.foodCode
+                var edibleYield = link.edibleYield
+                if (link.product.id != swap.original.id) {
+                    // Équivalent nommé par l'IA : code du morceau d'origine de même part comestible (cuit ou cru).
+                    val codes = prices.links(swap.original.id)
+                    val target = codes.firstOrNull { it.second == link.edibleYield } ?: codes.firstOrNull() ?: return@map ingredient
+                    code = target.first
+                    edibleYield = target.second
+                }
+                changed = true
+                Pricing.withUnitPrice(
+                    ingredient.copy(name = ingredientName(swap), foodCode = code, unitPriceEur = BudgetMath.cents(swap.perKg / maxOf(edibleYield, 0.01))),
+                )
+            }
+            if (!changed) return meal
+            return meal.copy(ingredients = ingredients, costEur = BudgetMath.cents(ingredients.fold(0.0) { acc, i -> acc + i.costEur }))
+        }
     }
+}
+
+/**
+ * Astuces d'achat d'un planning (portage de `PlanHacks.swift`, FR-2718) : budget serré sans astuce, un « oui » déjà
+ * donné s'applique d'office ; sinon, la carte des courses le propose pour ce planning seulement.
+ */
+object PlanHacks {
+    enum class Use(val raw: String) {
+        APPLIED("applied"), ACCEPTED("accepted"), DECLINED("declined");
+
+        companion object { fun of(raw: String?) = entries.firstOrNull { it.raw == raw } }
+    }
+
+    /** Budget serré : plafond de la période sous 1,15 × le minimum estimé (le minimum est optimiste). */
+    fun isTight(ceilingEur: Double, minimumEur: Double) = ceilingEur < minimumEur * BudgetGuide.TIGHT_RATIO
+
+    fun atGeneration(choices: Map<String, Boolean>, tight: Boolean, prices: PriceCatalog = PriceCatalog.shared): Map<String, Use> =
+        if (!tight) emptyMap()
+        else choices.filterKeys { prices.smartBuy(it) != null }.mapValues { if (it.value) Use.APPLIED else Use.DECLINED }
+
+    /** Astuces des repères de l'IA : faits maison acceptés, achats malins appliqués à ce planning. */
+    fun guideAccepted(choices: Map<String, Boolean>, uses: Map<String, Use>, prices: PriceCatalog = PriceCatalog.shared): Set<String> =
+        choices.filter { it.value && prices.smartBuy(it.key) == null }.keys + uses.filterValues { it == Use.APPLIED }.keys
+
+    fun applied(uses: Map<String, Use>) = uses.filterValues { it == Use.APPLIED }.keys
+    fun accepted(uses: Map<String, Use>) = uses.filterValues { it != Use.DECLINED }.keys
 }

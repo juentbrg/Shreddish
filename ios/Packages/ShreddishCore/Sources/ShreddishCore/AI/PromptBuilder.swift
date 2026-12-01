@@ -40,11 +40,13 @@ public struct PromptPreferences: Codable, Sendable, Equatable {
     public var dayStructure: [PromptSlot]?
     /// Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés tels quels.
     public var acceptedSmartBuys: [String] = []
+    /// Façon de manger (spec 027, FR-2719) : répétitions et part d'une même protéine.
+    public var variety: Variety = .balanced
 
     private enum CodingKeys: String, CodingKey {
         case mealsPerDay, maxPrepMinutes, weeklyBudgetEur, budgetTolerance, allergies, dislikedFoods, likedFoods, equipment
         case batchCooking, ingredientAvailability, ownedSupplements, trainingTime, trainingSessionsPerWeek, eatingWindow, diets
-        case language, dayStructure
+        case language, dayStructure, variety
     }
 
     public init(
@@ -195,7 +197,8 @@ public enum PromptBuilder {
             previousAttemptFeedback: feedback, ingredientsToUse: pantryPayload(pantry), recipesToInclude: recipesPayload(recipes),
             budgetGuide: guidePayload(
                 targets: targets, preferences: preferences, days: dayCount,
-                dailyBudgetEur: preferences.weeklyBudgetEur / Double(max(dayCount, 1))
+                dailyBudgetEur: preferences.weeklyBudgetEur / Double(max(dayCount, 1)),
+                mainMeals: dayCount * mainMealsPerDay(preferences)
             )
         ))
     }
@@ -233,13 +236,6 @@ public enum PromptBuilder {
         ].compactMap(\.self)
         return "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : "
             + gaps.joined(separator: ", ") + ". Change la composition des repas pour corriger ces écarts."
-    }
-
-    /// Retour pour un jour aux déjeuners ou dîners trop répétés (spec 010).
-    public static func varietyFeedback(_ signatures: [[String]]) -> String {
-        let combos = signatures.map { $0.joined(separator: " + ") }.joined(separator: ", ")
-        return "Déjeuner ou dîner trop proche des autres jours (\(combos) déjà 2 fois cette semaine) : "
-            + "change la protéine principale ou le féculent."
     }
 
     /// Message envoyé au nouvel essai quand l'IA a refusé à cause du budget (spec 008).
@@ -334,7 +330,9 @@ public enum PromptBuilder {
         de pricey sur la période, en petite quantité ; comfortable = libre. Thon et poissons en conserve : au plus 2 \
         repas sur 7 jours, quel que soit le budget (mercure). Seitan maison (si dans proteins) : gluten de blé pétri \
         avec du bouillon, 45 min à frémissement, préparé une fois pour plusieurs jours (étape dans le premier repas \
-        qui l'utilise) ; protéines de soja texturées : quantité réhydratée, 10 min dans un bouillon chaud. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
+        qui l'utilise) ; protéines de soja texturées : quantité réhydratée, 10 min dans un bouillon chaud ; rôti de \
+        porc dégraissé, poulet entier découpé (si dans proteins) : ingrédient écrit sous ce nom, dégraissé ou \
+        découpé une fois pour plusieurs repas. Peu de produits différents sur la période (2 à 4 protéines, 2 ou \
         3 féculents, quelques légumes, surgelés bienvenus), chacun réutilisé sur plusieurs repas pour finir les \
         paquets ; pas de portions individuelles.
         - previous_attempt_feedback : si présent, corrige ce qui y est signalé.
@@ -369,11 +367,18 @@ public enum PromptBuilder {
         basmati cru | 80 g », « Lait demi-écrémé | 200 ml »). piece seulement pour ce qui se compte (œufs, fruits, \
         tortillas), suivi du poids d'une pièce (ex. « Œuf | 2 piece (60 g) »).
         - Semaine et jour : pas d'étapes, les recettes sont rédigées ensuite.
-        - Variété : un même plat principal au plus 2 fois par semaine, sauf préparation batch cooking. Change \
-        vraiment de plat, pas seulement de nom : sur les déjeuners et dîners, la même composition au plus 2 fois \
-        par semaine. Composition = aliments de plus de 30 g hors légumes et matières grasses (protéines, \
-        féculents, légumineuses, pommes de terre) : poulet + riz, poulet + lentilles, poulet + pommes de terre \
-        sont 3 compositions différentes, chacune 2 fois au plus. Compte-les avant de répondre.
+        - Variété selon variety, sauf préparation batch cooking. Composition d'un déjeuner ou dîner = aliments de \
+        plus de 30 g hors légumes et matières grasses (protéines, féculents, légumineuses, pommes de terre) : \
+        poulet + riz, poulet + lentilles, poulet + pommes de terre sont 3 compositions différentes. Protéine \
+        principale = la source lean du repas (poulet, porc, dinde, poisson, fromage blanc…). "routine" : même \
+        petit-déjeuner possible chaque jour, même composition au plus 3 fois par semaine, une même protéine \
+        principale dans la moitié des déjeuners et dîners au plus. "balanced" : petit-déjeuner en 2 ou 3 \
+        versions, même composition au plus 2 fois, au moins 3 protéines principales, chacune dans un tiers des \
+        déjeuners et dîners au plus. "varied" : petits-déjeuners et plats tous différents, au moins 4 protéines \
+        principales, chacune dans un quart des déjeuners et dîners au plus. budget_guide.main_protein_max_meals \
+        (task "week") : déjeuners et dîners au plus par protéine principale ; répartis d'abord les sources lean les \
+        moins chères jusqu'à ce maximum (ex. 14 repas, maximum 5 : 5 + 5 + 4). Change vraiment de plat, pas \
+        seulement de nom ; compte compositions et protéines avant de répondre.
         - Privilégie liked_foods. Avocat, banane, pomme, citron, poivron, oignon et autre fruit ou légume entamé : ½ pièce minimum.
         - task "week" : toujours day_count jours, day_offset 0 à day_count - 1 (0 = jour de génération), \
         weekly_budget_eur couvre ces jours. La période est fixe : jamais un motif d'infeasible.

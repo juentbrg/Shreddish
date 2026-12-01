@@ -4988,6 +4988,34 @@
         }
       }
     },
+    "Avec ce réglage, ton budget risque de ne pas suffire : le panier coûtera plus cher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Einstellung reicht dein Budget womöglich nicht: der Einkauf wird teurer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this setting, your budget may not be enough: your basket will cost more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con este ajuste, puede que tu presupuesto no alcance: la cesta costará más."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con questa impostazione il tuo budget potrebbe non bastare: la spesa costerà di più."
+          }
+        }
+      }
+    },
     "Basiques, dispo même en hard discount.": {
       "localizations": {
         "de": {
@@ -6602,6 +6630,34 @@
         }
       }
     },
+    "Comment tu veux manger ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie möchtest du essen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to eat?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cómo quieres comer?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come vuoi mangiare?"
+          }
+        }
+      }
+    },
     "Compléments possédés": {
       "extractionState": "manual",
       "localizations": {
@@ -6823,6 +6879,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continua con Shreddish"
+          }
+        }
+      }
+    },
+    "Continuer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua"
           }
         }
       }
@@ -7762,6 +7846,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ingredienti da consumare?"
+          }
+        }
+      }
+    },
+    "Des repas toujours différents et plus de protéines variées.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer andere Mahlzeiten und abwechslungsreichere Proteine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always different meals and more varied proteins."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas siempre distintas y proteínas más variadas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti sempre diversi e proteine più varie."
           }
         }
       }
@@ -11439,6 +11551,34 @@
         }
       }
     },
+    "Manger souvent la même chose ne te dérange pas : mêmes petits-déjeuners, plats qui reviennent, le moins cher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oft dasselbe zu essen stört dich nicht: gleiche Frühstücke, wiederkehrende Gerichte, am günstigsten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eating the same things often doesn't bother you: same breakfasts, recurring dishes, the cheapest option."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No te importa comer a menudo lo mismo: mismos desayunos, platos que se repiten, lo más barato."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mangiare spesso le stesse cose non ti disturba: stesse colazioni, piatti che tornano, la scelta più economica."
+          }
+        }
+      }
+    },
     "Mangé": {
       "localizations": {
         "de": {
@@ -11967,6 +12107,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modalità cucina"
+          }
+        }
+      }
+    },
+    "Modifiable à tout moment dans Préférences repas.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jederzeit änderbar unter Essensvorlieben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change this anytime in Meal preferences."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cambiarlo cuando quieras en Preferencias de comidas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modificabile in qualsiasi momento in Preferenze pasti."
           }
         }
       }
@@ -14901,6 +15069,34 @@
         }
       }
     },
+    "Plus tu manges varié, plus le panier coûte cher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je abwechslungsreicher du isst, desto teurer wird der Einkauf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The more varied you eat, the more your basket costs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuanto más variado comes, más cara sale la cesta."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più mangi vario, più la spesa costa."
+          }
+        }
+      }
+    },
     "Poids": {
       "localizations": {
         "de": {
@@ -15688,6 +15884,34 @@
         }
       }
     },
+    "Proposées, jamais imposées : les repas n'en utilisent que si tu les actives. Poulet entier et rôti de porc ne s'appliquent d'office que si ton budget est serré ; sinon ils te sont proposés dans les courses.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagen, nie aufgezwungen: Die Mahlzeiten nutzen sie nur, wenn du sie aktivierst. Ganzes Hähnchen und Schweinebraten werden nur automatisch angewendet, wenn dein Budget knapp ist; sonst werden sie dir beim Einkauf vorgeschlagen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested, never imposed: meals only use them if you turn them on. Whole chicken and pork roast are applied automatically only when your budget is tight; otherwise they're suggested in your shopping list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propuestos, nunca impuestos: las comidas solo los usan si los activas. El pollo entero y el asado de cerdo solo se aplican de oficio si tu presupuesto es ajustado; si no, se te proponen en la compra."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposti, mai imposti: i pasti li usano solo se li attivi. Pollo intero e arrosto di maiale si applicano d'ufficio solo se il tuo budget è stretto; altrimenti ti vengono proposti nella spesa."
+          }
+        }
+      }
+    },
     "Protéines": {
       "localizations": {
         "de": {
@@ -16425,6 +16649,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quantità per la tua porzione, pesate a crudo. Tocca un nome per sceglierlo nella tabella Ciqual."
+          }
+        }
+      }
+    },
+    "Quelques plats qui reviennent, des protéines qui changent au fil de la semaine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar wiederkehrende Gerichte, Proteine, die im Lauf der Woche wechseln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few recurring dishes, with proteins that change through the week."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos platos que se repiten, con proteínas que cambian a lo largo de la semana."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualche piatto che ritorna, proteine che cambiano nel corso della settimana."
           }
         }
       }
@@ -17872,6 +18124,34 @@
         }
       }
     },
+    "Retour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indietro"
+          }
+        }
+      }
+    },
     "Revenir aux prix moyens": {
       "localizations": {
         "de": {
@@ -17924,6 +18204,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Torna a: %@"
+          }
+        }
+      }
+    },
+    "Routine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rutina"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routine"
           }
         }
       }
@@ -18656,6 +18964,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scansiona un codice a barre"
+          }
+        }
+      }
+    },
+    "Selon ton budget : quelques plats qui reviennent, des protéines qui changent au fil de la semaine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nach Budget: ein paar wiederkehrende Gerichte, Proteine, die im Lauf der Woche wechseln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on your budget: a few recurring dishes, with proteins that change through the week."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Según tu presupuesto: algunos platos que se repiten, con proteínas que cambian a lo largo de la semana."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In base al tuo budget: qualche piatto che ritorna, proteine che cambiano nel corso della settimana."
+          }
+        }
+      }
+    },
+    "Selon ton budget, confortable : des repas toujours différents et des protéines variées.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nach Budget, komfortabel: immer andere Mahlzeiten und abwechslungsreiche Proteine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on your budget, comfortable: always different meals and varied proteins."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Según tu presupuesto, holgado: comidas siempre distintas y proteínas variadas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In base al tuo budget, comodo: pasti sempre diversi e proteine varie."
+          }
+        }
+      }
+    },
+    "Selon ton budget, serré pour l'instant : mêmes petits-déjeuners, plats qui reviennent, le moins cher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nach Budget, derzeit knapp: gleiche Frühstücke, wiederkehrende Gerichte, am günstigsten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on your budget, tight for now: same breakfasts, recurring dishes, the cheapest option."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Según tu presupuesto, ajustado por ahora: mismos desayunos, platos que se repiten, lo más barato."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In base al tuo budget, stretto per ora: stesse colazioni, piatti che tornano, la scelta più economica."
           }
         }
       }
@@ -21442,6 +21834,62 @@
         }
       }
     },
+    "Varié": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwechslungsreich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varied"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vario"
+          }
+        }
+      }
+    },
+    "Variété": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwechslung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variedad"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varietà"
+          }
+        }
+      }
+    },
     "Vegan": {
       "localizations": {
         "de": {
@@ -23506,6 +23954,34 @@
         }
       }
     },
+    "Équilibré": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewogen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equilibrado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equilibrato"
+          }
+        }
+      }
+    },
     "Équipement": {
       "extractionState": "manual",
       "localizations": {
@@ -24785,34 +25261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trucchi per spendere meno"
-          }
-        }
-      }
-    },
-    "Proposées, jamais imposées : les repas n'en utilisent que si tu les actives.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorgeschlagen, nie aufgezwungen: Mahlzeiten nutzen sie nur, wenn du sie aktivierst."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggested, never imposed: meals only use them if you turn them on."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Propuestos, nunca impuestos: las comidas solo los usan si los activas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proposti, mai imposti: i pasti li usano solo se li attivi."
           }
         }
       }

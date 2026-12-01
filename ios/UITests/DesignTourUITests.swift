@@ -37,6 +37,8 @@ final class DesignTourUITests: XCTestCase {
         weight.tap()
         weight.typeText("80")
         if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+        for _ in 0..<6 where !app.buttons["profileNext"].isHittable { app.swipeUp() }
+        app.buttons["profileNext"].tap()
         for _ in 0..<6 where !app.buttons["computeTargets"].isHittable { app.swipeUp() }
         app.buttons["computeTargets"].tap()
         shot("03-targets", wait: 1.5)
@@ -121,6 +123,8 @@ final class DesignTourUITests: XCTestCase {
         weight.tap()
         weight.typeText("80")
         if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+        for _ in 0..<6 where !app.buttons["profileNext"].isHittable { app.swipeUp() }
+        app.buttons["profileNext"].tap()
         for _ in 0..<6 where !app.buttons["computeTargets"].isHittable { app.swipeUp() }
         app.buttons["computeTargets"].tap()
         app.tab("Semaine").tap()
