@@ -18,6 +18,7 @@ struct PreferencesView: View {
                     )
                 }
                 MealsSection(preferences: preferences)
+                VarietySection()
                 DayStructureSection(preferences: preferences)
                 FastingSection(preferences: preferences)
                 DietSection(preferences: preferences)
@@ -62,6 +63,56 @@ private struct MealsSection: View {
                     "Collations incluses : 4 = 3 repas + 1 collation."
                 )
             }
+        }
+    }
+}
+
+/// Façon de manger (spec 027, FR-2719, FR-2720) : automatique selon le budget, routine, équilibré, varié.
+struct VarietySection: View {
+    @Environment(AppModel.self) private var model
+    @Query private var profiles: [Profile]
+    @AppStorage(Variety.storageKey) private var choice = Variety.autoRawValue
+
+    var body: some View {
+        let manual = Variety(rawValue: choice)
+        let adapted = profiles.first?.adaptedVariety(clock: model.clock)
+        Section {
+            Picker("Variété", selection: $choice) {
+                Text("Auto").tag(Variety.autoRawValue)
+                Text("Routine").tag(Variety.routine.rawValue)
+                Text("Équilibré").tag(Variety.balanced.rawValue)
+                Text("Varié").tag(Variety.varied.rawValue)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("varietyPicker")
+        } header: {
+            ListHeader {
+                Text("Comment tu veux manger ?")
+            }
+        } footer: {
+            ListFooter {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Self.description(manual ?? adapted ?? .balanced, auto: manual == nil))
+                    Text("Plus tu manges varié, plus le panier coûte cher.")
+                    // Choix plus varié que ce que permet le budget : prévenu, comme pour les protéines.
+                    if let manual, let adapted, manual.rank > adapted.rank {
+                        Text("Avec ce réglage, ton budget risque de ne pas suffire : le panier coûtera plus cher.")
+                            .foregroundStyle(Theme.tomato)
+                    }
+                }
+            }
+        }
+    }
+
+    private static func description(_ variety: Variety, auto: Bool) -> LocalizedStringKey {
+        switch (variety, auto) {
+        case (.routine, true): "Selon ton budget, serré pour l'instant : mêmes petits-déjeuners, plats qui reviennent, le moins cher."
+        case (.balanced, true): "Selon ton budget : quelques plats qui reviennent, des protéines qui changent au fil de la semaine."
+        case (.varied, true): "Selon ton budget, confortable : des repas toujours différents et des protéines variées."
+        case (.routine, false):
+            "Manger souvent la même chose ne te dérange pas : mêmes petits-déjeuners, plats qui reviennent, le moins cher."
+        case (.balanced, false): "Quelques plats qui reviennent, des protéines qui changent au fil de la semaine."
+        case (.varied, false): "Des repas toujours différents et plus de protéines variées."
         }
     }
 }
@@ -146,7 +197,7 @@ private struct FastingSection: View {
 }
 
 /// Budget courses de la semaine et dépassement toléré (FR-201, FR-202).
-private struct BudgetSection: View {
+struct BudgetSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences

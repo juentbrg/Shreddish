@@ -75,6 +75,14 @@ data class ProfileEntity(
     fun budgetProteinPerKg(today: LocalDate): Double? =
         app.shreddish.core.BudgetProtein.device?.let { app.shreddish.core.BudgetProtein.perKg(input(today), it) }
 
+    /** Variété retenue (FR-2720) : réglage de l'utilisateur, sinon adaptée au budget ; équilibré sans budget connu. */
+    fun variety(today: LocalDate): app.shreddish.core.Variety =
+        app.shreddish.core.BudgetProtein.device?.let { app.shreddish.core.BudgetProtein.variety(input(today), it) } ?: app.shreddish.core.Variety.BALANCED
+
+    /** Variété que choisirait le réglage automatique, même avec un choix manuel (avertissement au-dessus). */
+    fun adaptedVariety(today: LocalDate): app.shreddish.core.Variety? =
+        app.shreddish.core.BudgetProtein.device?.let { app.shreddish.core.BudgetProtein.adaptedVariety(input(today), it) }
+
     /** Réglage manuel des protéines au-dessus de ce que permet le budget : à signaler. */
     fun manualProteinExceedsBudget(today: LocalDate): Boolean {
         val perKg = proteinPerKg ?: return false

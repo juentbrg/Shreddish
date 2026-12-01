@@ -61,6 +61,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -601,7 +602,9 @@ fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: (
 @Composable
 private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: WeekActions, openPrep: () -> Unit) {
     // Même ticket que l'onglet Courses : tous les repas, mangés compris (spec 019, FR-1904).
-    val budget by androidx.compose.runtime.produceState<WeekBudget?>(null, plan) { value = actions.budget(plan) }
+    // Réponse à une astuce dans les courses (FR-2718) : ticket recalculé.
+    val hackRevision by app.shreddish.data.PlanHackStore.revision.collectAsState()
+    val budget by androidx.compose.runtime.produceState<WeekBudget?>(null, plan, hackRevision) { value = actions.budget(plan) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.la_semaine), Format.range(plan.plan.startDay, plan.endDay))
         Card(padding = 16) {

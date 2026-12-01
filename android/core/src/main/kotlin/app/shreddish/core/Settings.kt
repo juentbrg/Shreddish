@@ -28,6 +28,8 @@ data class GenerationSettings(
     val budgetBasis: BudgetBasis = BudgetBasis.CHECKOUT,
     /** Achats malins acceptés (spec 027, FR-2711). */
     val acceptedSmartBuys: Set<String> = emptySet(),
+    /** Façon de manger (spec 027, FR-2719). */
+    val variety: Variety = Variety.BALANCED,
 ) {
     /** Nombre de repas : celui de la structure choisie, sinon le réglage. */
     val effectiveMealsPerDay get() = dayStructure?.size ?: mealsPerDay
@@ -44,6 +46,7 @@ data class GenerationSettings(
         trainingSessionsPerWeek = trainingSessionsPerWeek, eatingWindow = eatingWindow?.label,
         diets = diets.takeIf { it.isNotEmpty() }?.map { it.id }, language = language,
         dayStructure = dayStructure?.map { PromptSlot(it.type, it.time) }, acceptedSmartBuys = acceptedSmartBuys.sorted(),
+        variety = variety,
     )
 
     fun constraints(targets: MacroTotals, costLimitEur: Double? = null) = GenerationConstraints(

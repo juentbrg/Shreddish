@@ -2,21 +2,59 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Premier lancement : avertissement puis profil (US1, FR-005).
+/// Premier lancement : avertissement, profil (US1, FR-005), puis courses : budget, magasin et façon de manger
+/// (spec 027, FR-2721).
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @State private var accepted = false
     @State private var draft: ProfileDraft?
+    @State private var showsShopping = false
+    /// Préférences du premier lancement, enregistrées avec le profil.
+    @State private var preferences = Prices.shared.newPreferences()
 
     var body: some View {
         NavigationStack {
-            if accepted {
-                profileStep
-            } else {
+            if !accepted {
                 DisclaimerView { accepted = true }
+            } else if showsShopping {
+                shoppingStep
+            } else {
+                profileStep
             }
         }
+    }
+
+    private var shoppingStep: some View {
+        Form {
+            BudgetSection(preferences: preferences)
+            ShoppingHabitsSection()
+            VarietySection()
+        }
+        .themedList()
+        // Bouton toujours visible : le formulaire est long (budget, magasin, variété).
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 6) {
+                Button("Calculer mes besoins") { if let draft { save(draft) } }
+                    .buttonStyle(PillButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("computeTargets")
+                Text("Modifiable à tout moment dans Préférences repas.")
+                    .font(Theme.text(.caption))
+                    .foregroundStyle(Theme.muted)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background(.bar)
+        }
+        .navigationTitle("Tes courses")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Retour", systemImage: "chevron.backward") { showsShopping = false }
+                    .accessibilityIdentifier("shoppingBack")
+            }
+        }
+        .keyboardDoneButton()
     }
 
     private var profileStep: some View {
@@ -29,11 +67,14 @@ struct OnboardingView: View {
         return Form {
             ProfileFormView(draft: binding, clock: model.clock)
             Section {
-                Button("Calculer mes besoins") { save(current) }
-                    .frame(maxWidth: .infinity)
-                    .bold()
-                    .disabled(!isValid)
-                    .accessibilityIdentifier("computeTargets")
+                Button("Continuer") {
+                    draft = current
+                    showsShopping = true
+                }
+                .frame(maxWidth: .infinity)
+                .bold()
+                .disabled(!isValid)
+                .accessibilityIdentifier("profileNext")
             }
         }
         .themedList()
@@ -52,7 +93,7 @@ struct OnboardingView: View {
         profile.disclaimerAcceptedAt = model.clock.now
         context.insert(profile)
         if (try? context.fetchCount(FetchDescriptor<Preferences>())) ?? 0 == 0 {
-            context.insert(Prices.shared.newPreferences())
+            context.insert(preferences)
         }
         let day = model.today
         context.insert(WeightEntry(day: day, weightKg: input.weightKg, recordedAt: model.clock.now))

@@ -247,6 +247,8 @@ extension SettingsView {
         DayStructure.store(nil)
         UserDefaults.standard.removeObject(forKey: BudgetBasis.storageKey)
         UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+        UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
+        UserDefaults.standard.removeObject(forKey: Variety.storageKey)
         UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)
         try? context.delete(model: Profile.self)
         try? context.save()

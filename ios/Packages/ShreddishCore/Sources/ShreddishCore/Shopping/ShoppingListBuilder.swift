@@ -71,9 +71,10 @@ public enum ShoppingListBuilder {
     }
 
     public static func build(
-        from days: [DayPlanDTO], owned: [String] = [], pantry: [IngredientDTO] = [], prices: PriceCatalog = .shared
+        from days: [DayPlanDTO], owned: [String] = [], pantry: [IngredientDTO] = [], prices: PriceCatalog = .shared,
+        accepted: Set<String> = []
     ) -> [ShoppingLine] {
-        build(from: days.flatMap { $0.meals.flatMap(\.ingredients) }, owned: owned, pantry: pantry, prices: prices)
+        build(from: days.flatMap { $0.meals.flatMap(\.ingredients) }, owned: owned, pantry: pantry, prices: prices, accepted: accepted)
     }
 
     /// Une ligne par produit acheté (riz cru et cuit, œufs crus et durs, huile en g et en ml), dans l'unité
@@ -81,12 +82,12 @@ public enum ShoppingListBuilder {
     /// les œufs et les fruits (spec 012). Ingrédients à écouler déduits, prix en paquets entiers (spec 013).
     /// Sans produit connu : fusion par nom, g et ml confondus. Tri par rayon puis nom ; unités invalides et
     /// compléments possédés (spec 004) ignorés.
-    /// `accepted` : achats malins acceptés (spec 027), ceux de l'appareil par défaut.
+    /// `accepted` : achats malins du planning (spec 027, `PlanHacks`), aucun par défaut.
     public static func build(
         from ingredients: [IngredientDTO], owned: [String] = [], pantry: [IngredientDTO] = [],
         prices: PriceCatalog = .shared, accepted: Set<String>? = nil
     ) -> [ShoppingLine] {
-        let accepted = accepted ?? SmartBuyChoices.accepted()
+        let accepted = accepted ?? []
         var lines: [String: ShoppingLine] = [:]
         var order: [String] = []
         for ingredient in ingredients where !AIOutputValidator.isOwnedSupplement(ingredient.name, owned: owned) {
@@ -197,7 +198,7 @@ public enum ShoppingListBuilder {
         guard let id = parts.first else { return nil }
         let frozen = id.hasSuffix(frozenSuffix)
         let baseId = frozen ? String(id.dropLast(frozenSuffix.count)) : id
-        let swap = (accepted ?? SmartBuyChoices.accepted()).contains(baseId) ? prices.smartBuy(productId: baseId) : nil
+        let swap = (accepted ?? []).contains(baseId) ? prices.smartBuy(productId: baseId) : nil
         guard let product = swap?.product ?? prices.product(id: baseId) else { return nil }
         let unitKey = product.unit == .ml ? MeasureUnit.g : product.unit
         guard parts.count < 2 || parts[1] == unitKey.rawValue else { return nil }
@@ -269,11 +270,13 @@ public enum ShoppingListBuilder {
     }
 
     /// Ticket estimé : prix en caisse, restes qui se gardent et restes perdus.
-    public static func summary(_ lines: [ShoppingLine], prices: PriceCatalog = .shared) -> ShoppingSummary {
+    public static func summary(
+        _ lines: [ShoppingLine], prices: PriceCatalog = .shared, accepted: Set<String> = []
+    ) -> ShoppingSummary {
         var summary = ShoppingSummary(checkoutEur: 0, keptEur: 0, wastedEur: 0)
         for line in lines {
             summary.checkoutEur += line.costEur
-            let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices)
+            let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices, accepted: accepted)
             if packing.perishable { summary.wastedEur += packing.leftoverValue } else { summary.keptEur += packing.leftoverValue }
         }
         return summary
@@ -281,10 +284,13 @@ public enum ShoppingListBuilder {
 
     /// Restes d'une liste (paquets entamés), en quantité mangeable avec leur code Ciqual : suggestions
     /// d'ingrédients à écouler pour la semaine suivante (spec 013).
-    public static func leftovers(_ lines: [ShoppingLine], prices: PriceCatalog = .shared) -> [IngredientDTO] {
+    public static func leftovers(
+        _ lines: [ShoppingLine], prices: PriceCatalog = .shared, accepted: Set<String> = []
+    ) -> [IngredientDTO] {
         lines.compactMap { line in
-            let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices)
-            guard packing.leftover >= (line.unit == .piece ? 1 : 10), let product = product(forKey: line.key, prices: prices),
+            let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices, accepted: accepted)
+            guard packing.leftover >= (line.unit == .piece ? 1 : 10),
+                  let product = product(forKey: line.key, prices: prices, accepted: accepted),
                   let food = prices.purchasedFood(productId: product.id) else { return nil }
             let quantity = line.unit == .piece ? packing.leftover : (packing.leftover * food.edibleYield).rounded()
             return IngredientDTO(

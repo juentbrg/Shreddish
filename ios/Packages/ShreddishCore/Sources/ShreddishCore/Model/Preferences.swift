@@ -163,6 +163,13 @@ public final class Preferences {
         set { BudgetBasis.store(newValue) }
     }
 
+    /// Façon de manger (spec 027, FR-2719), réglage de l'appareil comme la base du budget ; `nil` : automatique
+    /// (FR-2720), variété retenue par `Profile.variety(clock:)`.
+    public var varietyChoice: Variety? {
+        get { Variety.choice() }
+        set { Variety.store(newValue) }
+    }
+
     public var diets: [Diet] {
         get { (dietsRaw ?? []).compactMap(Diet.init(rawValue:)) }
         set { dietsRaw = newValue.isEmpty ? nil : newValue.map(\.rawValue) }
@@ -189,6 +196,7 @@ public final class Preferences {
             dayStructure: dayStructure?.map { PromptSlot(type: $0.type, time: $0.time) }
         )
         preferences.acceptedSmartBuys = SmartBuyChoices.accepted().sorted()
+        preferences.variety = varietyChoice ?? .balanced
         return preferences
     }
 

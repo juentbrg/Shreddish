@@ -37,7 +37,12 @@ final class OnboardingUITests: XCTestCase {
         let weight = app.textFields["weight"]
         weight.tap()
         weight.typeText("80")
+        let next = app.buttons["profileNext"]
+        reveal(next, in: app)
+        next.tap()
+        // Étape courses (FR-2721) : budget, magasin et façon de manger, réglages par défaut.
         let compute = app.buttons["computeTargets"]
+        XCTAssertTrue(compute.waitForExistence(timeout: 5))
         reveal(compute, in: app)
         compute.tap()
     }
@@ -64,11 +69,11 @@ final class OnboardingUITests: XCTestCase {
         let weight = app.textFields["weight"]
         weight.tap()
         weight.typeText("80")
-        let compute = app.buttons["computeTargets"]
-        reveal(compute, in: app)
+        let next = app.buttons["profileNext"]
+        reveal(next, in: app)
         XCTAssertTrue(app.staticTexts["validationError"].waitForExistence(timeout: 3)
             || app.otherElements["validationError"].exists)
-        XCTAssertFalse(compute.isEnabled)
+        XCTAssertFalse(next.isEnabled)
     }
 
     /// Sans clé dans le build : génération indisponible, aucune saisie (spec 009).

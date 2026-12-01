@@ -16,6 +16,9 @@ object BudgetProtein {
     data class Budget(
         val weeklyCeilingEur: Double, val basis: BudgetBasis = BudgetBasis.CHECKOUT, val excluded: List<String> = emptyList(),
         val allergies: List<String> = emptyList(), val diets: List<Diet> = emptyList(), val accepted: Set<String> = emptySet(),
+        val variety: Variety = Variety.BALANCED,
+        /** Variété automatique (FR-2720) : `variety` ignorée, adaptée au budget. */
+        val autoVariety: Boolean = false,
     )
 
     /** Budget de l'appareil, tenu à jour par l'application (préférences, foyer, niveau de prix, astuces). */
@@ -24,9 +27,25 @@ object BudgetProtein {
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Any>()
     private object None
 
+    /** Variété adaptée au budget (FR-2720) : marge du plafond sur le minimum d'une semaine en équilibré. */
+    fun adaptedVariety(input: ProfileInput, budget: Budget): Variety {
+        val key = "variety|$input|$budget"
+        (cache[key] as? Variety)?.let { return it }
+        val minimum = minimum(input, input.proteinPerKg ?: input.goal.defaultProteinPerKg, budget.copy(variety = Variety.BALANCED))
+        val result = if (minimum != null && minimum > 0) Variety.adapted(budget.weeklyCeilingEur / minimum) else Variety.BALANCED
+        cache[key] = result
+        return result
+    }
+
+    /** Variété retenue : réglage de l'utilisateur, sinon adaptée au budget. */
+    fun variety(input: ProfileInput, budget: Budget) = if (budget.autoVariety) adaptedVariety(input, budget) else budget.variety
+
+    private fun resolved(input: ProfileInput, budget: Budget) = budget.copy(variety = variety(input, budget), autoVariety = false)
+
     /** g/kg adapté au budget ; null : réglage manuel, valeur de l'objectif qui tient déjà, ou minimum inconnu. */
-    fun perKg(input: ProfileInput, budget: Budget): Double? {
-        if (input.proteinPerKg != null || budget.weeklyCeilingEur <= 0) return null
+    fun perKg(input: ProfileInput, rawBudget: Budget): Double? {
+        if (input.proteinPerKg != null || rawBudget.weeklyCeilingEur <= 0) return null
+        val budget = resolved(input, rawBudget)
         val key = "$input|$budget"
         cache[key]?.let { return it as? Double }
         val startTenths = Math.round(input.goal.defaultProteinPerKg * 10).toInt()
@@ -45,11 +64,11 @@ object BudgetProtein {
     }
 
     /** Le minimum estimé d'une semaine avec ce g/kg tient-il sous le plafond ? null si minimum inconnu. */
-    fun fits(input: ProfileInput, perKg: Double, budget: Budget): Boolean? = minimum(input, perKg, budget)?.let { it <= budget.weeklyCeilingEur }
+    fun fits(input: ProfileInput, perKg: Double, budget: Budget): Boolean? = minimum(input, perKg, resolved(input, budget))?.let { it <= budget.weeklyCeilingEur }
 
     internal fun minimum(input: ProfileInput, perKg: Double, budget: Budget): Double? {
         val targets = runCatching { NutritionCalculator.targets(input.copy(proteinPerKg = perKg)) }.getOrNull() ?: return null
-        val guide = BudgetGuide.make(targets.macros, budget.excluded, budget.allergies, budget.diets, budget.accepted)
+        val guide = BudgetGuide.make(targets.macros, budget.excluded, budget.allergies, budget.diets, budget.accepted, budget.variety)
         return if (guide.floorPerDayEur > 0) guide.minimumEur(7, basis = budget.basis) else null
     }
 }

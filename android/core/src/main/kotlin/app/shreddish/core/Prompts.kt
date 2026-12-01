@@ -33,6 +33,8 @@ data class PromptPreferences(
     @SerialName("day_structure") val dayStructure: List<PromptSlot>? = null,
     /** Achats malins acceptés (spec 027, FR-2711) : prix des repères seulement, jamais envoyés. */
     @kotlinx.serialization.Transient val acceptedSmartBuys: List<String> = emptyList(),
+    /** Façon de manger (spec 027, FR-2719). */
+    val variety: Variety = Variety.BALANCED,
 )
 
 /** Messages envoyés à l'IA (portage de `PromptBuilder.swift`). Consignes : fichiers de `backend/prompts`. */
@@ -110,24 +112,33 @@ object PromptBuilder {
         val proteins: List<GuideProtein>,
         val cheap: List<String>,
         val pricey: List<String>,
+        /** Semaine : déjeuners et dîners au plus par protéine principale (FR-2719). */
+        @SerialName("main_protein_max_meals") val mainProteinMaxMeals: Int? = null,
     )
 
     @Serializable
     data class GuideProtein(val name: String, @SerialName("eur_per_100g_protein") val eurPer100gProtein: Double, @SerialName("protein_g") val proteinG: Int, val lean: Boolean)
 
     /** Repères pour une portion : `days` jours au minimum (null : pas de minimum), budget d'un jour pour le plafond. */
-    private fun guide(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double): GuidePayload? {
-        val guide = BudgetGuide.make(
-            targets, preferences.dislikedFoods, preferences.allergies, preferences.diets.orEmpty().mapNotNull(Diets::of),
-            preferences.acceptedSmartBuys.toSet(),
-        )
+    private fun guide(targets: MacroTotals, preferences: PromptPreferences, days: Int?, dailyBudgetEur: Double, mainMeals: Int? = null): GuidePayload? {
+        val guide = guide(targets, preferences)
         if (guide.proteins.isEmpty()) return null
         return GuidePayload(
             days?.let { guide.minimumEur(it) }, guide.level(dailyBudgetEur)?.raw, guide.proteinCeiling(dailyBudgetEur),
             guide.proteins.map { GuideProtein(it.name, it.eurPer100gProtein, it.proteinG.roundedSwift().toInt(), it.lean) },
-            guide.cheap, guide.pricey,
+            guide.cheap, guide.pricey, mainMeals?.let { preferences.variety.proteinCap(it) },
         )
     }
+
+    /** Repères du budget pour la variété : sources de protéines chiffrées (mêmes que le guide envoyé). */
+    fun guide(targets: MacroTotals, preferences: PromptPreferences) = BudgetGuide.make(
+        targets, preferences.dislikedFoods, preferences.allergies, preferences.diets.orEmpty().mapNotNull(Diets::of),
+        preferences.acceptedSmartBuys.toSet(), preferences.variety,
+    )
+
+    /** Déjeuners et dîners par jour : ceux de la structure choisie, sinon 2. */
+    fun mainMealsPerDay(preferences: PromptPreferences) =
+        preferences.dayStructure?.let { slots -> maxOf(1, slots.count { it.type == MealType.LUNCH || it.type == MealType.DINNER }) } ?: 2
 
     private fun pantry(items: List<IngredientDTO>) = items.takeIf { it.isNotEmpty() }?.map(PantryItem::of)
     private fun recipes(items: List<MealDTO>) = items.takeIf { it.isNotEmpty() }?.map { RecipeItem(it.type, it.name, it.ingredients.map(PantryItem::of)) }
@@ -138,7 +149,7 @@ object PromptBuilder {
     ) = json.encodeToString(Input.serializer(), Input(
         "week", Targets.of(targets), goal, preferences, dayCount = dayCount, previousAttemptFeedback = feedback,
         ingredientsToUse = pantry(pantry), recipesToInclude = recipes(recipes),
-        budgetGuide = guide(targets, preferences, dayCount, preferences.weeklyBudgetEur / maxOf(dayCount, 1)),
+        budgetGuide = guide(targets, preferences, dayCount, preferences.weeklyBudgetEur / maxOf(dayCount, 1), dayCount * mainMealsPerDay(preferences)),
     ))
 
     fun dayInput(
@@ -193,9 +204,34 @@ object PromptBuilder {
             gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts."
     }
 
-    fun varietyFeedback(signatures: List<List<String>>): String {
+    fun varietyFeedback(signatures: List<List<String>>, times: Int = 2): String {
         val combos = signatures.joinToString(", ") { it.joinToString(" + ") }
-        return "Déjeuner ou dîner trop proche des autres jours ($combos déjà 2 fois cette semaine) : change la protéine principale ou le féculent."
+        return "Déjeuner ou dîner trop proche des autres jours ($combos déjà $times fois cette semaine) : change la protéine principale ou le féculent."
+    }
+
+    /** Déjeuner ou dîner dont la protéine principale revient trop (FR-2719). */
+    fun proteinFeedback(protein: String, times: Int) =
+        "Protéine principale « $protein » déjà dans $times déjeuners et dîners cette semaine : prends une autre source de protéines"
+
+    /**
+     * Repas à remplacer pour la variété (FR-2719) : protéine trop présente ou composition répétée, protéines déjà au
+     * maximum à éviter, sources maigres du guide encore possibles (les moins chères, repas restants).
+     */
+    fun varietyFeedback(repeated: VarietyCheck.Repeat, days: List<DayPlanDTO>, variety: Variety, guide: BudgetGuide): String {
+        val counts = VarietyCheck.proteinCounts(days)
+        val cap = variety.proteinCap(VarietyCheck.mainMeals(days))
+        var text = repeated.protein?.let { "${proteinFeedback(it, counts[it] ?: cap)} (maximum $cap)." }
+            ?: varietyFeedback(listOf(repeated.signature), variety.maxRepeats)
+        val full = counts.filter { it.value >= VarietyCheck.cap(it.key, cap) }.keys.sorted()
+        if (full.isNotEmpty()) text += " Déjà au maximum, à éviter : ${full.joinToString(", ")}."
+        val seen = HashSet<String>()
+        val options = guide.proteins.filter {
+            it.lean && it.proteinG >= VarietyCheck.MIN_PROTEIN_G && it.word.isNotEmpty() &&
+                (counts[it.word] ?: 0) < VarietyCheck.cap(it.word, cap) && seen.add(it.word)
+        }.take(3).map { "${it.name} (encore ${VarietyCheck.cap(it.word, cap) - (counts[it.word] ?: 0)})" }
+        text += if (options.isEmpty()) " Complète avec œufs, laitages ou légumineuses en gardant les protéines de la cible."
+        else " Prends plutôt : ${options.joinToString(", ")} ; garde les protéines de la cible."
+        return text
     }
 
     fun budgetRefusalFeedback(reason: String) =

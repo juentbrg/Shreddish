@@ -138,10 +138,11 @@ struct NewWeekSheet: View {
                         .font(Theme.text(.footnote, replacesActivePlan ? .semibold : .regular))
                         .foregroundStyle(replacesActivePlan ? Theme.tomato : Theme.muted)
                         .accessibilityIdentifier("periodSummary")
-                    if let preferences = allPreferences.first, let minimum = BudgetFloor.shortfall(
+                    // Budget serré (FR-2718) : astuces proposées ; sous le minimum, minimum montré aussi.
+                    if let preferences = allPreferences.first, let minimum = BudgetFloor.tight(
                         days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
                     ) {
-                        BudgetFloorNote(minimum: minimum)
+                        if preferences.budgetCeiling * Double(dayCount) / 7 < minimum { BudgetFloorNote(minimum: minimum) }
                         HackOffers(days: dayCount, profile: profiles.first, preferences: preferences) { hackAnswers += 1 }
                             .id(hackAnswers)
                     }

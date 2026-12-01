@@ -107,3 +107,31 @@ data class TrainingLoad(val sessionsPerWeek: Int, val minutesPerSession: Int, va
         val DEFAULT = TrainingLoad(3, 60, TrainingIntensity.MODERATE)
     }
 }
+
+/**
+ * Façon de manger (portage de `Variety.swift`, spec 027, FR-2719) : répétitions tolérées, part d'une même protéine
+ * dans les déjeuners et dîners, sources mêlées dans le minimum estimé.
+ */
+@Serializable
+enum class Variety(val raw: String, val maxRepeats: Int, val proteinShare: Double, internal val floorSources: Int) {
+    @SerialName("routine") ROUTINE("routine", 3, 0.5, 2),
+    @SerialName("balanced") BALANCED("balanced", 2, 0.35, 3),
+    @SerialName("varied") VARIED("varied", 1, 0.25, 4);
+
+    /** Repas au plus pour une même protéine sur `mainMeals` déjeuners et dîners (au moins 2). */
+    fun proteinCap(mainMeals: Int): Int = maxOf(2, Math.ceil(mainMeals * proteinShare).toInt())
+
+    /** Ordre de variété : routine 0, équilibré 1, varié 2. */
+    val rank get() = ordinal
+
+    companion object {
+        const val AUTO_RAW = "auto"
+        fun of(raw: String?) = entries.firstOrNull { it.raw == raw } ?: BALANCED
+        /** Choix stocké ; null : automatique, selon le budget (FR-2720). */
+        fun choice(raw: String?) = entries.firstOrNull { it.raw == raw }
+
+        /** Variété selon la marge du budget sur le minimum (FR-2720) : serré → routine, confortable → varié. */
+        fun adapted(budgetToMinimum: Double) =
+            if (budgetToMinimum < BudgetGuide.TIGHT_RATIO) ROUTINE else if (budgetToMinimum >= BudgetGuide.COMFORTABLE_RATIO) VARIED else BALANCED
+    }
+}

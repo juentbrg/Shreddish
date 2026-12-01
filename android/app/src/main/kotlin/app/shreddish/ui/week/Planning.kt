@@ -209,8 +209,9 @@ fun NewWeekScreen(
             color = if (replaced.isNotEmpty()) Theme.palette.tomato else Theme.palette.muted, modifier = Modifier.testTag("periodSummary"),
         )
         val floor by produceState<Double?>(null, dayCount, budgetCeiling, hackAnswers) { value = minimum(dayCount) }
-        floor?.takeIf { budgetCeiling * dayCount / 7 < it }?.let { shortfall ->
-            BudgetFloorNote(shortfall)
+        // Budget serré (FR-2718) : astuces proposées ; sous le minimum, minimum montré aussi.
+        floor?.takeIf { app.shreddish.core.PlanHacks.isTight(budgetCeiling * dayCount / 7, it) }?.let { minimum ->
+            if (budgetCeiling * dayCount / 7 < minimum) BudgetFloorNote(minimum)
             val proposed by produceState<Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>?>(null, dayCount, hackAnswers) { value = offers(dayCount) }
             proposed?.let { (base, list) ->
                 app.shreddish.ui.settings.HackOffers(list.filter { it.first.id !in answered }, base) { id, accepted ->

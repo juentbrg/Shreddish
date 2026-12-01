@@ -71,7 +71,7 @@ public enum BatchPlan {
         let ingredients = Household.scaled(meals.flatMap(\.ingredients), portions: portions)
         return Content(
             session: session, day: plan.startDay.adding(days: session.dayOffset), meals: meals,
-            ingredients: ShoppingListBuilder.build(from: ingredients),
+            ingredients: ShoppingListBuilder.build(from: ingredients, accepted: PlanHacks.accepted(planId: plan.id)),
             lastDay: meals.compactMap(\.day?.day).max(), signature: signature(of: meals, portions: portions)
         )
     }

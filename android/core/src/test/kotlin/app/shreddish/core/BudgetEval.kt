@@ -91,12 +91,19 @@ class BudgetEval {
         val targets = NutritionCalculator.targets(profile.copy(proteinPerKg = adapted))
         val weeks = System.getenv("SHREDDISH_EVAL_WEEKS")?.toIntOrNull() ?: 1
         val excluded = System.getenv("SHREDDISH_EVAL_EXCLUDE")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        // Variété : réglage, sinon automatique selon le budget comme l'application (FR-2720).
+        val variety = Variety.choice(System.getenv("SHREDDISH_EVAL_VARIETY"))
+            ?: BudgetProtein.adaptedVariety(profile.copy(proteinPerKg = adapted), BudgetProtein.Budget(budget * 1.1, accepted = accepted))
         val settings = GenerationSettings(
             mealsPerDay = 4, maxPrepMinutes = 20, weeklyBudget = budget, tolerance = 0.10, budgetBasis = BudgetBasis.CHECKOUT, excludedFoods = excluded,
-            acceptedSmartBuys = accepted,
+            acceptedSmartBuys = accepted, variety = variety,
         )
+        // Astuces comme l'application (FR-2718) : « oui » appliqués d'office seulement en budget serré sans achats malins.
+        val withoutCuts = BudgetGuide.make(targets.macros, excluded, accepted = accepted.filter { PriceCatalog.shared.smartBuy(it) == null }.toSet(), variety = variety)
+        val uses = PlanHacks.atGeneration(accepted.associateWith { true }, PlanHacks.isTight(budget * 1.1, withoutCuts.minimumEur(7)))
+        val planAccepted = PlanHacks.accepted(uses)
         val out = StringBuilder("Cibles : ${targets.targetKcal} kcal, P ${targets.proteinG} g · G ${targets.carbsG} g · L ${targets.fatG} g\n")
-        out.append("Protéines ${adapted ?: "objectif"} g/kg · Budget ${budget} € · ${weeks} semaine(s) enchaînée(s) · exclus ${excluded} · astuces ${accepted}\n")
+        out.append("Protéines ${adapted ?: "objectif"} g/kg · Budget ${budget} € · ${weeks} semaine(s) enchaînée(s) · exclus ${excluded} · astuces ${accepted} · appliquées ${uses} · variété ${variety.raw}\n")
         val report = File(System.getenv("SHREDDISH_EVAL_OUT") ?: "build/budget-eval.txt")
         report.parentFile?.mkdirs()
         repeat(runs) { run ->
@@ -104,13 +111,17 @@ class BudgetEval {
           var stock = emptyList<IngredientDTO>()
           for (week in 1..weeks) try {
             val client = Client(key)
-            val ctx = settings.context(targets.macros, Goal.CUT, 5, null, MemoryCache())
+            val base = settings.context(targets.macros, Goal.CUT, 5, null, MemoryCache())
+            val ctx = base.copy(
+                hacks = PlanHacks.applied(uses), shoppingAccepted = planAccepted,
+                preferences = base.preferences.copy(acceptedSmartBuys = PlanHacks.guideAccepted(accepted.associateWith { true }, uses).sorted()),
+            )
             client.constraints = ctx.constraints
             val started = System.currentTimeMillis()
             val result = PlanGenerator(client).generateWeek(ctx, 7)
-            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), stock, accepted = accepted)
-            stock = ShoppingListBuilder.leftovers(lines.filter { !ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = accepted).perishable })
-            val summary = ShoppingListBuilder.summary(lines)
+            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), stock, accepted = planAccepted)
+            stock = ShoppingListBuilder.leftovers(lines.filter { !ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = planAccepted).perishable }, accepted = planAccepted)
+            val summary = ShoppingListBuilder.summary(lines, accepted = planAccepted)
             val kcal = result.plan.days.map { d -> d.meals.sumOf { it.kcal } }
             val protein = result.plan.days.map { d -> d.meals.sumOf { it.proteinG } }
             out.append("\n# Essai ${run + 1}.${week} : ticket ${"%.2f".format(summary.checkoutEur)} € · mangé ${"%.2f".format(summary.weekCostEur)} € · " +
@@ -126,6 +137,12 @@ class BudgetEval {
             }.mapValues { (_, l) -> "%.2f".format(l.sumOf { it.costEur }) }
             out.append("Répartition du ticket : $split · niveau ${guide.level(budget / 7)?.raw}\n")
             for (line in lines.sortedByDescending { it.costEur }.take(8)) out.append("  ${line.name} : ${"%.2f".format(line.costEur)} €\n")
+            // Variété (FR-2719) : protéine principale des déjeuners et dîners ; coût des repas face au ticket (FR-2718).
+            val mains = result.plan.days.flatMap { d -> d.meals.filter { it.type == MealType.LUNCH || it.type == MealType.DINNER } }
+            out.append("Protéines principales : ${mains.groupingBy { VarietyCheck.mainProtein(it) ?: "—" }.eachCount().toList().sortedByDescending { it.second }} · " +
+                "coût des repas ${"%.2f".format(result.plan.days.sumOf { d -> d.meals.sumOf { it.costEur } })} € · " +
+                "variété restante ${VarietyCheck.repeatedMeals(result.plan.days, variety).size} repas · maximum ${variety.proteinCap(mains.size)}\n")
+            out.append("Ingrédients protéinés : ${mains.flatMap { m -> m.ingredients.filter { (it.grams ?: 0.0) >= 60 && it.aisle == Aisle.VIANDE_POISSON }.map { it.name } }.groupingBy { it }.eachCount()}\n")
             out.append("Plats : ${result.plan.days.flatMap { d -> d.meals.map { it.name } }.distinct().joinToString(" | ")}\n")
           } catch (e: Exception) {
             out.append("\n# Essai ${run + 1}.${week} : échec ${e::class.simpleName} ${e.message}\n")

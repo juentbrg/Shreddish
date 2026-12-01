@@ -20,8 +20,8 @@ struct ShoppingListView: View {
     @State private var showHelp = false
     /// Liste du planning suivant recalculée après les coches, une fois l'animation passée (coches en rafale).
     @State private var followingRebuild: Task<Void, Never>?
-    /// Réponses aux achats malins (spec 027), relues après chaque choix.
-    @State private var smartChoices = SmartBuyChoices.all()
+    /// Réponses aux achats malins du planning (spec 027, FR-2718) : relues après chaque choix.
+    @State private var hackRevision = 0
 
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
 
@@ -115,22 +115,25 @@ struct ShoppingListView: View {
         }
     }
 
-    /// Achats malins à proposer : produits de la liste avec un équivalent moins cher, sans réponse encore.
-    private func smartOffers(_ items: [ShoppingItem]) -> [SmartBuy] {
+    /// Achats malins à proposer : produits de la liste avec un équivalent moins cher, sans réponse pour ce planning.
+    private func smartOffers(_ items: [ShoppingItem], uses: [String: PlanHacks.Use]) -> [SmartBuy] {
         var seen: Set<String> = []
         return items.filter { $0.totalQuantity > 0 }.compactMap { item in
-            guard let id = item.key.split(separator: "|").first.map(String.init), smartChoices[id] == nil,
+            guard let id = item.key.split(separator: "|").first.map(String.init), uses[id] == nil,
                   seen.insert(id).inserted else { return nil }
             return PriceCatalog.shared.smartBuy(productId: id)
         }
     }
 
-    /// Réponse gardée pour les semaines suivantes ; listes recalculées (coches gardées).
-    private func decide(_ smartBuy: SmartBuy, accepted: Bool) {
+    /// Réponse pour ce planning (FR-2718), gardée aussi pour l'appareil (appliquée d'office sous le minimum) ;
+    /// liste recalculée (coches gardées).
+    private func decide(_ smartBuy: SmartBuy, accepted: Bool, in plan: WeeklyPlan) {
+        PlanHacks.set(accepted ? .accepted : .declined, for: smartBuy.original.id, planId: plan.id)
         SmartBuyChoices.set(accepted, for: smartBuy.original.id)
         withAnimation(.snappy) {
-            smartChoices = SmartBuyChoices.all()
-            PlanStore.rebuildActiveShoppingLists(in: context)
+            hackRevision += 1
+            PlanStore.rebuildShoppingList(for: plan, in: context)
+            try? context.save()
         }
     }
 
@@ -150,6 +153,7 @@ struct ShoppingListView: View {
         let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
         let validation = validations.first { $0.planID == plan.id }
         let logged = plan.days.flatMap(\.meals).filter { $0.status != .planned }.count
+        let uses = hackRevision >= 0 ? PlanHacks.uses(planId: plan.id) : [:]
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if activePlans.count > 1 {
@@ -163,17 +167,17 @@ struct ShoppingListView: View {
                 )
                 ShoppingStatus(plan: plan, validation: validation, logged: logged)
                 if validation == nil {
-                    ForEach(smartOffers(items), id: \.original.id) { offer in
-                        SmartBuyOffer(smartBuy: offer) { decide(offer, accepted: $0) }
+                    ForEach(smartOffers(items, uses: uses), id: \.original.id) { offer in
+                        SmartBuyOffer(smartBuy: offer) { decide(offer, accepted: $0, in: plan) }
                             .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.9).combined(with: .opacity)))
                     }
                 }
                 ForEach(aisles, id: \.self) { aisle in
-                    AisleCard(aisle: aisle, items: grouped[aisle] ?? [], accepted: Set(smartChoices.filter(\.value).keys), toggle: { item in
+                    AisleCard(aisle: aisle, items: grouped[aisle] ?? [], hacks: uses, toggle: { item in
                         item.isChecked.toggle()
                         try? context.save()
                         scheduleFollowingRebuild(after: plan)
-                    }, ban: ban, revert: { decide($0, accepted: false) })
+                    }, ban: ban, revert: { decide($0, accepted: false, in: plan) })
                 }
                 // Tout coché : valider les courses, liste figée ensuite (spec 019).
                 if validation == nil, !items.isEmpty, checked == items.count {
@@ -288,7 +292,7 @@ private struct ShoppingStatus: View {
 private struct AisleCard: View {
     let aisle: Aisle
     let items: [ShoppingItem]
-    let accepted: Set<String>
+    let hacks: [String: PlanHacks.Use]
     let toggle: (ShoppingItem) -> Void
     let ban: (String) -> Void
     let revert: (SmartBuy) -> Void
@@ -309,7 +313,7 @@ private struct AisleCard: View {
             }
             .padding(.vertical, 8)
             ForEach(sorted) { item in
-                ShoppingRow(item: item, toggle: { toggle(item) }, ban: ban, accepted: accepted, revert: revert)
+                ShoppingRow(item: item, toggle: { toggle(item) }, ban: ban, hacks: hacks, revert: revert)
                 if item.persistentModelID != sorted.last?.persistentModelID {
                     Divider().overlay(Theme.line)
                 }
@@ -325,16 +329,21 @@ struct ShoppingRow: View {
     let item: ShoppingItem
     let toggle: () -> Void
     var ban: ((String) -> Void)?
-    /// Achats malins acceptés (spec 027).
-    var accepted: Set<String> = []
+    /// Achats malins du planning (spec 027, FR-2718).
+    var hacks: [String: PlanHacks.Use] = [:]
     var revert: ((SmartBuy) -> Void)?
     /// Article coché : coche qui saute, petit anneau.
     @State private var checkTick = 0
 
-    /// Achat malin accepté : équivalent moins cher acheté à la place du produit de la recette.
+    /// Achat malin du planning : équivalent moins cher acheté à la place du produit de la recette.
     private var smartBuy: SmartBuy? {
-        guard let id = item.key.split(separator: "|").first.map(String.init), accepted.contains(id) else { return nil }
+        guard let id = item.key.split(separator: "|").first.map(String.init), let use = hacks[id], use != .declined else { return nil }
         return PriceCatalog.shared.smartBuy(productId: id)
+    }
+
+    /// Accepté sur la carte : la ligne dit ce qu'elle remplace ; appliqué d'office, les recettes le nomment déjà.
+    private var replaces: Bool {
+        item.key.split(separator: "|").first.map { hacks[String($0)] == .accepted } ?? false
     }
 
     var body: some View {
@@ -370,7 +379,7 @@ struct ShoppingRow: View {
                             .foregroundStyle(Theme.muted)
                     }
                     if let smartBuy, item.totalQuantity > 0 {
-                        SmartBuyNote(smartBuy: smartBuy)
+                        SmartBuyNote(smartBuy: smartBuy, replaces: replaces)
                     }
                     if packing.leftover >= (item.unit == .piece ? 1 : 10) {
                         let rest = Format.quantity(packing.leftover, unit: item.unit)
@@ -394,7 +403,7 @@ struct ShoppingRow: View {
             if let ban {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(banned) }
             }
-            if let smartBuy, let revert {
+            if let smartBuy, replaces, let revert {
                 Button("Revenir à : \(smartBuy.original.label)", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
             }
         }
@@ -426,13 +435,18 @@ enum SmartBuyText {
     }
 }
 
-/// Achat malin accepté, sur la ligne : produit remplacé et préparation.
+/// Achat malin sur la ligne : préparation, et produit remplacé s'il a été accepté sur la carte.
 private struct SmartBuyNote: View {
     let smartBuy: SmartBuy
+    let replaces: Bool
 
     var body: some View {
         Label {
-            Text("Au lieu de : \(smartBuy.original.label). \(SmartBuyText.prep(smartBuy))")
+            if replaces {
+                Text("Au lieu de : \(smartBuy.original.label). \(SmartBuyText.prep(smartBuy))")
+            } else {
+                Text(SmartBuyText.prep(smartBuy))
+            }
         } icon: {
             Image(systemName: "sparkles")
         }

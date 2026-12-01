@@ -196,7 +196,7 @@ class PlanStore(private val database: ShreddishDatabase) {
 
     suspend fun saveWeek(
         week: WeekPlanDTO, startDay: LocalDate, targets: NutritionTargets, createdAtMillis: Long, today: LocalDate,
-        pantry: List<IngredientDTO> = emptyList(),
+        pantry: List<IngredientDTO> = emptyList(), hacks: Map<String, app.shreddish.core.PlanHacks.Use> = emptyMap(),
     ): String = database.withTransaction {
         val endDay = startDay.plusDays(maxOf(week.days.maxOfOrNull { it.dayOffset } ?: 6, 0).toLong())
         val active = dao.activePlans().map { dao.withDays(it) }
@@ -217,6 +217,8 @@ class PlanStore(private val database: ShreddishDatabase) {
             pantryJson = pantry.takeIf { it.isNotEmpty() }?.let { storeJson.encodeToString(ListSerializer(IngredientDTO.serializer()), it) },
         )
         dao.insert(plan)
+        // Astuces du planning (FR-2718) avant la liste de courses.
+        PlanHackStore.store(plan.id, hacks)
         var todayDayId: Long? = null
         for (day in week.days) {
             val date = startDay.plusDays(day.dayOffset.toLong())
