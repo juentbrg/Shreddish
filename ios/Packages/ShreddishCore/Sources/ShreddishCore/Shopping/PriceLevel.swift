@@ -153,4 +153,22 @@ public struct PriceLevel: Sendable, Equatable {
     public func localBudget(_ franceAmount: Double) -> Double {
         (franceAmount * region.baseFactor / 5).rounded() * 5
     }
+
+    /// Budget hebdo le plus bas réellement tenable pour un sportif, par portion, en euros France (spec 024, FR-2409) :
+    /// en dessous, les cibles de protéines ne tiennent plus avec les prix relevés (évaluations à 55 €). Converti par
+    /// pays avec son niveau de prix (`PriceRegion.baseFactor`).
+    public static let minimumWeeklyBudgetFrance = 50.0
+    public static let maximumWeeklyBudgetFrance = 300.0
+
+    /// Bornes du budget hebdo du foyer dans la devise locale : 50 à 300 € par portion en France, 70 à 410 CHF en Suisse.
+    public func budgetRange(portions: Double = 1) -> ClosedRange<Double> {
+        let share = max(portions, 1)
+        return localBudget(Self.minimumWeeklyBudgetFrance * share)...localBudget(Self.maximumWeeklyBudgetFrance * share)
+    }
+
+    /// Raccourcis de budget du foyer dans la devise locale, tous au-dessus du minimum.
+    public func budgetPresets(portions: Double = 1) -> [Double] {
+        let share = max(portions, 1)
+        return Array(Set([50.0, 60, 70, 80, 100].map { localBudget($0 * share) })).sorted()
+    }
 }

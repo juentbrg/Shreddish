@@ -245,8 +245,8 @@ extension SettingsView {
         UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
         appearance = .system
         DayStructure.store(nil)
-        UserDefaults.standard.removeObject(forKey: BudgetBasis.storageKey)
         UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+        ManualStock.clear()
         UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
         UserDefaults.standard.removeObject(forKey: Variety.storageKey)
         UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)

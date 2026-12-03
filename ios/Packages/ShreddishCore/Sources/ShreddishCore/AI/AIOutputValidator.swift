@@ -26,8 +26,6 @@ public struct GenerationConstraints: Sendable, Equatable {
     public var dayCount = 7
     /// Structure de la journée choisie (spec 026) : plats recalés sur ses cases (moment, heure).
     public var dayStructure: [DaySlot]?
-    /// Ce que couvre le budget (spec 027) : ticket par défaut.
-    public var budgetBasis: BudgetBasis = .checkout
 
     public init(
         targets: MacroTotals, mealsPerDay: Int, maxPrepMinutes: Int, weeklyBudgetEur: Double, budgetTolerance: Double,
@@ -95,6 +93,9 @@ public enum ValidationIssue: Equatable, Sendable {
     case dayOffTarget(dayOffset: Int, deviation: Double)
     case weekOverBudgetWithinTolerance(costEur: Double, budgetEur: Double)
     case weekOverBudget(costEur: Double, ceilingEur: Double)
+    /// Ticket au-dessus du plafond seulement à cause du stock gardé pour la suite (spec 027, FR-2723) : ce qui est
+    /// mangé reste sous le plafond.
+    case weekStockOverCeiling(costEur: Double, stockEur: Double, ceilingEur: Double)
     case overCostLimit(costEur: Double, limitEur: Double)
     /// Repas dont un ingrédient n'a pas été trouvé dans Ciqual : macros de l'IA (spec 010).
     case unverifiedMeals(count: Int)
@@ -112,7 +113,7 @@ public enum ValidationIssue: Equatable, Sendable {
     /// Avertissement de coût de la semaine, recalculé après l'ajustement des portions.
     public var isBudget: Bool {
         switch self {
-        case .weekOverBudget, .weekOverBudgetWithinTolerance: true
+        case .weekOverBudget, .weekOverBudgetWithinTolerance, .weekStockOverCeiling: true
         default: false
         }
     }
@@ -205,11 +206,16 @@ public enum AIOutputValidator {
         return result
     }
 
-    /// Dépassement du budget de la semaine (tolérance comprise ou non).
-    public static func budgetWarnings(cost: Double, constraints: GenerationConstraints) -> [ValidationIssue] {
+    /// Dépassement du budget de la semaine (tolérance comprise ou non). `stockEur` : restes gardés pour la suite,
+    /// compris dans `cost` ; dépassement du plafond qu'ils expliquent seuls : avertissement adouci (FR-2723).
+    public static func budgetWarnings(cost: Double, constraints: GenerationConstraints, stockEur: Double = 0) -> [ValidationIssue] {
         let cost = BudgetMath.cents(cost)
+        let ceiling = BudgetMath.cents(constraints.budgetCeilingEur)
         if cost > constraints.budgetCeilingEur + costEpsilon {
-            return [.weekOverBudget(costEur: cost, ceilingEur: BudgetMath.cents(constraints.budgetCeilingEur))]
+            if stockEur > 0, cost - stockEur <= constraints.budgetCeilingEur + costEpsilon {
+                return [.weekStockOverCeiling(costEur: cost, stockEur: BudgetMath.cents(stockEur), ceilingEur: ceiling)]
+            }
+            return [.weekOverBudget(costEur: cost, ceilingEur: ceiling)]
         }
         if cost > constraints.weeklyBudgetEur + costEpsilon {
             return [.weekOverBudgetWithinTolerance(costEur: cost, budgetEur: constraints.weeklyBudgetEur)]

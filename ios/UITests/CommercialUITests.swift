@@ -97,10 +97,10 @@ extension OnboardingUITests {
             .waitForExistence(timeout: 3))
     }
 
-    /// Spec 017 : sans accord, la génération demande d'abord le consentement à l'envoi vers OpenAI.
+    /// Spec 017 : accord refusé à la fin du premier lancement → demandé à la génération, qui part dès l'accord.
     func testAIConsentBeforeFirstGeneration() {
         let app = launch(["-uitest-no-consent"])
-        onboard(app)
+        onboard(app, consent: false)
         app.tab("Semaine").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
@@ -109,9 +109,19 @@ extension OnboardingUITests {
         reveal(accept, in: app)
         XCTAssertFalse(app.buttons["day-0"].exists)
         accept.tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+    }
+
+    /// Spec 017 : accord donné à la fin du premier lancement → première génération sans interruption.
+    func testAIConsentAtEndOfOnboarding() {
+        let app = launch(["-uitest-no-consent"])
+        onboard(app, consent: true)
+        XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
+        app.tab("Semaine").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.navigationBars["Tes données et l'IA"].exists)
     }
 
     /// Spec 017 : carte « Ma semaine » prête à partager.
@@ -431,29 +441,19 @@ extension OnboardingUITests {
         XCTAssertFalse(app.buttons["confirmRegenerateDay"].exists)
     }
 
-    /// Restes proposés : cochés par défaut, décochés sur place sans changer d'ordre.
-    func testPantrySuggestionsToggleInPlace() {
+    /// « Planifier » propose le stock à la place des ingrédients à écouler (FR-2725), avec un lien vers la page.
+    func testPlanSheetOffersTheStock() {
         let app = launch()
         onboard(app)
         app.tab("Semaine").tap()
         app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        app.buttons["navPlanNext"].tap()
-        let yes = app.segmentedControls["hasPantry"].buttons["Oui"]
-        XCTAssertTrue(yes.waitForExistence(timeout: 3))
-        yes.tap()
-        let suggestions = app.buttons.matching(identifier: "pantrySuggestion")
-        XCTAssertTrue(suggestions.firstMatch.waitForExistence(timeout: 3))
-        let count = suggestions.count
-        let first = suggestions.element(boundBy: 0)
-        let label = first.label
-        XCTAssertTrue(first.isSelected)
-        first.tap()
-        XCTAssertEqual(suggestions.count, count)
-        XCTAssertEqual(suggestions.element(boundBy: 0).label, label)
-        XCTAssertFalse(suggestions.element(boundBy: 0).isSelected)
-        Self.saveScreenshot(app, name: "pantry-checklist")
+        let link = app.buttons["planManageStock"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.segmentedControls["hasPantry"].exists)
+        reveal(link, in: app)
+        Self.saveScreenshot(app, name: "plan-stock")
+        link.tap()
+        XCTAssertTrue(app.buttons["addStock"].waitForExistence(timeout: 3))
     }
 
     /// Spec 017, FR-1713 : audit d'accessibilité des écrans principaux (contrastes, libellés, tailles).
@@ -567,8 +567,16 @@ extension OnboardingUITests {
         XCTAssertTrue(replace.waitForExistence(timeout: 5))
         reveal(replace, in: app)
         replace.tap()
-        let confirm = app.buttons["Remplacer"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        // Envie tirée de la liste fermée par autocomplétion (FR-1411).
+        let field = app.textFields["cravingField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("epi")
+        let spicy = app.buttons["craving-spicy"]
+        XCTAssertTrue(spicy.waitForExistence(timeout: 3))
+        spicy.tap()
+        let confirm = app.buttons["replaceWithIdea"]
+        XCTAssertEqual(confirm.label, "Trouver une idée")
         Self.saveScreenshot(app, name: "replace-confirm")
         confirm.tap()
         let undo = app.buttons["undoReplacement"]
@@ -579,4 +587,61 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["undoReplacement"].exists)
     }
+
+    /// « Une envie particulière ? » : recette enregistrée placée sans IA, puis l'ancien repas remis (spec 014, FR-1410).
+    func testReplaceMealWithSavedRecipeThenUndo() {
+        let app = launch()
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'J1'")).firstMatch
+        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        let originalLabel = original.label
+        original.tap()
+        let save = app.buttons["saveRecipe"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        let replace = app.buttons["replaceMeal"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        reveal(replace, in: app)
+        replace.tap()
+        let recipe = app.buttons["chooseRecipe"].firstMatch
+        XCTAssertTrue(recipe.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "replace-saved-recipe")
+        recipe.tap()
+        let undo = app.buttons["undoReplacement"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        undo.tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// « Gérer mon stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
+    func testManageStockAddsAnEstimatedItem() {
+        let app = launch()
+        onboard(app)
+        app.tab("Courses").tap()
+        let manage = app.buttons["manageStock"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        manage.tap()
+        app.buttons["addStock"].tap()
+        let field = app.textFields["stockProductField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("lentil")
+        let lentils = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'stockProduct-'")).firstMatch
+        XCTAssertTrue(lentils.waitForExistence(timeout: 3))
+        lentils.tap()
+        app.buttons["saveStock"].tap()
+        let row = app.descendants(matching: .any)["stockRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "manage-stock")
+        app.buttons["stockRowMenu"].firstMatch.tap()
+        let gone = app.buttons["Je n'en ai plus"]
+        XCTAssertTrue(gone.waitForExistence(timeout: 3))
+        gone.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["stockRow"].firstMatch.waitForExistence(timeout: 2))
+    }
 }
+

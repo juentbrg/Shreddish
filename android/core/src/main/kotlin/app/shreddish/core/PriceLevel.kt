@@ -62,8 +62,26 @@ data class PriceLevel(val region: PriceRegion, val factor: Double, val receiptCo
     /** Budget par défaut et bornes du réglage dans la devise locale, arrondis à 5. */
     fun localBudget(franceAmount: Double) = (franceAmount * region.baseFactor / 5).roundedSwift() * 5
 
+    /** Bornes du budget hebdo du foyer dans la devise locale : 50 à 300 € par portion en France (spec 024, FR-2409). */
+    fun budgetRange(portions: Double = 1.0): ClosedFloatingPointRange<Double> {
+        val share = maxOf(portions, 1.0)
+        return localBudget(MIN_WEEKLY_BUDGET_FRANCE * share)..localBudget(MAX_WEEKLY_BUDGET_FRANCE * share)
+    }
+
+    /** Raccourcis de budget du foyer dans la devise locale, tous au-dessus du minimum. */
+    fun budgetPresets(portions: Double = 1.0): List<Double> {
+        val share = maxOf(portions, 1.0)
+        return listOf(50.0, 60.0, 70.0, 80.0, 100.0).map { localBudget(it * share) }.distinct().sorted()
+    }
+
     companion object {
         const val MIN_RECEIPTS = 2
+        /**
+         * Budget hebdo le plus bas réellement tenable pour un sportif, par portion, en euros France (FR-2409) : en dessous,
+         * les cibles de protéines ne tiennent plus avec les prix relevés. Converti par pays avec son niveau de prix.
+         */
+        const val MIN_WEEKLY_BUDGET_FRANCE = 50.0
+        const val MAX_WEEKLY_BUDGET_FRANCE = 300.0
         const val MIN_ESTIMATE = 10.0
         val CLAMP = 0.6..1.6
         val FRANCE = PriceLevel(PriceRegion.FRANCE, 1.0, 0)

@@ -70,10 +70,11 @@ object DataExport {
             .put("eatingWindow", opt(settings.eatingWindow?.label)).put("store", JSONObject.NULL).put("city", JSONObject.NULL)
             .put("ingredientAvailability", p.availabilityRaw)
             .put("dayStructure", opt(p.dayStructure?.let { slots -> JSONArray(slots.map { JSONObject().put("type", it.type.raw).put("time", it.time) }) }))
-            .put("budgetBasis", p.budgetBasisRaw)
             // Façon de manger : réglage de l'appareil (préférences « device », comme `DeviceSettings`).
             .put("variety", app.shreddish.core.Variety.choice(PlanHackStore.prefs?.getString("variety", null))?.raw ?: app.shreddish.core.Variety.AUTO_RAW)
             .put("smartBuyChoices", JSONObject().apply { choices.forEach { put(it.productId, it.accepted) } })
+            // Stock tenu à la main (spec 027, FR-2725).
+            .put("manualStock", ManualStockStore.export())
     }
 
     private fun plan(plan: PlanWithDays, extras: Map<Long, List<ExtraEntity>>) = JSONObject()

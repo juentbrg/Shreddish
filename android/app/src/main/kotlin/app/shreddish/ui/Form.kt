@@ -185,16 +185,26 @@ fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, muted: Boolean = false, onChange: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    FormRow(label, modifier, onClick = { open = true }) {
-        Box {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Menu iOS : valeur à la couleur de l'app (grise pour l'apparence, `.tint(Theme.muted)`).
-                val tint = if (muted) Theme.palette.muted else Theme.palette.accent
-                Text(text(value), style = MaterialTheme.typography.bodyLarge, color = tint)
-                Icon(Icons.Outlined.UnfoldMore, null, tint = tint, modifier = Modifier.size(18.dp))
-            }
-            DropdownMenu(open, onDismissRequest = { open = false }) {
-                for (option in options) DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onChange(option) })
+    // Libellé et valeur sur une ligne chacun : la valeur longue s'abrège (…), le libellé ne se replie jamais.
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1, softWrap = false)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Menu iOS : valeur à la couleur de l'app (grise pour l'apparence, `.tint(Theme.muted)`).
+                    val tint = if (muted) Theme.palette.muted else Theme.palette.accent
+                    Text(
+                        text(value), style = MaterialTheme.typography.bodyLarge, color = tint, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(Icons.Outlined.UnfoldMore, null, tint = tint, modifier = Modifier.size(18.dp))
+                }
+                DropdownMenu(open, onDismissRequest = { open = false }) {
+                    for (option in options) DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onChange(option) })
+                }
             }
         }
     }

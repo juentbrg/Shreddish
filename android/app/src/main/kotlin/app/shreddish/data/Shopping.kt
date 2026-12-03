@@ -21,6 +21,7 @@ import app.shreddish.core.PriceRegion
 import app.shreddish.core.ReceiptSample
 import app.shreddish.core.ShoppingLine
 import app.shreddish.core.ShoppingListBuilder
+import app.shreddish.core.StockItem
 import app.shreddish.core.ShoppingSummary
 import app.shreddish.core.TextNormalizer
 import kotlinx.coroutines.flow.Flow
@@ -86,6 +87,7 @@ interface ShoppingDao {
     @Query("SELECT * FROM smart_buy_choice") fun observeChoices(): Flow<List<SmartBuyChoiceEntity>>
     @Query("SELECT * FROM smart_buy_choice") suspend fun choices(): List<SmartBuyChoiceEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setChoice(choice: SmartBuyChoiceEntity)
+    @Query("DELETE FROM smart_buy_choice WHERE productId = :productId") suspend fun clearChoice(productId: String)
 }
 
 /**
@@ -96,6 +98,53 @@ interface ShoppingDao {
  * Astuces d'achat par planning (spec 027, FR-2718), réglage de l'appareil comme sur iOS (`PlanHacks`, UserDefaults) :
  * planning → produit d'origine → usage. Sans stockage (tests) : aucune.
  */
+/**
+ * Stock tenu à la main (spec 027, FR-2725, `ManualStock` iOS) : articles ajoutés et stock calculé déclaré épuisé (clé de
+ * ligne → jour). Réglages de l'appareil (mêmes préférences que les astuces), pas de table.
+ */
+object ManualStockStore {
+    private const val ITEMS = "manualStock"
+    private const val REMOVALS = "stockRemovals"
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+    private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Change à chaque modification : courses et page du stock recalculées. */
+    val revision: kotlinx.coroutines.flow.StateFlow<Int> = _revision
+
+    fun items(): List<app.shreddish.core.ManualStockItem> = runCatching {
+        json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(app.shreddish.core.ManualStockItem.serializer()), PlanHackStore.prefs?.getString(ITEMS, null) ?: "[]")
+    }.getOrDefault(emptyList())
+
+    fun save(items: List<app.shreddish.core.ManualStockItem>) {
+        val prefs = PlanHackStore.prefs ?: return
+        prefs.edit().putString(ITEMS, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(app.shreddish.core.ManualStockItem.serializer()), items)).apply()
+        _revision.value += 1
+    }
+
+    fun removals(): Map<String, Int> = runCatching {
+        val obj = org.json.JSONObject(PlanHackStore.prefs?.getString(REMOVALS, null) ?: "{}")
+        obj.keys().asSequence().associateWith { obj.getInt(it) }
+    }.getOrDefault(emptyMap())
+
+    /** Stock calculé d'un produit déclaré épuisé au jour `day` (achats suivants gardés). */
+    fun remove(key: String, day: Int) {
+        val prefs = PlanHackStore.prefs ?: return
+        val all = removals().toMutableMap()
+        all[key] = maxOf(all[key] ?: day, day)
+        prefs.edit().putString(REMOVALS, org.json.JSONObject(all as Map<*, *>).toString()).apply()
+        _revision.value += 1
+    }
+
+    fun clear() {
+        PlanHackStore.prefs?.edit()?.remove(ITEMS)?.remove(REMOVALS)?.apply()
+        _revision.value += 1
+    }
+
+    /** Export (RGPD). */
+    fun export(): org.json.JSONObject = org.json.JSONObject()
+        .put("items", org.json.JSONArray(PlanHackStore.prefs?.getString(ITEMS, null) ?: "[]"))
+        .put("removals", org.json.JSONObject(PlanHackStore.prefs?.getString(REMOVALS, null) ?: "{}"))
+}
+
 object PlanHackStore {
     @Volatile var prefs: android.content.SharedPreferences? = null
     private const val KEY = "planHacks"
@@ -144,34 +193,76 @@ class ShoppingStore(private val database: ShreddishDatabase) {
         .filter { it.plan.id != plan.id && it.plan.startDay.isBefore(plan.startDay) && !it.endDay.isBefore(plan.startDay.minusDays(8)) }
         .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis }))
 
-    /** Restes non périssables des articles cochés du planning précédent, hors ingrédients déjà déclarés à écouler. */
-    suspend fun carriedStock(plan: PlanEntity): List<IngredientDTO> {
-        val previous = previousPlan(plan) ?: return emptyList()
-        return carriedStock(previous, plan.pantry)
+    /** Stock laissé par les plannings précédents et ajouté à la main, encore bon jusqu'au dernier jour de `plan`, hors déclarés. */
+    suspend fun carriedStock(plan: PlanEntity): List<IngredientDTO> = stockEntries(plan).map { it.ingredient }
+
+    /** Même stock avec le dernier jour où chaque article reste bon, pour le montrer (FR-2723, FR-2725). */
+    suspend fun stockEntries(plan: PlanEntity): List<app.shreddish.core.StockEntry> = background {
+        usableStock(history(previousPlan(plan)), plan.pantry, plans.withDays(plan).endDay)
     }
 
-    /** Restes du planning qui précède un planning à venir commençant `startDay` (génération, spec 027 FR-2714). */
-    suspend fun carriedStock(startDay: java.time.LocalDate, declared: List<IngredientDTO>): List<IngredientDTO> {
+    /** Stock pour un planning à venir du `startDay` au `endDay` (génération, spec 027 FR-2714). */
+    suspend fun carriedStock(startDay: java.time.LocalDate, endDay: java.time.LocalDate, declared: List<IngredientDTO>): List<IngredientDTO> =
+        stockEntries(startDay, endDay, declared).map { it.ingredient }
+
+    /** Stock d'un planning pas encore créé (page « Gérer mon stock » sans planning, génération). */
+    suspend fun stockEntries(startDay: java.time.LocalDate, endDay: java.time.LocalDate, declared: List<IngredientDTO>): List<app.shreddish.core.StockEntry> = background {
         val previous = allPlans()
             .filter { it.plan.startDay.isBefore(startDay) && !it.endDay.isBefore(startDay.minusDays(8)) }
-            .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis })) ?: return emptyList()
-        return carriedStock(previous, declared)
+            .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis }))
+        usableStock(history(previous), declared, endDay)
     }
 
-    private suspend fun carriedStock(previous: PlanWithDays, declared: List<IngredientDTO>): List<IngredientDTO> {
-        val accepted = PlanHackStore.accepted(previous.plan.id)
-        val bought = dao.items(previous.plan.id).filter { it.isChecked && !it.packing(accepted).perishable }
+    /** Plannings suivis avant un planning : le précédent, puis le sien… (`CARRY_WEEKS` au plus). */
+    private suspend fun history(previous: PlanWithDays?): List<PlanWithDays> {
+        val list = mutableListOf<PlanWithDays>()
+        var current = previous
+        while (current != null && list.size < CARRY_WEEKS) {
+            list += current
+            current = previousPlan(current.plan)
+        }
+        return list
+    }
+
+    /**
+     * Stock entrant dans le planning visé (fini le `last`), `history` : plannings précédents du plus récent au plus ancien
+     * (spec 027, FR-2722, FR-2725). Articles ajoutés à la main entrés une seule fois (`ManualStock.entryIndex`), stock
+     * déclaré épuisé retiré à chaque étape ; stock consommé par chaque planning recalculé avec son stock entrant.
+     */
+    private suspend fun usableStock(history: List<PlanWithDays>, declared: List<IngredientDTO>, last: java.time.LocalDate): List<app.shreddish.core.StockEntry> {
+        val chainEnds = listOf(last.toEpochDay().toInt()) + history.map { it.endDay.toEpochDay().toInt() }
+        val manual = app.shreddish.core.ManualStock.entries(ManualStockStore.items(), chainEnds)
+        val removals = ManualStockStore.removals()
+        suspend fun carried(index: Int): List<StockItem> {
+            if (index >= history.size) return ShoppingListBuilder.usable(manual[index] ?: emptyList(), chainEnds[index])
+            val source = history[index]
+            val accepted = PlanHackStore.accepted(source.plan.id)
+            val before = carried(index + 1)
+            // Les articles enregistrés ne gardent pas la part prise dans le stock : lignes recalculées avec ce stock entrant.
+            val consumed = lines(source, allMeals = true, carried = before.map { it.ingredient })
+            val items = dao.items(source.plan.id)
+            val after = ShoppingListBuilder.stockAfter(
+                consumed, items.filter { it.isChecked }.map { it.line }, before, source.plan.pantry, source.plan.startDay.toEpochDay().toInt(), accepted = accepted,
+            )
+            val present = app.shreddish.core.ManualStock.withoutRemoved(after + (manual[index] ?: emptyList()), removals, accepted = accepted)
+            return ShoppingListBuilder.usable(present, chainEnds[index], accepted = accepted)
+        }
         val names = declared.map { TextNormalizer.singular(it.name) }.toSet()
-        return ShoppingListBuilder.leftovers(bought.map { it.line }, accepted = accepted).filter { TextNormalizer.singular(it.name) !in names }
+        val accepted = history.firstOrNull()?.let { PlanHackStore.accepted(it.plan.id) } ?: emptySet()
+        return carried(0).filter { TextNormalizer.singular(it.ingredient.name) !in names }.map {
+            app.shreddish.core.StockEntry(it.ingredient, it.boughtDay + (ShoppingListBuilder.keepsDays(it, accepted = accepted) ?: app.shreddish.core.ShelfLife.PANTRY_DAYS), it.manualId)
+        }
     }
 
-    /** Lignes de courses ; `allMeals` : tous les repas (coût de la semaine face au budget). */
-    suspend fun lines(plan: PlanWithDays, allMeals: Boolean = false): List<ShoppingLine> {
+    /** Lignes de courses ; `allMeals` : tous les repas (coût de la semaine, stock consommé) ; `carried` : stock entrant déjà connu. */
+    suspend fun lines(plan: PlanWithDays, allMeals: Boolean = false, carried: List<IngredientDTO>? = null): List<ShoppingLine> = background {
         val owned = database.preferences().read()?.supplements ?: emptyList()
         val portions = Household.portions(database.members().all())
-        val ingredients = plan.days.flatMap { it.meals }.filter { allMeals || it.status == MealStatus.PLANNED }.flatMap { it.ingredients }
+        // Stock consommé (`carried` connu) : repas sautés exclus, leurs ingrédients restent chez soi (FR-2725).
+        val ingredients = plan.days.flatMap { it.meals }
+            .filter { if (carried != null) it.status != MealStatus.SKIPPED else allMeals || it.status == MealStatus.PLANNED }.flatMap { it.ingredients }
             .map { if (portions == 1.0) it else it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) }
-        return ShoppingListBuilder.build(ingredients, owned, plan.plan.pantry + carriedStock(plan.plan), accepted = PlanHackStore.accepted(plan.plan.id))
+        ShoppingListBuilder.build(ingredients, owned, plan.plan.pantry + (carried ?: carriedStock(plan.plan)), accepted = PlanHackStore.accepted(plan.plan.id))
     }
 
     suspend fun isValidated(planId: String) = dao.validation(planId) != null
@@ -225,8 +316,13 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     }
 
     /** Ticket de tous les repas, mangés compris : coût de la semaine face au budget (spec 019). */
-    suspend fun fullSummary(plan: PlanWithDays): ShoppingSummary =
+    suspend fun fullSummary(plan: PlanWithDays): ShoppingSummary = background {
         ShoppingListBuilder.summary(lines(plan, allMeals = true), accepted = PlanHackStore.accepted(plan.plan.id))
+    }
+
+    /** Calculs de courses et de stock hors du fil principal (interface fluide sur les appareils lents). */
+    private suspend fun <T> background(block: suspend () -> T): T =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { block() }
 
     suspend fun toggle(item: ShoppingItemEntity) = dao.setChecked(item.id, !item.isChecked)
 
@@ -241,6 +337,9 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     suspend fun decide(productId: String, accepted: Boolean) {
         dao.setChoice(SmartBuyChoiceEntity(productId, accepted))
     }
+
+    /** Réponse retirée : astuce de nouveau proposée. */
+    suspend fun undecide(productId: String) = dao.clearChoice(productId)
 
     /** Réponse de la carte des courses : pour ce planning, gardée aussi pour l'appareil ; liste recalculée (coches gardées). */
     suspend fun decide(planId: String, productId: String, accepted: Boolean) {
@@ -267,6 +366,9 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     fun remaining(items: List<ShoppingItemEntity>) = BudgetMath.cents(items.filter { !it.isChecked }.sumOf { it.costEur })
 
     companion object {
+        /** Plannings remontés au plus pour le stock (borne de récursion ; la conservation fait le tri, FR-2723). */
+        const val CARRY_WEEKS = 4
+
         fun level(region: PriceRegion, samples: List<ReceiptSample>, excluding: String? = null) = PriceLevel.calibrated(region, samples, excluding)
     }
 }

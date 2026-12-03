@@ -15,7 +15,8 @@ struct MealDetailView: View {
     /// Quantités pour tout le foyer plutôt que pour ta portion (spec 017).
     @State private var forHousehold = false
     @State private var editing = false
-    /// « Autre idée de repas » : confirmé avant de remplacer (repas déjà cuisiné, appui involontaire).
+    /// « Autre idée de repas » : feuille « Une envie particulière ? » avant de remplacer (repas déjà cuisiné, appui
+    /// involontaire).
     @State private var confirmReplace = false
     /// Aliment tout juste banni : propose de remplacer ce repas.
     @State private var banned: String?
@@ -52,15 +53,35 @@ struct MealDetailView: View {
                 .accessibilityIdentifier("replaceMeal")
                 .buttonStyle(PillButtonStyle(prominent: false))
                 .disabled(model.isBusy)
-                .confirmationDialog("Remplacer ce repas ?", isPresented: $confirmReplace, titleVisibility: .visible) {
-                    Button("Remplacer", role: .destructive) {
-                        MealReplacement.run(
-                            meal: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
-                        )
-                        dismiss()
-                    }
-                } message: {
-                    Text("« \(meal.name) » et sa recette seront remplacés par une autre idée.")
+                .sheet(isPresented: $confirmReplace) {
+                    ReplaceMealSheet(
+                        mealName: meal.name, type: meal.type, preferences: allPreferences.first,
+                        replace: { cravings in
+                            // Détail fermé avant le remplacement : le repas remplacé est supprimé, jamais lu ensuite.
+                            let profile = profiles.first, preferences = allPreferences.first
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(450))
+                                dismiss()
+                                MealReplacement.run(
+                                    meal: meal, profile: profile, preferences: preferences, cravings: cravings, model: model,
+                                    context: context
+                                )
+                            }
+                        },
+                        pick: { recipe in
+                            // Feuille puis détail fermés avant le remplacement, comme une autre idée : le repas remplacé
+                            // est supprimé, jamais lu ensuite.
+                            let profile = profiles.first, preferences = allPreferences.first
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(450))
+                                dismiss()
+                                try? await Task.sleep(for: .milliseconds(450))
+                                MealReplacement.use(
+                                    recipe, for: meal, profile: profile, preferences: preferences, model: model, context: context
+                                )
+                            }
+                        }
+                    )
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)

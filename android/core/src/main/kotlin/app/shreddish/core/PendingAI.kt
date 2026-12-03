@@ -20,7 +20,7 @@ sealed class PendingAIAction {
 
     /** Repas visé par son rang et son nom : remplacé entre-temps, il n'est plus le même. */
     @Serializable @SerialName("replaceMeal")
-    data class ReplaceMeal(val planId: String, val dayKey: Int, val order: Int, val name: String) : PendingAIAction()
+    data class ReplaceMeal(val planId: String, val dayKey: Int, val order: Int, val name: String, val cravings: List<String> = emptyList()) : PendingAIAction()
 
     @Serializable @SerialName("reduceCost")
     data class ReduceCost(val planId: String) : PendingAIAction()

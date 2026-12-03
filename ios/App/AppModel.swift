@@ -147,8 +147,8 @@ final class AppModel {
             if !arguments.contains("-uitest-no-consent") { AIConsent.grant() } else { AIConsent.revoke() }
             // Base vide à chaque lancement : réglages de l'appareil (structure, budget, achats malins) remis à zéro.
             DayStructure.store(nil)
-            UserDefaults.standard.removeObject(forKey: BudgetBasis.storageKey)
             UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+            ManualStock.clear()
             let key = arguments.contains("-uitest-no-key") ? nil : "sk-uitest-0000"
             return AppModel(
                 clock: SystemClock(), keyStore: InMemoryKeyStore(key: key), transport: UITestAITransport(), isUITest: true
@@ -180,6 +180,8 @@ final class AppModel {
     ) async -> RunOutcome {
         guard !isBusy else { return .deferred }
         guard AIConsent.isGranted else {
+            // Relancée telle quelle si l'accord est donné dans la feuille (`resumeAfterConsent`).
+            awaitingConsent = PendingRun(message: message, context: context, liveWeek: liveWeek, queued: queued, action: action)
             // Laisse se fermer la feuille ou le menu qui a lancé l'action : une seule feuille à la fois.
             try? await Task.sleep(for: .milliseconds(700))
             needsAIConsent = true
@@ -238,10 +240,24 @@ final class AppModel {
     struct PendingRun {
         let message: String
         let context: ModelContext?
+        var liveWeek: LiveWeek?
+        var queued: PendingAIAction?
         let action: () async throws(AIError) -> [ValidationIssue]
     }
 
     private(set) var pending: PendingRun?
+    /// Action IA arrêtée faute d'accord : relancée dès l'accord donné, oubliée sinon.
+    private var awaitingConsent: PendingRun?
+
+    /// Accord donné dans la feuille : l'action qui l'attendait part, une fois la feuille fermée.
+    func resumeAfterConsent() async {
+        guard let run = awaitingConsent else { return }
+        awaitingConsent = nil
+        try? await Task.sleep(for: .milliseconds(500))
+        await self.run(run.message, recipesIn: run.context, liveWeek: run.liveWeek, queued: run.queued, run.action)
+    }
+
+    func cancelAwaitingConsent() { awaitingConsent = nil }
 
     /// Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre.
     func resumePending(in context: ModelContext) async {
@@ -280,6 +296,7 @@ final class AppModel {
         var allergyFlagged = 0
         var overBudget: (cost: Double, budget: Double)?
         var overCeiling: (cost: Double, limit: Double)?
+        var stockOver: ValidationIssue?
         for warning in warnings {
             switch warning {
             case .dayOffTarget: offTarget += 1
@@ -287,6 +304,7 @@ final class AppModel {
             case let .allergyFlagged(count): allergyFlagged += count
             case let .weekOverBudgetWithinTolerance(cost, budget): overBudget = (cost, budget)
             case let .weekOverBudget(cost, ceiling): overCeiling = (cost, ceiling)
+            case .weekStockOverCeiling: stockOver = warning
             case let .overCostLimit(cost, limit): overCeiling = overCeiling ?? (cost, limit)
             default: break
             }
@@ -295,7 +313,15 @@ final class AppModel {
         if allergyFlagged > 0 { parts.append(String(localized: "\(allergyFlagged) repas à vérifier : allergène possible")) }
         if offTarget > 0 { parts.append(String(localized: "\(offTarget) jour(s) à plus de 10 % de ta cible")) }
         if unverified > 0 { parts.append(String(localized: "\(unverified) repas aux macros estimées par l'IA")) }
-        if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) { parts.append(budget) }
+        if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) {
+            parts.append(budget)
+        } else if case let .weekStockOverCeiling(costEur, stockEur, ceilingEur) = stockOver {
+            let cost = Format.cost(costEur), stock = Format.cost(stockEur), limit = Format.cost(ceilingEur)
+            parts.append(String(localized: """
+                courses estimées à \(cost), dont \(stock) de stock pour les semaines suivantes : ce qui est mangé reste \
+                sous le plafond de \(limit)
+                """))
+        }
         parts += warnings.contains(.batchCookingSkipped)
             ? [String(localized: "pas de batch cooking cette semaine (planning fait jour par jour)")] : []
         return parts.isEmpty ? nil : String(localized: "\(parts.joined(separator: " · ")). Signalé(s) dans le planning.")

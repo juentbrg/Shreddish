@@ -58,7 +58,11 @@ import kotlinx.coroutines.launch
 
 /** Actions du détail d'un repas. */
 class MealActions(
-    val replace: () -> Unit,
+    /** Autre idée de l'IA selon les envies choisies (« Une envie particulière ? »). */
+    val replace: (List<app.shreddish.core.Craving>) -> Unit,
+    /** Envies et recettes sauvegardées proposées à la place du repas, et choix de l'une d'elles. */
+    val replaceOptions: suspend (Long) -> ReplaceOptions = { ReplaceOptions(emptyList(), emptyList()) },
+    val placeRecipe: (String) -> Unit = {},
     val toggleSaved: () -> Unit,
     val edit: () -> Unit,
     val prioritize: () -> Unit,
@@ -169,12 +173,9 @@ fun MealDetailScreen(
         },
     )
     if (confirmReplace) {
-        AlertDialog(
-            onDismissRequest = { confirmReplace = false },
-            title = { Text(stringResource(R.string.remplacer_ce_repas_46da)) },
-            text = { Text(stringResource(R.string.et_sa_recette_seront_remplaces_par_une, meal.name)) },
-            confirmButton = { TextButton(onClick = { confirmReplace = false; actions.replace(); back() }) { Text(stringResource(R.string.remplacer), color = Theme.palette.tomatoInk) } },
-            dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text(stringResource(R.string.annuler)) } },
+        ReplaceMealDialog(
+            meal.id, meal.name, actions.replaceOptions, replace = { actions.replace(it); back() }, pick = { actions.placeRecipe(it); back() },
+            dismiss = { confirmReplace = false },
         )
     }
     banned?.let { food ->
@@ -189,7 +190,7 @@ fun MealDetailScreen(
                         actions.replaceAll(bannedMeals.map { it.id })
                         if (bannedMeals.any { it.id == meal.id }) back()
                     }) {
-                        Text(if (bannedMeals.size == 1) stringResource(R.string.remplacer_ce_repas_9e44) else stringResource(R.string.remplacer_les_repas, bannedMeals.size))
+                        Text(if (bannedMeals.size == 1) stringResource(R.string.remplacer_ce_repas) else stringResource(R.string.remplacer_les_repas, bannedMeals.size))
                     }
                 } else TextButton(onClick = { banned = null }) { Text(stringResource(R.string.ok)) }
             },

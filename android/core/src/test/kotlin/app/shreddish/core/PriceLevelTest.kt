@@ -48,4 +48,13 @@ class PriceLevelTest {
         assertEquals(75.0, PriceLevel.calibrated(PriceRegion.of("CH"), emptyList()).localBudget(56.0))
         assertEquals(55.0, PriceLevel.FRANCE.localBudget(56.0))
     }
+
+    /** FR-2409 : minimum tenable par pays (niveau de prix) et par portion du foyer, comme en Swift. */
+    @Test fun budgetRangeFollowsCountryAndHousehold() {
+        assertEquals(50.0..300.0, PriceLevel.FRANCE.budgetRange())
+        assertEquals(100.0..600.0, PriceLevel.FRANCE.budgetRange(2.0))
+        assertEquals(70.0, PriceLevel.calibrated(PriceRegion.of("CH"), emptyList()).budgetRange().start)
+        assertEquals(55.0, PriceLevel.calibrated(PriceRegion.of("LU"), emptyList()).budgetRange().start)
+        assertEquals(true, PriceLevel.FRANCE.budgetPresets().all { it >= 50.0 })
+    }
 }

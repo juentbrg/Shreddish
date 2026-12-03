@@ -95,7 +95,11 @@ class WeekActions(
     val plan: (LocalDate) -> Unit,
     val delete: (String) -> Unit,
     val openMeal: (Long) -> Unit = {},
-    val replaceMeal: (Long) -> Unit = {},
+    /** Autre idée de l'IA pour un repas selon les envies choisies (« Une envie particulière ? »). */
+    val replaceMeal: (Long, List<app.shreddish.core.Craving>) -> Unit = { _, _ -> },
+    /** Envies et recettes sauvegardées proposées à la place d'un repas, et choix (repas, recette). */
+    val replaceOptions: suspend (Long) -> app.shreddish.ui.meal.ReplaceOptions = { app.shreddish.ui.meal.ReplaceOptions(emptyList(), emptyList()) },
+    val placeRecipe: (Long, String) -> Unit = { _, _ -> },
     val regenerateDay: (Long) -> Unit = {},
     val undo: () -> Unit = {},
     val dismissUndo: () -> Unit = {},
@@ -114,7 +118,7 @@ class WeekActions(
 )
 
 /** Ticket estimé d'un planning face au budget. */
-class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity, val basis: app.shreddish.core.BudgetBasis)
+class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity)
 
 /** Données de la journée affichée en plus du planning. */
 class DayExtras(
@@ -359,12 +363,9 @@ fun PlanContent(
         }
         WeekCard(plan, targets, actions) { actions.openPrep(plan.plan.id, null) }
         toReplace?.let { meal ->
-            AlertDialog(
-                onDismissRequest = { toReplace = null },
-                title = { Text(stringResource(R.string.remplacer_ce_repas_46da)) },
-                text = { Text(stringResource(R.string.et_sa_recette_seront_remplaces_par_une, meal.name)) },
-                confirmButton = { TextButton(onClick = { toReplace = null; actions.replaceMeal(meal.id) }) { Text(stringResource(R.string.remplacer), color = Theme.palette.tomatoInk) } },
-                dismissButton = { TextButton(onClick = { toReplace = null }) { Text(stringResource(R.string.annuler)) } },
+            app.shreddish.ui.meal.ReplaceMealDialog(
+                meal.id, meal.name, actions.replaceOptions, replace = { actions.replaceMeal(meal.id, it) }, pick = { actions.placeRecipe(meal.id, it) },
+                dismiss = { toReplace = null },
             )
         }
         planNext?.let {
@@ -432,7 +433,7 @@ private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, actions: WeekAc
             )
         }
         PillButton(
-            if (meals.size == 1) stringResource(R.string.remplacer_ce_repas_9e44) else stringResource(R.string.remplacer_les_repas, meals.size),
+            if (meals.size == 1) stringResource(R.string.remplacer_ce_repas) else stringResource(R.string.remplacer_les_repas, meals.size),
             Modifier.testTag("replaceBannedMeals"), enabled = !busy,
         ) { actions.replaceAll(meals.map { it.id }) }
     }
@@ -618,9 +619,9 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.ticket_estime), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         Text(Format.cost(b.summary.checkoutEur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, maxLines = 1)
-                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size, b.basis)
+                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size)
                         Spacer(Modifier.height(4.dp))
-                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.budgetCostEur(b.basis), b.preferences, plan.days.size)
+                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.checkoutEur, b.preferences, plan.days.size, b.summary.keptEur)
                     }
                 }
             }

@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
-import app.shreddish.core.BudgetBasis
 import app.shreddish.core.DaySlot
 import app.shreddish.core.DayStructure
 import app.shreddish.core.Diets
@@ -71,6 +70,8 @@ fun PreferencesScreen(
     habits: app.shreddish.core.ShoppingHabits = app.shreddish.core.ShoppingHabits.STANDARD, setHabits: (app.shreddish.core.ShoppingHabits) -> Unit = {},
     hackChoices: Map<String, Boolean> = emptyMap(), decideHack: (String, Boolean) -> Unit = { _, _ -> },
     variety: app.shreddish.core.Variety? = null, adaptedVariety: app.shreddish.core.Variety? = null, setVariety: (app.shreddish.core.Variety?) -> Unit = {},
+    /** Portions du foyer : bornes du budget (FR-2409). */
+    portions: Double = 1.0,
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
@@ -97,7 +98,7 @@ fun PreferencesScreen(
                 }
             }
         }
-        BudgetSection(p, save, level, resetPrices, budgetMinimum)
+        BudgetSection(p, save, level, resetPrices, budgetMinimum, portions)
         ShoppingHabitsSection(habits, setHabits)
         BudgetHacksSection(hackChoices, decideHack)
         FormSection(stringResource(R.string.ingredients_e753), Labels.availabilityDetail(p.availability)) {
@@ -224,18 +225,19 @@ private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
 
 /** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
 @Composable
-internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?) {
-    val BUDGET_RANGE = level.localBudget(20.0)..level.localBudget(300.0)
-    val BUDGET_PRESETS = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(level::localBudget)
+internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?, portions: Double = 1.0) {
+    val BUDGET_RANGE = level.budgetRange(portions)
+    val BUDGET_PRESETS = level.budgetPresets(portions)
+    // Budget sous le minimum du pays (ancien réglage, foyer agrandi) : remonté au minimum (FR-2409).
+    androidx.compose.runtime.LaunchedEffect(BUDGET_RANGE.start) { if (p.weeklyBudget < BUDGET_RANGE.start) save(p.copy(weeklyBudget = BUDGET_RANGE.start)) }
     fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))
-    val basis = BudgetBasis.of(p.budgetBasisRaw)
     FormSection(stringResource(R.string.budget_courses), footerContent = {
         val note = androidx.compose.material3.MaterialTheme.typography.bodySmall
-        Text(stringResource(R.string.plafond, Format.money(p.budgetCeiling)), style = note, color = Theme.palette.muted)
+        Text(stringResource(R.string.plafond_minimum_pour_tes_proteines, Format.money(p.budgetCeiling), Format.money(BUDGET_RANGE.start, whole = true)), style = note, color = Theme.palette.muted)
         if (minimum != null && p.budgetCeiling < minimum) {
             Text(stringResource(R.string.minimum_estime_pour_tes_cibles_environ_par, Format.money(minimum, whole = true)), style = note, color = Theme.palette.tomato, modifier = Modifier.testTag("budgetFloorNote"))
         }
-        Text(stringResource(if (basis == BudgetBasis.CHECKOUT) R.string.ticket_de_caisse_tout_ce_que_tu else R.string.ce_que_je_mange_le_ticket_moins), style = note, color = Theme.palette.muted)
+        Text(stringResource(R.string.paquets_entiers_une_semaine_peut_depasser_le), style = note, color = Theme.palette.muted)
         Text(
             when {
                 level.isCalibrated -> stringResource(R.string.prix_ajustes_a_tes_derniers_tickets_de, level.receiptCount, Format.percent(level.adjustmentPercent / 100.0, signed = true))
@@ -244,7 +246,6 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
             },
             style = note, color = Theme.palette.muted,
         )
-        Text(stringResource(R.string.estimation_sur_des_prix_moyens_nationaux_souvent), style = note, color = Theme.palette.muted)
         if (level.isCalibrated) androidx.compose.material3.TextButton(onClick = resetPrices, modifier = Modifier.testTag("resetPriceCalibration")) {
             Text(stringResource(R.string.revenir_aux_prix_moyens), color = Theme.palette.accent)
         }
@@ -279,11 +280,6 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
         RowDivider()
         PickerRow(stringResource(R.string.depassement_tolere), p.tolerance, TOLERANCES,
             { if (it == 0.0) stringResource(R.string.aucun) else "+" + Format.percent(it) }, Modifier.testTag("budgetTolerance")) { save(p.copy(tolerance = it)) }
-        RowDivider()
-        PickerRow(stringResource(R.string.le_budget_couvre), basis, BudgetBasis.entries,
-            { stringResource(if (it == BudgetBasis.CHECKOUT) R.string.le_ticket_de_caisse else R.string.ce_que_je_mange) }, Modifier.testTag("budgetBasis")) {
-            save(p.copy(budgetBasisRaw = it.raw))
-        }
     }
 }
 

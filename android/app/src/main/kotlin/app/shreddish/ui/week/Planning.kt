@@ -1,5 +1,6 @@
 package app.shreddish.ui.week
 
+import kotlinx.coroutines.launch
 import app.shreddish.ui.week.SectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -151,19 +152,23 @@ fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<Ingredien
 fun NewWeekScreen(
     today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>, leftovers: List<IngredientDTO>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
-    budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null },
+    budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null }, floorNote: suspend (Int) -> Double? = { null },
     offers: suspend (Int) -> Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? = { null },
-    decideHack: (String, Boolean) -> Unit = { _, _ -> },
+    checkHack: suspend (String, Boolean) -> Unit = { _, _ -> },
+    /** Stock de la période (début, fin) et ouverture de « Gérer mon stock » (FR-2725). */
+    stock: suspend (LocalDate, LocalDate) -> List<app.shreddish.core.StockEntry> = { _, _ -> emptyList() },
+    openStock: () -> Unit = {},
 ) {
     // Réponses aux astuces proposées : minimum et propositions recalculés (FR-2715).
     var hackAnswers by remember { mutableStateOf(0) }
-    var answered by remember { mutableStateOf(emptySet<String>()) }
+    // Astuces proposées à l'ouverture, gardées tant que l'écran est ouvert : en cocher une ne retire pas les autres.
+    var offered by remember { mutableStateOf<List<Pair<app.shreddish.core.BudgetHack, Double>>?>(null) }
+    var checked by remember { mutableStateOf(emptySet<String>()) }
+    val hackScope = androidx.compose.runtime.rememberCoroutineScope()
     val following = active.maxOfOrNull { it.endDay }?.plusDays(1)?.takeIf { it.isAfter(today) && !it.isAfter(today.plusDays(13)) }
     var startDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var endDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var picked by remember { mutableStateOf<Set<String>?>(null) }
-    var hasPantry by rememberSaveable { mutableStateOf(false) }
-    var pantry by remember { mutableStateOf(emptyList<PantryRow>()) }
     val chosen = startDay?.let(LocalDate::ofEpochDay) ?: following ?: today
     val end = endDay?.let(LocalDate::ofEpochDay)
     val lastDay = if (end != null && !end.isBefore(chosen) && !end.isAfter(chosen.plusDays(6))) end else chosen.plusDays(6)
@@ -188,7 +193,7 @@ fun NewWeekScreen(
     PushedScreen(stringResource(R.string.planifier), back, inline = true, actions = {
         app.shreddish.ui.ToolbarTextButton(modifier = Modifier.testTag("startGeneration"), onClick = {
             val ids = picked ?: defaultPicked
-            start(chosen, dayCount, if (hasPantry) pantry.mapNotNull { it.ingredient } else emptyList(), recipes.filter { it.id in ids })
+            start(chosen, dayCount, emptyList(), recipes.filter { it.id in ids })
         }) { Text(stringResource(R.string.generer), color = Theme.palette.accent, fontWeight = FontWeight.Bold) }
     }) {
         SectionTitle(stringResource(R.string.premier_jour))
@@ -209,17 +214,23 @@ fun NewWeekScreen(
             color = if (replaced.isNotEmpty()) Theme.palette.tomato else Theme.palette.muted, modifier = Modifier.testTag("periodSummary"),
         )
         val floor by produceState<Double?>(null, dayCount, budgetCeiling, hackAnswers) { value = minimum(dayCount) }
+        // Minimum de ce qui est mangé : le stock acheté ne compte pas comme un dépassement (FR-2723).
+        val eaten by produceState<Double?>(null, dayCount, budgetCeiling, hackAnswers) { value = floorNote(dayCount) }
         // Budget serré (FR-2718) : astuces proposées ; sous le minimum, minimum montré aussi.
-        floor?.takeIf { app.shreddish.core.PlanHacks.isTight(budgetCeiling * dayCount / 7, it) }?.let { minimum ->
-            if (budgetCeiling * dayCount / 7 < minimum) BudgetFloorNote(minimum)
-            val proposed by produceState<Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>?>(null, dayCount, hackAnswers) { value = offers(dayCount) }
-            proposed?.let { (base, list) ->
-                app.shreddish.ui.settings.HackOffers(list.filter { it.first.id !in answered }, base) { id, accepted ->
-                    decideHack(id, accepted); answered = answered + id; hackAnswers++
-                }
+        val tight = floor?.let { app.shreddish.core.PlanHacks.isTight(budgetCeiling * dayCount / 7, it) } == true
+        if (tight) eaten?.takeIf { budgetCeiling * dayCount / 7 < it }?.let { BudgetFloorNote(it) }
+        if (tight && offered == null) {
+            androidx.compose.runtime.LaunchedEffect(dayCount) { offered = offers(dayCount)?.let { (base, list) -> list.map { it.first to base - it.second } } ?: emptyList() }
+        }
+        offered?.takeIf { tight || it.isNotEmpty() }?.let { list ->
+            app.shreddish.ui.settings.HackOffers(list, checked) { id, on ->
+                checked = if (on) checked + id else checked - id
+                hackScope.launch { checkHack(id, on); hackAnswers++ }
             }
         }
-        PantryQuestion(hasPantry, pantry, leftovers, stringResource(R.string.restes_de_ta_derniere_liste)) { on, list -> hasPantry = on; pantry = list }
+        // Stock à la place des ingrédients à écouler (FR-2725) : utilisé en priorité, déduit des courses.
+        val entries by produceState(emptyList<app.shreddish.core.StockEntry>(), chosen, lastDay) { value = stock(chosen, lastDay) }
+        PlanStockCard(entries, openStock)
         if (recipes.isNotEmpty()) RecipePicker(recipes, picked ?: defaultPicked) { picked = it }
     }
 }
@@ -315,7 +326,28 @@ fun BudgetFloorNote(minimum: Double) {
         Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomato)
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.budget_sous_le_minimum_estime_pour_tes, Format.money(minimum, whole = true)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
-            Text(stringResource(R.string.estimation_sur_des_prix_moyens_nationaux_souvent), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
     }
 }
+
+/** Stock proposé à l'IA avant de générer (`PlanStockCard` iOS, FR-2725) : articles, valeur, lien vers « Gérer mon stock ». */
+@Composable
+private fun PlanStockCard(entries: List<app.shreddish.core.StockEntry>, openStock: () -> Unit) {
+    val prices = app.shreddish.core.PriceCatalog.shared
+    val value = entries.sumOf { entry ->
+        val id = app.shreddish.core.ShoppingListBuilder.lineKey(entry.ingredient)?.substringBefore("|") ?: return@sumOf 0.0
+        val edible = prices.purchasedFood(id)?.second ?: 1.0
+        val piece = entry.ingredient.measureUnit == app.shreddish.core.MeasureUnit.PIECE
+        prices.product(id)?.cost(if (piece || edible <= 0) entry.ingredient.quantity else entry.ingredient.quantity / edible) ?: 0.0
+    }
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag("planStock"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.ton_stock), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+        Text(
+            if (entries.isEmpty()) stringResource(R.string.ajoute_ce_que_tu_as_deja_chez)
+            else stringResource(R.string.articles_deja_chez_toi_environ_l_ia, entries.size, app.shreddish.ui.Format.cost(value)),
+            style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+        )
+        app.shreddish.ui.PillButton(stringResource(R.string.gerer_mon_stock), Modifier.testTag("planManageStock"), prominent = false, onClick = openStock)
+    }
+}
+

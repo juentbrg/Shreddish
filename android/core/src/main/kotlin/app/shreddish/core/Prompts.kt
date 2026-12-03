@@ -101,6 +101,8 @@ object PromptBuilder {
         @SerialName("ingredients_to_use") val ingredientsToUse: List<PantryItem>? = null,
         @SerialName("recipes_to_include") val recipesToInclude: List<RecipeItem>? = null,
         @SerialName("budget_guide") val budgetGuide: GuidePayload? = null,
+        /** Envies choisies dans une liste fermée (spec 014, FR-1411). */
+        @SerialName("cravings") val cravings: List<Craving>? = null,
     )
 
     /** Repères de budget envoyés à l'IA (spec 027, FR-2708). */
@@ -164,6 +166,7 @@ object PromptBuilder {
     fun replaceMealInput(
         targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int, existingDayMeals: List<MealDTO>,
         mealTypeToReplace: MealType, avoidMealNames: List<String>, costLimitEur: Double, feedback: String? = null,
+        cravings: List<Craving> = emptyList(),
     ): String {
         val remaining = targets - Totals.planned(existingDayMeals)
         val summaries = existingDayMeals.map {
@@ -174,7 +177,7 @@ object PromptBuilder {
             "replace_meal", Targets.of(targets), goal, preferences, dayOffset = dayOffset, existingDayMeals = summaries,
             mealTypeToReplace = mealTypeToReplace, remainingTargets = Targets.of(remaining), avoidMealNames = avoidMealNames,
             costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback,
-            budgetGuide = guide(targets, preferences, null, preferences.weeklyBudgetEur / 7),
+            budgetGuide = guide(targets, preferences, null, preferences.weeklyBudgetEur / 7), cravings = cravings.ifEmpty { null },
         ))
     }
 
