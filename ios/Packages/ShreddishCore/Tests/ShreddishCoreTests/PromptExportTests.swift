@@ -64,7 +64,7 @@ struct PromptExportTests {
             "MealReplacementResponse.json": PromptBuilder.replaceMealInput(
                 targets: referenceTargets, goal: .cut, preferences: preferences, dayOffset: 2,
                 existingDayMeals: dayMeals, mealTypeToReplace: .lunch, avoidMealNames: ["Riz au thon"], costLimitEur: 3,
-                feedback: feedback
+                feedback: feedback, cravings: [.spicy, .asian]
             ),
             "RecipeResponse.json": PromptBuilder.recipeInput(
                 meal: meal(
@@ -119,6 +119,19 @@ struct PromptExportTests {
         }
         let sorted = keys.mapValues { $0.sorted() }
         return (try? JSONSerialization.data(withJSONObject: sorted, options: [.prettyPrinted, .sortedKeys])) ?? Data()
+    }
+
+    /// Envies admises (FR-1411), copiées dans `backend/prompts/cravings.json` : toute autre valeur est refusée.
+    static var cravings: Data {
+        (try? JSONSerialization.data(withJSONObject: Craving.allCases.map(\.rawValue), options: [.prettyPrinted])) ?? Data()
+    }
+
+    @Test func backendCravingsMatchTheApp() throws {
+        let file = Self.directory.appending(path: "cravings.json")
+        if ProcessInfo.processInfo.environment["SHREDDISH_WRITE_PROMPTS"] == "1" {
+            try Self.cravings.write(to: file)
+        }
+        #expect(try Data(contentsOf: file) == Self.cravings, "backend/prompts/cravings.json périmé")
     }
 
     @Test func backendInputKeysMatchTheApp() throws {

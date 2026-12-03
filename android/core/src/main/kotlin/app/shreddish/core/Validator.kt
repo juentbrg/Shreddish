@@ -22,8 +22,6 @@ data class GenerationConstraints(
     val dayStructure: List<DaySlot>? = null,
     /** Libellés des produits achetés (allergies), branché sur le catalogue de prix. */
     val labels: PurchaseLabels = PurchaseLabels { PriceCatalog.shared.purchase(it)?.product?.label },
-    /** Ce que couvre le budget (spec 027). */
-    val budgetBasis: BudgetBasis = BudgetBasis.CHECKOUT,
 ) {
     val budgetCeilingEur get() = weeklyBudgetEur * (1 + budgetTolerance)
 }
@@ -62,13 +60,16 @@ sealed class ValidationIssue(val case: String, vararg args: Pair<String, Any>) {
     data class DayOffTarget(val dayOffset: Int, val deviation: Double) : ValidationIssue("dayOffTarget", "dayOffset" to dayOffset, "deviation" to deviation)
     data class WeekOverBudgetWithinTolerance(val costEur: Double, val budgetEur: Double) : ValidationIssue("weekOverBudgetWithinTolerance", "costEur" to costEur, "budgetEur" to budgetEur)
     data class WeekOverBudget(val costEur: Double, val ceilingEur: Double) : ValidationIssue("weekOverBudget", "costEur" to costEur, "ceilingEur" to ceilingEur)
+    /** Ticket au-dessus du plafond seulement à cause du stock gardé pour la suite (FR-2723) : le mangé reste sous le plafond. */
+    data class WeekStockOverCeiling(val costEur: Double, val stockEur: Double, val ceilingEur: Double) :
+        ValidationIssue("weekStockOverCeiling", "costEur" to costEur, "stockEur" to stockEur, "ceilingEur" to ceilingEur)
     data class OverCostLimit(val costEur: Double, val limitEur: Double) : ValidationIssue("overCostLimit", "costEur" to costEur, "limitEur" to limitEur)
     data class UnverifiedMeals(val count: Int) : ValidationIssue("unverifiedMeals", "count" to count)
     data object BatchCookingSkipped : ValidationIssue("batchCookingSkipped")
     data class AllergyFlagged(val count: Int) : ValidationIssue("allergyFlagged", "count" to count)
 
     val isRecomputed get() = this is DayOffTarget
-    val isBudget get() = this is WeekOverBudget || this is WeekOverBudgetWithinTolerance
+    val isBudget get() = this is WeekOverBudget || this is WeekOverBudgetWithinTolerance || this is WeekStockOverCeiling
 }
 
 class ValidationResult<T> {
@@ -138,9 +139,16 @@ object AIOutputValidator {
         return result
     }
 
-    fun budgetWarnings(cost: Double, constraints: GenerationConstraints): List<ValidationIssue> {
+    /** `stockEur` : restes gardés pour la suite, compris dans `cost` ; dépassement qu'ils expliquent seuls : adouci (FR-2723). */
+    fun budgetWarnings(cost: Double, constraints: GenerationConstraints, stockEur: Double = 0.0): List<ValidationIssue> {
         val c = BudgetMath.cents(cost)
-        if (c > constraints.budgetCeilingEur + COST_EPSILON) return listOf(ValidationIssue.WeekOverBudget(c, BudgetMath.cents(constraints.budgetCeilingEur)))
+        val ceiling = BudgetMath.cents(constraints.budgetCeilingEur)
+        if (c > constraints.budgetCeilingEur + COST_EPSILON) {
+            if (stockEur > 0 && c - stockEur <= constraints.budgetCeilingEur + COST_EPSILON) {
+                return listOf(ValidationIssue.WeekStockOverCeiling(c, BudgetMath.cents(stockEur), ceiling))
+            }
+            return listOf(ValidationIssue.WeekOverBudget(c, ceiling))
+        }
         if (c > constraints.weeklyBudgetEur + COST_EPSILON) return listOf(ValidationIssue.WeekOverBudgetWithinTolerance(c, constraints.weeklyBudgetEur))
         return emptyList()
     }

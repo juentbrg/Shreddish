@@ -25,7 +25,6 @@ data class GenerationSettings(
     val diets: List<Diet> = emptyList(),
     /** Structure de la journée choisie (spec 026) ; null : automatique. */
     val dayStructure: List<DaySlot>? = null,
-    val budgetBasis: BudgetBasis = BudgetBasis.CHECKOUT,
     /** Achats malins acceptés (spec 027, FR-2711). */
     val acceptedSmartBuys: Set<String> = emptySet(),
     /** Façon de manger (spec 027, FR-2719). */
@@ -53,7 +52,7 @@ data class GenerationSettings(
         targets = targets, mealsPerDay = effectiveMealsPerDay, maxPrepMinutes = maxPrepMinutes, weeklyBudgetEur = weeklyBudget,
         budgetTolerance = tolerance, batchCooking = batchCooking, allergies = allergies, excludedFoods = excludedFoods,
         costLimitEur = costLimitEur, ownedSupplements = supplements.map { it.name }, eatingWindow = eatingWindow, diets = diets,
-        dayStructure = dayStructure, budgetBasis = budgetBasis,
+        dayStructure = dayStructure,
     )
 
     /** Contexte de génération d'une portion (foyer et niveau de prix : 1 tant qu'ils ne sont pas portés). */

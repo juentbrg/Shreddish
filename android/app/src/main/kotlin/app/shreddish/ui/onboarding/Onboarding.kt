@@ -79,27 +79,41 @@ import java.time.LocalDate
 
 /**
  * Premier lancement : avertissement, profil (US1, FR-005), puis courses : budget, magasin et façon de manger (spec 027,
- * FR-2721), comme l'app iOS. `shopping` : réglages des courses ; `onSave` : profil saisi, à la fin.
+ * FR-2721), puis accord pour l'envoi à OpenAI (spec 017) si pas encore donné, comme l'app iOS : la première génération
+ * n'est pas interrompue. `shopping` : réglages des courses ; `onSave` : profil saisi, à la fin (accord ou refus).
  */
 @Composable
-fun OnboardingScreen(today: LocalDate, shopping: @Composable ColumnScope.() -> Unit, onSave: (ProfileDraft) -> Unit) {
+fun OnboardingScreen(
+    today: LocalDate, shopping: @Composable ColumnScope.() -> Unit, consentNeeded: Boolean, grantConsent: () -> Unit,
+    onSave: (ProfileDraft) -> Unit,
+) {
     var accepted by rememberSaveable { mutableStateOf(false) }
     var profile by remember { mutableStateOf<ProfileDraft?>(null) }
+    var asksConsent by remember { mutableStateOf(false) }
     when {
         !accepted -> Disclaimer { accepted = true }
         profile == null -> ProfileStep(today) { profile = it }
-        else -> ShoppingStep(shopping, back = { profile = null }) { profile?.let(onSave) }
+        asksConsent -> {
+            androidx.activity.compose.BackHandler { asksConsent = false }
+            app.shreddish.ui.week.AIConsentScreen(
+                accept = { grantConsent(); profile?.let(onSave) },
+                later = { profile?.let(onSave) },
+            )
+        }
+        else -> ShoppingStep(shopping, consentNeeded, back = { profile = null }) {
+            if (consentNeeded) asksConsent = true else profile?.let(onSave)
+        }
     }
 }
 
 /** Courses du premier lancement : réglages modifiables ensuite dans Préférences repas ; bouton toujours visible. */
 @Composable
-private fun ShoppingStep(content: @Composable ColumnScope.() -> Unit, back: () -> Unit, done: () -> Unit) {
+private fun ShoppingStep(content: @Composable ColumnScope.() -> Unit, consentNeeded: Boolean, back: () -> Unit, done: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         app.shreddish.ui.LargeTitleColumn(stringResource(R.string.tes_courses), Modifier.weight(1f), back = back, spacing = 14.dp, content = content)
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PillButton(stringResource(R.string.calculer_mes_besoins), Modifier.widthIn(max = 460.dp).testTag("computeTargets"), onClick = done)
+            PillButton(stringResource(if (consentNeeded) R.string.continuer else R.string.calculer_mes_besoins), Modifier.widthIn(max = 460.dp).testTag("computeTargets"), onClick = done)
             Text(stringResource(R.string.modifiable_a_tout_moment_dans_preferences_repas), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
     }

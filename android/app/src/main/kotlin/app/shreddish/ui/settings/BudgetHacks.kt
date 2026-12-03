@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -61,7 +64,11 @@ object HackText {
                     " " + prepText(smartBuy)
             }
             BudgetHack.Kind.HOMEMADE -> {
-                val how = stringResource(if (hack.id == "gluten ble") R.string.gluten_de_ble_petri_avec_du_bouillon else R.string.proteines_de_soja_sechees_rehydratees_10_min)
+                val how = if (hack.id == "gluten ble") {
+                    stringResource(R.string.gluten_de_ble_petri_avec_du_bouillon) + " " + stringResource(R.string.pas_de_gluten_en_rayon_farine_a)
+                } else {
+                    stringResource(R.string.proteines_de_soja_sechees_rehydratees_10_min)
+                }
                 val name = BudgetGuide.HACK_PRODUCTS[hack.id]
                 val price = BudgetGuide.make(REFERENCE, accepted = setOf(hack.id)).proteins.firstOrNull { it.name == name }?.eurPer100gProtein
                 val filet = BudgetGuide.make(REFERENCE).proteins.firstOrNull { it.name == "Filet de poulet" }?.eurPer100gProtein
@@ -104,9 +111,12 @@ fun BudgetHacksSection(choices: Map<String, Boolean>, decide: (String, Boolean) 
     }
 }
 
-/** Astuces proposées avant de générer quand le budget est sous le minimum (FR-2715) ; oui ou non, réponse gardée. */
+/**
+ * Astuces proposées avant de générer quand le budget est serré (FR-2715), à cocher selon ce que l'utilisateur se sent
+ * de faire. `offers` : astuce et baisse du minimum estimée à l'ouverture, liste figée.
+ */
 @Composable
-fun HackOffers(offers: List<Pair<BudgetHack, Double>>, base: Double, decide: (String, Boolean) -> Unit) {
+fun HackOffers(offers: List<Pair<BudgetHack, Double>>, checked: Set<String>, check: (String, Boolean) -> Unit) {
     if (offers.isEmpty()) return
     Column(
         Modifier.fillMaxWidth().background(Theme.palette.wheat.copy(alpha = 0.35f), RoundedCornerShape(22.dp)).padding(16.dp).testTag("hackOffers"),
@@ -116,17 +126,24 @@ fun HackOffers(offers: List<Pair<BudgetHack, Double>>, base: Double, decide: (St
             Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(16.dp))
             Text(stringResource(R.string.astuces_pour_tenir_ce_budget), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
         }
-        for ((hack, with) in offers) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(HackText.title(hack), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-                Text(HackText.detail(hack), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
-                Text(
-                    stringResource(R.string.minimum_estime_avec_cette_astuce_au_lieu, Format.money(with, whole = true), Format.money(base, whole = true)),
-                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
+        Text(stringResource(R.string.coche_celles_que_tu_te_sens_de), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+        for ((hack, gain) in offers) {
+            val on = hack.id in checked
+            Row(
+                Modifier.fillMaxWidth().clickable { check(hack.id, !on) }.testTag("acceptHack-${hack.id}"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    if (on) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+                    tint = if (on) Theme.palette.accent else Theme.palette.muted, modifier = Modifier.size(26.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(stringResource(R.string.oui_j_essaie), Modifier.testTag("acceptHack-${hack.id}")) { decide(hack.id, true) }
-                    PillButton(stringResource(R.string.non_merci), Modifier.testTag("declineHack-${hack.id}"), prominent = false) { decide(hack.id, false) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(HackText.title(hack), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+                    Text(HackText.detail(hack), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+                    Text(
+                        stringResource(R.string.environ_de_moins_sur_le_minimum, Format.money(gain, whole = true)),
+                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
+                    )
                 }
             }
         }

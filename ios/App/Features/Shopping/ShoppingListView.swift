@@ -43,6 +43,15 @@ struct ShoppingListView: View {
             }
             .navigationTitle("Ma liste")
             .toolbar {
+                // Stock tenu à la main (FR-2725), même sans liste : ajouter ce qu'on a déjà avant de planifier.
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        StockView(plan: shownPlan)
+                    } label: {
+                        Label("Gérer mon stock", systemImage: "archivebox")
+                    }
+                    .accessibilityIdentifier("manageStock")
+                }
                 if let plan = shownPlan, !ShoppingExport.toBuy(plan).isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
@@ -273,18 +282,46 @@ private struct ShoppingStatus: View {
             .foregroundStyle(Theme.muted)
             .accessibilityIdentifier("loggedMealsRemoved")
         }
-        let carried = PlanStore.carriedStock(for: plan, in: context)
-        if !carried.isEmpty {
-            Label(
-                String(localized: """
-                    Restes déjà achetés la semaine d'avant déduits : \(carried.map(\.name).formatted(.list(type: .and))).
-                    """),
-                systemImage: "arrow.uturn.down"
-            )
-            .font(Theme.text(.footnote))
-            .foregroundStyle(Theme.success)
-            .accessibilityIdentifier("carriedStock")
+        let stock = PlanStore.stockEntries(for: plan, in: context)
+        if !stock.isEmpty { StockList(entries: stock, today: LocalDay(date: model.clock.now, calendar: model.clock.calendar)) }
+    }
+}
+
+/// Stock des courses précédentes (articles cochés) encore bon pendant ce planning, déduit de la liste (FR-2722, FR-2723).
+private struct StockList: View {
+    let entries: [StockEntry]
+    let today: LocalDay
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Ton stock, déduit de la liste", systemImage: "archivebox")
+                .font(Theme.text(.subheadline, .semibold))
+                .foregroundStyle(Theme.success)
+            ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                let item = entry.ingredient
+                let unit = item.measureUnit ?? .g
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(item.name) · \(Format.quantity(item.quantity, unit: unit))")
+                        .font(Theme.text(.footnote, .medium))
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    Text(until(entry.lastDay))
+                        .font(Theme.text(.caption))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            Text("Coche ce que tu achètes : les restes passent au stock et font baisser les courses suivantes.")
+                .font(Theme.text(.caption))
+                .foregroundStyle(Theme.muted)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("carriedStock")
+    }
+
+    private func until(_ day: LocalDay) -> String {
+        StockText.until(day, today: today)
     }
 }
 
@@ -383,9 +420,12 @@ struct ShoppingRow: View {
                     }
                     if packing.leftover >= (item.unit == .piece ? 1 : 10) {
                         let rest = Format.quantity(packing.leftover, unit: item.unit)
-                        Text(packing.perishable
-                            ? String(localized: "Reste \(rest), à finir sous 3 jours")
-                            : String(localized: "Reste \(rest) pour la suite"))
+                        // Conservation du produit une fois entamé (spec 027, FR-2723).
+                        Text(!packing.perishable
+                            ? String(localized: "Reste \(rest) pour la suite")
+                            : packing.keepsDays <= 1
+                            ? String(localized: "Reste \(rest), à finir le lendemain de son ouverture")
+                            : String(localized: "Reste \(rest), se garde \(packing.keepsDays) jours"))
                             .font(Theme.text(.caption))
                             .foregroundStyle(packing.perishable ? Theme.tomato : Theme.muted)
                     }
@@ -415,7 +455,7 @@ struct ShoppingRow: View {
 
 /// Textes des achats malins (spec 027).
 enum SmartBuyText {
-    /// « Dégraisse, détaille en portions. Congèle ce qui ne sert pas dans les 3 jours. »
+    /// « Dégraisse, détaille en portions. Congèle ce qui ne sert pas dans les 2 jours. » (conservation du produit frais)
     static func prep(_ smartBuy: SmartBuy) -> String {
         let steps = smartBuy.prep.compactMap { key -> String? in
             switch key {
@@ -429,7 +469,9 @@ enum SmartBuyText {
         var text = steps.joined(separator: ", ")
         if let first = text.first { text = first.uppercased() + text.dropFirst() + "." }
         if smartBuy.freeze {
-            text += (text.isEmpty ? "" : " ") + String(localized: "Congèle ce qui ne sert pas dans les 3 jours.")
+            text += (text.isEmpty ? "" : " ") + (smartBuy.freshDays <= 1
+                ? String(localized: "Congèle ce qui ne sert pas d'ici le lendemain.")
+                : String(localized: "Congèle ce qui ne sert pas dans les \(smartBuy.freshDays) jours."))
         }
         return text
     }

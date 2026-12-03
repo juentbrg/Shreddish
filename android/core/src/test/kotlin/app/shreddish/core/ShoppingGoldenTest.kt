@@ -65,9 +65,25 @@ class ShoppingGoldenTest {
                 val p = ShoppingListBuilder.packing(line.key, line.totalQuantity, line.unit, accepted = accepted)
                 val packs = o["packs"]!!.jsonArray.map { it.jsonArray[0].jsonPrimitive.double to it.jsonArray[1].jsonPrimitive.int }
                 if (p.packs.map { it.size to it.count } != packs || !c(p.bought, o.d("bought")!!) || !c(p.leftover, o.d("leftover")!!) ||
-                    p.perishable != o["perishable"]!!.jsonPrimitive.boolean || !c(p.leftoverValue, o.d("leftover_value")!!)
+                    p.perishable != o["perishable"]!!.jsonPrimitive.boolean || !c(p.leftoverValue, o.d("leftover_value")!!) ||
+                    p.loosePieces != o["loose_pieces"]?.jsonPrimitive?.intOrNull ||
+                    (p.costEur == null) != (o.d("cost") == null) || (p.costEur != null && !c(p.costEur!!, o.d("cost")!!))
                 ) failures += "semaine $index paquets ${line.key} : $p ≠ $o"
             }
+            val stock = ShoppingListBuilder.stockAfter(
+                built, built.filterIndexed { i, _ -> i % 2 == 0 }, expectedPantry.map { StockItem(it, 93) }, expectedPantry.take(1), 100, accepted = accepted,
+            )
+            val expectedStock = w["stock_after"]!!.jsonArray.map { it.jsonObject }
+            if (stock.size != expectedStock.size || stock.zip(expectedStock).any { (a, o) ->
+                    val b = ingredient(o["ingredient"]!!.jsonObject)
+                    a.ingredient.name != b.name || !c(a.ingredient.quantity, b.quantity) || a.ingredient.unit != b.unit ||
+                        a.ingredient.foodCode != b.foodCode || a.boughtDay != o["bought_day"]!!.jsonPrimitive.int
+                }) failures += "semaine $index stock suivant $stock ≠ $expectedStock"
+            val usable = listOf(106, 113, 130).map { last -> ShoppingListBuilder.usable(stock, last, accepted = accepted).map { it.ingredient.name } }
+            val expectedUsable = w["usable"]!!.jsonArray.map { l -> l.jsonArray.map { it.str() } }
+            if (usable != expectedUsable) failures += "semaine $index stock bon $usable ≠ $expectedUsable"
+            val keeps = built.map { ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = accepted).keepsDays }
+            if (keeps != w["keeps"]!!.jsonArray.map { it.jsonPrimitive.int }) failures += "semaine $index conservation $keeps"
             val s = ShoppingListBuilder.summary(built)
             val e = w["summary"]!!.jsonObject
             if (!c(s.checkoutEur, e.d("checkout")!!) || !c(s.keptEur, e.d("kept")!!) || !c(s.wastedEur, e.d("wasted")!!)) {

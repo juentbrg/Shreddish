@@ -6,6 +6,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -165,13 +166,15 @@ fun Sparkline(values: List<Double>, modifier: Modifier) {
 private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
     val age = profile.age(java.time.LocalDate.now())
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Tuiles d'une rangée à la même hauteur, même si un texte passe à la ligne.
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(stringResource(R.string.modifier_mon_profil), stringResource(R.string.android_height_age, Format.number(profile.heightCm, 0), age),
                 androidx.compose.material.icons.Icons.Outlined.Person, Theme.palette.line, Theme.palette.ink, "editProfile", actions.edit)
             Tile(stringResource(R.string.mes_progres), stringResource(R.string.pesees_photos_mesures),
                 androidx.compose.material.icons.Icons.Outlined.ShowChart, Theme.palette.successSoft, Theme.palette.success, "bodyProgress", actions.progress)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Tuiles d'une rangée à la même hauteur, même si un texte passe à la ligne.
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(stringResource(R.string.ajuster_les_macros), stringResource(R.string.proteines_lipides_glucides),
                 androidx.compose.material.icons.Icons.Outlined.Tune, Theme.palette.carbsSoft, Theme.palette.carbsInk, "macroSettings", actions.macros)
             Tile(stringResource(R.string.calibration), stringResource(if (profile.autoCalibrate ?: true) R.string.auto_par_les_pesees else R.string.manuelle),
@@ -183,7 +186,7 @@ private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Tile(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, soft: Color, ink: Color, tag: String, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).heightIn(min = 110.dp).pressScaleClick(onClick).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag(tag),
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 138.dp).pressScaleClick(onClick).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag(tag),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(36.dp).background(soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp)) }

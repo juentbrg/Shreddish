@@ -32,13 +32,31 @@ data class PurchaseProduct(
     val aisle: Aisle = Aisle.AUTRE,
     val price: Double? = null,
     val packs: List<Double> = emptyList(),
-    val perishable: Boolean = false,
+    /** Jours où un paquet entamé reste bon (FR-2723, `ShelfLife`). */
+    val keepsDays: Int = ShelfLife.PANTRY_DAYS,
+    /** Vendu aussi en vrac, à la pièce (spec 027, FR-2724) : oignons, carottes, pommes de terre. */
+    val loose: Loose? = null,
 ) {
+    /** Le reste d'un paquet entamé ne tient pas jusqu'à la semaine suivante : compté comme dépensé. */
+    val perishable get() = keepsDays < ShelfLife.CARRY_DAYS
+
     fun cost(quantity: Double) = price?.let { if (unit == MeasureUnit.PIECE) it * quantity else it * quantity / 1000 }
 
+    /** Coût de paquets entiers : prix au kg baissé en filet quand le produit se vend aussi en vrac (FR-2724). */
+    fun packCost(quantity: Double) = cost(quantity)?.let { it * (1 - (loose?.packDiscount ?: 0.0)) }
+
+    /**
+     * Vente en vrac d'un produit aussi vendu en filet ou en sachet (FR-2724) : au prix du catalogue, pièces entières ; le
+     * filet coûte `packDiscount` de moins au kg (hypothèse par produit, `tools/prices/foods.json`).
+     */
+    data class Loose(val pieceG: Double, val packDiscount: Double)
+
     companion object {
-        fun of(id: String, label: String, unit: MeasureUnit, pieceG: Double?, aisle: Aisle, price: Double?, packs: List<Double>, perishable: Boolean) =
-            PurchaseProduct(id, label, unit, pieceG, aisle, price, packs.filter { it > 0 }.sorted(), perishable)
+        fun of(id: String, label: String, unit: MeasureUnit, pieceG: Double?, aisle: Aisle, price: Double?, packs: List<Double>, keepsDays: Int, loose: Loose? = null) =
+            PurchaseProduct(id, label, unit, pieceG, aisle, price, packs.filter { it > 0 }.sorted(), keepsDays, loose)
+
+        /** Colonne vrac : `[poids d'une pièce, baisse du filet]`, vide sinon (FR-2724). */
+        fun loose(cells: List<Double>) = cells.takeIf { it.size == 2 && it[0] > 0 && it[1] >= 0 && it[1] < 1 }?.let { Loose(it[0], it[1]) }
     }
 }
 
@@ -56,6 +74,8 @@ data class SmartBuy(
     val yield: Double,
     val prep: List<String>,
     val freeze: Boolean,
+    /** Jours où l'équivalent se garde frais une fois entamé, avant congélation (FR-2723). */
+    val freshDays: Int,
     val originalPerKg: Double,
     val perKg: Double,
 ) {
@@ -132,8 +152,9 @@ class PriceCatalog(
             val bestCut = cuts[best.first] ?: continue
             result[id] = SmartBuy(
                 original = original,
-                product = PurchaseProduct(id, target.label, target.unit, target.pieceG, target.aisle, target.price, target.packs, false),
-                productId = best.first, yield = bestCut.yield / cut.yield, prep = bestCut.prep, freeze = target.perishable,
+                product = PurchaseProduct(id, target.label, target.unit, target.pieceG, target.aisle, target.price, target.packs,
+                    if (target.perishable) ShelfLife.FROZEN_DAYS else target.keepsDays),
+                productId = best.first, yield = bestCut.yield / cut.yield, prep = bestCut.prep, freeze = target.perishable, freshDays = target.keepsDays,
                 originalPerKg = BudgetMath.cents(originalPerKg), perKg = BudgetMath.cents(best.second),
             )
         }
@@ -214,7 +235,8 @@ class PriceCatalog(
                 if (unit == MeasureUnit.PIECE && pieceG == null) return@forEach
                 val aisle = row[3].text()?.let(Aisle::of) ?: Aisle.AUTRE
                 fun cell(i: Int) = row.getOrNull(i) ?: JsonNull
-                products[id] = PurchaseProduct.of(id, label, unit, pieceG, aisle, cell(4).number(), cell(5).numbers(), (cell(6).number() ?: 0.0) > 0)
+                products[id] = PurchaseProduct.of(id, label, unit, pieceG, aisle, cell(4).number(), cell(5).numbers(),
+                    cell(6).number()?.toInt() ?: ShelfLife.PANTRY_DAYS, PurchaseProduct.loose(cell(7).numbers()))
             }
             val prices = HashMap<Int, FoodPrice>()
             val links = HashMap<Int, PurchaseLink>()

@@ -34,9 +34,12 @@ data class SavedRecipeEntity(
     val isQueued: Boolean = false,
 ) {
     val type get() = MealType.of(typeRaw) ?: MealType.LUNCH
-    val ingredients: List<IngredientDTO>
-        get() = runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), ingredientsJson) }.getOrDefault(emptyList())
-    val steps: List<String> get() = runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), stepsJson) }.getOrDefault(emptyList())
+    @delegate:androidx.room.Ignore
+    val ingredients: List<IngredientDTO> by lazy {
+        runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), ingredientsJson) }.getOrDefault(emptyList())
+    }
+    @delegate:androidx.room.Ignore
+    val steps: List<String> by lazy { runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), stepsJson) }.getOrDefault(emptyList()) }
     val dto get() = MealDTO(type, name, ingredients, steps, prepMinutes, costEur, kcal, proteinG, carbsG, fatG)
 
     /** Contenu remplacé par une recette modifiée (spec 017). */

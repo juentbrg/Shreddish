@@ -50,7 +50,9 @@ mention « option » ou « à décider ».
 
 ### Juridique
 - FR-1714 Politique de confidentialité RGPD et conditions d'utilisation, accessibles dans l'app et sur
-  l'App Store. Consentement explicite avant le premier envoi à OpenAI (données envoyées listées). Export et
+  l'App Store. Consentement explicite avant le premier envoi à OpenAI (données envoyées listées), demandé en
+  dernière étape du premier lancement (2026-12-02) ; refusé, redemandé à la première action IA, qui part dès
+  l'accord sans la relancer. Export et
   suppression des données. Avertissement « pas un avis médical » conservé ; blocage ou alerte pour profils
   à risque (mineurs, IMC bas, grossesse). Conformité aux règles santé de l'App Store (5.1.1, 5.1.3, 1.4.1).
 
@@ -131,6 +133,9 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - rappel « Bilan de ta semaine » le soir du dernier jour planifié ;
   - confidentialité : OpenAI sous-traitant (États-Unis, clauses contractuelles types), conservation 30 jours.
 - Numérotation : pas de FR-1707.
+
+## Avant la sortie
+- Prix Espagne, Italie, Allemagne et Royaume-Uni (spec 024, « À faire avant la sortie »).
 
 ## À décider
 - Photos des plats : bibliothèque de plats types générée une fois (coût unique ≈ 5-20 $), reportée.

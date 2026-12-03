@@ -99,6 +99,9 @@ struct PlanGeneratorTests {
         preferences = Preferences()
         // Budget large : la semaine simulée reste sous le plafond, sauf dans les tests de budget (spec 018).
         preferences.weeklyBudgetEUR = 300
+        // Variété équilibrée comme Android : en automatique, ce budget large donnerait « varié », que la semaine
+        // simulée (3 protéines) ne tient pas, et chaque repas répété serait repris (FR-2720).
+        Variety.store(.balanced)
         context.insert(profile)
         context.insert(preferences)
     }
@@ -471,12 +474,53 @@ struct PlanGeneratorTests {
             "targets": ["kcal": targets.targetKcal, "protein_g": targets.proteinG, "carbs_g": targets.carbsG, "fat_g": targets.fatG],
             "preferences": ["meals_per_day": 4],
         ])
-        try await generator(ScriptedTransport([.output(mealText)]))
-            .replaceMeal(lunch, profile: profile, preferences: preferences, in: context)
+        let transport = ScriptedTransport([.output(mealText)])
+        try await generator(transport)
+            .replaceMeal(lunch, profile: profile, preferences: preferences, cravings: [.spicy, .asian], in: context)
+        // Envies envoyées comme identifiants d'une liste fermée (FR-1411).
+        #expect(transport.requests.last.map { ScriptedTransport.input(of: $0)["cravings"] as? [String] } == ["spicy", "asian"])
         let after = day.sortedMeals.map(\.name)
         #expect(after.count == 4)
         #expect(after[1] != before[1])
         #expect(after[0] == before[0] && after[2] == before[2] && after[3] == before[3])
         #expect(plan.sortedDays[3].sortedMeals.map(\.name).allSatisfy { !$0.contains("remplacé") })
     }
+
+    /// « Une envie particulière ? » (spec 014, FR-1410) : recette sauvegardée placée sans IA ni clé, case gardée.
+    @Test func savedRecipeReplacesAMealWithoutAI() async throws {
+        try await generator(ScriptedTransport([.output(try weekText())]))
+            .generateWeek(profile: profile, preferences: preferences, in: context)
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        let day = plan.sortedDays[2]
+        let before = day.sortedMeals.map(\.name)
+        let lunch = try #require(day.sortedMeals.first { $0.type == .lunch })
+        let slotTime = lunch.time
+        var recipe = try #require(plan.sortedDays[4].sortedMeals.first { $0.type == .dinner }).dto
+        recipe.name = "Recette sauvegardée"
+        recipe.costEur = 99
+        try generator(ScriptedTransport([]), key: nil).placeRecipe(recipe, replacing: lunch, profile: profile, preferences: preferences, in: context)
+        let after = day.sortedMeals
+        #expect(after.count == 4)
+        #expect(after[1].name == "Recette sauvegardée")
+        #expect(after[1].type == .lunch)
+        #expect(after[1].time == slotTime)
+        #expect(after[1].costEUR > 0 && after[1].costEUR < 99)
+        #expect(after[0].name == before[0] && after[2].name == before[2] && after[3].name == before[3])
+    }
+
+    /// Stock (FR-2725) proposé à l'IA comme ingrédients à utiliser, à la place des ingrédients à écouler.
+    @Test func stockReachesThePrompt() async throws {
+        let suite = "stock-prompt-\(UUID().uuidString)"
+        let label = try #require(PriceCatalog.shared.product(id: "riz blanc")?.label)
+        try await ManualStock.$suiteName.withValue(suite) {
+            ManualStock.save([ManualStockItem(productId: "riz blanc", quantity: 1000, addedDay: clock.today.julianDayNumber, estimated: true)])
+            let transport = ScriptedTransport([.output(try weekText())])
+            try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
+            let input = try #require(transport.requests.first.map(ScriptedTransport.input(of:)))
+            let names = (input["ingredients_to_use"] as? [[String: Any]])?.compactMap { $0["name"] as? String } ?? []
+            #expect(names.contains(label))
+        }
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+    }
 }
+

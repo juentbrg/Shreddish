@@ -59,7 +59,9 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
   par un test de l'app.
 - FR-2312 : entrée contrôlée avant tout appel : JSON de contexte de 32 Ko au plus, tâche conforme au schéma
   (`week`, `day`, `replace_meal`, `recipe`, `food_match`), seules les clés que l'app envoie pour cette tâche
-  (liste copiée de l'app, `backend/prompts/input_keys.json`), aucun texte de plus de 1 000 caractères. Refus :
+  (liste copiée de l'app, `backend/prompts/input_keys.json`), aucun texte de plus de 1 000 caractères, `cravings`
+  limité aux valeurs de la liste fermée de l'app (`backend/prompts/cravings.json`, spec 014 FR-1411 : jamais de
+  texte libre de l'utilisateur dans le prompt). Refus :
   « requête invalide », appel non compté. Entrées types de l'app (`backend/tests/fixtures/inputs/`) : toutes
   acceptées, vérifié par test. Entrées types maximales (tout champ optionnel rempli) : une clé ajoutée côté app
   fait échouer le test de l'app tant que la liste du serveur n'est pas réécrite. Déploiement : serveur mis à

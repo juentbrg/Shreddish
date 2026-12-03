@@ -835,6 +835,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -3390,6 +3394,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -3995,7 +4003,7 @@
         },
         {
           "carbs_g" : 24,
-          "cost_eur" : 0.98999999999999999,
+          "cost_eur" : 1.01,
           "fat_g" : 14,
           "ingredients" : [
             {
@@ -4018,40 +4026,40 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.67000000000000004,
+              "cost_eur" : 0.68999999999999995,
               "food_code" : 19026,
               "name" : "Lait concentré sans sucres ajoutés  entier",
-              "quantity" : 230,
+              "quantity" : 235,
               "unit" : "g",
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 292,
+          "kcal" : 297,
           "name" : "Repas 3-lunch",
           "prep_minutes" : 20,
           "protein_g" : 18,
           "type" : "lunch"
         },
         {
-          "carbs_g" : 144,
-          "cost_eur" : 5.2699999999999996,
-          "fat_g" : 46,
+          "carbs_g" : 154,
+          "cost_eur" : 5.5199999999999996,
+          "fat_g" : 48,
           "ingredients" : [
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.47999999999999998,
+              "cost_eur" : 0.56999999999999995,
               "food_code" : 13046,
               "name" : "Raisins secs",
-              "quantity" : 55,
+              "quantity" : 65,
               "unit" : "g",
               "unit_price_eur" : 8.7599999999999998
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.40000000000000002,
+              "cost_eur" : 0.47999999999999998,
               "food_code" : 26271,
               "name" : "Pizza kebab  préemballée",
-              "quantity" : 50,
+              "quantity" : 60,
               "unit" : "ml",
               "unit_price_eur" : 8
             },
@@ -4077,18 +4085,18 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 3.0600000000000001,
+              "cost_eur" : 3.1400000000000001,
               "food_code" : 26005,
               "name" : "Caviar  semi-conserve",
-              "quantity" : 205,
+              "quantity" : 210,
               "unit" : "g",
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 1336,
+          "kcal" : 1402,
           "name" : "Repas 3-snack",
           "prep_minutes" : 20,
-          "protein_g" : 77,
+          "protein_g" : 79,
           "type" : "snack"
         },
         {
@@ -4139,8 +4147,8 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +655 kcal, glucides +58 g, lipides +19 g. Change la composition des repas pour corriger ces écarts.",
-      "over_budget_feedback" : "Proposition précédente : 74.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Caviar  semi-conserve 3.06 €, Cumin 2.63 €, Œufs 1.97 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +726 kcal, glucides +68 g, lipides +21 g. Change la composition des repas pour corriger ces écarts.",
+      "over_budget_feedback" : "Proposition précédente : 74.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Caviar  semi-conserve 3.14 €, Cumin 2.63 €, Œufs 1.97 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
           "Lait (lait, fromage, etc.)"
@@ -4221,7 +4229,7 @@
               },
               {
                 "name" : "Lait concentré sans sucres ajoutés  entier",
-                "quantity" : 230,
+                "quantity" : 235,
                 "unit" : "g"
               }
             ],
@@ -4294,17 +4302,17 @@
           {
             "carbs_g" : 24,
             "fat_g" : 14,
-            "kcal" : 292,
+            "kcal" : 297,
             "name" : "Repas 3-lunch",
             "protein_g" : 18,
             "type" : "lunch"
           },
           {
-            "carbs_g" : 144,
-            "fat_g" : 46,
-            "kcal" : 1336,
+            "carbs_g" : 154,
+            "fat_g" : 48,
+            "kcal" : 1402,
             "name" : "Repas 3-snack",
-            "protein_g" : 77,
+            "protein_g" : 79,
             "type" : "snack"
           },
           {
@@ -4347,7 +4355,7 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 45.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 74.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Caviar  semi-conserve 3.06 €, Cumin 2.63 €, Œufs 1.97 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 74.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Caviar  semi-conserve 3.14 €, Cumin 2.63 €, Œufs 1.97 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
           "fat_g" : 0,
@@ -5336,6 +5344,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -7943,6 +7955,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -10250,6 +10266,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -10864,7 +10884,7 @@
               },
               {
                 "name" : "saumon",
-                "quantity" : 70,
+                "quantity" : 60,
                 "unit" : "g"
               }
             ],
@@ -10884,8 +10904,8 @@
       "meals" : [
         {
           "carbs_g" : 56,
-          "cost_eur" : 1.74,
-          "fat_g" : 64,
+          "cost_eur" : 1.5900000000000001,
+          "fat_g" : 63,
           "ingredients" : [
             {
               "aisle" : "surgeles",
@@ -10908,18 +10928,18 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 1.05,
+              "cost_eur" : 0.90000000000000002,
               "food_code" : 26036,
               "name" : "saumon",
-              "quantity" : 70,
+              "quantity" : 60,
               "unit" : "g",
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 938,
+          "kcal" : 919,
           "name" : "Repas 9-breakfast",
           "prep_minutes" : 20,
-          "protein_g" : 32,
+          "protein_g" : 30,
           "type" : "breakfast"
         },
         {
@@ -11064,7 +11084,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +443 kcal, protéines -29 g, lipides +38 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +424 kcal, protéines -31 g, lipides +37 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 80.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 6.18 €, raisins secs 3.50 €, Crêpe ou galette béchamel  jambon et fromage 1.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -11113,7 +11133,7 @@
               },
               {
                 "name" : "saumon",
-                "quantity" : 70,
+                "quantity" : 60,
                 "unit" : "g"
               }
             ],
@@ -11386,10 +11406,10 @@
         "existing_day_meals" : [
           {
             "carbs_g" : 56,
-            "fat_g" : 64,
-            "kcal" : 938,
+            "fat_g" : 63,
+            "kcal" : 919,
             "name" : "Repas 9-breakfast",
-            "protein_g" : 32,
+            "protein_g" : 30,
             "type" : "breakfast"
           },
           {
@@ -11449,7 +11469,7 @@
           "carbs_g" : 4,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 29
+          "protein_g" : 31
         },
         "targets" : {
           "carbs_g" : 210,
@@ -12629,6 +12649,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -15204,6 +15228,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -17450,6 +17478,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -19853,6 +19885,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -20671,16 +20707,16 @@
           "type" : "lunch"
         },
         {
-          "carbs_g" : 103,
-          "cost_eur" : 4.2699999999999996,
-          "fat_g" : 13,
+          "carbs_g" : 82,
+          "cost_eur" : 3.3300000000000001,
+          "fat_g" : 8,
           "ingredients" : [
             {
               "aisle" : "fruits_legumes",
-              "cost_eur" : 2.5699999999999998,
+              "cost_eur" : 1.6299999999999999,
               "food_code" : 11081,
               "name" : "epices",
-              "quantity" : 150,
+              "quantity" : 95,
               "unit" : "g",
               "unit_price_eur" : 17.149999999999999
             },
@@ -20704,10 +20740,10 @@
               "unit_price_eur" : 3.9900000000000002
             }
           ],
-          "kcal" : 713,
+          "kcal" : 533,
           "name" : "Repas 17-snack",
           "prep_minutes" : 20,
-          "protein_g" : 22,
+          "protein_g" : 15,
           "type" : "snack"
         },
         {
@@ -20758,8 +20794,8 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : protéines -68 g, glucides +64 g, lipides +12 g. Change la composition des repas pour corriger ces écarts.",
-      "over_budget_feedback" : "Proposition précédente : 88.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 2.57 €, Poires 1.38 €, Paëlla (poulet fruit de mer  chorizo 1.28 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : protéines -75 g, glucides +43 g. Change la composition des repas pour corriger ces écarts.",
+      "over_budget_feedback" : "Proposition précédente : 88.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 1.63 €, Poires 1.38 €, Paëlla (poulet fruit de mer  chorizo 1.28 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
 
@@ -21146,11 +21182,11 @@
             "type" : "lunch"
           },
           {
-            "carbs_g" : 103,
-            "fat_g" : 13,
-            "kcal" : 713,
+            "carbs_g" : 82,
+            "fat_g" : 8,
+            "kcal" : 533,
             "name" : "Repas 17-snack",
-            "protein_g" : 22,
+            "protein_g" : 15,
             "type" : "snack"
           },
           {
@@ -21189,12 +21225,12 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 75.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 88.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 2.57 €, Poires 1.38 €, Paëlla (poulet fruit de mer  chorizo 1.28 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 88.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : epices 1.63 €, Poires 1.38 €, Paëlla (poulet fruit de mer  chorizo 1.28 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
           "fat_g" : 0,
-          "kcal" : 62,
-          "protein_g" : 68
+          "kcal" : 242,
+          "protein_g" : 75
         },
         "targets" : {
           "carbs_g" : 210,
@@ -22022,6 +22058,10 @@
           "Riz au thon"
         ],
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -23890,9 +23930,9 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 43,
-          "cost_eur" : 2.1099999999999999,
-          "fat_g" : 28,
+          "carbs_g" : 42,
+          "cost_eur" : 2.0699999999999998,
+          "fat_g" : 27,
           "ingredients" : [
             {
               "aisle" : "epicerie",
@@ -23905,10 +23945,10 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.52000000000000002,
+              "cost_eur" : 0.47999999999999998,
               "food_code" : 25648,
               "name" : "Wrap jambon crudités",
-              "quantity" : 65,
+              "quantity" : 60,
               "unit" : "g",
               "unit_price_eur" : 8
             },
@@ -23931,7 +23971,7 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 493,
+          "kcal" : 481,
           "name" : "Repas 20-lunch",
           "prep_minutes" : 20,
           "protein_g" : 13,
@@ -24033,7 +24073,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : glucides -29 g, lipides +10 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : glucides -30 g, lipides +9 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 91.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : crevettes 7.60 €, epices 4.12 €, Feuilleté ou friand jambon fromage  préemballé 1.84 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -24135,7 +24175,7 @@
               },
               {
                 "name" : "Wrap jambon crudités",
-                "quantity" : 65,
+                "quantity" : 60,
                 "unit" : "g"
               },
               {
@@ -24421,6 +24461,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -24432,9 +24476,9 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 43,
-            "fat_g" : 28,
-            "kcal" : 493,
+            "carbs_g" : 42,
+            "fat_g" : 27,
+            "kcal" : 481,
             "name" : "Repas 20-lunch",
             "protein_g" : 13,
             "type" : "lunch"
@@ -24506,7 +24550,7 @@
         },
         "previous_attempt_feedback" : "Proposition précédente : 91.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : crevettes 7.60 €, epices 4.12 €, Feuilleté ou friand jambon fromage  préemballé 1.84 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
-          "carbs_g" : 29,
+          "carbs_g" : 30,
           "fat_g" : 0,
           "kcal" : 0,
           "protein_g" : 15
@@ -24840,7 +24884,7 @@
               },
               {
                 "name" : "Wrap jambon crudités",
-                "quantity" : 65,
+                "quantity" : 60,
                 "unit" : "g"
               },
               {
@@ -26185,7 +26229,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Paëlla (poulet fruit de mer  chorizo",
-            "quantity" : 30,
+            "quantity" : 25,
             "unit" : "g"
           },
           {
@@ -26250,7 +26294,7 @@
             "ingredients" : [
               {
                 "name" : "Paëlla (poulet fruit de mer  chorizo",
-                "quantity" : 30,
+                "quantity" : 25,
                 "unit" : "g"
               },
               {
@@ -26270,7 +26314,7 @@
               },
               {
                 "name" : "raisins secs",
-                "quantity" : 25,
+                "quantity" : 18,
                 "unit" : "ml"
               }
             ],
@@ -26289,16 +26333,16 @@
       "goal" : "bulk",
       "meals" : [
         {
-          "carbs_g" : 35,
-          "cost_eur" : 8.6699999999999999,
+          "carbs_g" : 28,
+          "cost_eur" : 8.5700000000000003,
           "fat_g" : 5,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.23999999999999999,
+              "cost_eur" : 0.20000000000000001,
               "food_code" : 25242,
               "name" : "Paëlla (poulet fruit de mer  chorizo",
-              "quantity" : 30,
+              "quantity" : 25,
               "unit" : "g",
               "unit_price_eur" : 8
             },
@@ -26333,23 +26377,23 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.22,
+              "cost_eur" : 0.16,
               "food_code" : 13046,
               "name" : "raisins secs",
-              "quantity" : 25,
+              "quantity" : 18,
               "unit" : "ml",
               "unit_price_eur" : 8.7599999999999998
             }
           ],
-          "kcal" : 406,
+          "kcal" : 376,
           "name" : "Repas 22-breakfast",
           "prep_minutes" : 20,
-          "protein_g" : 50,
+          "protein_g" : 49,
           "type" : "breakfast"
         },
         {
           "carbs_g" : 8,
-          "cost_eur" : 11.68,
+          "cost_eur" : 11.609999999999999,
           "fat_g" : 36,
           "ingredients" : [
             {
@@ -26372,10 +26416,10 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 1.3400000000000001,
+              "cost_eur" : 1.27,
               "food_code" : 40102,
               "name" : "Foie  agneau",
-              "quantity" : 90,
+              "quantity" : 85,
               "unit" : "g",
               "unit_price_eur" : 14.94
             },
@@ -26389,10 +26433,10 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 690,
+          "kcal" : 683,
           "name" : "Repas 22-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 42,
+          "protein_g" : 41,
           "type" : "lunch"
         },
         {
@@ -26501,7 +26545,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : glucides -67 g, lipides +10 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : glucides -74 g, lipides +10 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 93.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Curry en poudre 9.87 €, Steak de bœuf 6.66 €, Lieu ou colin d'Alaska  fumé 4.40 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -26567,7 +26611,7 @@
             "ingredients" : [
               {
                 "name" : "Paëlla (poulet fruit de mer  chorizo",
-                "quantity" : 30,
+                "quantity" : 25,
                 "unit" : "g"
               },
               {
@@ -26588,7 +26632,7 @@
               },
               {
                 "name" : "raisins secs",
-                "quantity" : 25,
+                "quantity" : 18,
                 "unit" : "ml"
               }
             ],
@@ -26613,7 +26657,7 @@
               },
               {
                 "name" : "Foie  agneau",
-                "quantity" : 90,
+                "quantity" : 85,
                 "unit" : "g"
               },
               {
@@ -26902,22 +26946,26 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
-            "carbs_g" : 35,
+            "carbs_g" : 28,
             "fat_g" : 5,
-            "kcal" : 406,
+            "kcal" : 376,
             "name" : "Repas 22-breakfast",
-            "protein_g" : 50,
+            "protein_g" : 49,
             "type" : "breakfast"
           },
           {
             "carbs_g" : 8,
             "fat_g" : 36,
-            "kcal" : 690,
+            "kcal" : 683,
             "name" : "Repas 22-lunch",
-            "protein_g" : 42,
+            "protein_g" : 41,
             "type" : "lunch"
           },
           {
@@ -26991,10 +27039,10 @@
         },
         "previous_attempt_feedback" : "Proposition précédente : 93.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Curry en poudre 9.87 €, Steak de bœuf 6.66 €, Lieu ou colin d'Alaska  fumé 4.40 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
-          "carbs_g" : 67,
+          "carbs_g" : 74,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 0
+          "protein_g" : 1
         },
         "targets" : {
           "carbs_g" : 210,
@@ -27240,7 +27288,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Paëlla (poulet fruit de mer  chorizo",
-            "quantity" : 30,
+            "quantity" : 25,
             "unit" : "g"
           },
           {
@@ -27305,7 +27353,7 @@
             "ingredients" : [
               {
                 "name" : "Paëlla (poulet fruit de mer  chorizo",
-                "quantity" : 30,
+                "quantity" : 25,
                 "unit" : "g"
               },
               {
@@ -27325,7 +27373,7 @@
               },
               {
                 "name" : "raisins secs",
-                "quantity" : 25,
+                "quantity" : 18,
                 "unit" : "ml"
               }
             ],
@@ -29148,6 +29196,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -31208,16 +31260,16 @@
           "type" : "lunch"
         },
         {
-          "carbs_g" : 43,
-          "cost_eur" : 1.8999999999999999,
-          "fat_g" : 14,
+          "carbs_g" : 40,
+          "cost_eur" : 1.8400000000000001,
+          "fat_g" : 13,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.68999999999999995,
+              "cost_eur" : 0.63,
               "food_code" : 19684,
               "name" : "Oeufs au lait  rayon frais",
-              "quantity" : 235,
+              "quantity" : 215,
               "unit" : "g",
               "unit_price_eur" : 2.9199999999999999
             },
@@ -31240,16 +31292,16 @@
               "unit_price_eur" : 8
             }
           ],
-          "kcal" : 357,
+          "kcal" : 332,
           "name" : "Repas 26-snack",
           "prep_minutes" : 20,
-          "protein_g" : 14,
+          "protein_g" : 13,
           "type" : "snack"
         },
         {
-          "carbs_g" : 174,
-          "cost_eur" : 4.9000000000000004,
-          "fat_g" : 18,
+          "carbs_g" : 162,
+          "cost_eur" : 4.6200000000000001,
+          "fat_g" : 17,
           "ingredients" : [
             {
               "aisle" : "autre",
@@ -31262,10 +31314,10 @@
             },
             {
               "aisle" : "autre",
-              "cost_eur" : 2.9199999999999999,
+              "cost_eur" : 2.7400000000000002,
               "food_code" : 20986,
               "name" : "Kombu royal (Saccharina latissima)  séché ou déshydraté",
-              "quantity" : 170,
+              "quantity" : 160,
               "unit" : "g",
               "unit_price_eur" : 17.149999999999999
             },
@@ -31280,19 +31332,19 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.56000000000000005,
+              "cost_eur" : 0.52000000000000002,
               "food_code" : 20181,
               "name" : "Panais  cru",
-              "quantity" : 140,
+              "quantity" : 130,
               "unit" : "g",
               "unit_price_eur" : 3.9900000000000002
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.78000000000000003,
+              "cost_eur" : 0.71999999999999997,
               "food_code" : 13111,
               "name" : "Pomme  sèche",
-              "quantity" : 195,
+              "quantity" : 180,
               "unit" : "g",
               "unit_price_eur" : 3.9900000000000002
             },
@@ -31306,15 +31358,15 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 1116,
+          "kcal" : 1052,
           "name" : "Repas 26-dinner",
           "prep_minutes" : 20,
-          "protein_g" : 24,
+          "protein_g" : 22,
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +908 kcal, protéines -53 g, glucides +107 g. Change la composition des repas pour corriger ces écarts.",
-      "over_budget_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +819 kcal, protéines -56 g, glucides +92 g. Change la composition des repas pour corriger ces écarts.",
+      "over_budget_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Nougat glacé 2.85 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
 
@@ -31470,7 +31522,7 @@
           "ingredients" : [
             {
               "name" : "Oeufs au lait  rayon frais",
-              "quantity" : 235,
+              "quantity" : 215,
               "unit" : "g"
             },
             {
@@ -31719,6 +31771,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -31738,19 +31794,19 @@
             "type" : "lunch"
           },
           {
-            "carbs_g" : 43,
-            "fat_g" : 14,
-            "kcal" : 357,
+            "carbs_g" : 40,
+            "fat_g" : 13,
+            "kcal" : 332,
             "name" : "Repas 26-snack",
-            "protein_g" : 14,
+            "protein_g" : 13,
             "type" : "snack"
           },
           {
-            "carbs_g" : 174,
-            "fat_g" : 18,
-            "kcal" : 1116,
+            "carbs_g" : 162,
+            "fat_g" : 17,
+            "kcal" : 1052,
             "name" : "Repas 26-dinner",
-            "protein_g" : 24,
+            "protein_g" : 22,
             "type" : "dinner"
           }
         ],
@@ -31821,12 +31877,12 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Nougat glacé 2.85 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
-          "fat_g" : 0,
+          "fat_g" : 1,
           "kcal" : 0,
-          "protein_g" : 53
+          "protein_g" : 56
         },
         "targets" : {
           "carbs_g" : 210,
@@ -32146,7 +32202,7 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 80.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 97.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noix 2.92 €, Kombu royal (Saccharina latissima)  séché ou déshydraté 2.92 €, Nougat glacé 2.85 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "recipes_to_include" : [
           {
             "ingredients" : [
@@ -34069,6 +34125,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -34656,7 +34716,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Biscuit sec  sablé",
-            "quantity" : 150,
+            "quantity" : 170,
             "unit" : "g"
           },
           {
@@ -34696,7 +34756,7 @@
             "ingredients" : [
               {
                 "name" : "Biscuit sec  sablé",
-                "quantity" : 150,
+                "quantity" : 170,
                 "unit" : "g"
               },
               {
@@ -34706,7 +34766,7 @@
               },
               {
                 "name" : "Mousse à la crème de marrons  rayon frais",
-                "quantity" : 105,
+                "quantity" : 125,
                 "unit" : "g"
               }
             ],
@@ -34725,16 +34785,16 @@
       "goal" : "recomp",
       "meals" : [
         {
-          "carbs_g" : 144,
-          "cost_eur" : 2.2799999999999998,
-          "fat_g" : 41,
+          "carbs_g" : 163,
+          "cost_eur" : 2.4900000000000002,
+          "fat_g" : 47,
           "ingredients" : [
             {
               "aisle" : "fruits_legumes",
-              "cost_eur" : 1.0900000000000001,
+              "cost_eur" : 1.24,
               "food_code" : 24038,
               "name" : "Biscuit sec  sablé",
-              "quantity" : 150,
+              "quantity" : 170,
               "unit" : "g",
               "unit_price_eur" : 7.2699999999999996
             },
@@ -34749,23 +34809,23 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.31,
+              "cost_eur" : 0.37,
               "food_code" : 19852,
               "name" : "Mousse à la crème de marrons  rayon frais",
-              "quantity" : 105,
+              "quantity" : 125,
               "unit" : "g",
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 1043,
+          "kcal" : 1184,
           "name" : "Repas 29-breakfast",
           "prep_minutes" : 20,
-          "protein_g" : 16,
+          "protein_g" : 18,
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 27,
-          "cost_eur" : 3,
+          "carbs_g" : 31,
+          "cost_eur" : 2.9399999999999999,
           "fat_g" : 2,
           "ingredients" : [
             {
@@ -34779,27 +34839,27 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 2.4700000000000002,
+              "cost_eur" : 2.3900000000000001,
               "food_code" : 10031,
               "name" : "Écrevisse  cuite",
-              "quantity" : 165,
+              "quantity" : 160,
               "unit" : "g",
               "unit_price_eur" : 14.94
             },
             {
               "aisle" : "surgeles",
-              "cost_eur" : 0.13,
+              "cost_eur" : 0.14999999999999999,
               "food_code" : 9681,
               "name" : "Graine de couscous (semoule de blé dur précuite)  à cuire",
-              "quantity" : 35,
+              "quantity" : 40,
               "unit" : "g",
               "unit_price_eur" : 3.7799999999999998
             }
           ],
-          "kcal" : 279,
+          "kcal" : 294,
           "name" : "Repas 29-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 35,
+          "protein_g" : 34,
           "type" : "lunch"
         },
         {
@@ -34860,7 +34920,7 @@
         },
         {
           "carbs_g" : 30,
-          "cost_eur" : 6.0899999999999999,
+          "cost_eur" : 5.9900000000000002,
           "fat_g" : 31,
           "ingredients" : [
             {
@@ -34892,10 +34952,10 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 2.6600000000000001,
+              "cost_eur" : 2.5600000000000001,
               "food_code" : 6250,
               "name" : "Steak haché 5%",
-              "quantity" : 135,
+              "quantity" : 130,
               "unit" : "g",
               "unit_price_eur" : 19.719999999999999
             },
@@ -34909,15 +34969,15 @@
               "unit_price_eur" : 8
             }
           ],
-          "kcal" : 639,
+          "kcal" : 632,
           "name" : "Repas 29-dinner",
           "prep_minutes" : 20,
-          "protein_g" : 55,
+          "protein_g" : 53,
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +532 kcal, glucides +41 g, lipides +18 g. Change la composition des repas pour corriger ces écarts.",
-      "over_budget_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.66 €, Écrevisse  cuite 2.47 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +681 kcal, protéines -16 g, glucides +64 g, lipides +24 g. Change la composition des repas pour corriger ces écarts.",
+      "over_budget_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.56 €, Écrevisse  cuite 2.39 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
 
@@ -34955,7 +35015,7 @@
             "ingredients" : [
               {
                 "name" : "Biscuit sec  sablé",
-                "quantity" : 150,
+                "quantity" : 170,
                 "unit" : "g"
               },
               {
@@ -34965,7 +35025,7 @@
               },
               {
                 "name" : "Mousse à la crème de marrons  rayon frais",
-                "quantity" : 105,
+                "quantity" : 125,
                 "unit" : "g"
               }
             ],
@@ -34984,12 +35044,12 @@
               },
               {
                 "name" : "Écrevisse  cuite",
-                "quantity" : 165,
+                "quantity" : 160,
                 "unit" : "g"
               },
               {
                 "name" : "Graine de couscous (semoule de blé dur précuite)  à cuire",
-                "quantity" : 35,
+                "quantity" : 40,
                 "unit" : "g"
               }
             ],
@@ -35021,12 +35081,12 @@
             },
             {
               "name" : "Écrevisse  cuite",
-              "quantity" : 165,
+              "quantity" : 160,
               "unit" : "g"
             },
             {
               "name" : "Graine de couscous (semoule de blé dur précuite)  à cuire",
-              "quantity" : 35,
+              "quantity" : 40,
               "unit" : "g"
             }
           ],
@@ -35268,19 +35328,19 @@
         "day_offset" : 2,
         "existing_day_meals" : [
           {
-            "carbs_g" : 144,
-            "fat_g" : 41,
-            "kcal" : 1043,
+            "carbs_g" : 163,
+            "fat_g" : 47,
+            "kcal" : 1184,
             "name" : "Repas 29-breakfast",
-            "protein_g" : 16,
+            "protein_g" : 18,
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 27,
+            "carbs_g" : 31,
             "fat_g" : 2,
-            "kcal" : 279,
+            "kcal" : 294,
             "name" : "Repas 29-lunch",
-            "protein_g" : 35,
+            "protein_g" : 34,
             "type" : "lunch"
           },
           {
@@ -35294,9 +35354,9 @@
           {
             "carbs_g" : 30,
             "fat_g" : 31,
-            "kcal" : 639,
+            "kcal" : 632,
             "name" : "Repas 29-dinner",
-            "protein_g" : 55,
+            "protein_g" : 53,
             "type" : "dinner"
           }
         ],
@@ -35327,12 +35387,12 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 61.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.66 €, Écrevisse  cuite 2.47 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.56 €, Écrevisse  cuite 2.39 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 15
+          "protein_g" : 16
         },
         "targets" : {
           "carbs_g" : 210,
@@ -35578,7 +35638,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Biscuit sec  sablé",
-            "quantity" : 150,
+            "quantity" : 170,
             "unit" : "g"
           },
           {
@@ -35617,7 +35677,7 @@
             "ingredients" : [
               {
                 "name" : "Biscuit sec  sablé",
-                "quantity" : 150,
+                "quantity" : 170,
                 "unit" : "g"
               },
               {
@@ -35627,7 +35687,7 @@
               },
               {
                 "name" : "Mousse à la crème de marrons  rayon frais",
-                "quantity" : 105,
+                "quantity" : 125,
                 "unit" : "g"
               }
             ],
@@ -35643,12 +35703,12 @@
               },
               {
                 "name" : "Écrevisse  cuite",
-                "quantity" : 165,
+                "quantity" : 160,
                 "unit" : "g"
               },
               {
                 "name" : "Graine de couscous (semoule de blé dur précuite)  à cuire",
-                "quantity" : 35,
+                "quantity" : 40,
                 "unit" : "g"
               }
             ],
@@ -36472,6 +36532,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -37189,25 +37253,25 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 44,
-          "cost_eur" : 2.4100000000000001,
+          "carbs_g" : 65,
+          "cost_eur" : 2.48,
           "fat_g" : 23,
           "ingredients" : [
             {
               "aisle" : "boulangerie",
-              "cost_eur" : 0.17999999999999999,
+              "cost_eur" : 0.34000000000000002,
               "food_code" : 20525,
               "name" : "Haricots rouges secs",
-              "quantity" : 50,
+              "quantity" : 95,
               "unit" : "g",
               "unit_price_eur" : 3.5600000000000001
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.29999999999999999,
+              "cost_eur" : 0.28000000000000003,
               "food_code" : 12110,
               "name" : "Comté",
-              "quantity" : 19,
+              "quantity" : 18,
               "unit" : "ml",
               "unit_price_eur" : 15.529999999999999
             },
@@ -37223,27 +37287,27 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.28000000000000003,
+              "cost_eur" : 0.27000000000000002,
               "food_code" : 22050,
               "name" : "Oeuf de caille  cru",
-              "quantity" : 19,
+              "quantity" : 18,
               "unit" : "g",
               "unit_price_eur" : 14.94
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 1.1899999999999999,
+              "cost_eur" : 1.1299999999999999,
               "food_code" : 26096,
               "name" : "Maquereau  filet sauce moutarde",
-              "quantity" : 95,
+              "quantity" : 90,
               "unit" : "g",
               "unit_price_eur" : 12.539999999999999
             }
           ],
-          "kcal" : 622,
+          "kcal" : 747,
           "name" : "Repas 31-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 51,
+          "protein_g" : 60,
           "type" : "lunch"
         },
         {
@@ -37403,12 +37467,12 @@
             "ingredients" : [
               {
                 "name" : "Haricots rouges secs",
-                "quantity" : 50,
+                "quantity" : 95,
                 "unit" : "g"
               },
               {
                 "name" : "Comté",
-                "quantity" : 19,
+                "quantity" : 18,
                 "unit" : "ml"
               },
               {
@@ -37418,12 +37482,12 @@
               },
               {
                 "name" : "Oeuf de caille  cru",
-                "quantity" : 19,
+                "quantity" : 18,
                 "unit" : "g"
               },
               {
                 "name" : "Maquereau  filet sauce moutarde",
-                "quantity" : 95,
+                "quantity" : 90,
                 "unit" : "g"
               }
             ],
@@ -37716,11 +37780,11 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 44,
+            "carbs_g" : 65,
             "fat_g" : 23,
-            "kcal" : 622,
+            "kcal" : 747,
             "name" : "Repas 31-lunch",
-            "protein_g" : 51,
+            "protein_g" : 60,
             "type" : "lunch"
           },
           {
@@ -37771,10 +37835,10 @@
         },
         "previous_attempt_feedback" : "Proposition précédente : 102.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Maquereau en boîte 4.48 €, Gâteau moelleux sans gluten (cake  brownie…) 3.64 €, Gluten de blé (seitan maison) 2.73 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
-          "carbs_g" : 16,
+          "carbs_g" : 0,
           "fat_g" : 3,
-          "kcal" : 129,
-          "protein_g" : 10
+          "kcal" : 4,
+          "protein_g" : 1
         },
         "targets" : {
           "carbs_g" : 210,
@@ -38323,7 +38387,7 @@
           },
           {
             "name" : "Patates douces",
-            "quantity" : 230,
+            "quantity" : 240,
             "unit" : "g"
           }
         ],
@@ -38384,7 +38448,7 @@
               },
               {
                 "name" : "Patates douces",
-                "quantity" : 230,
+                "quantity" : 240,
                 "unit" : "g"
               },
               {
@@ -38413,8 +38477,8 @@
       "goal" : "recomp",
       "meals" : [
         {
-          "carbs_g" : 64,
-          "cost_eur" : 4.9100000000000001,
+          "carbs_g" : 66,
+          "cost_eur" : 4.9400000000000004,
           "fat_g" : 24,
           "ingredients" : [
             {
@@ -38428,10 +38492,10 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.68999999999999995,
+              "cost_eur" : 0.71999999999999997,
               "food_code" : 4101,
               "name" : "Patates douces",
-              "quantity" : 230,
+              "quantity" : 240,
               "unit" : "g",
               "unit_price_eur" : 2.9900000000000002
             },
@@ -38454,15 +38518,15 @@
               "unit_price_eur" : 3.98
             }
           ],
-          "kcal" : 580,
+          "kcal" : 588,
           "name" : "Repas 32-breakfast",
           "prep_minutes" : 20,
           "protein_g" : 21,
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 118,
-          "cost_eur" : 2.1600000000000001,
+          "carbs_g" : 122,
+          "cost_eur" : 2.2200000000000002,
           "fat_g" : 34,
           "ingredients" : [
             {
@@ -38486,15 +38550,15 @@
             },
             {
               "aisle" : "fruits_legumes",
-              "cost_eur" : 0.73999999999999999,
+              "cost_eur" : 0.80000000000000004,
               "food_code" : 7352,
               "name" : "galettes riz",
-              "quantity" : 60,
+              "quantity" : 65,
               "unit" : "g",
               "unit_price_eur" : 12.31
             }
           ],
-          "kcal" : 833,
+          "kcal" : 852,
           "name" : "Repas 32-lunch",
           "prep_minutes" : 20,
           "protein_g" : 13,
@@ -38547,8 +38611,8 @@
           "type" : "snack"
         },
         {
-          "carbs_g" : 88,
-          "cost_eur" : 2.5,
+          "carbs_g" : 92,
+          "cost_eur" : 2.52,
           "fat_g" : 17,
           "ingredients" : [
             {
@@ -38571,22 +38635,22 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 0.46999999999999997,
+              "cost_eur" : 0.48999999999999999,
               "food_code" : 9380,
               "name" : "Sarrasin complet  cru",
-              "quantity" : 125,
+              "quantity" : 130,
               "unit" : "g",
               "unit_price_eur" : 3.7799999999999998
             }
           ],
-          "kcal" : 836,
+          "kcal" : 854,
           "name" : "Repas 32-dinner",
           "prep_minutes" : 20,
           "protein_g" : 79,
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +634 kcal, glucides +110 g, lipides +19 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +679 kcal, glucides +120 g, lipides +19 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 103.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Poivre 19.73 €, Cumin 3.62 €, Cuisses de poulet 1.96 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -38652,7 +38716,7 @@
               },
               {
                 "name" : "Patates douces",
-                "quantity" : 230,
+                "quantity" : 240,
                 "unit" : "g"
               },
               {
@@ -38686,7 +38750,7 @@
               },
               {
                 "name" : "galettes riz",
-                "quantity" : 60,
+                "quantity" : 65,
                 "unit" : "g"
               }
             ],
@@ -38719,7 +38783,7 @@
             },
             {
               "name" : "Patates douces",
-              "quantity" : 230,
+              "quantity" : 240,
               "unit" : "g"
             },
             {
@@ -38956,20 +39020,24 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
-            "carbs_g" : 64,
+            "carbs_g" : 66,
             "fat_g" : 24,
-            "kcal" : 580,
+            "kcal" : 588,
             "name" : "Repas 32-breakfast",
             "protein_g" : 21,
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 118,
+            "carbs_g" : 122,
             "fat_g" : 34,
-            "kcal" : 833,
+            "kcal" : 852,
             "name" : "Repas 32-lunch",
             "protein_g" : 13,
             "type" : "lunch"
@@ -38983,9 +39051,9 @@
             "type" : "snack"
           },
           {
-            "carbs_g" : 88,
+            "carbs_g" : 92,
             "fat_g" : 17,
-            "kcal" : 836,
+            "kcal" : 854,
             "name" : "Repas 32-dinner",
             "protein_g" : 79,
             "type" : "dinner"
@@ -39283,7 +39351,7 @@
           },
           {
             "name" : "Patates douces",
-            "quantity" : 230,
+            "quantity" : 240,
             "unit" : "g"
           }
         ],
@@ -39344,7 +39412,7 @@
               },
               {
                 "name" : "Patates douces",
-                "quantity" : 230,
+                "quantity" : 240,
                 "unit" : "g"
               },
               {
@@ -39375,7 +39443,7 @@
               },
               {
                 "name" : "galettes riz",
-                "quantity" : 60,
+                "quantity" : 65,
                 "unit" : "g"
               }
             ],
@@ -40973,6 +41041,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -43028,9 +43100,9 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 8,
-          "cost_eur" : 2.9199999999999999,
-          "fat_g" : 10,
+          "carbs_g" : 10,
+          "cost_eur" : 2.9500000000000002,
+          "fat_g" : 11,
           "ingredients" : [
             {
               "aisle" : "viande_poisson",
@@ -43043,10 +43115,10 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.059999999999999998,
+              "cost_eur" : 0.089999999999999997,
               "food_code" : 39250,
               "name" : "Mousse aux fruits  au fromage frais",
-              "quantity" : 20,
+              "quantity" : 30,
               "unit" : "g",
               "unit_price_eur" : 2.9199999999999999
             },
@@ -43060,7 +43132,7 @@
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 271,
+          "kcal" : 285,
           "name" : "Repas 36-lunch",
           "prep_minutes" : 20,
           "protein_g" : 33,
@@ -43160,7 +43232,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal -518 kcal, protéines -28 g, glucides -52 g, lipides -16 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal -504 kcal, protéines -28 g, glucides -50 g, lipides -15 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 107.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Préparation culinaire à base de soja  type \"crème de soja\" 4.12 €, Poule  viande crue 1.94 €, Œuf dur 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -43255,7 +43327,7 @@
               },
               {
                 "name" : "Mousse aux fruits  au fromage frais",
-                "quantity" : 20,
+                "quantity" : 30,
                 "unit" : "g"
               },
               {
@@ -43487,6 +43559,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {
@@ -43498,9 +43574,9 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 8,
-            "fat_g" : 10,
-            "kcal" : 271,
+            "carbs_g" : 10,
+            "fat_g" : 11,
+            "kcal" : 285,
             "name" : "Repas 36-lunch",
             "protein_g" : 33,
             "type" : "lunch"
@@ -43572,9 +43648,9 @@
         },
         "previous_attempt_feedback" : "Proposition précédente : 107.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Préparation culinaire à base de soja  type \"crème de soja\" 4.12 €, Poule  viande crue 1.94 €, Œuf dur 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
-          "carbs_g" : 52,
-          "fat_g" : 16,
-          "kcal" : 518,
+          "carbs_g" : 50,
+          "fat_g" : 15,
+          "kcal" : 504,
           "protein_g" : 28
         },
         "targets" : {
@@ -44191,16 +44267,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 103,
-          "cost_eur" : 2.2799999999999998,
-          "fat_g" : 27,
+          "carbs_g" : 146,
+          "cost_eur" : 3.2400000000000002,
+          "fat_g" : 41,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.88,
+              "cost_eur" : 1.3200000000000001,
               "food_code" : 7812,
               "name" : "Fougasse  garnie",
-              "quantity" : 110,
+              "quantity" : 165,
               "unit" : "g",
               "unit_price_eur" : 8
             },
@@ -44216,18 +44292,18 @@
             },
             {
               "aisle" : "surgeles",
-              "cost_eur" : 0.95999999999999996,
+              "cost_eur" : 1.48,
               "food_code" : 25522,
               "name" : "Sandwich (aliment moyen)",
-              "quantity" : 120,
+              "quantity" : 185,
               "unit" : "g",
               "unit_price_eur" : 8
             }
           ],
-          "kcal" : 770,
+          "kcal" : 1128,
           "name" : "Repas 37-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 26,
+          "protein_g" : 39,
           "type" : "lunch"
         },
         {
@@ -44326,7 +44402,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : protéines -35 g, glucides +43 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +455 kcal, protéines -22 g, glucides +86 g, lipides +15 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 108.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Saumon fumé 7.43 €, ail 4.49 €, Graines de chia 3.49 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -44397,7 +44473,7 @@
             "ingredients" : [
               {
                 "name" : "Fougasse  garnie",
-                "quantity" : 110,
+                "quantity" : 165,
                 "unit" : "g"
               },
               {
@@ -44407,7 +44483,7 @@
               },
               {
                 "name" : "Sandwich (aliment moyen)",
-                "quantity" : 120,
+                "quantity" : 185,
                 "unit" : "g"
               }
             ],
@@ -44434,7 +44510,7 @@
           "ingredients" : [
             {
               "name" : "Fougasse  garnie",
-              "quantity" : 110,
+              "quantity" : 165,
               "unit" : "g"
             },
             {
@@ -44444,7 +44520,7 @@
             },
             {
               "name" : "Sandwich (aliment moyen)",
-              "quantity" : 120,
+              "quantity" : 185,
               "unit" : "g"
             }
           ],
@@ -44695,11 +44771,11 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 103,
-            "fat_g" : 27,
-            "kcal" : 770,
+            "carbs_g" : 146,
+            "fat_g" : 41,
+            "kcal" : 1128,
             "name" : "Repas 37-lunch",
-            "protein_g" : 26,
+            "protein_g" : 39,
             "type" : "lunch"
           },
           {
@@ -44753,7 +44829,7 @@
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 35
+          "protein_g" : 22
         },
         "targets" : {
           "carbs_g" : 210,
@@ -45784,6 +45860,10 @@
           ]
         },
         "cost_limit_eur" : 3.3300000000000001,
+        "cravings" : [
+          "spicy",
+          "no_cooking"
+        ],
         "day_offset" : 2,
         "existing_day_meals" : [
           {

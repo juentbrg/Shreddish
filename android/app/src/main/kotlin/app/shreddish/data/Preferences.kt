@@ -7,7 +7,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import app.shreddish.core.BudgetBasis
 import app.shreddish.core.DaySlot
 import app.shreddish.core.Diets
 import app.shreddish.core.EatingWindow
@@ -47,6 +46,7 @@ data class PreferencesEntity(
     val eatingWindowEndMinutes: Int? = null,
     val dietsJson: String = "[]",
     val dayStructureJson: String? = null,
+    /** Ancien réglage « Le budget couvre » (spec 027), retiré : colonne gardée pour le schéma Room, plus lue. */
     val budgetBasisRaw: String = "checkout",
 ) {
     fun withList(field: ListField, values: List<String>): PreferencesEntity {
@@ -116,7 +116,6 @@ data class PreferencesEntity(
             eatingWindow = eatingWindow,
             diets = list(dietsJson).mapNotNull(Diets::of),
             dayStructure = dayStructure,
-            budgetBasis = BudgetBasis.of(budgetBasisRaw),
         )
     }
 }

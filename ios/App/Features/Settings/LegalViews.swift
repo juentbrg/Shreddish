@@ -9,44 +9,60 @@ struct AIConsentView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Text("""
-                        Pour composer tes menus et rédiger les recettes, Shreddish envoie une partie de tes \
-                        données à OpenAI. OpenAI ne s'en sert pas pour entraîner ses modèles et les efface au bout \
-                        de 30 jours au plus.
-                        """)
-                }
-                ThemedSection("Envoyé") {
-                    ForEach(AIConsent.sentData, id: \.self) { Label($0, systemImage: "arrow.up.circle") }
-                }
-                ThemedSection("Jamais envoyé") {
-                    ForEach(AIConsent.neverSent, id: \.self) { Label($0, systemImage: "lock") }
-                }
-                Section {
-                    Button("J'accepte") {
-                        AIConsent.grant(at: model.clock.now)
-                        dismiss()
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .listRowBackground(Color.clear)
-                    .accessibilityIdentifier("acceptAIConsent")
-                    Button("Pas maintenant", role: .cancel) { dismiss() }
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                } footer: {
-                    ListFooter {
-                        Text("""
-                            Sans accord, l'app fonctionne sauf la génération des menus et des recettes. Retirable dans \
-                            Réglages → Confidentialité.
-                            """)
-                    }
-                }
+            AIConsentForm {
+                AIConsent.grant(at: model.clock.now)
+                dismiss()
+                // Action qui attendait l'accord relancée (ex. première génération).
+                Task { await model.resumeAfterConsent() }
+            } later: {
+                model.cancelAwaitingConsent()
+                dismiss()
             }
-            .themedList()
             .navigationTitle("Tes données et l'IA")
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+/// Contenu de l'accord : feuille avant une action IA, ou dernière étape du premier lancement.
+struct AIConsentForm: View {
+    let accept: () -> Void
+    let later: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                Text("""
+                    Pour composer tes menus et rédiger les recettes, Shreddish envoie une partie de tes \
+                    données à OpenAI. OpenAI ne s'en sert pas pour entraîner ses modèles et les efface au bout \
+                    de 30 jours au plus.
+                    """)
+            }
+            ThemedSection("Envoyé") {
+                ForEach(AIConsent.sentData, id: \.self) { Label($0, systemImage: "arrow.up.circle") }
+            }
+            ThemedSection("Jamais envoyé") {
+                ForEach(AIConsent.neverSent, id: \.self) { Label($0, systemImage: "lock") }
+            }
+            Section {
+                Button("J'accepte", action: accept)
+                    .buttonStyle(PillButtonStyle())
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("acceptAIConsent")
+                Button("Pas maintenant", role: .cancel, action: later)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("declineAIConsent")
+            } footer: {
+                ListFooter {
+                    Text("""
+                        Sans accord, l'app fonctionne sauf la génération des menus et des recettes. Retirable dans \
+                        Réglages → Confidentialité.
+                        """)
+                }
+            }
+        }
+        .themedList()
     }
 }
 

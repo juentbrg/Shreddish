@@ -23,6 +23,16 @@ Un repas qui a plu disparaît avec son planning ; impossible de le redemander à
 - FR-1408 : étapes de la recette reprises si le repas généré porte le même nom et les mêmes ingrédients
   (même unité, quantités à ±10 %) ; sinon rédigées pour les nouvelles quantités.
 - FR-1409 : génération réussie : recettes replacées retirées de l'attente ; échec : attente conservée.
+- FR-1410 (2026-12-01) : « Remplacer ce repas » ouvre « Une envie particulière ? » : envies (FR-1411) puis
+  « Autre idée, au hasard » / « Trouver une idée » (IA), ou « Ou une de tes recettes » (si au moins une). Recette
+  choisie placée sans IA : type et heure de la case gardés, portions ajustées aux macros restantes du jour, coût
+  recalculé, étapes gardées si les quantités restent à ±10 %, sinon réécrites ; annulable comme un remplacement.
+  Recettes proposées : même moment d'abord, sans allergie du foyer, régime enfreint ni aliment banni.
+- FR-1411 (2026-12-01) : envies tirées d'une liste fermée de 32 valeurs (`Craving` : épicé, rapide, asiatique,
+  poisson…) par autocomplétion (nom contenant le texte tapé, accents ignorés, 5 suggestions, 3 envies au plus) ;
+  envies contraires à un régime ou à un aliment banni jamais proposées. Envoyées à l'IA comme identifiants
+  (`cravings`, task `replace_meal`), jamais le texte tapé ; règle du prompt : à suivre au mieux, sans passer avant
+  les autres contraintes. Gardées avec l'action hors ligne. Serveur : valeurs hors liste refusées (spec 023, FR-2312).
 
 ## Hors champ
 - Création et modification d'une recette à la main (spec 017).

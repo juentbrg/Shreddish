@@ -38,11 +38,24 @@ android {
 
     buildTypes {
         // Clé OpenAI de développement (spec 009) en debug seulement, jusqu'au serveur : jamais dans un APK publié.
-        debug { buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"") }
+        debug {
+            buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"")
+            buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "false")
+        }
         release {
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
+            buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "true")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Build de test à la vitesse de l'app publiée (R8, non débogable, profils de compilation appliqués) : clé de
+        // développement, abonnement non exigé, signée avec la clé debug (s'installe par-dessus la debug, données gardées).
+        create("perf") {
+            initWith(getByName("release"))
+            buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"")
+            buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "false")
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {
@@ -158,6 +171,7 @@ dependencies {
     implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)

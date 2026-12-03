@@ -6,7 +6,6 @@ import SwiftData
 public final class Preferences {
     public static let mealsPerDayRange = 2...5
     public static let maxPrepMinutesRange = 5...90
-    public static let weeklyBudgetRange = 20.0...300.0
     public static let toleranceOptions = [0.0, 0.05, 0.10, 0.15, 0.20]
     public static let defaultTolerance = 0.10
     /// Modèle OpenAI par défaut (research R4), modifiable dans Préférences.
@@ -157,13 +156,7 @@ public final class Preferences {
         }
     }
 
-    /// Ce que couvre le budget (spec 027), réglage de l'appareil comme la structure de la journée.
-    public var budgetBasis: BudgetBasis {
-        get { BudgetBasis.stored() }
-        set { BudgetBasis.store(newValue) }
-    }
-
-    /// Façon de manger (spec 027, FR-2719), réglage de l'appareil comme la base du budget ; `nil` : automatique
+    /// Façon de manger (spec 027, FR-2719), réglage de l'appareil comme la structure de la journée ; `nil` : automatique
     /// (FR-2720), variété retenue par `Profile.variety(clock:)`.
     public var varietyChoice: Variety? {
         get { Variety.choice() }
@@ -210,7 +203,6 @@ public final class Preferences {
         constraints.eatingWindow = eatingWindow
         constraints.diets = diets
         constraints.dayStructure = dayStructure
-        constraints.budgetBasis = budgetBasis
         return constraints
     }
 }

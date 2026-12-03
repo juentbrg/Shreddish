@@ -207,10 +207,15 @@ def main(parquet, ciqual_path, foods_path, out_path):
         "columns": ["eur_per_kg", "edible_yield", "product"],
         "foods": foods, "groups": groups,
         # Produit acheté en magasin (liste de courses) : libellé, unité d'achat (g, ml, piece), poids d'une pièce, rayon,
-        # Prix : € par kg (par L) acheté, ou par pièce ; paquets en g, ml ou pièces ; périssable une fois ouvert.
+        # Prix : € par kg (par L) acheté, ou par pièce ; paquets en g, ml ou pièces ; jours où un paquet entamé reste bon
+        # ("keeps", spec 027 FR-2723 ; portions scellées : vie scellée ; tableaux de conservation USDA et universitaires,
+        # mentions des emballages, plus court retenu).
         "products": {e["id"]: [e["label"], "piece" if e.get("piece") else e.get("unit", "g"), e.get("piece", 0), e["aisle"],
                                product_price(e, priced[e["id"]][0]), packs.get(e["id"], e.get("packs", [])),
-                               1 if e.get("perishable") else 0]
+                               e["keeps"],
+                               # Vendu aussi en vrac (FR-2724) : poids d'une pièce, baisse du prix au kg en filet
+                               # (hypothèse par produit, les relevés ne séparent pas vrac et filet).
+                               [e["loose"]["piece"], e["loose"]["pack_discount"]] if e.get("loose") else []]
                      for e in entries},
         # Morceau (spec 027, achats malins calculés par l'app) : animal, forme (morceau, haché), part gardée après
         # préparation (os, peau, gras), préparation, protéines et lipides pour 100 g paré (aliment Ciqual "ref").

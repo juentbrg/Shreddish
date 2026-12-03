@@ -113,7 +113,9 @@ public enum PortionAdjuster {
     /// Facteurs bornés minimisant l'écart relatif sur protéines (prioritaires), kcal, glucides et lipides.
     static func solve(fixed: MacroTotals, levers: [MacroTotals], targets: MacroTotals) -> [Double] {
         let goals = [targets.proteinG, targets.carbsG, targets.fatG, targets.kcal]
-        let weights = [3.0, 1.0, 1.0, 2.0]
+        // Protéines puis kcal avant glucides et lipides : les kcal Ciqual comptent aussi les fibres (≈ 2 kcal/g),
+        // absentes des macros ; avec [3, 1, 1, 2], la journée dépassait la cible de 50 à 100 kcal.
+        let weights = [6.0, 1.0, 1.0, 10.0]
         func vector(_ macros: MacroTotals) -> [Double] { [macros.proteinG, macros.carbsG, macros.fatG, macros.kcal] }
         let base = vector(fixed)
         let columns = levers.map(vector)
