@@ -23,6 +23,7 @@ Semaine estimée à 60 €, ticket réel de 80 €. Trois causes :
   telle quelle. Oui : liste éditable (nom, quantité, g/ml/pièce), pré-remplie avec les paquets entamés de la
   dernière liste. Envoyée à l'IA (`ingredients_to_use`), rapprochée de Ciqual, gardée sur le planning
   (SchemaV7, `WeeklyPlan.pantryData`) et déduite des courses (« Déjà chez toi »).
+  Remplacé le 2026-12-01 dans « Planifier » par le stock (spec 027, FR-2725) ; gardé pour régénérer un jour.
 
 ## Hors champ
 - Absorption automatique des restes périssables par ajustement des portions (piste : PortionAdjuster).

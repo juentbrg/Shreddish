@@ -57,11 +57,6 @@ class Prices(context: Context, private val database: ShreddishDatabase) {
         _habitsFlow.value = ShoppingHabits.STANDARD
     }
 
-    /** Bornes du budget hebdo dans la devise locale (20 à 300 € en France). */
-    val budgetRange get() = _level.value.localBudget(20.0).._level.value.localBudget(300.0)
-
-    /** Raccourcis de budget dans la devise locale. */
-    val budgetPresets get() = listOf(40.0, 50.0, 60.0, 80.0, 100.0).map(_level.value::localBudget)
 
     /** Budget par défaut converti (55 € en France, 75 CHF en Suisse). */
     val defaultBudget get() = _level.value.localBudget(60.0)

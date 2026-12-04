@@ -1,0 +1,28 @@
+{% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
+{% if let Some(created) = created %}
+<div class="card created-code">
+  <p>Code pour <b>{{ created.label }}</b>, affiché une seule fois : copie-le maintenant.</p>
+  <p class="code-line"><code id="new-code">{{ created.code }}</code> <button class="ghost" type="button" data-copy="#new-code">Copier</button></p>
+  <p class="muted">À activer dans les 30 jours : Réglages de l'app, « Code d'invitation ».</p>
+</div>
+{% endif %}
+<div class="card scroll"><table>
+  <thead><tr><th>Personne</th><th>Code</th><th>Statut</th><th>Créé</th><th>Activé</th><th>Accès jusqu'au</th><th>Installation</th><th>Dernière IA</th><th>Actions IA</th><th></th></tr></thead>
+  <tbody>
+  {% for v in rows %}
+    <tr>
+      <td>{{ v.label }}</td>
+      <td><code>…{{ v.hint }}</code></td>
+      <td><span class="badge {{ v.status }}">{{ v.status_label }}</span></td>
+      <td>{{ v.created }}</td>
+      <td>{{ v.activated }}</td>
+      <td>{% if v.until == "–" %}{{ v.days }} j après activation{% else %}{{ v.until }}{% endif %}</td>
+      <td>{% if let Some(install) = v.install %}{% if let Some(platform) = v.platform %}<span class="badge {{ platform }}">{% if platform == "android" %}Android{% else %}iOS{% endif %}</span> {% endif %}<code title="{{ install }}">{{ install|truncate(8) }}</code>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td>{{ v.last_day }}</td>
+      <td>{{ v.actions }}</td>
+      <td>{% if v.revocable %}<button class="ghost danger" hx-post="/admin/invites/{{ v.id }}/revoke" hx-target="#invites" hx-confirm="Révoquer l'invitation de {{ v.label }} ? L'accès s'arrête aussitôt.">Révoquer</button>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  {% if rows.is_empty() %}<tr><td colspan="10" class="muted">Aucune invitation.</td></tr>{% endif %}
+  </tbody>
+</table></div>

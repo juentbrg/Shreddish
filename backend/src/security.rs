@@ -64,6 +64,8 @@ pub struct RateLimits {
     pub app: Rate,
     /// Requêtes anonymes du reste de l'API, par adresse.
     pub api: Rate,
+    /// Essais d'activation d'un code d'invitation, par installation (spec 031 FR-3107).
+    pub invites: Rate,
 }
 
 impl Default for RateLimits {
@@ -84,6 +86,7 @@ impl Default for RateLimits {
             // Un humain dans l'app ne dépasse jamais quelques requêtes par minute : 20× de marge.
             app: Rate::per_minute(300),
             api: Rate::per_minute(600),
+            invites: Rate::per_hour(10),
         }
     }
 }
@@ -298,6 +301,14 @@ pub async fn rate_limit(
     {
         if let Err(retry) = state.limiter.check(&format!("app:{install}"), limits.app) {
             tracing::warn!(rule = "app", "limite de débit atteinte");
+            return too_many(retry);
+        }
+        if path == "/v1/invites/redeem"
+            && let Err(retry) = state
+                .limiter
+                .check(&format!("invite:{install}"), limits.invites)
+        {
+            tracing::warn!(rule = "invites", "limite de débit atteinte");
             return too_many(retry);
         }
         return next.run(request).await;

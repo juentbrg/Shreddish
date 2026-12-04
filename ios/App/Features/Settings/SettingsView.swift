@@ -40,6 +40,11 @@ struct SettingsView: View {
                     row("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
                         id: "subscriptionSettings") { SubscriptionSettingsView() }
                     RowDivider()
+                    if model.server != nil {
+                        row("Code d'invitation", detail: inviteDetail, symbol: "ticket.fill", tint: Theme.accent,
+                            id: "inviteSettings") { InviteCodeView() }
+                        RowDivider()
+                    }
                     row("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
                         symbol: "lock.fill", tint: Theme.success, id: "privacySettings") { PrivacySettingsView() }
                 }
@@ -209,6 +214,14 @@ struct SettingsView: View {
         members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes")
     }
 
+    /// Fin d'accès du code d'invitation, sinon invitation à le saisir (spec 031).
+    private var inviteDetail: String {
+        guard model.subscriptions.hasServerAccess, let until = model.subscriptions.serverAccessUntil else {
+            return String(localized: "J'ai un code d'invitation")
+        }
+        return String(localized: "Accès à l'IA jusqu'au \(until.formatted(date: .abbreviated, time: .omitted))")
+    }
+
     private var subscriptionDetail: String {
         guard let active = model.subscriptions.active else { return String(localized: "Essai gratuit de 7 jours") }
         return active.isTrial ? String(localized: "Essai en cours") : String(localized: "Actif")
@@ -245,8 +258,8 @@ extension SettingsView {
         UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
         appearance = .system
         DayStructure.store(nil)
-        UserDefaults.standard.removeObject(forKey: BudgetBasis.storageKey)
         UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+        ManualStock.clear()
         UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
         UserDefaults.standard.removeObject(forKey: Variety.storageKey)
         UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)

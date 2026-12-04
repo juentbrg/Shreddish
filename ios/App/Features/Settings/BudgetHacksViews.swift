@@ -31,6 +31,9 @@ enum HackText {
             let how = hack.id == "gluten ble"
                 ? String(localized: """
                     Gluten de blé pétri avec du bouillon, 45 min de cuisson sans surveiller, une fois pour plusieurs jours.
+                    """) + " " + String(localized: """
+                    Pas de gluten en rayon ? Farine à 12 g de protéines ou plus, pétrie puis rincée à l'eau jusqu'à ne \
+                    garder que le gluten : plus long, encore moins cher.
                     """)
                 : String(localized: "Protéines de soja séchées, réhydratées 10 min dans un bouillon chaud.")
             guard let price = proteinPrice(hack), let filet = filetPrice else { return how }
@@ -131,15 +134,23 @@ struct BudgetHacksSection: View {
     }
 }
 
-/// Astuces proposées avant de générer quand le budget est sous le minimum (FR-2715) : seulement celles pas encore
-/// répondues qui baissent le minimum ; oui ou non, réponse gardée.
+/// Astuces proposées avant de générer quand le budget est serré (FR-2715) : celles pas encore répondues qui baissent le
+/// minimum, à cocher selon ce que l'utilisateur se sent de faire. Liste figée à l'ouverture (`offers`) : en cocher une
+/// ne retire pas les autres.
 struct HackOffers: View {
+    struct Offer: Equatable {
+        let id: String
+        /// Baisse du minimum estimée à l'ouverture, astuce seule.
+        let gain: Double
+    }
+
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     let days: Int
     let profile: Profile?
     let preferences: Preferences
-    /// Réponse donnée : la note du minimum se recalcule.
+    @Binding var offers: [Offer]?
+    /// Choix changé : la note du minimum se recalcule.
     let decided: () -> Void
     @State private var choices = SmartBuyChoices.all()
 
@@ -147,51 +158,69 @@ struct HackOffers: View {
     static let minGainEur = 1.0
 
     var body: some View {
-        let base = BudgetFloor.minimum(days: days, profile: profile, preferences: preferences, clock: model.clock, in: context)
-        let offers = BudgetHack.available().filter { choices[$0.id] == nil }.compactMap { hack -> (BudgetHack, Double)? in
-            guard let base, let with = BudgetFloor.minimum(
-                days: days, profile: profile, preferences: preferences, clock: model.clock, in: context, accepting: [hack.id]
-            ), base - with >= Self.minGainEur else { return nil }
-            return (hack, with)
-        }
-        if !offers.isEmpty, let base {
-            VStack(alignment: .leading, spacing: 12) {
-                Label("Astuces pour tenir ce budget", systemImage: "sparkles")
-                    .font(Theme.text(.caption, .bold))
-                    .foregroundStyle(Theme.wheatInk)
-                ForEach(offers, id: \.0.id) { hack, with in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(HackText.title(hack)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
-                        Text(HackText.detail(hack)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("""
-                        Minimum estimé avec cette astuce : \(Format.money(with, whole: true)) au lieu de \
-                        \(Format.money(base, whole: true)).
-                        """)
-                            .font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
-                        HStack(spacing: 10) {
-                            Button("Oui, j'essaie") { decide(hack, true) }
-                                .buttonStyle(PillButtonStyle())
-                                .accessibilityIdentifier("acceptHack-\(hack.id)")
-                            Button("Non merci") { decide(hack, false) }
-                                .buttonStyle(PillButtonStyle(prominent: false))
-                                .accessibilityIdentifier("declineHack-\(hack.id)")
-                        }
-                    }
+        let hacks = BudgetHack.available()
+        let shown = (offers ?? []).compactMap { offer in hacks.first { $0.id == offer.id }.map { ($0, offer.gain) } }
+        Group {
+            if !shown.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Astuces pour tenir ce budget", systemImage: "sparkles")
+                        .font(Theme.text(.caption, .bold))
+                        .foregroundStyle(Theme.wheatInk)
+                    Text("Coche celles que tu te sens de faire.")
+                        .font(Theme.text(.subheadline))
+                        .foregroundStyle(Theme.muted)
+                    ForEach(shown, id: \.0.id) { hack, gain in row(hack, gain: gain) }
                 }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.wheat.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("hackOffers")
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.wheat.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("hackOffers")
         }
+        .onAppear { if offers == nil { offers = proposed() } }
     }
 
-    private func decide(_ hack: BudgetHack, _ accepted: Bool) {
-        SmartBuyChoices.set(accepted, for: hack.id)
-        choices = SmartBuyChoices.all()
-        decided()
+    private func row(_ hack: BudgetHack, gain: Double) -> some View {
+        let isOn = choices[hack.id] == true
+        return Button {
+            // Décochée : de nouveau sans réponse, reproposée la prochaine fois.
+            SmartBuyChoices.set(isOn ? nil : true, for: hack.id)
+            choices = SmartBuyChoices.all()
+            decided()
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(isOn ? Theme.accent : Theme.muted)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(HackText.title(hack)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                    Text(HackText.detail(hack)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Environ \(Format.money(gain, whole: true)) de moins sur le minimum.")
+                        .font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("acceptHack-\(hack.id)")
+    }
+
+    /// Astuces sans réponse qui, seules, baissent le minimum d'au moins `minGainEur`.
+    private func proposed() -> [Offer] {
+        guard let base = BudgetFloor.minimum(
+            days: days, profile: profile, preferences: preferences, clock: model.clock, in: context
+        ) else { return [] }
+        return BudgetHack.available().filter { choices[$0.id] == nil }.compactMap { hack in
+            guard let with = BudgetFloor.minimum(
+                days: days, profile: profile, preferences: preferences, clock: model.clock, in: context, accepting: [hack.id]
+            ), base - with >= Self.minGainEur else { return nil }
+            return Offer(id: hack.id, gain: base - with)
+        }
     }
 }
 

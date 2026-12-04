@@ -13,7 +13,7 @@ final class RecipeGenerator {
     static let maxConcurrent = 4
 
     private let client: OpenAIClient
-    private let keyStore: any APIKeyStore
+    private let access: any AIAccessProvider
     /// Repas en cours de rédaction.
     private(set) var inFlight: Set<PersistentIdentifier> = []
     private var queue: [PersistentIdentifier] = []
@@ -24,9 +24,9 @@ final class RecipeGenerator {
     /// repas), pour ne pas redemander sans fin.
     private var allergyRefused: Set<PersistentIdentifier> = []
 
-    init(client: OpenAIClient, keyStore: any APIKeyStore) {
+    init(client: OpenAIClient, access: any AIAccessProvider) {
         self.client = client
-        self.keyStore = keyStore
+        self.access = access
     }
 
     /// Préférences envoyées avec la langue de l'appareil (étapes traduites, spec 017).
@@ -98,7 +98,7 @@ final class RecipeGenerator {
 
     /// Déroulés manquants ou périmés (repas liés changés) écrits, un appel par session.
     private func writeSessions(in context: ModelContext) {
-        guard AIConsent.isGranted, let apiKey = keyStore.read(),
+        guard AIConsent.isGranted, access.isConfigured,
               let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return }
         let portions = Household.portions(in: context)
         let prompt = languagePreferences(preferences)
@@ -116,12 +116,17 @@ final class RecipeGenerator {
                 session: content.session, meals: meals, householdPortions: portions, preferences: prompt
             )
             let client = client
+            let access = access
             let planID = plan.persistentModelID
             Task {
-                let data = try? await client.generate(
-                    kind: .prepSession, instructions: PromptBuilder.prepSessionInstructions(), input: input,
-                    model: AIConfig.defaultModel, apiKey: apiKey
-                )
+                // Un ticket « recette » par déroulé (spec 031) ; refus du serveur : session en échec, comme une panne.
+                let granted = try? await access.access(for: .recipe)
+                let data = if let granted {
+                    try? await client.generate(
+                        kind: .prepSession, instructions: PromptBuilder.prepSessionInstructions(), input: input,
+                        model: AIConfig.defaultModel, access: granted
+                    )
+                } else { Data?.none }
                 let response = data.flatMap { try? AIResponseDecoder.decodePrepSession($0) }
                 // Planning toujours là et repas inchangés pendant l'écriture : déroulé enregistré.
                 if let response, let plan = context.model(for: planID) as? WeeklyPlan, !plan.isDeleted,
@@ -153,11 +158,16 @@ final class RecipeGenerator {
               let request = request(for: meal, in: context) else { return }
         inFlight.insert(id)
         let client = client
+        let access = access
         Task {
-            let steps = try? await client.generate(
-                kind: .recipe, instructions: PromptBuilder.recipeInstructions(), input: request.input,
-                model: request.model, apiKey: request.apiKey
-            )
+            // Un ticket « recette » par recette (spec 031).
+            let granted = try? await access.access(for: .recipe)
+            let steps = if let granted {
+                try? await client.generate(
+                    kind: .recipe, instructions: PromptBuilder.recipeInstructions(), input: request.input,
+                    model: request.model, access: granted
+                )
+            } else { Data?.none }
             let parsed = steps.flatMap { try? AIResponseDecoder.decodeRecipe($0) }
             // Repas remplacé ou supprimé pendant la rédaction : recherché par identifiant, jamais lu supprimé.
             let fetch = FetchDescriptor<Meal>(predicate: #Predicate { $0.persistentModelID == id })
@@ -184,13 +194,12 @@ final class RecipeGenerator {
     private struct Request {
         let input: String
         let model: String
-        let apiKey: String
         /// Allergies du foyer au moment de la demande.
         var allergies: [String] = []
     }
 
     private func request(for meal: Meal, in context: ModelContext) -> Request? {
-        guard let apiKey = keyStore.read(),
+        guard access.isConfigured,
               let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return nil }
         let supplements = preferences.ownedSupplementDetails
         var doses: [String] = []
@@ -203,7 +212,7 @@ final class RecipeGenerator {
         }
         return Request(
             input: PromptBuilder.recipeInput(meal: meal.dto, supplementDoses: doses, preferences: languagePreferences(preferences)),
-            model: AIConfig.defaultModel, apiKey: apiKey, allergies: preferences.householdAllergies
+            model: AIConfig.defaultModel, allergies: preferences.householdAllergies
         )
     }
 }

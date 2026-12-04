@@ -31,10 +31,23 @@ habitudes), y compris en France.
   médiane +28 %. Départements à ±2 % (Annecy +14 %) : pas de prix par ville. Réglage de l'appareil (UserDefaults,
   SharedPreferences), sans champ de schéma.
 - FR-2406 Export RGPD : région, devise, facteur ; budget et montants payés sans suffixe EUR.
+- FR-2409 Budget minimum tenable (2026-12-01) : 50 € par semaine et par portion du foyer en France (sportif : en
+  dessous, les cibles de protéines ne tiennent pas avec les prix relevés), converti par la base de la région (BE 50 €,
+  LU 55 €, CH 70 CHF), maximum 300 € par portion ; raccourcis 50, 60, 70, 80, 100 € par portion. Budget enregistré en
+  dessous (ancien réglage, foyer agrandi) remonté au minimum à l'ouverture du réglage. Note fusionnée avec le
+  plafond : « Plafond X · minimum Y pour tes protéines ». Pays non gérés (Espagne, Italie…) : prix France, donc minimum France ; un minimum propre demande d'abord
+  leur niveau de prix (Eurostat), hors de ce lot.
+
+## À faire avant la sortie (décidé le 2026-12-02)
+- Prix de l'Espagne, de l'Italie, de l'Allemagne et du Royaume-Uni (langues déjà gérées : es, it, de, en) : région
+  gérée par pays, base Eurostat `prc_ppp_ind` (alimentation A0101) ÷ France, taux moyen pour la livre (GBP), puis
+  minimum de budget (FR-2409), budget par défaut et raccourcis convertis ; calibration sur les tickets comme
+  aujourd'hui. Vérifier la base avec quelques relevés Open Prices du pays. Table de composition et noms
+  d'ingrédients : Ciqual garde le calcul (pas de table locale requise pour les prix).
 
 ## Hors champ
-- Allemagne (BLS 4.0 gratuit depuis décembre 2025, relevés Open Prices partiels), États-Unis (USDA FoodData
-  Central) : nouvelles tables de composition et noms d'ingrédients localisés, plus tard.
+- Tables de composition locales : Allemagne (BLS 4.0 gratuit depuis décembre 2025), États-Unis (USDA FoodData
+  Central), plus tard ; les prix de l'Allemagne passent avant la sortie (voir ci-dessus).
 - Conversion des plannings existants : facteur appliqué à l'affichage, plannings passés compris.
 
 ## Statut au 2026-11-28

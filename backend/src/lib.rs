@@ -7,6 +7,7 @@ pub mod entities;
 pub mod entitlement;
 pub mod error;
 pub mod google_play;
+pub mod invites;
 pub mod migration;
 pub mod prompts;
 pub mod quota;
@@ -61,6 +62,8 @@ pub struct AppState {
 pub struct AiClient {
     pub config: OpenAiConfig,
     pub http: reqwest::Client,
+    /// Places d'appel vers OpenAI (`max_concurrent`).
+    pub gate: Arc<tokio::sync::Semaphore>,
 }
 
 impl AiClient {
@@ -69,7 +72,8 @@ impl AiClient {
             .connect_timeout(std::time::Duration::from_secs(10))
             .read_timeout(config.timeout)
             .build()?;
-        Ok(Self { config, http })
+        let gate = Arc::new(tokio::sync::Semaphore::new(config.max_concurrent));
+        Ok(Self { config, http, gate })
     }
 }
 
@@ -93,6 +97,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::installs::router())
         .merge(routes::quota::router())
         .merge(routes::entitlements::router())
+        .merge(routes::invites::router())
         .merge(routes::ai::router())
         .merge(routes::appstore::router())
         .merge(routes::googleplay::router())

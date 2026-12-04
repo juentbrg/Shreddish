@@ -23,6 +23,17 @@ struct PendingAIQueueTests {
         #expect(reopened.isEmpty)
     }
 
+    /// Envies d'un remplacement gardées hors ligne ; une demande enregistrée avant les envies se relit sans (FR-1411).
+    @Test func replaceMealCravingsSurviveAndOldRequestsDecode() throws {
+        let plan = UUID()
+        let action = PendingAIAction.replaceMeal(planID: plan, dayKey: 1, order: 2, name: "Riz", cravings: [.spicy, .asian])
+        let decoded = try JSONDecoder().decode(PendingAIAction.self, from: JSONEncoder().encode(action))
+        #expect(decoded == action)
+        let old = #"{"replaceMeal":{"planID":"\#(plan.uuidString)","dayKey":1,"order":2,"name":"Riz"}}"#
+        let legacy = try JSONDecoder().decode(PendingAIAction.self, from: Data(old.utf8))
+        #expect(legacy == .replaceMeal(planID: plan, dayKey: 1, order: 2, name: "Riz", cravings: nil))
+    }
+
     @Test func sameTargetKeepsTheLatestRequest() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let plan = UUID()

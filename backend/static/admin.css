@@ -167,3 +167,6 @@ details summary { cursor: pointer; }
 .tabs a { padding: 8px 14px; border-radius: 999px; color: var(--ink); background: var(--card); }
 .tabs a.current { background: var(--accent); color: var(--on-accent); }
 .tabs a:hover { text-decoration: none; }
+.created-code { border: 2px solid var(--success); }
+.created-code .code-line { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.created-code .code-line code { font-size: 22px; font-weight: 700; letter-spacing: 2px; }

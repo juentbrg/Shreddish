@@ -157,7 +157,8 @@ object PortionAdjuster {
 
     private fun solve(fixed: MacroTotals, levers: List<MacroTotals>, targets: MacroTotals): List<Double> {
         val goals = listOf(targets.proteinG, targets.carbsG, targets.fatG, targets.kcal)
-        val weights = listOf(3.0, 1.0, 1.0, 2.0)
+        // Protéines puis kcal avant glucides et lipides : les kcal Ciqual comptent aussi les fibres (≈ 2 kcal/g).
+        val weights = listOf(6.0, 1.0, 1.0, 10.0)
         fun vector(m: MacroTotals) = listOf(m.proteinG, m.carbsG, m.fatG, m.kcal)
         val base = vector(fixed)
         val columns = levers.map(::vector)

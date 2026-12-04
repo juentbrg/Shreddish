@@ -109,7 +109,7 @@ public enum SavedRecipeMatcher {
         }
     }
 
-    static func sameIngredients(_ lhs: [IngredientDTO], _ rhs: [IngredientDTO]) -> Bool {
+    public static func sameIngredients(_ lhs: [IngredientDTO], _ rhs: [IngredientDTO]) -> Bool {
         func quantities(_ items: [IngredientDTO]) -> [String: Double] {
             Dictionary(items.map { ("\(TextNormalizer.singular($0.name))|\($0.unit)", $0.quantity) }, uniquingKeysWith: +)
         }

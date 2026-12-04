@@ -69,9 +69,15 @@ enum Format {
         return String(localized: "\(text) pièce")
     }
 
-    /// Paquets à acheter : « 2 × 400 g », « 1 × 1 kg + 1 × 500 g », « 1 × 12 », ou la quantité au détail
-    /// (specs 013 et 020).
+    /// Paquets à acheter : « 2 × 400 g », « 1 × 1 kg + 1 × 500 g », « 1 × 12 », en vrac « 2 pièces en vrac (~220 g) »,
+    /// ou la quantité au détail (specs 013, 020 et 027).
     static func packing(_ packing: Packing, quantity: Double, unit: MeasureUnit) -> String {
+        if let pieces = packing.loosePieces {
+            let weight = Self.quantity(packing.bought, unit: unit)
+            return pieces == 1
+                ? String(localized: "1 pièce en vrac (~\(weight))")
+                : String(localized: "\(pieces) pièces en vrac (~\(weight))")
+        }
         guard !packing.packs.isEmpty else { return Self.quantity(quantity, unit: unit) }
         return packing.packs.map { part in
             let pack = unit == .piece ? number(part.size) : Self.quantity(part.size, unit: unit)

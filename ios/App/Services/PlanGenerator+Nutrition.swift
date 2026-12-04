@@ -40,7 +40,7 @@ extension PlanGenerator {
         do {
             let data = try await client.generate(
                 kind: .foodMatch, instructions: PromptBuilder.foodMatchInstructions(),
-                input: PromptBuilder.foodMatchInput(questions), model: ctx.model, apiKey: ctx.apiKey
+                input: PromptBuilder.foodMatchInput(questions), model: ctx.model, access: ctx.access
             )
             ctx.resolver.record(try AIResponseDecoder.decodeFoodChoices(data), for: questions)
         } catch {
@@ -167,13 +167,13 @@ extension PlanGenerator {
     /// Avertissements après recalcul : écarts et budget sur les valeurs finales, plus les repas non vérifiés.
     static func finalWarnings(
         _ warnings: [ValidationIssue], days: [DayPlanDTO], constraints: GenerationConstraints, unverified: Int,
-        weekCost: Double? = nil
+        weekCost: Double? = nil, stockEur: Double = 0
     ) -> [ValidationIssue] {
         let includeBudget = weekCost != nil
         var result = warnings.filter { !$0.isRecomputed && (!includeBudget || !$0.isBudget) }
         result += AIOutputValidator.offTargetWarnings(days: days, targets: constraints.targets)
         if includeBudget {
-            result += AIOutputValidator.budgetWarnings(cost: weekCost ?? 0, constraints: constraints)
+            result += AIOutputValidator.budgetWarnings(cost: weekCost ?? 0, constraints: constraints, stockEur: stockEur)
         }
         if unverified > 0 { result.append(.unverifiedMeals(count: unverified)) }
         // Couche Ciqual : visible seulement une fois les aliments reliés, après la validation de la réponse.

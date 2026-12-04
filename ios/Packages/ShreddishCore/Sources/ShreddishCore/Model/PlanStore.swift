@@ -232,14 +232,19 @@ public enum PlanStore {
     }
 
     /// Lignes de courses. Avant validation, repas déjà mangés ou sautés retirés (spec 019) ; `allMeals` : tous
-    /// les repas (coût de la semaine comparé au budget).
-    static func shoppingLines(for plan: WeeklyPlan, in context: ModelContext, allMeals: Bool = false) -> [ShoppingLine] {
+    /// les repas (coût de la semaine comparé au budget, stock consommé). `carried` : stock entrant déjà connu.
+    static func shoppingLines(
+        for plan: WeeklyPlan, in context: ModelContext, allMeals: Bool = false, carried: [IngredientDTO]? = nil
+    ) -> [ShoppingLine] {
         let owned = (try? context.fetch(FetchDescriptor<Preferences>()))?.first?.supplementList ?? []
-        let meals = plan.days.flatMap(\.meals).filter { allMeals || $0.status == .planned }
+        // Stock consommé (`carried` connu) : repas sautés exclus, leurs ingrédients restent chez soi (FR-2725).
+        let meals = plan.days.flatMap(\.meals).filter {
+            carried != nil ? $0.status != .skipped : allMeals || $0.status == .planned
+        }
         let ingredients = meals.flatMap(\.ingredients)
         return ShoppingListBuilder.build(
             from: Household.scaled(ingredients, portions: Household.portions(in: context)), owned: owned,
-            pantry: plan.pantry + carriedStock(for: plan, in: context), accepted: PlanHacks.accepted(planId: plan.id)
+            pantry: plan.pantry + (carried ?? carriedStock(for: plan, in: context)), accepted: PlanHacks.accepted(planId: plan.id)
         )
     }
 

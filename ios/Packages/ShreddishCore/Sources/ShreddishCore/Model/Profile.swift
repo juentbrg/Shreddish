@@ -135,7 +135,7 @@ public final class Profile {
         let share = (1 + members.reduce(0) { $0 + $1.portion }) * (factor > 0 ? factor : 1)
         let prompt = preferences.promptPreferences
         return BudgetProtein.Budget(
-            weeklyCeilingEur: preferences.budgetCeiling / share, basis: .stored(), excluded: prompt.dislikedFoods,
+            weeklyCeilingEur: preferences.budgetCeiling / share, basis: .checkout, excluded: prompt.dislikedFoods,
             allergies: prompt.allergies, diets: prompt.diets ?? [], accepted: Set(prompt.acceptedSmartBuys),
             variety: preferences.varietyChoice ?? .balanced, autoVariety: preferences.varietyChoice == nil
         )

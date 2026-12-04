@@ -1,0 +1,186 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ShreddishCore
+
+/// Stock tenu à la main (spec 027, FR-2725) : entré une seule fois dans la chaîne des plannings, déduit des courses,
+/// reporté, déclaré épuisé. Réglages dans une suite à part par test.
+@MainActor
+struct ManualStockTests {
+    let suite = "manual-stock-\(UUID().uuidString)"
+
+    /// Plus ancien planning suivi qui finit le jour de l'ajout ou après ; ajouté avant : au plus ancien ; après : aucun.
+    @Test func entersOnceAtTheOldestPlanEndingAfterIt() {
+        let ends = [20, 13, 6]
+        #expect(ManualStock.entryIndex(addedDay: 1, chainEndDays: ends) == 2)
+        #expect(ManualStock.entryIndex(addedDay: 6, chainEndDays: ends) == 2)
+        #expect(ManualStock.entryIndex(addedDay: 10, chainEndDays: ends) == 1)
+        #expect(ManualStock.entryIndex(addedDay: 15, chainEndDays: ends) == 0)
+        #expect(ManualStock.entryIndex(addedDay: 25, chainEndDays: ends) == nil)
+    }
+
+    /// Paquet sec entamé de la semaine type (gardé au moins 60 jours).
+    func dryLine(_ context: ModelContext, _ targets: NutritionTargets) throws -> ShoppingLine {
+        let probe = try PlanStore.saveWeek(
+            try Fixture.week(), startDay: PlanStoreTests.start.adding(days: -60), targets: targets, createdAt: .now, in: context
+        )
+        defer { try? PlanStore.deletePlan(probe, in: context) }
+        return try #require(probe.shoppingItems.map(\.line).first { line in
+            line.unit == .g && ShoppingListBuilder.packing(key: line.key, quantity: line.totalQuantity, unit: line.unit).keepsDays >= 60
+                && PriceCatalog.shared.purchasedFood(productId: String(line.key.split(separator: "|")[0])) != nil
+        }, "la semaine type doit contenir un produit sec")
+    }
+
+    func quantity(of line: ShoppingLine, in entries: [StockEntry]) -> Double {
+        entries.filter { ShoppingListBuilder.purchase(of: $0.ingredient, prices: .shared)?.key == line.key }
+            .reduce(0) { $0 + $1.ingredient.quantity }
+    }
+
+    /// 500 g de plus que le besoin : ligne déduite, le reste passe au planning suivant, puis diminue sans doubler.
+    @Test func deductedThenCarriedOnceAndDecreasing() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            let productId = String(dry.key.split(separator: "|")[0])
+            let need = dry.totalQuantity
+            ManualStock.save([ManualStockItem(
+                productId: productId, quantity: need * 3 + 500, addedDay: PlanStoreTests.start.julianDayNumber, estimated: false
+            )])
+            let first = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let line = try #require(first.shoppingItems.first { $0.key == dry.key })
+            #expect(line.totalQuantity == 0)
+            let second = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            let third = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 14), targets: targets, createdAt: .now, in: context
+            )
+            let added = try #require(ManualStock.stockItem(ManualStock.items()[0])).ingredient.quantity
+            let intoSecond = quantity(of: dry, in: PlanStore.stockEntries(for: second, in: context))
+            let intoThird = quantity(of: dry, in: PlanStore.stockEntries(for: third, in: context))
+            #expect(intoSecond > 0 && intoSecond < added)
+            #expect(intoThird > 0 && intoThird < intoSecond)
+            #expect(PlanStore.stockEntries(for: third, in: context).contains { $0.manualID == ManualStock.items()[0].id })
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// Sixième planning : l'article ajouté reste en stock tant qu'il se garde, au-delà des 4 plannings remontés.
+    @Test func survivesLongChains() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            ManualStock.save([ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: 50_000,
+                addedDay: PlanStoreTests.start.julianDayNumber, estimated: true
+            )])
+            var plans: [WeeklyPlan] = []
+            for week in 0..<6 {
+                plans.append(try PlanStore.saveWeek(
+                    try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7 * week), targets: targets, createdAt: .now,
+                    in: context
+                ))
+            }
+            #expect(quantity(of: dry, in: PlanStore.stockEntries(for: plans[5], in: context)) > 0)
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// Planning repris après plus de 8 jours sans planning : l'article ajouté avant est toujours là.
+    @Test func survivesAGapBetweenPlans() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            ManualStock.save([ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: 50_000,
+                addedDay: PlanStoreTests.start.julianDayNumber, estimated: true
+            )])
+            _ = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let later = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 20), targets: targets, createdAt: .now, in: context
+            )
+            #expect(PlanStore.previousPlan(before: later, in: context) == nil)
+            #expect(quantity(of: dry, in: PlanStore.stockEntries(for: later, in: context)) > 0)
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// Même produit déclaré à écouler et ajouté au stock : déduit une seule fois.
+    @Test func declaredPantryWinsOverManualStock() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            let item = ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: 100, addedDay: PlanStoreTests.start.julianDayNumber,
+                estimated: false
+            )
+            ManualStock.save([item])
+            let declared = try #require(ManualStock.stockItem(item)).ingredient
+            let plan = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, pantry: [declared],
+                in: context
+            )
+            #expect(quantity(of: dry, in: PlanStore.stockEntries(for: plan, in: context)) == 0)
+            let line = try #require(PlanStore.shoppingLines(for: plan, in: context).first { $0.key == dry.key })
+            #expect(abs(line.fromPantry - 100) <= 1)
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// « Je n'en ai plus » : reste calculé retiré ; les achats suivants comptent de nouveau.
+    @Test func removedLeftoversLeaveTheStock() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let first = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            for item in first.shoppingItems { item.isChecked = true }
+            let second = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            let entry = try #require(PlanStore.stockEntries(for: second, in: context).first)
+            let key = try #require(ShoppingListBuilder.purchase(of: entry.ingredient, prices: .shared)?.key)
+            ManualStock.remove(key: key, on: PlanStoreTests.start.adding(days: 7).julianDayNumber)
+            #expect(!PlanStore.stockEntries(for: second, in: context).contains {
+                ShoppingListBuilder.purchase(of: $0.ingredient, prices: .shared)?.key == key
+            })
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// Repas sautés : leurs ingrédients restent en stock pour le planning suivant (remplace « écouler les restes »).
+    @Test func skippedMealsLeaveTheirStock() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            ManualStock.save([ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: dry.totalQuantity * 2,
+                addedDay: PlanStoreTests.start.julianDayNumber, estimated: false
+            )])
+            let first = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let second = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            let eaten = quantity(of: dry, in: PlanStore.stockEntries(for: second, in: context))
+            for meal in first.days.flatMap(\.meals) { meal.status = .skipped }
+            let skipped = quantity(of: dry, in: PlanStore.stockEntries(for: second, in: context))
+            let added = try #require(ManualStock.stockItem(ManualStock.items()[0])).ingredient.quantity
+            #expect(eaten < skipped)
+            #expect(skipped == added)
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+}
+

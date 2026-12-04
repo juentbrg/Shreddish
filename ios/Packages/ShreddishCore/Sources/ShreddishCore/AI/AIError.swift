@@ -16,6 +16,12 @@ public enum AIError: Error, Equatable, Sendable {
     case infeasible(String)
     case cancelled
     case unexpected(String)
+    /// Serveur (spec 031) : ni abonnement ni code d'invitation actif.
+    case accessRequired
+    /// Serveur : quota du jour atteint pour ce type d'action.
+    case quotaExceeded
+    /// Serveur : service IA coupé ou OpenAI en erreur.
+    case serviceUnavailable
 
     /// Erreurs pour lesquelles un nouvel essai automatique a un sens.
     public var isRetryable: Bool {
@@ -54,6 +60,11 @@ public enum AIError: Error, Equatable, Sendable {
         case let .infeasible(reason): String(localized: "Contraintes impossibles à respecter : \(reason)", bundle: .module)
         case .cancelled: String(localized: "Génération annulée.", bundle: .module)
         case let .unexpected(detail): String(localized: "Erreur inattendue : \(detail)", bundle: .module)
+        case .accessRequired:
+            String(localized: "Accès à l'IA requis : active un code d'invitation ou un abonnement.", bundle: .module)
+        case .quotaExceeded: String(localized: "Limite du jour atteinte pour cette action : réessaie demain.", bundle: .module)
+        case .serviceUnavailable:
+            String(localized: "Service IA momentanément indisponible. Réessaie dans un instant.", bundle: .module)
         }
     }
 }

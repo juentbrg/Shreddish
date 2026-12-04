@@ -8,11 +8,13 @@ léger surcoût, pas servir de cible. Autre cas : filet mignon de porc (19 €/k
 dans le prompt.
 
 ## Exigences
-- FR-2701 Préférences → Budget courses → « Le budget couvre » : le ticket de caisse (défaut) ou ce que je
-  mange (ticket moins le stock gardé). Réglage de l'appareil (UserDefaults, pas de champ de schéma), exporté
-  (RGPD), effacé par « Supprimer toutes mes données ».
-- FR-2702 Le montant comparé au budget suit le réglage partout : avertissements de génération, reprise des
-  jours trop chers, pastille et barre de l'onglet Courses, carte de la semaine, carte de partage.
+- FR-2701 (amendé le 2026-12-01) : le budget se compare toujours au ticket de caisse. Le réglage « Le budget couvre »
+  (ticket ou ce que je mange) est retiré : une semaine qui achète des paquets entiers (semoule, lentilles, huile) peut
+  dépasser, sans alerte rouge (FR-2723), et le stock fait baisser les courses suivantes (FR-2722). Minimum estimé des
+  notes « sous le minimum » : sur ce qui est mangé ; astuces d'office (FR-2718) : sur le ticket. Ancienne colonne
+  Android gardée pour le schéma Room, plus lue.
+- FR-2702 Le montant comparé au budget est le ticket partout : avertissements de génération, reprise des jours trop
+  chers, pastille et barre de l'onglet Courses, carte de la semaine, carte de partage.
 - FR-2703 Courses au-dessus du plafond après génération (amendé le 2026-11-30) : avertissement seulement, aucun
   appel de plus ; la reprise passe par « Réduire le coût » (FR-2703b). Reprise : 3 tours au plus, 6 repas au
   plus par tour. Chaque tour part des lignes de courses (paquets entiers) classées par coût par repas qui les
@@ -71,11 +73,16 @@ dans le prompt.
   Ciqual préparé, g achetés par g mangé tirés du bilan des protéines : 0,275 et 0,372). Réponses dans
   `SmartBuyChoices` (oui, non, pas encore) : Préférences repas → « Astuces pour payer moins » (interrupteurs, prix
   au kg préparé ou pour 100 g de protéines face au filet) ; avant de générer, budget sous le minimum → carte
-  « Astuces pour tenir ce budget » : astuces sans réponse qui baissent le minimum d'au moins 1 €, minimum avec et sans,
-  « Oui, j'essaie » ou « Non merci ». Les repas n'en utilisent qu'une fois acceptées (`budget_guide` sous le nom
+  « Astuces pour tenir ce budget » : astuces sans réponse qui baissent le minimum d'au moins 1 €, à cocher selon ce
+  que l'utilisateur se sent de faire (2026-12-02, remplace « Oui, j'essaie » / « Non merci ») ; liste figée à
+  l'ouverture, en cocher une ne retire pas les autres ; décochée, de nouveau sans réponse. Les repas n'en utilisent qu'une fois acceptées (`budget_guide` sous le nom
   mangé : « Seitan maison », « Protéines de soja texturées réhydratées »). Whey écartée : médiane Open Prices
   40,88 €/kg (9 relevés), ≈ prix du filet par gramme de protéines. Consignes : légumineuses sèches en féculent d'au
   moins 3 repas principaux en tight, thon et poissons en conserve au plus 2 repas sur 7 jours quel que soit le budget.
+  Seitan (2026-12-02) : description complétée par la farine lavée (méthode « WTF » : farine à 12 g de protéines ou
+  plus, pétrie puis rincée jusqu'à ne garder que le gluten), le gluten en sachet étant rare en grande surface ;
+  simple mention, prix et courses toujours calculés sur le gluten (rendement 30–50 % du poids de farine selon les
+  sources, gain net seulement avec une farine à moins de 1 €/kg).
 - FR-2716 Astuce économie du jour sur l'accueil (onglet Semaine) : 7 conseils en rotation (même conseil le même jour
   sur les deux plateformes), masquable jusqu'au lendemain ; aucun montant non tiré du catalogue ou d'Open Prices.
 - FR-2717 Protéines adaptées au budget (2026-12-01) : sans réglage manuel, le g/kg de l'objectif (2,0 en sèche et
@@ -123,6 +130,47 @@ dans le prompt.
   (mêmes réglages que Préférences repas), magasin et gamme, façon de manger (Auto par défaut) ; bouton « Calculer mes
   besoins » toujours visible en bas, « Modifiable à tout moment dans Préférences repas. » Préférences enregistrées
   avec le profil.
+- FR-2722 Paquets entamés (2026-12-01) : le stock non utilisé passe d'un planning au suivant tant qu'il reste bon
+  (FR-2723), 4 plannings remontés au plus (avant : restes de la semaine précédente seulement, le stock plus ancien
+  était racheté).
+- FR-2723 Conservation par produit (2026-12-01) : chaque produit du catalogue porte les jours où un paquet entamé reste
+  bon (`keeps` dans `tools/prices/foods.json`, jour d'ouverture = 0 ; portions scellées comme pots et œufs : vie
+  scellée ; repères des tableaux de conservation USDA et universitaires et mentions « à consommer dans les x jours
+  après ouverture », le plus court retenu ; ex. viande hachée, volaille,
+  poisson 1, pièces de porc ou bœuf 2, fromage blanc, lait, conserve ouverte 3, pain de mie 5, pots de yaourt 10,
+  carottes, pommes, œufs 21, beurre 30, huile 60, farine et avoine 180, surgelés 240, riz, pâtes, légumes secs
+  365). Stock acheté au premier jour d'un
+  planning utilisable dans un planning suivant si son dernier jour tombe au plus `keeps` jours après ; reste « pour la
+  suite » (stock gardé du ticket) si `keeps` ≥ 13 jours, sinon compté perdu. Ligne de courses : « Reste X, se garde N
+  jours » (« à finir le lendemain de son ouverture » pour 1) ; achat malin : « Congèle ce qui ne sert pas
+  dans les N jours ». Budget sur le ticket : dépassement du plafond expliqué par le seul stock gardé = « Hors stock,
+  dans le plafond » (ambre), avertissement « courses estimées à X, dont Y de stock pour les semaines suivantes : ce qui
+  est mangé reste sous le plafond de Z », pas d'alerte rouge ni de « Réduire le coût ». Hors champ : viande fraîche
+  prévue loin du jour des courses (contrôle du planning, pas du stock).
+  Suivi du stock (2026-12-01) : carte « Ton stock, déduit de la liste » dans l'onglet Courses, article, quantité et
+  « Bon jusqu'au … » (« Se garde encore longtemps » au-delà de 60 jours). Seuls les articles cochés passent au stock.
+- FR-2724 Vrac (2026-12-01) : produit vendu aussi en vrac (`loose` dans `tools/prices/foods.json` : poids d'une pièce,
+  baisse du prix au kg en filet ; `prices.json`, 8e colonne). Pièces entières (marge de 0,15 pièce) au prix du
+  catalogue, sauf si le filet ou le sachet coûte moins ; reste d'une pièce entamée ni stock ni perte. Ligne :
+  « N pièces en vrac (~X g) ». Au 2026-12-01 : oignons 110 g, carottes 120 g, pommes de terre 150 g, filet 30 % moins
+  cher au kg (hypothèse : les relevés Open Prices ne séparent pas vrac et filet ; à vérifier). Courgettes, tomates, ail
+  et autres légumes sans format restent au poids. Échalote absente du catalogue.
+- FR-2725 « Gérer mon stock » (2026-12-01) : page ouverte depuis l'onglet Courses (même sans liste). Stock au début
+  du planning affiché (sinon semaine qui commence aujourd'hui) : restes des courses cochées et articles ajoutés,
+  quantité achetée (« ~ » si estimée), « Bon jusqu'au … ». Ajouter : produit du catalogue par autocomplétion,
+  quantité exacte, ou estimée (pièces pour un produit à la pièce ou en vrac, sinon format du catalogue × plein, ¾,
+  ½, ¼, un fond). Modifier ; « Je n'en ai plus » : article ajouté supprimé, reste calculé déclaré épuisé ce jour
+  (achats suivants comptés). Réglage de l'appareil (pas de champ de schéma), exporté, effacé avec les données.
+  Article ajouté entré une seule fois dans la chaîne des plannings : au plus ancien planning suivi qui finit le
+  jour de l'ajout ou après (ajouté avant : au plus ancien), puis reporté et consommé comme un reste ; trou entre
+  plannings ou plus de 4 plannings : toujours là s'il se garde. Article qui ne tient pas jusqu'à la fin du
+  planning : montré à part, pas déduit. Déclaré aussi à écouler : déduit une fois. Correctif du même jour : le stock
+  consommé par un planning est recalculé avec son stock entrant (les articles enregistrés ne gardaient pas la part
+  prise dans le stock : un reste était redéduit chaque semaine). Stock envoyé à l'IA dans `ingredients_to_use`
+  (à utiliser en priorité) avec les ingrédients déclarés, déduit des courses une seule fois ; il remplace la question
+  « Des ingrédients à écouler ? » de « Planifier » (carte « Ton stock » et lien vers la page ; la régénération d'un
+  jour garde sa saisie). Repas sautés : leurs ingrédients restent en stock. Page redessinée comme les courses : carte
+  de tête (valeur, articles), cartes par rayon, menu « … » (Modifier, Je n'en ai plus), saisie en pastilles.
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

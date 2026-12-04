@@ -158,6 +158,8 @@ public enum PromptBuilder {
         var recipesToInclude: [RecipeItem]?
         /// Repères de prix des protéines (spec 027, FR-2708).
         var budgetGuide: GuidePayload?
+        /// Envies choisies dans une liste fermée (spec 014, FR-1411).
+        var cravings: [Craving]?
     }
 
     /// Recette sauvegardée envoyée à l'IA : nom, type et ingrédients, sans étapes.
@@ -247,7 +249,7 @@ public enum PromptBuilder {
     public static func replaceMealInput(
         targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int,
         existingDayMeals: [MealDTO], mealTypeToReplace: MealType, avoidMealNames: [String], costLimitEur: Double,
-        feedback: String? = nil
+        feedback: String? = nil, cravings: [Craving] = []
     ) -> String {
         let remaining = targets - Totals.planned(existingDayMeals)
         let summaries = existingDayMeals.map {
@@ -261,7 +263,8 @@ public enum PromptBuilder {
             dayOffset: dayOffset, existingDayMeals: summaries, mealTypeToReplace: mealTypeToReplace,
             remainingTargets: TargetsPayload(remaining), avoidMealNames: avoidMealNames,
             costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback,
-            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / 7)
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / 7),
+            cravings: cravings.isEmpty ? nil : cravings
         ))
     }
 
@@ -386,6 +389,7 @@ public enum PromptBuilder {
         - task "day" : régénère uniquement le jour day_offset, différent de avoid_meal_names.
         - task "replace_meal" : propose un seul repas de type meal_type_to_replace, proche de remaining_targets, \
         différent de avoid_meal_names et de existing_day_meals, avec ses étapes. \(recipeRules)
+        - cravings : envies à suivre au mieux, sans passer avant les autres contraintes.
         - Si allergies, exclusions et temps sont impossibles à respecter ensemble : remplis infeasible avec la \
         raison en une phrase, sans jamais ignorer une contrainte ; sinon infeasible = null. Jamais pour le \
         budget, le prix, la longueur ou le format de la réponse : produis tous les jours demandés.

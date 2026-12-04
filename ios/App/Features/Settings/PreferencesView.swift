@@ -201,14 +201,13 @@ struct BudgetSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
-    @AppStorage(BudgetBasis.storageKey) private var basis = BudgetBasis.checkout
     @Query private var profiles: [Profile]
 
     var body: some View {
+        let range = Prices.shared.budgetRange(portions: Household.portions(in: context))
         let budget = Binding(
             get: { preferences.weeklyBudget },
             set: { value in
-                let range = Prices.shared.budgetRange
                 preferences.weeklyBudget = min(max(value, range.lowerBound), range.upperBound)
             }
         )
@@ -224,16 +223,16 @@ struct BudgetSection: View {
                     .accessibilityIdentifier("weeklyBudget")
                 Text(Format.currencySymbol)
             }
-            Slider(value: budget, in: Prices.shared.budgetRange, step: 1) {
+            Slider(value: budget, in: range, step: 1) {
                 Text("Budget")
             } minimumValueLabel: {
-                Text(Format.money(Prices.shared.budgetRange.lowerBound, whole: true)).font(Theme.text(.caption))
+                Text(Format.money(range.lowerBound, whole: true)).font(Theme.text(.caption))
             } maximumValueLabel: {
-                Text(Format.money(Prices.shared.budgetRange.upperBound, whole: true)).font(Theme.text(.caption))
+                Text(Format.money(range.upperBound, whole: true)).font(Theme.text(.caption))
             }
             .accessibilityValue(Format.money(preferences.weeklyBudget))
             HStack(spacing: 6) {
-                ForEach(Prices.shared.budgetPresets, id: \.self) { preset in
+                ForEach(Prices.shared.budgetPresets(portions: Household.portions(in: context)), id: \.self) { preset in
                     let isSelected = preferences.weeklyBudget == preset
                     Button(Format.money(preset, whole: true)) { budget.wrappedValue = preset }
                         .font(Theme.text(.subheadline, .semibold))
@@ -250,11 +249,6 @@ struct BudgetSection: View {
                 }
             }
             .accessibilityIdentifier("budgetTolerance")
-            Picker("Le budget couvre", selection: $basis) {
-                Text("Le ticket de caisse").tag(BudgetBasis.checkout)
-                Text("Ce que je mange").tag(BudgetBasis.eaten)
-            }
-            .accessibilityIdentifier("budgetBasis")
         } header: {
             ListHeader {
                 Text("Budget courses")
@@ -262,9 +256,10 @@ struct BudgetSection: View {
         } footer: {
             ListFooter {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Plafond \(Format.money(preferences.budgetCeiling)).")
+                    let floor = Format.money(range.lowerBound, whole: true)
+                    Text("Plafond \(Format.money(preferences.budgetCeiling)) · minimum \(floor) pour tes protéines.")
                     if let minimum = BudgetFloor.minimum(
-                        days: 7, profile: profiles.first, preferences: preferences, clock: model.clock, in: context, basis: basis
+                        days: 7, profile: profiles.first, preferences: preferences, clock: model.clock, in: context, basis: .eaten
                     ), preferences.budgetCeiling < minimum {
                         let amount = Format.money(minimum, whole: true)
                         Text("""
@@ -274,11 +269,8 @@ struct BudgetSection: View {
                             .foregroundStyle(Theme.tomato)
                             .accessibilityIdentifier("budgetFloorNote")
                     }
-                    Text(basis == .checkout
-                        ? LocalizedStringKey("Ticket de caisse : tout ce que tu paies, stock pour la suite compris.")
-                        : "Ce que je mange : le ticket moins le stock qui reste pour les semaines suivantes.")
+                    Text("Paquets entiers : une semaine peut dépasser, le stock allège les suivantes.")
                     Text(Self.priceNote(Prices.shared.level))
-                    Text(Self.estimateNote)
                     if Prices.shared.level.isCalibrated {
                         Button("Revenir aux prix moyens") {
                             Prices.shared.resetCalibration(at: model.clock.now, in: context)
@@ -289,14 +281,11 @@ struct BudgetSection: View {
                 }
             }
         }
+        // Budget sous le minimum du pays (ancien réglage, foyer agrandi) : remonté au minimum (FR-2409).
+        .onAppear { if preferences.weeklyBudget < range.lowerBound { preferences.weeklyBudget = range.lowerBound } }
     }
 
     /// Limite de l'estimation, visible sous le budget (spec 027).
-    private static let estimateNote: LocalizedStringKey = """
-    Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance absorbe \
-    l'écart, et tes tickets de caisse ajustent les prix.
-    """
-
     /// Origine des prix (spec 024) : moyennes France, niveau de la région, ou recalage sur les tickets
     /// (automatique, discret).
     private static func priceNote(_ level: PriceLevel) -> String {

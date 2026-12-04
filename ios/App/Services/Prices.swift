@@ -35,13 +35,11 @@ final class Prices {
         PriceLevel.calibrated(region: Self.deviceRegion, habits: .stored(), receipts: samples(in: context), excluding: planID)
     }
 
-    /// Bornes du budget hebdo dans la devise locale (20 à 300 € en France).
-    var budgetRange: ClosedRange<Double> {
-        level.localBudget(Preferences.weeklyBudgetRange.lowerBound)...level.localBudget(Preferences.weeklyBudgetRange.upperBound)
-    }
+    /// Bornes du budget hebdo du foyer dans la devise locale (50 à 300 € par portion en France, FR-2409).
+    func budgetRange(portions: Double) -> ClosedRange<Double> { level.budgetRange(portions: portions) }
 
-    /// Raccourcis de budget dans la devise locale.
-    var budgetPresets: [Double] { [40.0, 50, 60, 80, 100].map(level.localBudget) }
+    /// Raccourcis de budget du foyer dans la devise locale.
+    func budgetPresets(portions: Double) -> [Double] { level.budgetPresets(portions: portions) }
 
     /// Préférences neuves : budget par défaut converti (60 € en France, 80 CHF en Suisse).
     func newPreferences() -> Preferences {

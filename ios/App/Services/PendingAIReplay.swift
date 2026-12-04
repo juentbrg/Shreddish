@@ -31,11 +31,11 @@ extension AppModel {
             return await run(request.message, recipesIn: context, queued: request.action) { () async throws(AIError) -> [ValidationIssue] in
                 try await generator.regenerateDay(day, profile: profile, preferences: preferences, pantry: pantry, in: context)
             }
-        case let .replaceMeal(planID, dayKey, order, name):
+        case let .replaceMeal(planID, dayKey, order, name, cravings):
             guard let day = Self.day(planID: planID, dayKey: dayKey, in: context), day.day >= today,
                   let meal = day.meals.first(where: { $0.order == order && $0.name == name }) else { return .done }
             return await run(request.message, recipesIn: context, queued: request.action) { () async throws(AIError) -> [ValidationIssue] in
-                try await generator.replaceMeal(meal, profile: profile, preferences: preferences, in: context)
+                try await generator.replaceMeal(meal, profile: profile, preferences: preferences, cravings: cravings ?? [], in: context)
             }
         case let .reduceCost(planID):
             guard let plan = Self.plan(planID, in: context), plan.endDay >= today else { return .done }

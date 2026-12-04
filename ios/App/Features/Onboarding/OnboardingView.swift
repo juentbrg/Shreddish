@@ -2,14 +2,16 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Premier lancement : avertissement, profil (US1, FR-005), puis courses : budget, magasin et façon de manger
-/// (spec 027, FR-2721).
+/// Premier lancement : avertissement, profil (US1, FR-005), courses : budget, magasin et façon de manger
+/// (spec 027, FR-2721), puis accord pour l'envoi à OpenAI (spec 017, FR-1714) : la première génération n'est pas
+/// interrompue.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @State private var accepted = false
     @State private var draft: ProfileDraft?
     @State private var showsShopping = false
+    @State private var showsConsent = false
     /// Préférences du premier lancement, enregistrées avec le profil.
     @State private var preferences = Prices.shared.newPreferences()
 
@@ -17,6 +19,8 @@ struct OnboardingView: View {
         NavigationStack {
             if !accepted {
                 DisclaimerView { accepted = true }
+            } else if showsConsent {
+                consentStep
             } else if showsShopping {
                 shoppingStep
             } else {
@@ -35,7 +39,13 @@ struct OnboardingView: View {
         // Bouton toujours visible : le formulaire est long (budget, magasin, variété).
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
-                Button("Calculer mes besoins") { if let draft { save(draft) } }
+                Button(AIConsent.isGranted ? LocalizedStringKey("Calculer mes besoins") : "Continuer") {
+                    if !AIConsent.isGranted {
+                        showsConsent = true
+                    } else if let draft {
+                        save(draft)
+                    }
+                }
                     .buttonStyle(PillButtonStyle())
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("computeTargets")
@@ -55,6 +65,22 @@ struct OnboardingView: View {
             }
         }
         .keyboardDoneButton()
+    }
+
+    /// Accord ou refus : le profil est enregistré dans les deux cas ; sans accord, la feuille revient à la génération.
+    private var consentStep: some View {
+        AIConsentForm {
+            AIConsent.grant(at: model.clock.now)
+            if let draft { save(draft) }
+        } later: {
+            if let draft { save(draft) }
+        }
+        .navigationTitle("Tes données et l'IA")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Retour", systemImage: "chevron.backward") { showsConsent = false }
+            }
+        }
     }
 
     private var profileStep: some View {

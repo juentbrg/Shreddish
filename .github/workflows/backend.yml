@@ -1,0 +1,122 @@
+# Backend : tests sur vrai Postgres, image publiée sur GHCR, déploiement sur le VPS. Le VPS ne compile jamais :
+# il télécharge l'image du commit et relance la pile ~/shreddish (backend/compose.prod.yaml).
+#
+# Déploiement seulement depuis main (push) ou à la main (workflow_dispatch sur main). Ailleurs : tests seuls.
+# Secrets du dépôt : VPS_HOST, VPS_USER, VPS_SSH_KEY (clé dédiée au déploiement de Shreddish).
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/juentbrg/shreddish-api
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: shreddish
+          POSTGRES_PASSWORD: shreddish
+          POSTGRES_DB: shreddish_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shreddish"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://shreddish:shreddish@localhost:5432/shreddish_test
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  image:
+    name: Image
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }},${{ env.IMAGE }}:latest
+          # Paquet relié au dépôt (public) : le VPS le télécharge sans identifiants.
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+  deploy:
+    name: Déploiement
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: appleboy/ssh-action@v1
+        env:
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: SHA,REPO
+          script: |
+            set -eu
+            cd ~/shreddish
+            curl -fsSL "https://raw.githubusercontent.com/$REPO/$SHA/backend/compose.prod.yaml" -o docker-compose.yml.new
+            mv docker-compose.yml.new docker-compose.yml
+            previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
+            # Image du commit ; IMAGE_REPO (image construite sur le VPS au premier déploiement) abandonné.
+            sed -i -e "s/^IMAGE_TAG=.*/IMAGE_TAG=$SHA/" -e '/^IMAGE_REPO=/d' .env
+            docker compose pull -q api
+            docker compose up -d
+            for i in $(seq 1 30); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' shreddish-api)
+              [ "$status" = healthy ] && break
+              sleep 3
+            done
+            echo "$(date -Is) $previous -> $SHA ($status)" >> deploys.log
+            if [ "$status" != healthy ]; then
+              echo "API pas en bonne santé : retour à $previous"
+              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$previous/" .env
+              docker compose up -d
+              exit 1
+            fi
+            docker image prune -f --filter "label=org.opencontainers.image.source=https://github.com/$REPO" --filter "until=168h"

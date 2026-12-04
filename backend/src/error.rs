@@ -29,6 +29,9 @@ pub enum AppError {
     NotFound,
     #[error("Trop de requêtes. Réessaie plus tard.")]
     RateLimited,
+    /// Code inconnu, déjà utilisé, révoqué ou périmé : jamais lequel (spec 031 FR-3103).
+    #[error("Code d'invitation invalide ou déjà utilisé.")]
+    InviteInvalid,
     #[error("Ticket d'appels inconnu.")]
     TicketInvalid,
     #[error("Ticket d'appels expiré.")]
@@ -58,6 +61,7 @@ impl AppError {
             Self::QuotaExceeded { .. } => "quota_exceeded",
             Self::NotFound => "not_found",
             Self::RateLimited => "rate_limited",
+            Self::InviteInvalid => "invite_invalid",
             Self::TicketInvalid => "ticket_invalid",
             Self::TicketExpired => "ticket_expired",
             Self::TicketExhausted => "ticket_exhausted",
@@ -77,6 +81,7 @@ impl AppError {
             Self::QuotaExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            Self::InviteInvalid => StatusCode::BAD_REQUEST,
             Self::TicketInvalid => StatusCode::FORBIDDEN,
             Self::TicketExpired => StatusCode::GONE,
             Self::TicketExhausted => StatusCode::TOO_MANY_REQUESTS,

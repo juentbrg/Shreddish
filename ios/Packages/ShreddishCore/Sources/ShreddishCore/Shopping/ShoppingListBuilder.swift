@@ -39,10 +39,16 @@ public struct Packing: Sendable, Equatable {
     public var bought: Double
     /// Reste après la semaine.
     public var leftover: Double
-    /// Le reste se perd (produit frais ou conserve ouverte).
+    /// Le reste ne tient pas jusqu'à la semaine suivante (FR-2723).
     public var perishable: Bool
+    /// Jours où le paquet entamé reste bon.
+    public var keepsDays: Int = ShelfLife.pantryDays
     /// Valeur du reste ; 0 si prix inconnu.
     public var leftoverValue: Double
+    /// Pièces achetées en vrac (FR-2724) ; `nil` en paquets ou au détail.
+    public var loosePieces: Int?
+    /// Prix payé ; `nil` si prix inconnu.
+    public var costEur: Double?
 }
 
 /// Ticket estimé de la semaine (spec 013).
@@ -115,6 +121,11 @@ public enum ShoppingListBuilder {
         }
     }
 
+    /// Clé de la ligne de courses où tombe un ingrédient (stock déclaré épuisé, FR-2725) ; `nil` pour une unité invalide.
+    public static func lineKey(of ingredient: IngredientDTO, prices: PriceCatalog = .shared, accepted: Set<String> = []) -> String? {
+        purchase(of: ingredient, prices: prices, accepted: accepted)?.key
+    }
+
     /// Quantité achetée pour un ingrédient, avant fusion ; `nil` pour une unité invalide. `costEur` : coût
     /// de la quantité mangée, remplacé par le prix des paquets dans `priced`.
     static func purchase(of ingredient: IngredientDTO, prices: PriceCatalog, accepted: Set<String> = []) -> ShoppingLine? {
@@ -176,7 +187,7 @@ public enum ShoppingListBuilder {
         line.totalQuantity = rounded(line.totalQuantity, unit: line.unit)
         line.fromPantry = rounded(line.fromPantry, unit: line.unit)
         let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices, accepted: accepted)
-        if let product = product(forKey: line.key, prices: prices, accepted: accepted), let cost = product.cost(of: packing.bought) {
+        if let cost = packing.costEur {
             line.costEur = BudgetMath.cents(cost)
         } else {
             line.costEur = needed > 0 ? BudgetMath.cents(eaten * packing.bought / needed) : 0
@@ -209,7 +220,7 @@ public enum ShoppingListBuilder {
         }
         return PurchaseProduct(
             id: product.id, label: product.label, unit: product.unit, pieceG: product.pieceG, aisle: .surgeles,
-            price: price, packs: product.packs, perishable: product.perishable
+            price: price, packs: product.packs, keepsDays: product.keepsDays
         )
     }
 
@@ -217,23 +228,41 @@ public enum ShoppingListBuilder {
     private static let frozenVegetablesId = "legumes surgeles"
 
     /// Paquets à acheter pour une ligne : la combinaison de formats (mélangés au besoin) qui laisse le moins de
-    /// reste, puis le moins de paquets, puis les plus grands formats ; au détail sans format connu.
+    /// reste, puis le moins de paquets, puis les plus grands formats ; au détail sans format connu. Produit vendu aussi
+    /// en vrac (FR-2724) : pièces entières si elles ne coûtent pas plus que le filet.
     public static func packing(
         key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = .shared, accepted: Set<String>? = nil
     ) -> Packing {
         let product = product(forKey: key, prices: prices, accepted: accepted)
         let frozen = key.split(separator: "|").first?.hasSuffix(frozenSuffix) ?? false
         let sizes = frozen ? frozenPacks : product?.packs ?? []
-        let perishable = !frozen && product?.perishable == true
+        let keepsDays = frozen ? ShelfLife.frozenDays : product?.keepsDays ?? ShelfLife.pantryDays
+        let perishable = keepsDays < ShelfLife.carryDays
         guard quantity > 0, !sizes.isEmpty else {
-            return Packing(bought: quantity, leftover: 0, perishable: perishable, leftoverValue: 0)
+            return Packing(
+                bought: quantity, leftover: 0, perishable: perishable, keepsDays: keepsDays, leftoverValue: 0,
+                costEur: product?.cost(of: quantity)
+            )
         }
         let packs = combination(of: sizes, covering: quantity)
         let bought = packs.reduce(0) { $0 + Double($1.count) * $1.size }
+        let packCost = product?.packCost(of: bought)
+        if !frozen, let product, let loose = product.loose {
+            // Pièces entières avec une marge (1,1 oignon : 1) ; le reste d'une pièce entamée se cuisine avec : ni stock
+            // ni perte.
+            let pieces = max(1, Int((quantity / loose.pieceG - 0.15).rounded(.up)))
+            let looseBought = Double(pieces) * loose.pieceG
+            if let looseCost = product.cost(of: looseBought), looseCost <= (packCost ?? .infinity) + 1e-9 {
+                return Packing(
+                    bought: looseBought, leftover: 0, perishable: perishable, keepsDays: keepsDays, leftoverValue: 0,
+                    loosePieces: pieces, costEur: looseCost
+                )
+            }
+        }
         let leftover = bought - quantity
         return Packing(
-            packs: packs, bought: bought, leftover: leftover, perishable: perishable,
-            leftoverValue: product?.cost(of: leftover) ?? 0
+            packs: packs, bought: bought, leftover: leftover, perishable: perishable, keepsDays: keepsDays,
+            leftoverValue: product?.packCost(of: leftover) ?? 0, costEur: packCost
         )
     }
 
@@ -298,6 +327,54 @@ public enum ShoppingListBuilder {
                 pieceG: product.pieceG, foodCode: food.code
             )
         }
+    }
+
+    /// Stock après un planning (spec 017 FR-1706, spec 027 FR-2722) : stock reporté pas encore utilisé, plus restes
+    /// des paquets achetés le jour `boughtDay` (`bought` : lignes cochées). `lines` : courses construites avec
+    /// `declared + carried` comme ingrédients à écouler ; les ingrédients déclarés sont utilisés en premier. Le tri
+    /// selon la conservation se fait à l'usage (`usable`).
+    public static func stockAfter(
+        lines: [ShoppingLine], bought: [ShoppingLine], carried: [StockItem], declared: [IngredientDTO], boughtDay: Int,
+        prices: PriceCatalog = .shared, accepted: Set<String> = []
+    ) -> [StockItem] {
+        func totals(_ items: [IngredientDTO]) -> [String: Double] {
+            items.reduce(into: [:]) { sums, item in
+                if let stock = purchase(of: item, prices: prices, accepted: accepted) { sums[stock.key, default: 0] += stock.totalQuantity }
+            }
+        }
+        let declaredTotals = totals(declared)
+        let carriedTotals = totals(carried.map(\.ingredient))
+        let used = Dictionary(lines.map { ($0.key, $0.fromPantry) }, uniquingKeysWith: +)
+        let remaining: [StockItem] = carried.compactMap { stock in
+            let item = stock.ingredient
+            guard let key = purchase(of: item, prices: prices, accepted: accepted)?.key, let total = carriedTotals[key], total > 0 else {
+                return nil
+            }
+            let carriedUsed = min(total, max(0, (used[key] ?? 0) - (declaredTotals[key] ?? 0)))
+            let share = item.quantity * (total - carriedUsed) / total
+            var left = stock
+            left.ingredient.quantity = item.measureUnit == .piece ? share.rounded(.down) : share.rounded()
+            return left.ingredient.quantity >= (item.measureUnit == .piece ? 1 : 10) ? left : nil
+        }
+        let fresh = leftovers(bought, prices: prices, accepted: accepted).map { StockItem(ingredient: $0, boughtDay: boughtDay) }
+        return remaining + fresh
+    }
+
+    /// Stock encore bon jusqu'au jour `last` inclus, selon la conservation de son produit (FR-2723).
+    public static func usable(
+        _ stock: [StockItem], through last: Int, prices: PriceCatalog = .shared, accepted: Set<String> = []
+    ) -> [StockItem] {
+        stock.filter { item in
+            guard let keeps = keepsDays(of: item, prices: prices, accepted: accepted) else { return false }
+            return ShelfLife.usable(keepsDays: keeps, bought: item.boughtDay, through: last)
+        }
+    }
+
+    /// Jours où l'article du stock reste bon après son achat (FR-2723) ; `nil` hors catalogue.
+    public static func keepsDays(of item: StockItem, prices: PriceCatalog = .shared, accepted: Set<String> = []) -> Int? {
+        guard let key = purchase(of: item.ingredient, prices: prices, accepted: accepted)?.key else { return nil }
+        let unit = item.ingredient.measureUnit ?? .g
+        return packing(key: key, quantity: 0, unit: unit, prices: prices, accepted: accepted).keepsDays
     }
 
     private static func displayName(_ name: String) -> String {
