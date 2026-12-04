@@ -3,14 +3,17 @@ package app.shreddish.ai
 import android.content.Context
 import app.shreddish.R
 import app.shreddish.core.AIClient
+import app.shreddish.core.AIError
 import app.shreddish.core.AIResponseDecoder
 import app.shreddish.core.AllergyGuard
+import app.shreddish.core.BackendProtocol
 import app.shreddish.core.GenerationSettings
 import app.shreddish.core.MealType
 import app.shreddish.core.PrepSessionDTO
 import app.shreddish.core.PrepSessionWriting
 import app.shreddish.core.PromptBuilder
 import app.shreddish.core.PromptPreferences
+import app.shreddish.core.QuotaKind
 import app.shreddish.core.ResponseKind
 import app.shreddish.core.SupplementPlacement
 import app.shreddish.data.Household
@@ -31,13 +34,15 @@ import java.util.Locale
 /**
  * Recettes rédigées après la semaine, en arrière-plan (portage de `RecipeGenerator`, spec 010). Un repas ouvert passe
  * en priorité ; échec : recette laissée vide, redemandée à l'ouverture ou au prochain lancement. Batch cooking
- * (spec 025) : un appel par session écrit son déroulé et les étapes du jour J de ses repas.
+ * (spec 025) : un appel par session écrit son déroulé et les étapes du jour J de ses repas. Mode serveur (spec 031) :
+ * un ticket « recette » par appel ; accès refusé : file vidée (l'accès oublié arrête les demandes) ; quota du jour
+ * atteint : demandes suspendues jusqu'à sa remise à zéro ou à l'activation d'un code.
  */
 class RecipeWriter(
     private val context: Context,
     private val database: ShreddishDatabase,
     private val scope: CoroutineScope,
-    private val client: () -> AIClient,
+    private val client: suspend (QuotaKind) -> AIClient,
     private val consented: () -> Boolean,
 ) {
     private val store = PlanStore(database)
@@ -47,6 +52,9 @@ class RecipeWriter(
     private val sessionsInFlight = HashSet<String>()
     /** Recettes refusées une fois pour un allergène dans les étapes : la suivante est gardée. */
     private val allergyRefused = HashSet<Long>()
+    /** Quota du jour atteint (mode serveur) : aucune demande avant sa remise à zéro ou [resume]. */
+    private var pausedUntil: java.time.Instant? = null
+    private val halted get() = pausedUntil?.isAfter(java.time.Instant.now()) == true
     private val _preparing = MutableStateFlow<Set<Long>>(emptySet())
     /** Repas en file ou en cours de rédaction. */
     val preparing: StateFlow<Set<Long>> = _preparing
@@ -85,6 +93,18 @@ class RecipeWriter(
         }
     }
 
+    /** Accès retrouvé (code d'invitation activé) : file relancée au prochain [fillMissing]. */
+    fun resume() { pausedUntil = null }
+
+    /** Erreur d'un appel : accès refusé ou quota du jour atteint vident la file (inutile d'insister). */
+    private fun stopIfRefused(error: Exception) {
+        if (error is AIError.QuotaExceeded) {
+            pausedUntil = error.resetsAt?.let(BackendProtocol::instant) ?: java.time.Instant.now().plusSeconds(3600)
+        } else if (error !is AIError.AccessRequired) return
+        queue.clear()
+        publish()
+    }
+
     fun isPreparing(meal: MealEntity, planId: String?) =
         meal.id in inFlight || meal.id in queue || (meal.prepSessionRef != null && planId != null && sessionKey(planId, meal.prepSessionRef) in sessionsInFlight)
 
@@ -101,7 +121,7 @@ class RecipeWriter(
     /** Met en file toutes les recettes manquantes des plannings actifs ; déroulés de session d'abord. */
     fun fillMissing() {
         scope.launch {
-            if (!consented()) return@launch
+            if (!consented() || halted) return@launch
             val plans = store.active()
             val portions = Household.portions(database.members().all())
             val awaiting = writeSessions(plans, portions)
@@ -118,7 +138,7 @@ class RecipeWriter(
     /** Repas ouvert : rédigé tout de suite, hors file (repas préparé : sa session). */
     fun prioritize(mealId: Long) {
         scope.launch {
-            if (!consented() || mealId in inFlight) return@launch
+            if (!consented() || halted || mealId in inFlight) return@launch
             val plans = store.active()
             val plan = plans.firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == mealId } } } ?: return@launch
             val meal = plan.days.flatMap { it.meals }.first { it.id == mealId }
@@ -154,10 +174,11 @@ class RecipeWriter(
             val input = PromptBuilder.prepSessionInput(content.session, meals, portions, prompt)
             scope.launch {
                 val response = try {
-                    AIResponseDecoder.decodePrepSession(client().generate(ResponseKind.PREP_SESSION, PromptBuilder.prepSessionInstructions, input, null))
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+                    AIResponseDecoder.decodePrepSession(client(QuotaKind.RECIPE).generate(ResponseKind.PREP_SESSION, PromptBuilder.prepSessionInstructions, input, null))
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { stopIfRefused(e); null }
                 if (response == null) {
-                    failedSessions += key
+                    // Refus du serveur : session redemandée une fois l'accès ou le quota retrouvé.
+                    if (!halted && consented()) failedSessions += key
                 } else {
                     // Repas inchangés pendant l'écriture : déroulé enregistré.
                     val current = store.active().firstOrNull { it.plan.id == content.planId }
@@ -177,7 +198,7 @@ class RecipeWriter(
 
     private fun pump() {
         // Rien n'est envoyé à OpenAI sans consentement (spec 017).
-        if (!consented()) return
+        if (!consented() || halted) return
         while (inFlight.size < MAX_CONCURRENT && queue.isNotEmpty()) start(queue.removeFirst())
     }
 
@@ -198,8 +219,8 @@ class RecipeWriter(
                 val doses = if (host != null && day.meals[host].id == mealId) SupplementPlacement.doses(settings.supplements) else emptyList()
                 val input = PromptBuilder.recipeInput(meal.dto, doses, prompt)
                 val steps = try {
-                    AIResponseDecoder.decodeRecipe(client().generate(ResponseKind.RECIPE, PromptBuilder.recipeInstructions, input, null))
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: return@launch
+                    AIResponseDecoder.decodeRecipe(client(QuotaKind.RECIPE).generate(ResponseKind.RECIPE, PromptBuilder.recipeInstructions, input, null))
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { stopIfRefused(e); null } ?: return@launch
                 val current = database.plans().meal(mealId) ?: return@launch
                 if (current.steps.isNotEmpty()) return@launch
                 // Étape qui ajoute un allergène du foyer : refusée une fois, redemandée plus tard.

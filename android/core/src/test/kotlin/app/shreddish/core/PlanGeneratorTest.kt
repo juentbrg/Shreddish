@@ -148,6 +148,33 @@ class PlanGeneratorTest {
         assertEquals(1, client.calls.size)
     }
 
+    /** Refus du serveur (spec 031) : ni nouvel essai ni repli jour par jour, qui consommeraient le ticket pour rien. */
+    @Test
+    fun serverRefusalsAreNotRetriedNorFallenBack() = runTest {
+        for (refusal in listOf(AIError.AccessRequired, AIError.QuotaExceeded(null), AIError.Unavailable(503), AIError.Unavailable(410))) {
+            val client = Scripted { _, _ -> throw refusal }
+            assertEquals(refusal, assertFailsWith<AIError> { PlanGenerator(client).generateWeek(context()) })
+            assertEquals(1, client.calls.size)
+        }
+    }
+
+    /** Ticket de chaque action : tous les appels qu'elle fait sont admis par le serveur (`ticket::allows`). */
+    @Test
+    fun everyCallFitsTheActionTicket() = runTest {
+        val week = Scripted()
+        val generated = PlanGenerator(week).generateWeek(context(budget = 20.0)).plan.days
+        assertTrue(week.calls.all { QuotaKind.WEEK.allows(it.kind) }, week.calls.map { it.kind }.toString())
+        val day = Scripted()
+        PlanGenerator(day).regenerateDay(context(budget = 20.0), generated, 2, emptySet(), 20.0)
+        assertTrue(day.calls.isNotEmpty() && day.calls.all { QuotaKind.DAY.allows(it.kind) }, day.calls.map { it.kind }.toString())
+        val meal = Scripted()
+        PlanGenerator(meal).replaceMeal(context(), generated, 1, 0, emptySet(), 300.0)
+        assertTrue(meal.calls.isNotEmpty() && meal.calls.all { QuotaKind.MEAL.allows(it.kind) }, meal.calls.map { it.kind }.toString())
+        val cost = Scripted()
+        PlanGenerator(cost).reduceCost(context(budget = 20.0), generated, emptySet(), 20.0)
+        assertTrue(cost.calls.isNotEmpty() && cost.calls.all { QuotaKind.MEAL.allows(it.kind) }, cost.calls.map { it.kind }.toString())
+    }
+
     private fun cheap(text: String) = text.replace("Boeuf, steak haché 5% MG cru", "Poulet, filet sans peau cru")
         .replace("Dinde, escalope crue", "Poulet, filet sans peau cru")
 

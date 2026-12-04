@@ -69,6 +69,10 @@ struct ServerAccessTests {
             await #expect(throws: expected) { try await server.access(for: .meal) }
         }
         #expect(ServerAccess.error(status: 504, body: nil) == .timeout)
+        #expect(ServerAccess.error(status: 502, body: nil) == .server(status: 502))
+        #expect(ServerAccess.error(status: 429, body: Data(Self.failure("ticket_exhausted").utf8)) == .serviceUnavailable)
+        #expect(ServerAccess.error(status: 410, body: nil) == .serviceUnavailable)
+        #expect(!AIError.serviceUnavailable.isRetryable)
     }
 
     @Test func revokedTokenRegistersAgainOnce() async throws {

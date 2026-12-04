@@ -264,6 +264,7 @@ private object Route {
     const val HISTORY = "plan/history"
     const val PAYWALL = "subscription/paywall"
     const val SUBSCRIPTION = "settings/subscription"
+    const val INVITE = "settings/invite"
     const val LEGAL = "settings/legal/{privacy}"
     const val MEMBER_JOURNAL = "settings/member/{id}/journal"
     const val PLAN_VIEW = "plan/view/{id}"
@@ -585,6 +586,11 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
                             stringResource(if (it.isYearly) R.string.annuelle else R.string.mensuelle)
                         } ?: stringResource(R.string.essai_gratuit_de_7_jours),
+                        invite = if (model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                        inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
+                            stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                                .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
+                        } ?: stringResource(R.string.j_ai_un_code_d_invitation),
                     ),
                     back,
                 )
@@ -658,13 +664,23 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         dialog(Route.PAYWALL, dialogProperties = sheetDialog) {
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             Box(Modifier) {
-                app.shreddish.ui.settings.PaywallScreen(model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back)
+                app.shreddish.ui.settings.PaywallScreen(
+                    model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back,
+                    // Feuille remplacée par l'écran de saisie (retour : là où l'action IA a été demandée).
+                    openInvite = if (model.serverMode) ({ nav.navigate(Route.INVITE) { popUpTo(Route.PAYWALL) { inclusive = true } } }) else null,
+                )
             }
         }
         }
         composable(Route.SUBSCRIPTION) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
+            }
+        }
+        composable(Route.INVITE) {
+            val end by model.inviteAccessEnd.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.InviteScreen(end, model::redeemInvite, back)
             }
         }
         composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->

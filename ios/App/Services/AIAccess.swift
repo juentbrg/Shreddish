@@ -167,11 +167,12 @@ actor ServerAccess: AIAccessProvider {
         switch (status, code) {
         case (402, _): return .accessRequired
         case (429, "quota_exceeded"): return .quotaExceeded
-        case (429, _): return .rateLimited
+        case (429, "rate_limited"): return .rateLimited
         case (504, _): return .timeout
-        case (502, _), (503, _): return .serviceUnavailable
-        case (401, _): return .accessRequired
-        case (403, _), (410, _): return .server(status: status)
+        // OpenAI en erreur : nouvel essai utile (Android : `Unavailable(502)`).
+        case (502, _): return .server(status: status)
+        // Service coupé, ticket refusé, expiré ou épuisé, jeton refusé : aucun nouvel essai utile.
+        case (503, _), (401, _), (403, _), (410, _), (429, _): return .serviceUnavailable
         case (500..., _): return .server(status: status)
         default: return .unexpected(code ?? "HTTP \(status)")
         }

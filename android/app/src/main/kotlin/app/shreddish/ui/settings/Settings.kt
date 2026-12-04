@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FitnessCenter
@@ -72,6 +73,10 @@ class SettingsActions(
     val subscription: () -> Unit = {},
     /** Détail de la ligne Abonnement. */
     val subscriptionDetail: String = "",
+    /** Mode serveur (spec 031) : ligne « Code d'invitation » ; null sinon. */
+    val invite: (() -> Unit)? = null,
+    /** Détail de la ligne Code d'invitation (fin d'accès). */
+    val inviteDetail: String = "",
 )
 
 /** Réglages (portage de `SettingsView` iOS) : profil, programme, application, compte. */
@@ -131,6 +136,10 @@ fun SettingsScreen(
         Group(stringResource(R.string.compte), 3) {
             SettingRow(stringResource(R.string.abonnement), actions.subscriptionDetail, Icons.Outlined.AutoAwesome, Theme.palette.wheatInk, "subscriptionSettings", actions.subscription)
             RowDivider()
+            actions.invite?.let { open ->
+                SettingRow(stringResource(R.string.code_d_invitation), actions.inviteDetail, Icons.Outlined.ConfirmationNumber, Theme.palette.accent, "inviteSettings", open)
+                RowDivider()
+            }
             SettingRow(
                 stringResource(R.string.confidentialite), stringResource(R.string.export_consentement_conditions),
                 Icons.Outlined.Lock, Theme.palette.success, "privacySettings", actions.privacy,
