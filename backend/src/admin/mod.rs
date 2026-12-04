@@ -3,6 +3,7 @@
 //! connexion limitée. Jamais d'accès avec un jeton d'installation.
 
 mod charts;
+mod invites;
 mod pages;
 mod stats;
 mod views;
@@ -89,6 +90,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/logout", post(logout))
         .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
+        .merge(invites::router())
         .merge(stats::router())
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
