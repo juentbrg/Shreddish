@@ -62,6 +62,8 @@ pub struct AppState {
 pub struct AiClient {
     pub config: OpenAiConfig,
     pub http: reqwest::Client,
+    /// Places d'appel vers OpenAI (`max_concurrent`).
+    pub gate: Arc<tokio::sync::Semaphore>,
 }
 
 impl AiClient {
@@ -70,7 +72,8 @@ impl AiClient {
             .connect_timeout(std::time::Duration::from_secs(10))
             .read_timeout(config.timeout)
             .build()?;
-        Ok(Self { config, http })
+        let gate = Arc::new(tokio::sync::Semaphore::new(config.max_concurrent));
+        Ok(Self { config, http, gate })
     }
 }
 

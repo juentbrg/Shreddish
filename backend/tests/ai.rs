@@ -3,7 +3,9 @@
 mod common;
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::extract::State;
@@ -29,6 +31,10 @@ const SSE: &str = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"{}
 struct Fake {
     seen: Arc<Mutex<Vec<(String, Value)>>>,
     replies: Arc<Mutex<VecDeque<(u16, &'static str)>>>,
+    /// Durée de chaque réponse, appels simultanés en cours et record.
+    delay_ms: Arc<AtomicU64>,
+    in_flight: Arc<AtomicUsize>,
+    peak: Arc<AtomicUsize>,
 }
 
 impl Fake {
@@ -53,6 +59,10 @@ async fn fake_responses(
         .to_string();
     let stream = body["stream"] == json!(true);
     fake.seen.lock().unwrap().push((auth, body));
+    let now = fake.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
+    fake.peak.fetch_max(now, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(fake.delay_ms.load(Ordering::SeqCst))).await;
+    fake.in_flight.fetch_sub(1, Ordering::SeqCst);
     let (status, reply) = fake
         .replies
         .lock()
@@ -60,6 +70,17 @@ async fn fake_responses(
         .pop_front()
         .unwrap_or((200, ""));
     let status = StatusCode::from_u16(status).unwrap();
+    if status == StatusCode::TOO_MANY_REQUESTS {
+        return (
+            status,
+            [
+                ("content-type", "application/json"),
+                ("retry-after-ms", "40"),
+            ],
+            reply,
+        )
+            .into_response();
+    }
     if stream && status.is_success() {
         return (status, [("content-type", "text/event-stream")], SSE).into_response();
     }
@@ -72,6 +93,10 @@ async fn fake_responses(
 }
 
 async fn start_fake() -> (Fake, AiClient) {
+    start_fake_with(|_| {}).await
+}
+
+async fn start_fake_with(tune: impl FnOnce(&mut OpenAiConfig)) -> (Fake, AiClient) {
     let fake = Fake::default();
     let app = Router::new()
         .route("/v1/responses", post(fake_responses))
@@ -79,10 +104,9 @@ async fn start_fake() -> (Fake, AiClient) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    (
-        fake,
-        AiClient::new(OpenAiConfig::new("sk-serveur", base)).unwrap(),
-    )
+    let mut config = OpenAiConfig::new("sk-serveur", base);
+    tune(&mut config);
+    (fake, AiClient::new(config).unwrap())
 }
 
 async fn subscribed(app: &Router) -> (Uuid, String) {
@@ -408,4 +432,91 @@ async fn free_text_input_is_refused_and_not_counted() {
             .0,
         StatusCode::OK
     );
+}
+
+const RATE_LIMITED: &str =
+    r#"{"error":{"code":"rate_limit_exceeded","message":"Rate limit reached"}}"#;
+
+/// FR-2313 : limite de débit d'OpenAI atteinte : attente du délai indiqué, nouvel essai, réponse normale.
+#[tokio::test]
+async fn rate_limited_calls_wait_and_go_through() {
+    let (fake, ai) = start_fake().await;
+    let (app, _) = setup_with(Some(ai)).await;
+    let (_, token) = subscribed(&app).await;
+    let ticket = ticket_for(&app, &token, "recipe").await;
+    fake.reply(429, RATE_LIMITED);
+    fake.reply(429, RATE_LIMITED);
+    let started = std::time::Instant::now();
+    let (status, _, body) = proxy(
+        &app,
+        &token,
+        ticket["id"].as_str().unwrap(),
+        request_body("RecipeResponse", false),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+    assert_eq!(fake.seen().len(), 3);
+    assert!(started.elapsed() >= Duration::from_millis(80));
+}
+
+/// Attente au-delà du budget, ou crédit OpenAI épuisé : `upstream_error`, appel rendu au ticket.
+#[tokio::test]
+async fn hopeless_rate_limits_fail_fast_and_give_the_call_back() {
+    let (fake, ai) = start_fake_with(|c| c.rate_limit_wait = Duration::from_millis(100)).await;
+    let (app, _) = setup_with(Some(ai)).await;
+    let (_, token) = subscribed(&app).await;
+    let ticket = ticket_for(&app, &token, "recipe").await;
+    let id = ticket["id"].as_str().unwrap();
+    for _ in 0..10 {
+        fake.reply(429, RATE_LIMITED);
+    }
+    let (status, _, body) = proxy(&app, &token, id, request_body("RecipeResponse", false)).await;
+    assert_eq!(
+        (status, code(&body).as_str()),
+        (StatusCode::BAD_GATEWAY, "upstream_error")
+    );
+    let tries = fake.seen().len();
+    assert!((2..=4).contains(&tries), "{tries} essais");
+
+    fake.replies.lock().unwrap().clear();
+    fake.reply(
+        429,
+        r#"{"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}"#,
+    );
+    let (status, _, _) = proxy(&app, &token, id, request_body("RecipeResponse", false)).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    assert_eq!(
+        fake.seen().len(),
+        tries + 1,
+        "crédit épuisé : aucun nouvel essai"
+    );
+    // Ticket à 1 appel : les échecs lui ont été rendus.
+    let (status, _, _) = proxy(&app, &token, id, request_body("RecipeResponse", false)).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+/// FR-2313 : jamais plus d'appels simultanés vers OpenAI que le plafond ; les autres attendent leur tour.
+#[tokio::test]
+async fn concurrent_calls_queue_behind_the_cap() {
+    let (fake, ai) = start_fake_with(|c| c.max_concurrent = 2).await;
+    fake.delay_ms.store(60, Ordering::SeqCst);
+    let (app, _) = setup_with(Some(ai)).await;
+    let mut calls = vec![];
+    for _ in 0..6 {
+        let (_, token) = subscribed(&app).await;
+        let ticket = ticket_for(&app, &token, "recipe").await;
+        calls.push((token, ticket["id"].as_str().unwrap().to_owned()));
+    }
+    let results = join_all(
+        calls
+            .iter()
+            .map(|(token, id)| proxy(&app, token, id, request_body("RecipeResponse", false))),
+    )
+    .await;
+    assert!(
+        results
+            .iter()
+            .all(|(status, _, _)| *status == StatusCode::OK)
+    );
+    assert_eq!(fake.peak.load(Ordering::SeqCst), 2);
 }

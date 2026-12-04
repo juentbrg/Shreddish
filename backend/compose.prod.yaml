@@ -1,69 +1,62 @@
-# Production sur le VPS (spec 028) : docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
-# Seul Caddy est exposé (80, 443) : HTTPS automatique, X-Real-IP réécrit, journaux sans adresse IP (Caddyfile).
-# API joignable uniquement par Caddy ; DNS du domaine (SITE_DOMAIN, et www) pointé sur le VPS avant le démarrage.
-# Base jamais exposée hors du réseau interne. Secrets dans .env.prod (git-ignoré, modèle .env.example).
+# Production sur le VPS partagé (spec 028) : ~/shreddish/docker-compose.yml, secrets dans ~/shreddish/.env
+# (chmod 600, modèle .env.example). HTTPS et routage : Caddy commun du VPS (réseau externe caddy-proxy, bloc
+# du Caddyfile partagé : deploy/Caddyfile.shreddish). Aucun port publié.
+#
+# Image construite par GitHub Actions (.github/workflows/backend.yml), publiée sur GHCR : le VPS ne compile
+# pas. Le déploiement (push sur main) écrit IMAGE_TAG (commit) dans .env, puis docker compose up -d ;
+# historique dans ~/shreddish/deploys.log. Retour arrière : IMAGE_TAG précédent, docker compose up -d.
+#
+# Conteneurs nommés (shreddish-*) : toutes les piles du VPS partagent caddy-proxy, un nom de service nu
+# (`api`, `db`) y désignerait aussi les conteneurs d'autres projets.
 name: shreddish-prod
+
 services:
   db:
-    image: postgres:17
+    image: postgres:17-alpine
+    container_name: shreddish-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: shreddish
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
       POSTGRES_DB: shreddish
     volumes:
-      - db:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql/data
     networks: [internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shreddish -d shreddish"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  # Migrations au démarrage.
   api:
-    build: .
-    image: shreddish-api
+    image: ${IMAGE_REPO:-ghcr.io/juentbrg/shreddish-api}:${IMAGE_TAG:?IMAGE_TAG manquant}
+    container_name: shreddish-api
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env.prod
+    env_file: .env
     environment:
-      DATABASE_URL: postgres://shreddish:${POSTGRES_PASSWORD}@db:5432/shreddish
+      DATABASE_URL: postgres://shreddish:${POSTGRES_PASSWORD}@shreddish-db:5432/shreddish
       BIND_ADDR: 0.0.0.0:8080
       APP_ENV: production
+      # X-Real-IP posé par Caddy (adresse Cloudflare vérifiée, sinon pair TCP) : limites, adresses admin.
       TRUST_PROXY: "true"
-    volumes:
-      # Racines Apple (AppleRootCA-G3.cer) : APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer
-      - ./certs:/certs:ro
-    networks: [internal, outside]
+    networks:
+      - internal # base
+      - caddy-proxy # Caddy commun, sortie vers OpenAI
     read_only: true
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-  caddy:
-    image: caddy:2.10.2-alpine
-    restart: unless-stopped
-    depends_on: [api]
-    environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN manquant}
-      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    networks: [outside]
-    cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+
+  # Sauvegarde quotidienne compressée, 14 jours gardés (~/shreddish/backups, à copier hors machine).
   backup:
-    # Sauvegarde quotidienne compressée, 14 jours gardés (./backups sur le VPS, à copier hors machine).
-    image: postgres:17
+    image: postgres:17-alpine
+    container_name: shreddish-backup
     restart: unless-stopped
     depends_on:
       db:
@@ -77,15 +70,16 @@ services:
     command:
       - |
         while true; do
-          pg_dump -h db -U shreddish -d shreddish -Fc -f /backups/shreddish-$$(date +%F).dump \
+          pg_dump -h shreddish-db -U shreddish -d shreddish -Fc -f /backups/shreddish-$$(date +%F).dump \
             && find /backups -name 'shreddish-*.dump' -mtime +14 -delete
           sleep 86400
         done
-volumes:
-  db:
-  caddy_data:
-  caddy_config:
+
 networks:
   internal:
     internal: true
-  outside:
+  caddy-proxy:
+    external: true # réseau du Caddy commun : ne jamais le recréer
+
+volumes:
+  db_data:

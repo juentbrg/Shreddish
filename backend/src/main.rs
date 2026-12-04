@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use sea_orm::Database;
+use sea_orm::{ConnectOptions, Database};
 use sea_orm_migration::MigratorTrait;
 use shreddish_api::admin::Admin;
 use shreddish_api::config::{Config, PlayVerifierKind, VerifierKind};
@@ -61,7 +61,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
     let config = Config::from_env()?;
-    let db = Database::connect(&config.database_url).await?;
+    // Base saturée : refus rapide (5 s) plutôt qu'une file d'attente qui tient les clients.
+    let mut options = ConnectOptions::new(&config.database_url);
+    options
+        .max_connections(config.db_max_connections)
+        .min_connections(2)
+        .acquire_timeout(std::time::Duration::from_secs(5))
+        .idle_timeout(std::time::Duration::from_secs(600));
+    let db = Database::connect(options).await?;
     Migrator::up(&db, None).await?;
     // `shreddish-api purge` : purge des données échues, une fois (la purge tourne aussi chaque jour dans le serveur).
     if std::env::args().nth(1).as_deref() == Some("purge") {

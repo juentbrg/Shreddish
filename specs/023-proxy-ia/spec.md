@@ -66,6 +66,12 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
   acceptées, vérifié par test. Entrées types maximales (tout champ optionnel rempli) : une clé ajoutée côté app
   fait échouer le test de l'app tant que la liste du serveur n'est pas réécrite. Déploiement : serveur mis à
   jour avant l'app qui envoie la nouvelle clé.
+- FR-2313 (2026-12-04) : file d'attente vers OpenAI. Appels simultanés plafonnés (`OPENAI_MAX_CONCURRENT`,
+  64) : au-delà, attente de son tour. Limite de débit d'OpenAI atteinte (429) : nouvel essai après le délai
+  indiqué (`retry-after-ms`, `retry-after`, sinon remise à zéro de la limite épuisée, sinon 0,5 s doublé
+  jusqu'à 8 s), place libérée pendant l'attente. Attente cumulée au plus `OPENAI_RATE_LIMIT_WAIT_SECONDS`
+  (20 s, sous le délai de 90 s des apps) ; au-delà, ou crédit épuisé (`insufficient_quota`) :
+  `upstream_error`, appel rendu au ticket. Apps inchangées.
 - FR-2310 : quota `recipe` par défaut relevé à 120 (3 semaines × 35 recettes, plus les recettes ouvertes à
   la main) ; valeurs toujours à arrêter (spec 017, « À décider »).
 
@@ -87,6 +93,18 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
 - Motif de refus de l'IA recopié dans l'entrée (spec 008) : plus de 1 000 caractères = requête refusée. L'app
   devra le tronquer en passant par le serveur.
 - Schéma de sortie fourni par l'app, seul son nom est contrôlé.
+
+## À surveiller
+- Capacité (2026-12-04) : compte OpenAI à 2 000 000 TPM et 5 000 RPM sur `gpt-6-luna`. OpenAI compte
+  `max_output_tokens` (16 000) dans la limite par minute : environ 20 000 tokens par appel, soit environ 100
+  appels par minute, quelques milliers d'utilisateurs actifs (estimation, pas de mesure). Serveur seul : 1 000
+  appels IA simultanés tenus en local avec moins de 0,5 s ajoutée, 4 500 requêtes/s.
+- Quand les limites du compte augmentent ou que les utilisateurs se multiplient : relever
+  `OPENAI_MAX_CONCURRENT` (≈ appels par minute × durée moyenne d'un appel en minutes, avec marge) et
+  `DATABASE_MAX_CONNECTIONS` ; suivre dans les traces « limite de débit OpenAI » (nouveaux essais, attentes
+  trop longues) et « file d'attente OpenAI » ; mesurer les vrais tokens par appel et baisser
+  `OPENAI_MAX_OUTPUT_TOKENS` à la taille réelle des réponses (capacité presque doublée).
+- File d'attente en mémoire : un seul serveur. Plusieurs instances : plafond à partager (Postgres ou Valkey).
 
 ## Hors champ
 - Branchement de l'app iOS (lot suivant, avec bascule clé locale / serveur pour le dev).
