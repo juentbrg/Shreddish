@@ -1,5 +1,6 @@
 package app.shreddish.data
 
+import kotlinx.coroutines.flow.flowOn
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -43,9 +44,12 @@ data class PlanEntity(
     val pantryJson: String? = null,
 ) {
     val startDay: LocalDate get() = dayOf(startDayKey)
-    val targets: NutritionTargets? get() = runCatching { storeJson.decodeFromString(NutritionTargets.serializer(), targetsJson) }.getOrNull()
-    val prepSessions: List<PrepSessionDTO>
-        get() = runCatching { storeJson.decodeFromString(ListSerializer(PrepSessionDTO.serializer()), prepSessionsJson) }.getOrDefault(emptyList())
+    @delegate:androidx.room.Ignore
+    val targets: NutritionTargets? by lazy { runCatching { storeJson.decodeFromString(NutritionTargets.serializer(), targetsJson) }.getOrNull() }
+    @delegate:androidx.room.Ignore
+    val prepSessions: List<PrepSessionDTO> by lazy {
+        runCatching { storeJson.decodeFromString(ListSerializer(PrepSessionDTO.serializer()), prepSessionsJson) }.getOrDefault(emptyList())
+    }
     val pantry: List<IngredientDTO>
         get() = pantryJson?.let { runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), it) }.getOrNull() } ?: emptyList()
 }
@@ -96,9 +100,13 @@ data class MealEntity(
 ) {
     val type get() = MealType.of(typeRaw) ?: MealType.LUNCH
     val status get() = MealStatus.entries.firstOrNull { it.name.lowercase() == statusRaw } ?: MealStatus.PLANNED
-    val ingredients: List<IngredientDTO>
-        get() = runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), ingredientsJson) }.getOrDefault(emptyList())
-    val steps: List<String> get() = runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), stepsJson) }.getOrDefault(emptyList())
+    // Décodés une fois par repas lu (lus à chaque recomposition sinon).
+    @delegate:androidx.room.Ignore
+    val ingredients: List<IngredientDTO> by lazy {
+        runCatching { storeJson.decodeFromString(ListSerializer(IngredientDTO.serializer()), ingredientsJson) }.getOrDefault(emptyList())
+    }
+    @delegate:androidx.room.Ignore
+    val steps: List<String> by lazy { runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), stepsJson) }.getOrDefault(emptyList()) }
     val macros get() = MacroTotals(kcal, proteinG, carbsG, fatG)
     /** Macros mangées : à la part mangée s'il y en a une. */
     val eatenMacros get() = eatenFraction?.let { macros * it } ?: macros
@@ -341,7 +349,7 @@ class PlanStore(private val database: ShreddishDatabase) {
                 DayWithMeals(day, (mealsByDay[day.id] ?: emptyList()).sortedBy { it.order }, extrasByDay[day.id] ?: emptyList())
             })
         }
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     /** Repas mangés ou sautés de `source` repris dans `target` ; un repas prévu du même type est retiré. */
     private suspend fun carryLogged(sourceDayId: Long, targetDayId: Long) {

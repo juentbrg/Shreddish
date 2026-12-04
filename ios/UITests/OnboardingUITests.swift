@@ -28,7 +28,8 @@ final class OnboardingUITests: XCTestCase {
         for _ in 0..<5 where !element.exists { app.swipeDown() }
     }
 
-    func onboard(_ app: XCUIApplication) {
+    /// `consent` : réponse à l'étape d'accord OpenAI, montrée seulement sans accord (`-uitest-no-consent`).
+    func onboard(_ app: XCUIApplication, consent: Bool? = nil) {
         app.buttons["acceptDisclaimer"].tap()
         let height = app.textFields["height"]
         XCTAssertTrue(height.waitForExistence(timeout: 5))
@@ -45,6 +46,13 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(compute.waitForExistence(timeout: 5))
         reveal(compute, in: app)
         compute.tap()
+        if let consent {
+            // Bas de liste : créé seulement une fois défilé.
+            XCTAssertTrue(app.navigationBars["Tes données et l'IA"].waitForExistence(timeout: 5))
+            let button = app.buttons[consent ? "acceptAIConsent" : "declineAIConsent"]
+            reveal(button, in: app)
+            button.tap()
+        }
     }
 
     /// US1 : disclaimer → profil → cibles 1819 kcal (homme 30 ans, 180 cm, 80 kg, sèche ; défauts

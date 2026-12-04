@@ -64,6 +64,8 @@ pub struct Snapshot {
     pub day: NaiveDate,
     pub resets_at: DateTime<Utc>,
     pub entitlement: Entitlement,
+    /// Fin de l'accès (abonnement ou code d'invitation, spec 031 FR-3108) ; absent sans accès.
+    pub expires_at: Option<DateTime<Utc>>,
     pub kinds: BTreeMap<Kind, Usage>,
 }
 
@@ -103,6 +105,9 @@ pub async fn snapshot(
         day,
         resets_at,
         entitlement,
+        expires_at: (entitlement == Entitlement::Subscribed)
+            .then_some(install.subscription_expires_at)
+            .flatten(),
         kinds,
     })
 }

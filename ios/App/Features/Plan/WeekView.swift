@@ -17,7 +17,6 @@ struct WeekView: View {
     @State private var selectedPlanID: UUID?
     @State private var path = NavigationPath()
     @State private var sharing = false
-    @AppStorage(BudgetBasis.storageKey) private var budgetBasis = BudgetBasis.checkout
 
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
 
@@ -73,7 +72,7 @@ struct WeekView: View {
             .sheet(isPresented: $sharing) {
                 if let plan = shownPlan {
                     WeekShareSheet(
-                        plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).budgetCostEur(budgetBasis),
+                        plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).checkoutEur,
                         budget: allPreferences.first?.budget(days: plan.days.count) ?? 0,
                         goal: profiles.first?.goal ?? .cut
                     )
@@ -317,7 +316,6 @@ struct WeekPlanList: View {
     @Environment(\.modelContext) private var context
     @Query var profiles: [Profile]
     @Query var allPreferences: [Preferences]
-    @AppStorage(BudgetBasis.storageKey) private var budgetBasis = BudgetBasis.checkout
     let plan: WeeklyPlan
     /// Planifier la semaine qui suit ce planning ; `nil` hors dernier planning actif.
     var planNext: (() -> Void)?
@@ -341,9 +339,11 @@ struct WeekPlanList: View {
     private var overCeilingText: String? {
         guard plan.endDay >= model.today, let preferences = allPreferences.first,
               !PlanStore.isShoppingValidated(plan, in: context) else { return nil }
-        let cost = PlanStore.fullShoppingSummary(for: plan, in: context).budgetCostEur(budgetBasis)
+        let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
+        let cost = summary.checkoutEur
         let ceiling = preferences.budgetCeiling(days: plan.days.count)
-        guard Prices.shared.level.local(cost) > ceiling + 0.005 else { return nil }
+        // Dépassement dû au seul stock pour la suite : pas d'alerte (FR-2723), la carte l'indique.
+        guard Prices.shared.level.local(summary.weekCostEur) > ceiling + 0.005 else { return nil }
         let limit = Format.money(ceiling)
         return String(localized: "Courses estimées à \(Format.cost(cost)), au-dessus du plafond de \(limit).")
     }
@@ -433,9 +433,12 @@ struct WeekPlanList: View {
                         // Même ticket que l'onglet Courses : tous les repas, mangés compris (spec 019, FR-1904).
                         let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
                         let days = plan.days.count
-                        let status = BudgetStatus(cost: summary.budgetCostEur(budgetBasis), preferences: preferences, days: days)
+                        let status = BudgetStatus(
+                            cost: summary.checkoutEur, preferences: preferences, days: days,
+                            stock: summary.keptEur
+                        )
                         WeekStat(title: "Ticket estimé", value: Format.cost(summary.checkoutEur)) {
-                            BudgetBar(summary: summary, preferences: preferences, days: days, basis: budgetBasis)
+                            BudgetBar(summary: summary, preferences: preferences, days: days)
                                 .frame(height: 6)
                                 .padding(.vertical, 6)
                             Text(status.text).font(Theme.text(.caption, .bold)).foregroundStyle(status.ink)

@@ -153,20 +153,23 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.
-2. Conteneurs (`backend/compose.prod.yaml`) : Caddy, API, Postgres sur réseau interne, sauvegarde quotidienne
-   (`backend/backups/`, 14 jours, à copier hors du VPS). `backend/.env.prod` d'après `.env.example`, plus
-   `POSTGRES_PASSWORD` ; racine Apple dans `backend/certs/`. Lancement :
-   `docker compose -f compose.prod.yaml --env-file .env.prod up -d --build`. `APP_ENV=production`,
-   `TRUST_PROXY=true` et l'API joignable par Caddy seulement : fixés par le fichier compose.
+2. Conteneurs (`backend/compose.prod.yaml`, copié en `~/shreddish/docker-compose.yml` sur le VPS partagé) :
+   API et Postgres sur réseau interne, sauvegarde quotidienne (`~/shreddish/backups/`, 14 jours, à copier hors
+   du VPS). Secrets dans `~/shreddish/.env` (chmod 600) d'après `.env.example`, plus `POSTGRES_PASSWORD` et
+   `IMAGE_TAG`. Image construite par GitHub Actions (`.github/workflows/backend.yml`) et publiée sur GHCR ;
+   push sur `main` : tests, image, déploiement (`IMAGE_TAG` du commit, retour arrière automatique si l'API
+   n'est pas en bonne santé, historique `~/shreddish/deploys.log`). Le VPS ne compile pas.
+   `APP_ENV=production`, `TRUST_PROXY=true` et l'API joignable par Caddy seulement : fixés par le fichier compose.
 3. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
    `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer`.
    `ADMIN_PASSWORD_HASH` et `ADMIN_TOTP_SECRET` : `docker run --rm -i shreddish-api hash-password`, puis
    `docker run --rm shreddish-api totp-secret` (lien à scanner dans l'appli d'authentification) ;
    `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
-4. Proxy (Caddy, `backend/Caddyfile`) : seul service exposé (80, 443) ; certificat Let's Encrypt automatique
-   (`SITE_DOMAIN`, `ACME_EMAIL` dans `.env.prod`, DNS du domaine et de `www` pointé sur le VPS avant le
-   démarrage) ; `X-Real-IP` toujours écrasé par l'adresse réelle ; journaux sans adresse IP ni en-têtes,
-   10 Mo × 3 au plus. Sans proxy de confiance, `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
+4. Proxy (2026-12-04) : Caddy commun du VPS (`~/caddy/Caddyfile`, réseau `caddy-proxy`), bloc
+   `backend/deploy/Caddyfile.shreddish` ; domaine `shreddish.julien-server.top`, DNS Cloudflare en proxy.
+   `X-Real-IP` toujours écrasé : adresse `CF-Connecting-IP` seulement si la connexion vient de Cloudflare
+   (plages à tenir à jour), sinon adresse TCP. Aucun journal d'accès (pas d'adresse IP gardée) ; journaux de
+   l'API 10 Mo × 3 au plus. Sans proxy de confiance, `TRUST_PROXY=false` : `X-Real-IP` est ignoré.
 5. Vérifié en local (certificat interne pour `localhost`) : HTTPS, redirection HTTP, en-tête d'adresse,
    journaux. À contrôler à la mise en ligne : certificat réel, cookie `__Host-`, limites par adresse.
 6. Google Play (spec 030) : compte de service Google Cloud avec l'API Android Publisher activée, invité dans la

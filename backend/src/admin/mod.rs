@@ -3,6 +3,7 @@
 //! connexion limitée. Jamais d'accès avec un jeton d'installation.
 
 mod charts;
+mod invites;
 mod pages;
 mod stats;
 mod views;
@@ -53,12 +54,19 @@ impl Admin {
         }
     }
 
-    fn password_matches(&self, password: &str) -> bool {
-        PasswordHash::new(&self.config.password_hash).is_ok_and(|hash| {
-            Argon2::default()
-                .verify_password(password.as_bytes(), &hash)
-                .is_ok()
+    /// Argon2 coûte des dizaines de millisecondes de calcul : hors des fils d'exécution asynchrones.
+    async fn password_matches(&self, password: &str) -> bool {
+        let stored = self.config.password_hash.clone();
+        let password = password.to_owned();
+        tokio::task::spawn_blocking(move || {
+            PasswordHash::new(&stored).is_ok_and(|hash| {
+                Argon2::default()
+                    .verify_password(password.as_bytes(), &hash)
+                    .is_ok()
+            })
         })
+        .await
+        .unwrap_or(false)
     }
 
     /// Code TOTP valide et jamais servi ; vrai sans secret configuré (développement).
@@ -89,6 +97,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/logout", post(logout))
         .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
+        .merge(invites::router())
         .merge(stats::router())
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
@@ -306,7 +315,7 @@ async fn login(
             .into_response();
     }
     if form.password.len() > 1024
-        || !admin.password_matches(&form.password)
+        || !admin.password_matches(&form.password).await
         || !admin.totp_matches(&form.code)
     {
         let _ = audit_from(&state.db, "connexion refusée", None, Some(client)).await;

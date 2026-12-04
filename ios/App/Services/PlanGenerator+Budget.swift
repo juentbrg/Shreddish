@@ -31,7 +31,7 @@ extension PlanGenerator {
         let budget = ctx.constraints.weeklyBudgetEur
         let picked = BudgetReduction.targets(
             days, excess: cost - budget, locked: locked, recipeNames: Set(ctx.recipes.map(\.name)),
-            owned: ctx.constraints.ownedSupplements, pantry: ctx.pantry
+            owned: ctx.constraints.ownedSupplements, pantry: ctx.promptPantry
         )
         guard !picked.isEmpty else { return days }
         let bought = Self.weekIngredients(days)
@@ -137,7 +137,7 @@ extension PlanGenerator {
             feedback: feedback
         )
         guard let data = try? await client.generate(
-            kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, apiKey: ctx.apiKey
+            kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, access: ctx.access
         ), let decoded = try? AIResponseDecoder.decodeMeal(data) else { return nil }
         let result = AIOutputValidator.validate(meal: decoded, constraints: constraints, expectedType: meal.type)
         guard var draft = result.sanitized else { return nil }
@@ -176,12 +176,19 @@ extension PlanGenerator {
         days.flatMap(\.meals).reduce(0) { $0 + $1.costEur }
     }
 
-    /// Coût de la semaine comparé au budget, comme l'onglet Courses : ticket en paquets entiers, ou ticket moins
-    /// les restes qui se gardent, selon le réglage (spec 027).
+    /// Coût de la semaine comparé au budget, comme l'onglet Courses : ticket en paquets entiers (spec 027).
     static func weekCost(of days: [DayPlanDTO], ctx: Context) -> Double {
+        weekSummary(of: days, ctx: ctx).checkoutEur
+    }
+
+    /// Stock gardé pour la suite compris dans le ticket (FR-2723).
+    static func weekStock(of days: [DayPlanDTO], ctx: Context) -> Double {
+        weekSummary(of: days, ctx: ctx).keptEur
+    }
+
+    private static func weekSummary(of days: [DayPlanDTO], ctx: Context) -> ShoppingSummary {
         let owned = ctx.constraints.ownedSupplements
         let lines = ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry + ctx.carried, accepted: ctx.shoppingAccepted)
-        let summary = ShoppingListBuilder.summary(lines, accepted: ctx.shoppingAccepted)
-        return summary.budgetCostEur(ctx.constraints.budgetBasis)
+        return ShoppingListBuilder.summary(lines, accepted: ctx.shoppingAccepted)
     }
 }

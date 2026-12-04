@@ -59,7 +59,10 @@ final class AppModel {
     }
 
     let clock: any AppClock
-    let keyStore: any APIKeyStore
+    /// Accès à l'IA : serveur si configuré au build, sinon clé du build (spec 031 FR-3109).
+    let access: any AIAccessProvider
+    /// Serveur Shreddish (codes d'invitation) ; `nil` : mode clé.
+    let server: ServerAccess?
     let client: OpenAIClient
     let generator: PlanGenerator
     /// Recettes rédigées en arrière-plan (spec 010).
@@ -120,15 +123,18 @@ final class AppModel {
 
     init(
         clock: any AppClock, keyStore: any APIKeyStore, transport: any AITransport, isUITest: Bool = false,
-        matchCache: any FoodMatchCache = InMemoryFoodMatchCache()
+        matchCache: any FoodMatchCache = InMemoryFoodMatchCache(), server: ServerAccess? = nil
     ) {
         self.clock = clock
         dayKey = clock.today.key
-        self.keyStore = keyStore
+        // Serveur configuré : jamais la clé du build (FR-3109).
+        let access: any AIAccessProvider = server ?? KeyAccess(keyStore: keyStore)
+        self.access = access
+        self.server = server
         self.isUITest = isUITest
         client = OpenAIClient(transport: transport)
-        generator = PlanGenerator(client: client, keyStore: keyStore, clock: clock, matchCache: matchCache)
-        recipes = RecipeGenerator(client: client, keyStore: keyStore)
+        generator = PlanGenerator(client: client, access: access, clock: clock, matchCache: matchCache)
+        recipes = RecipeGenerator(client: client, access: access)
         notifications = NotificationService(enabled: !isUITest)
         health = HealthService(enabled: !isUITest)
         pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
@@ -147,8 +153,8 @@ final class AppModel {
             if !arguments.contains("-uitest-no-consent") { AIConsent.grant() } else { AIConsent.revoke() }
             // Base vide à chaque lancement : réglages de l'appareil (structure, budget, achats malins) remis à zéro.
             DayStructure.store(nil)
-            UserDefaults.standard.removeObject(forKey: BudgetBasis.storageKey)
             UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+            ManualStock.clear()
             let key = arguments.contains("-uitest-no-key") ? nil : "sk-uitest-0000"
             return AppModel(
                 clock: SystemClock(), keyStore: InMemoryKeyStore(key: key), transport: UITestAITransport(), isUITest: true
@@ -157,11 +163,30 @@ final class AppModel {
         LegacyKeychain.deleteStoredKey()
         return AppModel(
             clock: SystemClock(), keyStore: BundledKeyStore(), transport: URLSessionTransport(),
-            matchCache: UserDefaultsFoodMatchCache()
+            matchCache: UserDefaultsFoodMatchCache(), server: ServerAccess.live()
         )
     }
 
-    var hasAPIKey: Bool { keyStore.read() != nil }
+    /// IA utilisable : serveur configuré ou clé présente.
+    var hasAPIKey: Bool { access.isConfigured }
+
+    /// Accès du serveur relu (code d'invitation activé ailleurs, révoqué, expiré) ; hors réseau : inchangé.
+    func refreshServerAccess() async {
+        guard let server, let until = try? await server.accessUntil() else { return }
+        subscriptions.setServerAccess(until: until)
+    }
+
+    /// Active un code d'invitation (spec 031 FR-3110) ; message d'erreur lisible en cas d'échec.
+    func redeemInvite(_ code: String) async -> String? {
+        guard let server else { return InviteError.unreachable.message }
+        do {
+            let until = try await server.redeem(code: code)
+            subscriptions.setServerAccess(until: until)
+            return nil
+        } catch {
+            return error.message
+        }
+    }
 
     var isBusy: Bool { busyMessage != nil }
 
@@ -180,13 +205,18 @@ final class AppModel {
     ) async -> RunOutcome {
         guard !isBusy else { return .deferred }
         guard AIConsent.isGranted else {
+            // Relancée telle quelle si l'accord est donné dans la feuille (`resumeAfterConsent`).
+            awaitingConsent = PendingRun(message: message, context: context, liveWeek: liveWeek, queued: queued, action: action)
             // Laisse se fermer la feuille ou le menu qui a lancé l'action : une seule feuille à la fois.
             try? await Task.sleep(for: .milliseconds(700))
             needsAIConsent = true
             return .deferred
         }
         // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
-        if !subscriptions.hasAccess { await subscriptions.refresh() }
+        if !subscriptions.hasAccess {
+            await subscriptions.refresh()
+            await refreshServerAccess()
+        }
         guard subscriptions.hasAccess else {
             try? await Task.sleep(for: .milliseconds(700))
             needsPaywall = true
@@ -227,6 +257,11 @@ final class AppModel {
                 let action = message.replacingOccurrences(of: "…", with: "")
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
                 return .deferred
+            } else if error == .accessRequired, server != nil {
+                // Code révoqué ou expiré, abonnement échu : écran d'abonnement (code d'invitation possible).
+                subscriptions.setServerAccess(until: nil)
+                needsPaywall = true
+                return .deferred
             } else {
                 errorMessage = error.userMessage
                 return .failed
@@ -238,10 +273,24 @@ final class AppModel {
     struct PendingRun {
         let message: String
         let context: ModelContext?
+        var liveWeek: LiveWeek?
+        var queued: PendingAIAction?
         let action: () async throws(AIError) -> [ValidationIssue]
     }
 
     private(set) var pending: PendingRun?
+    /// Action IA arrêtée faute d'accord : relancée dès l'accord donné, oubliée sinon.
+    private var awaitingConsent: PendingRun?
+
+    /// Accord donné dans la feuille : l'action qui l'attendait part, une fois la feuille fermée.
+    func resumeAfterConsent() async {
+        guard let run = awaitingConsent else { return }
+        awaitingConsent = nil
+        try? await Task.sleep(for: .milliseconds(500))
+        await self.run(run.message, recipesIn: run.context, liveWeek: run.liveWeek, queued: run.queued, run.action)
+    }
+
+    func cancelAwaitingConsent() { awaitingConsent = nil }
 
     /// Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre.
     func resumePending(in context: ModelContext) async {
@@ -280,6 +329,7 @@ final class AppModel {
         var allergyFlagged = 0
         var overBudget: (cost: Double, budget: Double)?
         var overCeiling: (cost: Double, limit: Double)?
+        var stockOver: ValidationIssue?
         for warning in warnings {
             switch warning {
             case .dayOffTarget: offTarget += 1
@@ -287,6 +337,7 @@ final class AppModel {
             case let .allergyFlagged(count): allergyFlagged += count
             case let .weekOverBudgetWithinTolerance(cost, budget): overBudget = (cost, budget)
             case let .weekOverBudget(cost, ceiling): overCeiling = (cost, ceiling)
+            case .weekStockOverCeiling: stockOver = warning
             case let .overCostLimit(cost, limit): overCeiling = overCeiling ?? (cost, limit)
             default: break
             }
@@ -295,7 +346,15 @@ final class AppModel {
         if allergyFlagged > 0 { parts.append(String(localized: "\(allergyFlagged) repas à vérifier : allergène possible")) }
         if offTarget > 0 { parts.append(String(localized: "\(offTarget) jour(s) à plus de 10 % de ta cible")) }
         if unverified > 0 { parts.append(String(localized: "\(unverified) repas aux macros estimées par l'IA")) }
-        if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) { parts.append(budget) }
+        if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) {
+            parts.append(budget)
+        } else if case let .weekStockOverCeiling(costEur, stockEur, ceilingEur) = stockOver {
+            let cost = Format.cost(costEur), stock = Format.cost(stockEur), limit = Format.cost(ceilingEur)
+            parts.append(String(localized: """
+                courses estimées à \(cost), dont \(stock) de stock pour les semaines suivantes : ce qui est mangé reste \
+                sous le plafond de \(limit)
+                """))
+        }
         parts += warnings.contains(.batchCookingSkipped)
             ? [String(localized: "pas de batch cooking cette semaine (planning fait jour par jour)")] : []
         return parts.isEmpty ? nil : String(localized: "\(parts.joined(separator: " · ")). Signalé(s) dans le planning.")

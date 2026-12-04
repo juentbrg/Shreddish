@@ -65,4 +65,16 @@ struct PriceLevelTests {
         #expect(swiss.localBudget(56) == 75)
         #expect(PriceLevel.france.localBudget(56) == 55)
     }
+
+    /// FR-2409 : minimum tenable par pays (niveau de prix) et par portion du foyer.
+    @Test func budgetRangeFollowsCountryAndHousehold() {
+        #expect(PriceLevel.france.budgetRange() == 50...300)
+        #expect(PriceLevel.france.budgetRange(portions: 2) == 100...600)
+        #expect(PriceLevel.france.budgetRange(portions: 0.5) == 50...300)
+        let swiss = PriceLevel.calibrated(region: .of("CH"), receipts: [])
+        #expect(swiss.budgetRange().lowerBound == 70)
+        #expect(PriceLevel.calibrated(region: .of("BE"), receipts: []).budgetRange().lowerBound == 50)
+        #expect(PriceLevel.calibrated(region: .of("LU"), receipts: []).budgetRange().lowerBound == 55)
+        #expect(PriceLevel.france.budgetPresets().allSatisfy { $0 >= 50 })
+    }
 }

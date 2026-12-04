@@ -7,7 +7,7 @@ import SwiftData
 @MainActor
 final class PlanGenerator {
     let client: OpenAIClient
-    private let keyStore: any APIKeyStore
+    private let access: any AIAccessProvider
     private let clock: any AppClock
     /// Correspondances ingrédient → Ciqual (spec 010).
     let matchCache: any FoodMatchCache
@@ -16,17 +16,18 @@ final class PlanGenerator {
     var priceFactor: () -> Double = { Prices.shared.level.factor }
 
     init(
-        client: OpenAIClient, keyStore: any APIKeyStore, clock: any AppClock,
+        client: OpenAIClient, access: any AIAccessProvider, clock: any AppClock,
         matchCache: any FoodMatchCache = InMemoryFoodMatchCache()
     ) {
         self.client = client
-        self.keyStore = keyStore
+        self.access = access
         self.clock = clock
         self.matchCache = matchCache
     }
 
     struct Context: Sendable {
-        let apiKey: String
+        /// Clé du build ou ticket du serveur de l'action (spec 031).
+        let access: AIAccess
         let targets: NutritionTargets
         let goal: Goal
         var preferences: PromptPreferences
@@ -39,6 +40,9 @@ final class PlanGenerator {
         var pantry: [IngredientDTO] = []
         /// Restes du planning précédent (FR-1706), déduits du coût comme dans l'onglet Courses (spec 027, FR-2714).
         var carried: [IngredientDTO] = []
+        /// Ingrédients proposés à l'IA en priorité : déclarés puis stock (FR-2725) ; déduits des courses une seule fois
+        /// (le stock d'un nom déclaré est déjà écarté).
+        var promptPantry: [IngredientDTO] { pantry + carried }
         /// Recettes sauvegardées à replacer (spec 014).
         var recipes: [MealDTO] = []
         /// Achats malins appliqués d'office (spec 027, FR-2718) : recettes nommées et chiffrées comme le produit acheté.
@@ -51,8 +55,10 @@ final class PlanGenerator {
 
     /// `portions` : foyer (spec 017) ; l'IA prévoit une portion, avec la part du budget correspondante.
     /// Budget divisé aussi par `priceFactor` : `portions` est la part de budget (voir `budgetShare`).
-    private func context(profile: Profile, preferences: Preferences, portions: Double) throws(AIError) -> Context {
-        guard let key = keyStore.read() else { throw .missingKey }
+    /// `kind` : type d'action côté serveur ; accès demandé en dernier (quota consommé seulement si l'action part).
+    private func context(
+        profile: Profile, preferences: Preferences, portions: Double, kind: AIActionKind
+    ) async throws(AIError) -> Context {
         guard let targets = profile.targets(clock: clock) else { throw .unexpected("Profil invalide") }
         var promptPreferences = preferences.promptPreferences
         promptPreferences.trainingSessionsPerWeek = profile.training?.sessionsPerWeek
@@ -63,8 +69,9 @@ final class PlanGenerator {
         promptPreferences.variety = profile.variety(clock: clock)
         var constraints = preferences.constraints(targets: targets.macros)
         constraints.weeklyBudgetEur /= portions
+        let access = try await access.access(for: kind)
         return Context(
-            apiKey: key, targets: targets, goal: profile.goal, preferences: promptPreferences,
+            access: access, targets: targets, goal: profile.goal, preferences: promptPreferences,
             constraints: constraints,
             model: AIConfig.defaultModel,
             resolver: NutritionResolver(cache: matchCache, supplements: preferences.ownedSupplementDetails),
@@ -111,13 +118,15 @@ final class PlanGenerator {
             Household.refreshPortions(in: store, mainKcal: kcal, clock: clock)
         }
         let portions = budgetShare(in: store)
-        var ctx = try context(profile: profile, preferences: preferences, portions: portions)
+        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .week)
         let dayCount = min(max(dayCount, 1), 7)
         ctx.preferences.weeklyBudgetEur *= Double(dayCount) / 7
         ctx.constraints.weeklyBudgetEur *= Double(dayCount) / 7
         ctx.constraints.dayCount = dayCount
         ctx.pantry = Self.resolvedPantry(pantry, resolver: ctx.resolver)
-        ctx.carried = PlanStore.carriedStock(before: startDay, declared: ctx.pantry, in: store)
+        ctx.carried = PlanStore.carriedStock(
+            before: startDay, through: startDay.adding(days: dayCount - 1), declared: ctx.pantry, in: store
+        )
         // Astuces (FR-2718) : achats malins déjà acceptés appliqués d'office seulement en budget serré sans eux.
         let hackUses = PlanHacks.atGeneration(
             choices: SmartBuyChoices.all(),
@@ -153,7 +162,7 @@ final class PlanGenerator {
         }
         return Self.finalWarnings(
             week.warnings, days: days, constraints: ctx.constraints, unverified: finished.unverified,
-            weekCost: Self.weekCost(of: days, ctx: ctx)
+            weekCost: Self.weekCost(of: days, ctx: ctx), stockEur: Self.weekStock(of: days, ctx: ctx)
         )
     }
 
@@ -164,11 +173,11 @@ final class PlanGenerator {
             preferences.weeklyBudgetEur *= budgetScale
             let input = PromptBuilder.weekInput(
                 targets: ctx.targets.macros, goal: ctx.goal, preferences: preferences, feedback: feedback,
-                pantry: ctx.pantry, recipes: ctx.recipes, dayCount: ctx.constraints.dayCount
+                pantry: ctx.promptPantry, recipes: ctx.recipes, dayCount: ctx.constraints.dayCount
             )
             let data = try await client.generate(
                 kind: .week, instructions: PromptBuilder.systemInstructions(), input: input,
-                model: ctx.model, apiKey: ctx.apiKey, onText: ctx.onText
+                model: ctx.model, access: ctx.access, onText: ctx.onText
             )
             let result = AIOutputValidator.validate(week: try AIResponseDecoder.decodeWeek(data), constraints: ctx.constraints)
             guard result.isValid else { throw AIError.invalidOutput(String(describing: result.fatal)) }
@@ -241,11 +250,11 @@ final class PlanGenerator {
                 targets: ctx.targets.macros, goal: ctx.goal, preferences: preferences, dayOffset: offset,
                 avoidMealNames: avoid, costLimitEur: costLimit * budgetScale,
                 feedback: [correction, feedback].compactMap(\.self).joined(separator: " ").nilIfEmpty,
-                pantry: ctx.pantry, recipes: recipes
+                pantry: ctx.promptPantry, recipes: recipes
             )
             let data = try await client.generate(
                 kind: .day, instructions: PromptBuilder.systemInstructions(), input: input,
-                model: ctx.model, apiKey: ctx.apiKey
+                model: ctx.model, access: ctx.access
             )
             let result = AIOutputValidator.validate(
                 day: try AIResponseDecoder.decodeDay(data), constraints: constraints,
@@ -263,9 +272,9 @@ final class PlanGenerator {
     ) async throws(AIError) -> [ValidationIssue] {
         guard let plan = day.plan else { throw .unexpected("Jour sans planning") }
         let portions = budgetShare(in: store)
-        var ctx = try context(profile: profile, preferences: preferences, portions: portions)
+        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .day)
         ctx = Context(
-            apiKey: ctx.apiKey, targets: plan.targets ?? ctx.targets, goal: ctx.goal, preferences: ctx.preferences,
+            access: ctx.access, targets: plan.targets ?? ctx.targets, goal: ctx.goal, preferences: ctx.preferences,
             constraints: Self.perPortion(preferences.constraints(targets: (plan.targets ?? ctx.targets).macros), portions),
             model: ctx.model,
             resolver: ctx.resolver, oil: ctx.oil,
@@ -299,11 +308,11 @@ final class PlanGenerator {
     /// Remplace un seul repas par une alternative proche en kcal (US3). Renvoie les avertissements.
     @discardableResult
     func replaceMeal(
-        _ meal: Meal, profile: Profile, preferences: Preferences, in store: ModelContext
+        _ meal: Meal, profile: Profile, preferences: Preferences, cravings: [Craving] = [], in store: ModelContext
     ) async throws(AIError) -> [ValidationIssue] {
         guard let day = meal.day, let plan = day.plan else { throw .unexpected("Repas sans planning") }
         let portions = budgetShare(in: store)
-        var planContext = try context(profile: profile, preferences: preferences, portions: portions)
+        var planContext = try await context(profile: profile, preferences: preferences, portions: portions, kind: .meal)
         applyHacks(PlanHacks.uses(planId: plan.id), to: &planContext)
         let base = planContext
         let targets = plan.targets ?? base.targets
@@ -327,11 +336,11 @@ final class PlanGenerator {
             let input = PromptBuilder.replaceMealInput(
                 targets: targets.macros, goal: base.goal, preferences: preferences, dayOffset: dayOffset,
                 existingDayMeals: others, mealTypeToReplace: type, avoidMealNames: avoid,
-                costLimitEur: mealLimit * budgetScale, feedback: feedback
+                costLimitEur: mealLimit * budgetScale, feedback: feedback, cravings: cravings
             )
             let data = try await client.generate(
                 kind: .meal, instructions: PromptBuilder.systemInstructions(), input: input,
-                model: base.model, apiKey: base.apiKey
+                model: base.model, access: base.access
             )
             let result = AIOutputValidator.validate(
                 meal: try AIResponseDecoder.decodeMeal(data), constraints: constraints, expectedType: type
@@ -368,7 +377,7 @@ final class PlanGenerator {
         of plan: WeeklyPlan, profile: Profile, preferences: Preferences, in store: ModelContext
     ) async throws(AIError) -> [ValidationIssue] {
         let portions = budgetShare(in: store)
-        var ctx = try context(profile: profile, preferences: preferences, portions: portions)
+        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .meal)
         let targets = plan.targets ?? ctx.targets
         let budget = Self.periodBudget(preferences, plan: plan) / portions
         ctx.preferences.weeklyBudgetEur = BudgetMath.cents(budget)
@@ -376,7 +385,7 @@ final class PlanGenerator {
         ctx.constraints.weeklyBudgetEur = budget
         ctx.constraints.dayCount = plan.days.count
         ctx = Context(
-            apiKey: ctx.apiKey, targets: targets, goal: ctx.goal, preferences: ctx.preferences, constraints: ctx.constraints,
+            access: ctx.access, targets: targets, goal: ctx.goal, preferences: ctx.preferences, constraints: ctx.constraints,
             model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry,
             carried: PlanStore.carriedStock(for: plan, in: store)
         )
@@ -395,7 +404,9 @@ final class PlanGenerator {
                 }
             }
         }
-        return AIOutputValidator.budgetWarnings(cost: Self.weekCost(of: after, ctx: ctx), constraints: ctx.constraints)
+        return AIOutputValidator.budgetWarnings(
+            cost: Self.weekCost(of: after, ctx: ctx), constraints: ctx.constraints, stockEur: Self.weekStock(of: after, ctx: ctx)
+        )
     }
 
     /// Budget hebdo ramené aux jours du planning (planning de 3 jours : 3/7 du budget).
@@ -447,5 +458,43 @@ final class PlanGenerator {
             }
         }
         throw lastError
+    }
+}
+
+// Recette sauvegardée à la place d'un repas (spec 014, FR-1410).
+extension PlanGenerator {
+    /// Remplace un repas par une recette sauvegardée choisie (« Une envie particulière ? », spec 014), sans appel à
+    /// l'IA : type et heure de la case gardés, portions ajustées aux macros restantes du jour, coût recalculé. Étapes
+    /// gardées si les quantités restent proches, sinon réécrites par le rédacteur de recettes.
+    @discardableResult
+    func placeRecipe(
+        _ recipe: MealDTO, replacing meal: Meal, profile: Profile, preferences: Preferences, in store: ModelContext
+    ) throws(AIError) -> [ValidationIssue] {
+        guard let day = meal.day, let plan = day.plan else { throw .unexpected("Repas sans planning") }
+        guard let targets = plan.targets ?? profile.targets(clock: clock) else { throw .unexpected("Profil invalide") }
+        let portions = budgetShare(in: store)
+        let resolver = NutritionResolver(cache: matchCache, supplements: preferences.ownedSupplementDetails)
+        let oil = Self.allowedOil(preferences.constraints(targets: targets.macros))
+        let hacks = Set(PlanHacks.uses(planId: plan.id).filter { $0.value == .applied }.keys)
+        let others = day.sortedMeals.filter { $0.persistentModelID != meal.persistentModelID }.map(\.dto)
+        var draft = recipe
+        draft.type = meal.type
+        draft.time = meal.time
+        draft.prepSessionRef = nil
+        let (resolved, verified) = resolvedWithParts(draft, resolver: resolver)
+        let remaining = targets.macros - Totals.planned(others)
+        var replacement = PortionAdjuster.adjust([resolved], to: remaining, resolver: resolver, oil: oil)[0]
+        replacement = BudgetHack.applied(to: replacement, hacks: hacks)
+        replacement.steps = SavedRecipeMatcher.sameIngredients(replacement.ingredients, recipe.ingredients) ? recipe.steps : []
+        do { try PlanStore.replaceMeal(meal, with: replacement, in: store) } catch { throw .unexpected("Enregistrement impossible") }
+        let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
+        let dayLimit = BudgetMath.dayLimit(
+            weeklyBudget: Self.periodBudget(preferences, plan: plan) / portions, tolerance: preferences.tolerance,
+            otherDaysCost: otherDaysCost
+        )
+        let mealLimit = BudgetMath.mealLimit(dayLimit: dayLimit, otherMealsCost: others.reduce(0) { $0 + $1.costEur })
+        let overLimit: [ValidationIssue] = replacement.costEur > mealLimit + 0.01
+            ? [.overCostLimit(costEur: BudgetMath.cents(replacement.costEur), limitEur: BudgetMath.cents(mealLimit))] : []
+        return overLimit + (verified ? [] : [.unverifiedMeals(count: 1)])
     }
 }

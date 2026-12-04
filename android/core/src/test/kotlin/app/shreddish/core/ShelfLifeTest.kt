@@ -1,0 +1,57 @@
+package app.shreddish.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Conservation par produit (spec 027, FR-2723), mêmes contrôles que `ShoppingCarryOverTests.catalogKeepDays` en Swift. */
+class ShelfLifeTest {
+    @Test fun catalogKeepDays() {
+        val prices = PriceCatalog.shared
+        assertEquals(1, prices.product("poulet filet")?.keepsDays)
+        assertEquals(2, prices.product("porc filet")?.keepsDays)
+        assertEquals(365, prices.product("riz blanc")?.keepsDays)
+        assertEquals(240, prices.product("legumes surgeles")?.keepsDays)
+        val chicken = prices.smartBuy("poulet filet")!!
+        assertEquals(1, chicken.freshDays)
+        assertEquals(ShelfLife.FROZEN_DAYS, chicken.product.keepsDays)
+    }
+
+    /** FR-2724 : un oignon en vrac, pas un filet de 1 kg ; une grosse quantité revient moins cher en filet (comme en Swift). */
+    @Test fun onionsAreBoughtLooseUnlessTheNetIsCheaper() {
+        val onion = PriceCatalog.shared.product("oignon")!!
+        val loose = onion.loose!!
+        val price = onion.price!!
+        val one = ShoppingListBuilder.packing("oignon|g", 120.0, MeasureUnit.G)
+        assertEquals(1, one.loosePieces)
+        assertTrue(one.packs.isEmpty())
+        assertEquals(0.0, one.leftover)
+        assertEquals(price * loose.pieceG / 1000, one.costEur!!, 1e-9)
+        val many = ShoppingListBuilder.packing("oignon|g", 900.0, MeasureUnit.G)
+        assertEquals(null, many.loosePieces)
+        assertEquals(listOf(PackCount(1000.0, 1)), many.packs)
+        assertEquals(price * (1 - loose.packDiscount), many.costEur!!, 1e-9)
+    }
+
+    /** FR-2725 : article ajouté entré une fois, au plus ancien planning qui finit après son ajout (comme en Swift). */
+    @Test fun manualStockEntersOnce() {
+        val ends = listOf(20, 13, 6)
+        assertEquals(2, ManualStock.entryIndex(1, ends))
+        assertEquals(2, ManualStock.entryIndex(6, ends))
+        assertEquals(1, ManualStock.entryIndex(10, ends))
+        assertEquals(0, ManualStock.entryIndex(15, ends))
+        assertEquals(null, ManualStock.entryIndex(25, ends))
+        val rice = ManualStock.stockItem(ManualStockItem("a", "riz blanc", 500.0, 100, false))!!
+        assertEquals("riz blanc|g", ShoppingListBuilder.lineKey(rice.ingredient))
+        assertEquals("a", rice.manualId)
+        val removed = ManualStock.withoutRemoved(listOf(rice, rice.copy(manualId = null), rice.copy(manualId = null, boughtDay = 120)), mapOf("riz blanc|g" to 110))
+        assertEquals(listOf("a", null), removed.map { it.manualId })
+        assertEquals(120, removed.last().boughtDay)
+    }
+
+    @Test fun usableUntilLastDay() {
+        assertTrue(ShelfLife.usable(13, 100, 113))
+        assertFalse(ShelfLife.usable(12, 100, 113))
+    }
+}

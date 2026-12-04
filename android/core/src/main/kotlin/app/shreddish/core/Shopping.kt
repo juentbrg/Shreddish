@@ -25,6 +25,12 @@ data class Packing(
     val leftover: Double,
     val perishable: Boolean,
     val leftoverValue: Double,
+    /** Jours où le paquet entamé reste bon. */
+    val keepsDays: Int = ShelfLife.PANTRY_DAYS,
+    /** Pièces achetées en vrac (FR-2724) ; null en paquets ou au détail. */
+    val loosePieces: Int? = null,
+    /** Prix payé ; null si prix inconnu. */
+    val costEur: Double? = null,
 ) {
     val packSize get() = packs.firstOrNull()?.size
     val packCount get() = packs.sumOf { it.count }
@@ -33,17 +39,13 @@ data class Packing(
 /** Ticket estimé de la semaine (spec 013). */
 data class ShoppingSummary(val checkoutEur: Double, val keptEur: Double, val wastedEur: Double) {
     val weekCostEur get() = maxOf(0.0, checkoutEur - keptEur)
-
-    /** Montant comparé au budget : ticket, ou ce qui est mangé dans la semaine. */
-    fun budgetCostEur(basis: BudgetBasis) = if (basis == BudgetBasis.CHECKOUT) checkoutEur else weekCostEur
 }
 
-/** Ce que couvre le budget (spec 027) : le ticket de caisse, ou ce que l'on mange (ticket moins le stock gardé). */
-enum class BudgetBasis(val raw: String) {
-    CHECKOUT("checkout"), EATEN("eaten");
-
-    companion object { fun of(raw: String?) = entries.firstOrNull { it.raw == raw } ?: CHECKOUT }
-}
+/**
+ * Base d'une estimation de coût (spec 027) : le ticket, ou ce que l'on mange (ticket moins le stock gardé). Le budget se
+ * compare toujours au ticket ; la semaine qui achète du stock reste « dans le plafond » si ce qui est mangé y tient (FR-2723).
+ */
+enum class BudgetBasis { CHECKOUT, EATEN }
 
 /** Liste de courses (portage de `ShoppingListBuilder.swift`). `accepted` : achats malins du planning (spec 027, FR-2718). */
 object ShoppingListBuilder {
@@ -104,6 +106,9 @@ object ShoppingListBuilder {
             .sortedWith(compareBy<ShoppingLine> { it.aisle.sortIndex }.thenComparator { a, b -> nameOrder.compare(a.name, b.name) })
     }
 
+    /** Clé de la ligne de courses où tombe un ingrédient (stock déclaré épuisé, FR-2725) ; null pour une unité invalide. */
+    fun lineKey(ingredient: IngredientDTO, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()) = purchase(ingredient, prices, accepted)?.key
+
     internal fun purchase(ingredient: IngredientDTO, prices: PriceCatalog, accepted: Set<String> = emptySet()): ShoppingLine? {
         val unit = ingredient.measureUnit ?: return null
         val link = prices.purchase(ingredient)?.let { smartBought(it, prices, accepted) }
@@ -145,7 +150,7 @@ object ShoppingListBuilder {
         val needed = line.totalQuantity + line.fromPantry
         val total = rounded(line.totalQuantity, line.unit)
         val packing = packing(line.key, total, line.unit, prices, accepted)
-        val cost = product(line.key, prices, accepted)?.cost(packing.bought)
+        val cost = packing.costEur
         val costEur = when {
             cost != null -> BudgetMath.cents(cost)
             needed > 0 -> BudgetMath.cents(eaten * packing.bought / needed)
@@ -173,19 +178,34 @@ object ShoppingListBuilder {
         var price = product.price
         val bag = prices.product(FROZEN_VEGETABLES_ID)?.price
         if (product.aisle == Aisle.FRUITS_LEGUMES && price != null && bag != null) price = minOf(price, bag)
-        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.perishable)
+        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.keepsDays)
     }
 
     fun packing(key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Packing {
         val product = product(key, prices, accepted)
         val frozen = key.split("|").firstOrNull()?.endsWith(FROZEN_SUFFIX) ?: false
         val sizes = if (frozen) FROZEN_PACKS else product?.packs ?: emptyList()
-        val perishable = !frozen && product?.perishable == true
-        if (quantity <= 0 || sizes.isEmpty()) return Packing(bought = quantity, leftover = 0.0, perishable = perishable, leftoverValue = 0.0)
+        val keepsDays = if (frozen) ShelfLife.FROZEN_DAYS else product?.keepsDays ?: ShelfLife.PANTRY_DAYS
+        val perishable = keepsDays < ShelfLife.CARRY_DAYS
+        if (quantity <= 0 || sizes.isEmpty()) {
+            return Packing(bought = quantity, leftover = 0.0, perishable = perishable, leftoverValue = 0.0, keepsDays = keepsDays, costEur = product?.cost(quantity))
+        }
         val packs = combination(sizes, quantity)
         val bought = packs.fold(0.0) { acc, p -> acc + p.count.toDouble() * p.size }
+        val packCost = product?.packCost(bought)
+        val loose = product?.loose
+        if (!frozen && loose != null) {
+            // Vendu aussi en vrac (FR-2724) : pièces entières avec une marge si elles ne coûtent pas plus que le filet ;
+            // le reste d'une pièce entamée se cuisine avec, ni stock ni perte.
+            val pieces = maxOf(1, ceil(quantity / loose.pieceG - 0.15).toInt())
+            val looseBought = pieces * loose.pieceG
+            val looseCost = product.cost(looseBought)
+            if (looseCost != null && looseCost <= (packCost ?: Double.POSITIVE_INFINITY) + 1e-9) {
+                return Packing(bought = looseBought, leftover = 0.0, perishable = perishable, leftoverValue = 0.0, keepsDays = keepsDays, loosePieces = pieces, costEur = looseCost)
+            }
+        }
         val leftover = bought - quantity
-        return Packing(packs, bought, leftover, perishable, product?.cost(leftover) ?: 0.0)
+        return Packing(packs, bought, leftover, perishable, product?.packCost(leftover) ?: 0.0, keepsDays, costEur = packCost)
     }
 
     /** Meilleure combinaison de formats couvrant `quantity` : moins acheté, puis moins de paquets, puis grands formats. */
@@ -233,6 +253,45 @@ object ShoppingListBuilder {
         val food = prices.purchasedFood(product.id) ?: return@mapNotNull null
         val quantity = if (line.unit == MeasureUnit.PIECE) packing.leftover else (packing.leftover * food.second).roundedSwift()
         IngredientDTO(line.name, quantity, line.unit.raw, product.aisle, 0.0, pieceG = product.pieceG, foodCode = food.first)
+    }
+
+    /**
+     * Stock après un planning (spec 017 FR-1706, spec 027 FR-2722) : stock reporté pas encore utilisé, plus restes des
+     * paquets achetés le jour `boughtDay` (`bought` : lignes cochées). `lines` : courses construites avec `declared + carried`
+     * comme ingrédients à écouler ; les ingrédients déclarés sont utilisés en premier. Le tri selon la conservation se
+     * fait à l'usage (`usable`).
+     */
+    fun stockAfter(
+        lines: List<ShoppingLine>, bought: List<ShoppingLine>, carried: List<StockItem>, declared: List<IngredientDTO>, boughtDay: Int,
+        prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(),
+    ): List<StockItem> {
+        fun totals(items: List<IngredientDTO>) = HashMap<String, Double>().also { sums ->
+            for (item in items) purchase(item, prices, accepted)?.let { sums.merge(it.key, it.totalQuantity, Double::plus) }
+        }
+        val declaredTotals = totals(declared)
+        val carriedTotals = totals(carried.map { it.ingredient })
+        val used = HashMap<String, Double>().also { m -> lines.forEach { m.merge(it.key, it.fromPantry, Double::plus) } }
+        val remaining = carried.mapNotNull { stock ->
+            val item = stock.ingredient
+            val key = purchase(item, prices, accepted)?.key ?: return@mapNotNull null
+            val total = carriedTotals[key]?.takeIf { it > 0 } ?: return@mapNotNull null
+            val carriedUsed = minOf(total, maxOf(0.0, (used[key] ?: 0.0) - (declaredTotals[key] ?: 0.0)))
+            val share = item.quantity * (total - carriedUsed) / total
+            val piece = item.measureUnit == MeasureUnit.PIECE
+            val left = stock.copy(ingredient = item.copy(quantity = if (piece) kotlin.math.floor(share) else share.roundedSwift()))
+            if (left.ingredient.quantity >= (if (piece) 1.0 else 10.0)) left else null
+        }
+        return remaining + leftovers(bought, prices, accepted).map { StockItem(it, boughtDay) }
+    }
+
+    /** Stock encore bon jusqu'au jour `last` inclus, selon la conservation de son produit (FR-2723). */
+    fun usable(stock: List<StockItem>, last: Int, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()) =
+        stock.filter { item -> keepsDays(item, prices, accepted)?.let { ShelfLife.usable(it, item.boughtDay, last) } ?: false }
+
+    /** Jours où l'article du stock reste bon après son achat (FR-2723) ; null hors catalogue. */
+    fun keepsDays(item: StockItem, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Int? {
+        val key = purchase(item.ingredient, prices, accepted)?.key ?: return null
+        return packing(key, 0.0, item.ingredient.measureUnit ?: MeasureUnit.G, prices, accepted).keepsDays
     }
 
     private fun displayName(name: String): String {

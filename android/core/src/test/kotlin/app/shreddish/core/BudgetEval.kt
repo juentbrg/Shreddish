@@ -95,7 +95,7 @@ class BudgetEval {
         val variety = Variety.choice(System.getenv("SHREDDISH_EVAL_VARIETY"))
             ?: BudgetProtein.adaptedVariety(profile.copy(proteinPerKg = adapted), BudgetProtein.Budget(budget * 1.1, accepted = accepted))
         val settings = GenerationSettings(
-            mealsPerDay = 4, maxPrepMinutes = 20, weeklyBudget = budget, tolerance = 0.10, budgetBasis = BudgetBasis.CHECKOUT, excludedFoods = excluded,
+            mealsPerDay = 4, maxPrepMinutes = 20, weeklyBudget = budget, tolerance = 0.10, excludedFoods = excluded,
             acceptedSmartBuys = accepted, variety = variety,
         )
         // Astuces comme l'application (FR-2718) : « oui » appliqués d'office seulement en budget serré sans achats malins.
@@ -108,19 +108,22 @@ class BudgetEval {
         report.parentFile?.mkdirs()
         repeat(runs) { run ->
           // Restes non périssables reportés d'une semaine à l'autre, comme `PlanStore.carriedStock`.
-          var stock = emptyList<IngredientDTO>()
+          var stock = emptyList<StockItem>()
           for (week in 1..weeks) try {
             val client = Client(key)
             val base = settings.context(targets.macros, Goal.CUT, 5, null, MemoryCache())
+            // Semaines enchaînées : jour 7 × (semaine − 1), stock encore bon jusqu'au dernier jour (FR-2723).
+            val firstDay = 7 * (week - 1)
+            val carriedIn = ShoppingListBuilder.usable(stock, firstDay + 6, accepted = planAccepted)
             val ctx = base.copy(
-                hacks = PlanHacks.applied(uses), shoppingAccepted = planAccepted,
+                hacks = PlanHacks.applied(uses), shoppingAccepted = planAccepted, carried = carriedIn.map { it.ingredient },
                 preferences = base.preferences.copy(acceptedSmartBuys = PlanHacks.guideAccepted(accepted.associateWith { true }, uses).sorted()),
             )
             client.constraints = ctx.constraints
             val started = System.currentTimeMillis()
             val result = PlanGenerator(client).generateWeek(ctx, 7)
-            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), stock, accepted = planAccepted)
-            stock = ShoppingListBuilder.leftovers(lines.filter { !ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = planAccepted).perishable }, accepted = planAccepted)
+            val lines = ShoppingListBuilder.buildFromDays(result.plan.days, emptyList(), carriedIn.map { it.ingredient }, accepted = planAccepted)
+            stock = ShoppingListBuilder.stockAfter(lines, lines, carriedIn, emptyList(), firstDay, accepted = planAccepted)
             val summary = ShoppingListBuilder.summary(lines, accepted = planAccepted)
             val kcal = result.plan.days.map { d -> d.meals.sumOf { it.kcal } }
             val protein = result.plan.days.map { d -> d.meals.sumOf { it.proteinG } }
@@ -137,6 +140,13 @@ class BudgetEval {
             }.mapValues { (_, l) -> "%.2f".format(l.sumOf { it.costEur }) }
             out.append("Répartition du ticket : $split · niveau ${guide.level(budget / 7)?.raw}\n")
             for (line in lines.sortedByDescending { it.costEur }.take(8)) out.append("  ${line.name} : ${"%.2f".format(line.costEur)} €\n")
+            // Paquets entamés : reste par ligne (gardé ou perdu), valeur du reste, stock reporté utilisé.
+            out.append("Restes : gardés ${"%.2f".format(summary.keptEur)} € · perdus ${"%.2f".format(summary.wastedEur)} € · stock reçu ${carriedIn.size} lignes, laissé ${stock.size}\n")
+            for ((line, packing) in lines.map { it to ShoppingListBuilder.packing(it.key, it.totalQuantity, it.unit, accepted = planAccepted) }
+                .filter { it.second.leftoverValue >= 0.3 }.sortedByDescending { it.second.leftoverValue }) {
+                out.append("  ${line.name} : besoin ${"%.0f".format(line.totalQuantity)} ${line.unit.raw} (stock ${"%.0f".format(line.fromPantry)}) · acheté ${"%.0f".format(packing.bought)} " +
+                    "${packing.packs.joinToString("+") { "${it.count}×${"%.0f".format(it.size)}" }} · reste ${"%.2f".format(packing.leftoverValue)} € ${if (packing.perishable) "PERDU" else "gardé"}\n")
+            }
             // Variété (FR-2719) : protéine principale des déjeuners et dîners ; coût des repas face au ticket (FR-2718).
             val mains = result.plan.days.flatMap { d -> d.meals.filter { it.type == MealType.LUNCH || it.type == MealType.DINNER } }
             out.append("Protéines principales : ${mains.groupingBy { VarietyCheck.mainProtein(it) ?: "—" }.eachCount().toList().sortedByDescending { it.second }} · " +

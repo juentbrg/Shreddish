@@ -310,11 +310,4 @@ struct ShoppingListBuilderTests {
         #expect(line.totalQuantity == 500) // 450 g ÷ 0,9
         #expect(line.costEur == 3.49) // 500 g à 6,97 €/kg
     }
-
-    /// Montant comparé au budget (spec 027) : ticket, ou ticket moins le stock gardé.
-    @Test func budgetCostFollowsBasis() {
-        let summary = ShoppingSummary(checkoutEur: 100, keptEur: 30, wastedEur: 5)
-        #expect(summary.budgetCostEur(.checkout) == 100)
-        #expect(summary.budgetCostEur(.eaten) == 70)
-    }
 }

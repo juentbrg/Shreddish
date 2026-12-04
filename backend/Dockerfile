@@ -2,6 +2,8 @@
 # Construction : docker build -t shreddish-api backend/
 FROM rust:1.98-slim-trixie AS build
 WORKDIR /src
+# Tâches de compilation (VPS partagé, sans swap : --build-arg BUILD_JOBS=2) ; vide : tous les cœurs.
+ARG BUILD_JOBS=
 COPY Cargo.toml Cargo.lock ./
 COPY src src
 COPY prompts prompts
@@ -9,7 +11,7 @@ COPY static static
 COPY templates templates
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
-    cargo build --release --locked && cp target/release/shreddish-api /shreddish-api
+    cargo build --release --locked ${BUILD_JOBS:+-j $BUILD_JOBS} && cp target/release/shreddish-api /shreddish-api
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata \

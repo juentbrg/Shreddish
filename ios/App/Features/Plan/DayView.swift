@@ -12,6 +12,7 @@ struct DayContent: View {
     let day: DayPlan
     @State private var confirmRegenerate = false
     /// Repas à remplacer, en attente de confirmation.
+    /// Repas à remplacer : feuille « Une envie particulière ? ».
     @State private var mealToReplace: Meal?
     /// Zoom d'une carte de repas vers son détail.
     @Namespace private var mealZoom
@@ -62,15 +63,6 @@ struct DayContent: View {
                             Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath") { mealToReplace = meal }
                         }
                     }
-                    .confirmationDialog(
-                        "Remplacer ce repas ?",
-                        isPresented: Binding(get: { mealToReplace === meal }, set: { if !$0 { mealToReplace = nil } }),
-                        titleVisibility: .visible
-                    ) {
-                        Button("Remplacer", role: .destructive) { replace(meal) }
-                    } message: {
-                        Text("« \(meal.name) » et sa recette seront remplacés par une autre idée.")
-                    }
                 }
             }
             if isEditable {
@@ -83,6 +75,19 @@ struct DayContent: View {
                 .disabled(model.isBusy)
                 .accessibilityIdentifier("regenerateDay")
             }
+        }
+        .sheet(item: $mealToReplace) { meal in
+            ReplaceMealSheet(
+                mealName: meal.name, type: meal.type, preferences: allPreferences.first,
+                replace: { cravings in replace(meal, cravings: cravings) },
+                pick: { recipe in
+                    // Feuille fermée d'abord : le repas remplacé est supprimé.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        use(recipe, for: meal)
+                    }
+                }
+            )
         }
         .sheet(isPresented: $confirmRegenerate) {
             RegenerateDaySheet(day: day, today: model.today) { pantry in
@@ -107,8 +112,17 @@ struct DayContent: View {
         }
     }
 
-    private func replace(_ meal: Meal) {
-        MealReplacement.run(meal: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context)
+    private func replace(_ meal: Meal, cravings: [Craving]) {
+        MealReplacement.run(
+            meal: meal, profile: profiles.first, preferences: allPreferences.first, cravings: cravings, model: model,
+            context: context
+        )
+    }
+
+    private func use(_ recipe: SavedRecipe, for meal: Meal) {
+        MealReplacement.use(
+            recipe, for: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
+        )
     }
 }
 
@@ -302,7 +316,9 @@ struct MealCard: View {
 /// Remplacement d'un repas, partagé entre la journée et le détail du repas.
 @MainActor
 enum MealReplacement {
-    static func run(meal: Meal, profile: Profile?, preferences: Preferences?, model: AppModel, context: ModelContext) {
+    static func run(
+        meal: Meal, profile: Profile?, preferences: Preferences?, cravings: [Craving] = [], model: AppModel, context: ModelContext
+    ) {
         guard let profile, let preferences, let day = meal.day else { return }
         let generator = model.generator
         let order = meal.order
@@ -310,12 +326,18 @@ enum MealReplacement {
             dayID: day.persistentModelID, previous: meal.dto, status: meal.status, eatenFraction: meal.eatenFraction,
             statusChangedAt: meal.statusChangedAt
         )
-        let queued = day.plan.map { PendingAIAction.replaceMeal(planID: $0.id, dayKey: day.dayKey, order: order, name: meal.name) }
+        let queued = day.plan.map {
+            PendingAIAction.replaceMeal(
+                planID: $0.id, dayKey: day.dayKey, order: order, name: meal.name, cravings: cravings.isEmpty ? nil : cravings
+            )
+        }
         Task {
             var replaced = false
             let message = String(localized: "Recherche d'une alternative…")
             await model.run(message, recipesIn: context, queued: queued) { () async throws(AIError) -> [ValidationIssue] in
-                let warnings = try await generator.replaceMeal(meal, profile: profile, preferences: preferences, in: context)
+                let warnings = try await generator.replaceMeal(
+                    meal, profile: profile, preferences: preferences, cravings: cravings, in: context
+                )
                 replaced = true
                 return warnings
             }
@@ -323,6 +345,30 @@ enum MealReplacement {
             // Nouveau repas au même rang, juste après le remplacement.
             previous.replacementID = day.meals.first { $0.order == order }?.persistentModelID
             model.undoableReplacement = previous
+        }
+    }
+
+    /// Recette sauvegardée à la place du repas (« Une envie particulière ? »), sans IA ; annulable comme un remplacement.
+    static func use(
+        _ recipe: SavedRecipe, for meal: Meal, profile: Profile?, preferences: Preferences?, model: AppModel, context: ModelContext
+    ) {
+        guard let profile, let preferences, !meal.isDeleted, let day = meal.day, !model.isBusy else { return }
+        let order = meal.order
+        var previous = ReplacedMeal(
+            dayID: day.persistentModelID, previous: meal.dto, status: meal.status, eatenFraction: meal.eatenFraction,
+            statusChangedAt: meal.statusChangedAt
+        )
+        do {
+            let warnings = try model.generator.placeRecipe(
+                recipe.dto, replacing: meal, profile: profile, preferences: preferences, in: context
+            )
+            model.warningMessage = AppModel.describe(warnings)
+            previous.replacementID = day.meals.first { $0.order == order }?.persistentModelID
+            model.undoableReplacement = previous
+            // Étapes à réécrire si les quantités ont trop changé (au retour du réseau sinon).
+            model.recipes.fillMissing(in: context)
+        } catch {
+            model.errorMessage = error.userMessage
         }
     }
 

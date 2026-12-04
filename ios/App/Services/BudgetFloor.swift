@@ -8,11 +8,12 @@ enum BudgetFloor {
     /// Dernier guide calculé (le corps des vues est recalculé à chaque glissement du curseur).
     @MainActor private static var cache: [String: BudgetGuide] = [:]
 
-    /// Minimum de `days` jours, `nil` sans profil valide ou sans repères de prix.
+    /// Minimum de `days` jours, `nil` sans profil valide ou sans repères de prix. Sur le ticket pour décider des
+    /// astuces ; sur ce qui est mangé pour prévenir d'un dépassement (le stock acheté ne le compte pas, FR-2723).
     @MainActor
     static func minimum(
         days: Int, profile: Profile?, preferences: Preferences, clock: any AppClock, in context: ModelContext,
-        basis: BudgetBasis = .stored(), accepting extra: Set<String> = [], withCuts: Bool = true
+        basis: BudgetBasis = .checkout, accepting extra: Set<String> = [], withCuts: Bool = true
     ) -> Double? {
         guard let profile, let targets = profile.targets(clock: clock) else { return nil }
         var prompt = preferences.promptPreferences
@@ -41,17 +42,5 @@ enum BudgetFloor {
             days: days, profile: profile, preferences: preferences, clock: clock, in: context, withCuts: withCuts
         ) else { return nil }
         return PlanHacks.isTight(ceilingEur: preferences.budgetCeiling * Double(days) / 7, minimumEur: minimum) ? minimum : nil
-    }
-
-    /// Minimum si le plafond de la période est en dessous, sinon `nil`.
-    @MainActor
-    static func shortfall(
-        days: Int, profile: Profile?, preferences: Preferences, clock: any AppClock, in context: ModelContext,
-        withCuts: Bool = true
-    ) -> Double? {
-        guard let minimum = minimum(
-            days: days, profile: profile, preferences: preferences, clock: clock, in: context, withCuts: withCuts
-        ) else { return nil }
-        return preferences.budgetCeiling * Double(days) / 7 < minimum ? minimum : nil
     }
 }

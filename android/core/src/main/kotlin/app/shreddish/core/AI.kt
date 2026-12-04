@@ -23,9 +23,15 @@ sealed class AIError(message: String) : Exception(message) {
     data class Infeasible(val reason: String) : AIError("infeasible: $reason")
     data object Cancelled : AIError("cancelled")
     data class Unexpected(val detail: String) : AIError("unexpected: $detail")
+    /** Serveur (spec 031) : ni abonnement ni code d'invitation actif (402). */
+    data object AccessRequired : AIError("access_required")
+    /** Serveur : quota du jour atteint pour ce type d'action (429 `quota_exceeded`) ; `resetsAt` : remise à zéro. */
+    data class QuotaExceeded(val resetsAt: String?) : AIError("quota_exceeded")
+    /** Serveur : service IA coupé ou en panne (503, 502), ticket refusé ou épuisé. */
+    data class Unavailable(val status: Int) : AIError("unavailable $status")
 
-    /** Erreurs pour lesquelles un nouvel essai automatique a un sens. */
-    val isRetryable get() = this is Timeout || this is Server || this is Incomplete || this is InvalidOutput
+    /** Erreurs pour lesquelles un nouvel essai automatique a un sens (502 : appel rendu au ticket par le serveur). */
+    val isRetryable get() = this is Timeout || this is Server || this is Incomplete || this is InvalidOutput || (this is Unavailable && status == 502)
 
     val isInfeasible get() = this is Infeasible
 

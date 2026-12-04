@@ -36,7 +36,7 @@ import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
-import app.shreddish.core.BudgetBasis
 import app.shreddish.core.MealStatus
 import app.shreddish.core.MeasureUnit
 import app.shreddish.core.Packing
@@ -114,6 +113,8 @@ class ShoppingActions(
     val replaceAll: (List<Long>) -> Unit,
     val recordReceipt: (String, Double) -> Unit,
     val comparedLevel: suspend (String) -> PriceLevel,
+    /** « Gérer mon stock » pour le planning affiché (null : aucun), FR-2725. */
+    val openStock: (String?) -> Unit = {},
 )
 
 /** Données des courses lues en base. */
@@ -139,6 +140,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     val hacks = remember(plan?.plan?.id, revision) { plan?.let { app.shreddish.data.PlanHackStore.uses(it.plan.id) } ?: emptyMap() }
     val accepted = app.shreddish.core.PlanHacks.accepted(hacks)
     app.shreddish.ui.LargeTitleLayout(stringResource(R.string.ma_liste), actions = {
+        // Stock tenu à la main (FR-2725), même sans liste : ajouter ce qu'on a déjà avant de planifier.
+        app.shreddish.ui.CircleButton(Icons.Outlined.Inventory2, stringResource(R.string.gerer_mon_stock), Modifier.testTag("manageStock")) { actions.openStock(plan?.plan?.id) }
         if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
             val text = exportText(plan, items, accepted)
             app.shreddish.ui.CircleButton(Icons.Outlined.IosShare, stringResource(R.string.partager_la_liste), Modifier.testTag("shareShoppingList")) {
@@ -161,13 +164,13 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         LaunchedEffect(plan.plan.id, logged, plan.days.flatMap { it.meals }.map { it.ingredientsJson }.hashCode()) { store.rebuildIfStale(plan) }
         val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }, accepted = accepted), plan, data.items, data.level, revision) { value = store.fullSummary(plan) }
         val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
-        val carried by produceState(emptyList<String>(), plan.plan.id, data.items) { value = store.carriedStock(plan.plan).map { it.name } }
+        val carried by produceState(emptyList<app.shreddish.core.StockEntry>(), plan.plan.id, data.items) { value = store.stockEntries(plan.plan) }
         val checked = items.count { it.isChecked }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
             BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), checked, items.size) else null)
-            Status(validation, logged, carried, reopen = { actions.reopen(plan.plan.id) })
+            Status(validation, logged, carried, today, reopen = { actions.reopen(plan.plan.id) })
             if (validation == null) {
                 val seen = HashSet<String>()
                 for (offer in items.filter { it.totalQuantity > 0 }.mapNotNull { item -> item.productId.takeIf { it !in hacks && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
@@ -198,7 +201,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             text = { Text(if (meals.isNotEmpty()) stringResource(R.string.plus_jamais_propose_dans_tes_plannings_repas_80f8, meals.size) else stringResource(R.string.plus_jamais_propose_dans_tes_plannings)) },
             confirmButton = {
                 if (meals.isNotEmpty()) TextButton(enabled = !busy, onClick = { banned = null; actions.replaceAll(meals.map { it.id }) }) {
-                    Text(if (meals.size == 1) stringResource(R.string.remplacer_ce_repas_9e44) else stringResource(R.string.remplacer_les_repas, meals.size))
+                    Text(if (meals.size == 1) stringResource(R.string.remplacer_ce_repas) else stringResource(R.string.remplacer_les_repas, meals.size))
                 } else TextButton(onClick = { banned = null }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = { if (meals.isNotEmpty()) TextButton(onClick = { banned = null }) { Text(stringResource(R.string.plus_tard)) } },
@@ -206,9 +209,13 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     }
 }
 
-/** « 2 × 400 g », « 1 × 1 kg + 1 × 500 g », ou la quantité au détail (`Format.packing`). */
+/** « 2 × 400 g », « 1 × 1 kg + 1 × 500 g », en vrac « 2 pièces en vrac (~220 g) », ou la quantité au détail (`Format.packing`). */
 @Composable
 fun packingText(packing: Packing, quantity: Double, unit: MeasureUnit): String {
+    packing.loosePieces?.let { pieces ->
+        val weight = quantityText(packing.bought, unit)
+        return if (pieces == 1) stringResource(R.string.t_1_piece_en_vrac, weight) else stringResource(R.string.pieces_en_vrac, pieces, weight)
+    }
     if (packing.packs.isEmpty()) return quantityText(quantity, unit)
     return packing.packs.map { part ->
         stringResource(R.string.texte_10e5, part.count, if (unit == MeasureUnit.PIECE) Format.number(part.size) else quantityText(part.size, unit))
@@ -260,19 +267,26 @@ private fun Subtitle(plan: PlanWithDays, count: Int) {
 private data class Progress(val remaining: Double, val checked: Int, val total: Int)
 
 /** Carte de tête : ticket estimé, coût de la semaine face au budget (`ShoppingBudgetCard`). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, progress: Progress?) {
-    val basis = BudgetBasis.of(preferences?.budgetBasisRaw)
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ticket_estime), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-            preferences?.let { BudgetBadge(summary.budgetCostEur(basis), it, days) }
+            preferences?.let { BudgetBadge(summary.checkoutEur, it, days, summary.keptEur) }
         }
         app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
-        if (summary.keptEur >= 0.5) Text(stringResource(R.string.manges_cette_semaine_de_stock_pour_la, Format.cost(summary.weekCostEur), Format.cost(summary.keptEur)), style = MaterialTheme.typography.labelMedium, color = Theme.palette.ink)
         if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         preferences?.let { p ->
-            BudgetBar(summary, p, days, basis)
+            BudgetBar(summary, p, days)
+            // Légende de la barre : plein, ce que l'on mange cette semaine ; clair, le stock pour la suite.
+            if (summary.keptEur >= 0.5) {
+                val fill = budgetFill(summary, p, days)
+                androidx.compose.foundation.layout.FlowRow(Modifier.testTag("budgetLegendStock"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Legend(fill, stringResource(R.string.manges_cette_semaine, Format.cost(summary.weekCostEur)))
+                    Legend(fill.copy(alpha = 0.45f), stringResource(R.string.de_stock_pour_la_suite, Format.cost(summary.keptEur)))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Legend(Theme.palette.line, stringResource(R.string.budget_655f, Format.money(budget(p, days), whole = true)))
                 Legend(Theme.palette.wheat, stringResource(R.string.tolerance_jusqu_a, Format.money(budget(p, days) * (1 + p.tolerance), whole = true)))
@@ -303,48 +317,76 @@ private fun Legend(color: Color, text: String) {
     }
 }
 
-/** Position du coût face au budget et à la tolérance (`BudgetStatus`). */
-@Composable
-fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int) {
-    val cost = Format.level.local(franceCost)
+/**
+ * Position du coût face au budget et à la tolérance (`BudgetStatus` iOS). `stock` : restes gardés pour la suite compris
+ * dans le coût (euros France), 0 si le budget porte sur le mangé ; dépassement qu'ils expliquent seuls : ambre (FR-2723).
+ */
+private class BudgetState(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double) {
+    private val cost = Format.level.local(franceCost)
+    private val ceiling = budget(preferences, days) * (1 + preferences.tolerance)
     val gap = cost - budget(preferences, days)
     val inBudget = gap <= 0.005
-    val text = when {
+    val stockOverCeiling = cost > ceiling + 0.005 && Format.level.local(franceCost - stock) <= ceiling + 0.005
+    val over = cost > ceiling + 0.005 && !stockOverCeiling
+
+    @Composable
+    fun text() = when {
         inBudget -> stringResource(R.string.dans_le_budget_120e)
-        cost > budget(preferences, days) * (1 + preferences.tolerance) + 0.005 -> stringResource(R.string.au_dessus_du_budget, Format.money(gap))
+        stockOverCeiling -> stringResource(R.string.hors_stock_dans_le_plafond)
+        over -> stringResource(R.string.au_dessus_du_budget, Format.money(gap))
         else -> stringResource(R.string.dans_la_tolerance)
     }
+}
+
+@Composable
+fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double = 0.0) {
+    val state = BudgetState(franceCost, preferences, days, stock)
     Text(
-        text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (inBudget) Theme.palette.success else Theme.palette.tomatoInk,
-        modifier = Modifier.background(if (inBudget) Theme.palette.successSoft else Theme.palette.tomatoSoft, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+        state.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+        color = if (state.inBudget) Theme.palette.success else if (state.over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
+        modifier = Modifier.background(
+            if (state.inBudget) Theme.palette.successSoft else if (state.over) Theme.palette.tomatoSoft else Theme.palette.wheat.copy(alpha = 0.35f),
+            RoundedCornerShape(50),
+        ).padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
 
 /** Position face au budget en texte gras coloré (carte semaine, `BudgetStatus.text` iOS). */
 @Composable
-fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: Int) {
-    val cost = Format.level.local(franceCost)
-    val gap = cost - budget(preferences, days)
-    val inBudget = gap <= 0.005
-    val over = cost > budget(preferences, days) * (1 + preferences.tolerance) + 0.005
+fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double = 0.0) {
+    val state = BudgetState(franceCost, preferences, days, stock)
     Text(
-        when { inBudget -> stringResource(R.string.dans_le_budget_120e); over -> stringResource(R.string.au_dessus_du_budget, Format.money(gap)); else -> stringResource(R.string.dans_la_tolerance) },
-        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-        color = if (inBudget) Theme.palette.success else if (over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
+        state.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+        color = if (state.inBudget) Theme.palette.success else if (state.over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
     )
 }
 
-/** Coût face au budget : zone du budget, tolérance colorée, repère ; plein : mangé, clair : stock (`BudgetBar`). */
+/**
+ * Coût face au budget : zone du budget, tolérance colorée, repères du budget et de la fin de tolérance, dépassés par la
+ * barre au-delà ; plein : mangé, clair : stock (`BudgetBar`).
+ */
+/** Couleur de la barre : vert si le ticket tient dans le budget, ambre si le mangé tient sous le plafond, rouge sinon. */
 @Composable
-fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int, basis: BudgetBasis) {
+private fun budgetFill(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int): Color {
+    val level = Format.level
+    val budget = maxOf(budget(preferences, days), 1.0)
+    val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
+    return when {
+        level.local(summary.checkoutEur) <= budget + 0.005 -> Theme.palette.success
+        level.local(summary.weekCostEur) <= ceiling + 0.005 -> Theme.palette.wheatInk
+        else -> Theme.palette.tomato
+    }
+}
+
+@Composable
+fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int) {
     val level = Format.level
     val cost = level.local(summary.weekCostEur)
     val checkout = maxOf(level.local(summary.checkoutEur), cost)
-    val compared = level.local(summary.budgetCostEur(basis))
     val budget = maxOf(budget(preferences, days), 1.0)
     val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
     val scale = maxOf(ceiling, checkout) * 1.04
-    val fill = if (compared <= budget + 0.005) Theme.palette.success else if (compared <= ceiling + 0.005) Theme.palette.wheatInk else Theme.palette.tomato
+    val fill = budgetFill(summary, preferences, days)
     // Jauge posée, remplie sur place depuis zéro à l'affichage (MotionKit).
     val reduce = app.shreddish.ui.reduceMotion()
     var shown by remember { mutableStateOf(reduce) }
@@ -353,20 +395,30 @@ fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: In
     val line = Theme.palette.line
     val wheat = Theme.palette.wheat
     val ink = Theme.palette.ink
+    val wheatInk = Theme.palette.wheatInk
+    val card = Theme.palette.card
     Canvas(Modifier.fillMaxWidth().height(18.dp).padding(vertical = 4.dp)) {
         val w = size.width
         val h = size.height
         val radius = CornerRadius(h / 2, h / 2)
         drawRoundRect(line, size = Size(w, h), cornerRadius = radius)
         drawRect(wheat, topLeft = Offset((w * budget / scale).toFloat(), 0f), size = Size((w * (ceiling - budget) / scale).toFloat(), h))
-        if (checkout > cost + 0.5) drawRoundRect(fill.copy(alpha = if (basis == BudgetBasis.CHECKOUT) 0.45f else 0.3f), size = Size((w * minOf(checkout / scale, 1.0)).toFloat() * grow, h), cornerRadius = radius)
+        if (checkout > cost + 0.5) drawRoundRect(fill.copy(alpha = 0.45f), size = Size((w * minOf(checkout / scale, 1.0)).toFloat() * grow, h), cornerRadius = radius)
         drawRoundRect(fill, size = Size((w * minOf(cost / scale, 1.0)).toFloat() * grow, h), cornerRadius = radius)
-        drawRect(ink, topLeft = Offset((w * budget / scale).toFloat() - 1, -4f), size = Size(2f * density, h + 8))
+        // Repère détaché de la barre par un liseré de la couleur de la carte.
+        fun marker(value: Double, color: Color) {
+            val x = (w * value / scale).toFloat()
+            val stroke = 2f * density
+            drawRect(card, topLeft = Offset(x - stroke, -4f * density), size = Size(stroke * 2, h + 8f * density))
+            drawRect(color, topLeft = Offset(x - stroke / 2, -4f * density), size = Size(stroke, h + 8f * density))
+        }
+        marker(budget, ink)
+        if (ceiling > budget + 0.5) marker(ceiling, wheatInk)
     }
 }
 
 @Composable
-private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: List<String>, reopen: () -> Unit) {
+private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: List<app.shreddish.core.StockEntry>, today: java.time.LocalDate, reopen: () -> Unit) {
     if (validation != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Verified, null, tint = Theme.palette.success)
@@ -380,11 +432,30 @@ private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: 
             Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else stringResource(R.string.repas_deja_manges_ou_sautes_retires_de, logged), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
     }
-    if (carried.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("carriedStock")) {
-            Icon(Icons.Outlined.Undo, null, tint = Theme.palette.success, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.restes_deja_achetes_la_semaine_d_avant, carried.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = Theme.palette.success)
+    if (carried.isNotEmpty()) StockList(carried, today)
+}
+
+/** Stock des courses précédentes (articles cochés) encore bon pendant ce planning, déduit de la liste (`StockList`, FR-2722). */
+@Composable
+private fun StockList(entries: List<app.shreddish.core.StockEntry>, today: java.time.LocalDate) {
+    Column(Modifier.fillMaxWidth().testTag("carriedStock"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Inventory2, null, tint = Theme.palette.success, modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.ton_stock_deduit_de_la_liste), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.success)
         }
+        entries.forEach { entry ->
+            val item = entry.ingredient
+            Row(verticalAlignment = Alignment.Top) {
+                Text("${item.name} · ${quantityText(item.quantity, item.measureUnit ?: MeasureUnit.G)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = Theme.palette.ink)
+                val last = java.time.LocalDate.ofEpochDay(entry.lastDay.toLong())
+                Text(
+                    // Au-delà de 60 jours, pas de date lointaine.
+                    if (last.toEpochDay() - today.toEpochDay() > 60) stringResource(R.string.se_garde_encore_longtemps) else stringResource(R.string.bon_jusqu_au, Format.shortDate(last)),
+                    Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
+                )
+            }
+        }
+        Text(stringResource(R.string.coche_ce_que_tu_achetes_les_restes), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
     }
 }
 
@@ -417,7 +488,8 @@ internal fun prepText(smartBuy: SmartBuy): String {
     }
     var text = steps.joinToString(", ")
     if (text.isNotEmpty()) text = text.replaceFirstChar { it.uppercase() } + "."
-    if (smartBuy.freeze) text += (if (text.isEmpty()) "" else " ") + stringResource(R.string.congele_ce_qui_ne_sert_pas_dans)
+    if (smartBuy.freeze) text += (if (text.isEmpty()) "" else " ") +
+        if (smartBuy.freshDays <= 1) stringResource(R.string.congele_ce_qui_ne_sert_pas_d) else stringResource(R.string.congele_ce_qui_ne_sert_pas_dans, smartBuy.freshDays)
     return text
 }
 
@@ -456,7 +528,12 @@ private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddi
                 if (packing.leftover >= (if (item.unit == MeasureUnit.PIECE) 1.0 else 10.0)) {
                     val rest = quantityText(packing.leftover, item.unit)
                     Text(
-                        if (packing.perishable) stringResource(R.string.reste_a_finir_sous_3_jours, rest) else stringResource(R.string.reste_pour_la_suite, rest),
+                        // Conservation du produit une fois entamé (spec 027, FR-2723).
+                        when {
+                            !packing.perishable -> stringResource(R.string.reste_pour_la_suite, rest)
+                            packing.keepsDays <= 1 -> stringResource(R.string.reste_a_finir_le_lendemain_de_son, rest)
+                            else -> stringResource(R.string.reste_se_garde_jours, rest, packing.keepsDays)
+                        },
                         style = MaterialTheme.typography.labelSmall, color = if (packing.perishable) Theme.palette.tomato else Theme.palette.muted,
                     )
                 }

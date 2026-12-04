@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
+{% block title %}Invitations{% endblock %}
+{% block content %}
+<header class="page-hero"><div class="tile">{% call icons::icon("ticket") %}</div><div><p class="eyebrow">Testeurs</p><h1>Invitations</h1><p class="sub">Un code par personne : activé par une seule installation, il donne accès à l'IA comme un abonnement. Révocable à tout moment, chaque action est tracée.</p></div></header>
+<form class="card inline" hx-post="/admin/invites" hx-target="#invites" data-reset-on-success>
+  <label>Personne <input name="label" placeholder="Prénom Nom" maxlength="80" required></label>
+  <label>Jours d'accès <input name="days" type="number" min="1" max="366" value="90" required></label>
+  <button type="submit">Créer le code</button>
+</form>
+<div id="invites">{{ table|safe }}</div>
+{% endblock %}

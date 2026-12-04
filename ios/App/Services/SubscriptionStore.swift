@@ -28,6 +28,7 @@ final class SubscriptionStore {
     init(enforced: Bool, defaults: UserDefaults = .standard, sync: EntitlementSync? = nil) {
         isEnforced = enforced
         self.defaults = defaults
+        serverAccessUntil = defaults.object(forKey: Self.serverAccessKey) as? Date
         self.sync = sync
         updates = Task { [weak self] in
             // Droits déjà acquis chargés dès le lancement (`Transaction.updates` ne les rejoue pas).
@@ -39,8 +40,19 @@ final class SubscriptionStore {
         }
     }
 
-    /// Génération autorisée : abonné (essai compris) ou paiement non exigé.
-    var hasAccess: Bool { !isEnforced || isSubscribed }
+    /// Génération autorisée : abonné (essai compris), code d'invitation actif (spec 031) ou paiement non exigé.
+    var hasAccess: Bool { !isEnforced || isSubscribed || hasServerAccess }
+
+    static let serverAccessKey = "serverAccessUntil"
+    /// Fin de l'accès accordé par le serveur (code d'invitation ou abonnement vu par le serveur) ; `nil` sans accès.
+    private(set) var serverAccessUntil: Date?
+
+    var hasServerAccess: Bool { serverAccessUntil.map { $0 > .now } ?? false }
+
+    func setServerAccess(until: Date?) {
+        serverAccessUntil = until
+        defaults.set(until, forKey: Self.serverAccessKey)
+    }
 
     /// Identifiant pseudonyme de l'installation joint aux achats (`appAccountToken`) : relie la transaction à
     /// l'installation dans le back-office. Créé une fois, gardé sur l'appareil.

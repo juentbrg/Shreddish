@@ -53,6 +53,9 @@ data class GenerationContext(
     /** Texte de la semaine reçu en flux (spec 017, FR-1717). */
     val onText: ((String) -> Unit)? = null,
 ) {
+    /** Ingrédients proposés à l'IA en priorité : déclarés puis stock (FR-2725) ; déduits des courses une seule fois. */
+    val promptPantry get() = pantry + carried
+
     companion object {
         /**
          * `preferences` et `constraints` : réglages du foyer, budget en devise locale. `budgetShare` : portions du
@@ -121,14 +124,14 @@ class PlanGenerator(private val client: AIClient) {
         val days = SavedRecipeMatcher.restoreSteps(onTarget, ctx.recipes)
         WeekGeneration(
             WeekPlanDTO(sanitized.prepSessions, days), ctx.pantry,
-            finalWarnings(week.warnings, days, ctx.constraints, unverified, weekCost(days, ctx)),
+            finalWarnings(week.warnings, days, ctx.constraints, unverified, weekCost(days, ctx), weekStock(days, ctx)),
         )
     }
 
     private suspend fun requestWeek(ctx: GenerationContext) = withBudgetRefusalRecovery { scale, feedback ->
         val input = PromptBuilder.weekInput(
             ctx.targets, ctx.goal, ctx.preferences.copy(weeklyBudgetEur = ctx.preferences.weeklyBudgetEur * scale), feedback,
-            ctx.pantry, ctx.recipes, ctx.constraints.dayCount,
+            ctx.promptPantry, ctx.recipes, ctx.constraints.dayCount,
         )
         val text = client.generate(ResponseKind.WEEK, PromptBuilder.systemInstructions, input, ctx.onText)
         val result = AIOutputValidator.validate(AIResponseDecoder.decodeWeek(text), ctx.constraints)
@@ -166,7 +169,7 @@ class PlanGenerator(private val client: AIClient) {
         return withBudgetRefusalRecovery { scale, feedback ->
             val input = PromptBuilder.dayInput(
                 ctx.targets, ctx.goal, ctx.preferences.copy(weeklyBudgetEur = ctx.preferences.weeklyBudgetEur * scale), offset, avoid,
-                costLimit * scale, listOfNotNull(correction, feedback).joinToString(" ").ifEmpty { null }, ctx.pantry, recipes,
+                costLimit * scale, listOfNotNull(correction, feedback).joinToString(" ").ifEmpty { null }, ctx.promptPantry, recipes,
             )
             val text = client.generate(ResponseKind.DAY, PromptBuilder.systemInstructions, input, null)
             val result = AIOutputValidator.validate(AIResponseDecoder.decodeDay(text), constraints, offset, prepSessions)
@@ -200,7 +203,7 @@ class PlanGenerator(private val client: AIClient) {
     /** Remplace le repas `mealIndex` du jour `dayOffset` par une alternative proche en kcal (US3). */
     suspend fun replaceMeal(
         ctx: GenerationContext, days: List<DayPlanDTO>, dayOffset: Int, mealIndex: Int, prepSessionIndexes: Set<Int>,
-        periodBudget: Double,
+        periodBudget: Double, cravings: List<Craving> = emptyList(),
     ): MealGeneration = withContext(confined) {
         val day = days.first { it.dayOffset == dayOffset }
         val meal = day.meals[mealIndex]
@@ -213,7 +216,7 @@ class PlanGenerator(private val client: AIClient) {
         val result = withBudgetRefusalRecovery { scale, feedback ->
             val input = PromptBuilder.replaceMealInput(
                 ctx.targets, ctx.goal, ctx.preferences.copy(weeklyBudgetEur = ctx.preferences.weeklyBudgetEur * scale), dayOffset,
-                others, meal.type, avoid, mealLimit * scale, feedback,
+                others, meal.type, avoid, mealLimit * scale, feedback, cravings,
             )
             val text = client.generate(ResponseKind.MEAL, PromptBuilder.systemInstructions, input, null)
             val checked = AIOutputValidator.validate(AIResponseDecoder.decodeMeal(text), constraints, meal.type)
@@ -243,6 +246,30 @@ class PlanGenerator(private val client: AIClient) {
     }
 
     /**
+     * Remplace le repas `mealIndex` du jour `dayOffset` par une recette sauvegardée choisie (« Une envie particulière ? »,
+     * spec 014), sans appel à l'IA (portage de `placeRecipe` iOS) : type et heure de la case gardés, portions ajustées aux
+     * macros restantes du jour, coût recalculé ; étapes gardées si les quantités restent proches, sinon réécrites.
+     */
+    suspend fun placeRecipe(
+        ctx: GenerationContext, days: List<DayPlanDTO>, dayOffset: Int, mealIndex: Int, recipe: MealDTO, periodBudget: Double,
+    ): MealGeneration = withContext(confined) {
+        val day = days.first { it.dayOffset == dayOffset }
+        val meal = day.meals[mealIndex]
+        val others = day.meals.filterIndexed { index, _ -> index != mealIndex }
+        val draft = recipe.copy(type = meal.type, time = meal.time, prepSessionRef = null)
+        val (resolved, verified) = resolvedWithParts(draft, ctx.resolver)
+        var replacement = PortionAdjuster.adjust(listOf(resolved), ctx.targets - Totals.planned(others), ctx.resolver, ctx.oil)[0]
+        replacement = BudgetHack.applied(replacement, ctx.hacks)
+        replacement = replacement.copy(steps = if (SavedRecipeMatcher.sameIngredients(replacement.ingredients, recipe.ingredients)) recipe.steps else emptyList())
+        val dayLimit = BudgetMath.dayLimit(periodBudget, ctx.constraints.budgetTolerance, cost(days.filter { it.dayOffset != dayOffset }))
+        val mealLimit = BudgetMath.mealLimit(dayLimit, others.sumOf { it.costEur })
+        val overLimit = if (replacement.costEur > mealLimit + 0.01) {
+            listOf(ValidationIssue.OverCostLimit(BudgetMath.cents(replacement.costEur), BudgetMath.cents(mealLimit)))
+        } else emptyList()
+        MealGeneration(replacement, overLimit + if (verified) emptyList() else listOf(ValidationIssue.UnverifiedMeals(1)))
+    }
+
+    /**
      * Courses au-dessus du plafond (spec 027, « Réduire le coût ») : repas à venir les plus chers remplacés par moins
      * cher. `locked` : repas mangés ou sautés (« jour-rang ») ; `periodBudget` : budget de la période d'une portion.
      */
@@ -254,7 +281,7 @@ class PlanGenerator(private val client: AIClient) {
             constraints = ctx.constraints.copy(weeklyBudgetEur = periodBudget, dayCount = days.size),
         )
         val after = retryOverBudgetMeals(days, periodCtx, locked)
-        CostReduction(after, AIOutputValidator.budgetWarnings(weekCost(after, periodCtx), periodCtx.constraints))
+        CostReduction(after, AIOutputValidator.budgetWarnings(weekCost(after, periodCtx), periodCtx.constraints, weekStock(after, periodCtx)))
     }
 
     // Ciqual et portions (spec 010)
@@ -391,7 +418,7 @@ class PlanGenerator(private val client: AIClient) {
     ): List<DayPlanDTO> {
         val budget = ctx.constraints.weeklyBudgetEur
         val picked = BudgetReduction.targets(
-            days, cost - budget, locked, ctx.recipes.map { it.name }.toSet(), ctx.constraints.ownedSupplements, ctx.pantry,
+            days, cost - budget, locked, ctx.recipes.map { it.name }.toSet(), ctx.constraints.ownedSupplements, ctx.promptPantry,
         )
         if (picked.isEmpty()) return days
         val bought = weekIngredients(days)
@@ -551,20 +578,26 @@ class PlanGenerator(private val client: AIClient) {
 
         fun cost(days: List<DayPlanDTO>) = days.flatMap { it.meals }.sumOf { it.costEur }
 
-        /** Coût de la semaine comparé au budget, comme l'onglet Courses (spec 027). */
-        fun weekCost(days: List<DayPlanDTO>, ctx: GenerationContext): Double {
+        /** Coût de la semaine comparé au budget, comme l'onglet Courses : ticket en paquets entiers (spec 027). */
+        fun weekCost(days: List<DayPlanDTO>, ctx: GenerationContext) = weekSummary(days, ctx).checkoutEur
+
+        /** Stock gardé pour la suite compris dans le ticket (FR-2723). */
+        fun weekStock(days: List<DayPlanDTO>, ctx: GenerationContext) = weekSummary(days, ctx).keptEur
+
+        private fun weekSummary(days: List<DayPlanDTO>, ctx: GenerationContext): ShoppingSummary {
             val lines = ShoppingListBuilder.buildFromDays(days, ctx.constraints.ownedSupplements, ctx.pantry + ctx.carried, accepted = ctx.shoppingAccepted)
-            return ShoppingListBuilder.summary(lines, accepted = ctx.shoppingAccepted).budgetCostEur(ctx.constraints.budgetBasis)
+            return ShoppingListBuilder.summary(lines, accepted = ctx.shoppingAccepted)
         }
 
         /** Avertissements après recalcul : écarts et budget sur les valeurs finales, plus les repas non vérifiés. */
         fun finalWarnings(
             warnings: List<ValidationIssue>, days: List<DayPlanDTO>, constraints: GenerationConstraints, unverified: Int, weekCost: Double? = null,
+            stockEur: Double = 0.0,
         ): List<ValidationIssue> {
             val includeBudget = weekCost != null
             val result = warnings.filter { !it.isRecomputed && (!includeBudget || !it.isBudget) }.toMutableList()
             result += AIOutputValidator.offTargetWarnings(days, constraints.targets)
-            if (weekCost != null) result += AIOutputValidator.budgetWarnings(weekCost, constraints)
+            if (weekCost != null) result += AIOutputValidator.budgetWarnings(weekCost, constraints, stockEur)
             if (unverified > 0) result += ValidationIssue.UnverifiedMeals(unverified)
             // Couche Ciqual : visible une fois les aliments reliés, après la validation de la réponse.
             val flagged = days.flatMap { it.meals }.count { AllergyGuard.conflict(it, constraints.allergies) != null }

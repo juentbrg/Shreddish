@@ -67,7 +67,8 @@ class PromptsGoldenTest {
             check("week", PromptBuilder.weekInput(targets, goal, preferences, if (index % 2 == 0) feedback else null, pantry, meals.take(index % 3), 1 + index % 7))
             check("day", PromptBuilder.dayInput(targets, goal, preferences, index % 7, meals.map { it.name }, 9.004 + index,
                 PromptBuilder.budgetRefusalFeedback("Budget serré"), pantry, meals.take(1)))
-            check("replace", PromptBuilder.replaceMealInput(targets, goal, preferences, 2, meals, MealType.LUNCH, listOf("Riz au thon"), 3.333, feedback))
+            check("replace", PromptBuilder.replaceMealInput(targets, goal, preferences, 2, meals, MealType.LUNCH, listOf("Riz au thon"), 3.333, feedback,
+                if (index % 2 == 0) listOf(Craving.SPICY, Craving.NO_COOKING) else emptyList()))
             check("recipe", PromptBuilder.recipeInput(meals[index % meals.size], listOf("Créatine : 5 g"), preferences))
             val session = PrepSessionDTO(0, 1, "Session", 90, listOf("Cuire", "Refroidir"))
             check("prep_session", PromptBuilder.prepSessionInput(session,

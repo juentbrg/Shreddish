@@ -19,10 +19,10 @@ struct NewWeekSheet: View {
     /// Recettes sauvegardées à replacer (spec 014) ; par défaut celles mises en attente.
     @State private var pickedRecipes: Set<UUID>?
     /// Questionnaire facultatif : ingrédients à écouler (spec 013).
-    @State private var hasPantry = false
-    @State private var pantry: [PantryRow] = []
     /// Réponses aux astuces proposées (FR-2715) : minimum et propositions recalculés.
     @State private var hackAnswers = 0
+    /// Astuces proposées à l'ouverture, gardées affichées tant que la feuille est ouverte (cochées ou non).
+    @State private var hackOffers: [HackOffers.Offer]?
 
     private var chosen: LocalDay { startDay ?? defaultStart }
 
@@ -49,11 +49,6 @@ struct NewWeekSheet: View {
     }
 
     private var replacesActivePlan: Bool { !replacedDays.isEmpty }
-
-    /// Paquets entamés du dernier planning.
-    private var suggestions: [IngredientDTO] {
-        activePlans.max { $0.startDay < $1.startDay }?.leftovers ?? []
-    }
 
     /// Raccourcis : suite du planning en cours, aujourd'hui, demain, prochain lundi, prochain dimanche.
     private var shortcuts: [(String, LocalDay)] {
@@ -139,14 +134,25 @@ struct NewWeekSheet: View {
                         .foregroundStyle(replacesActivePlan ? Theme.tomato : Theme.muted)
                         .accessibilityIdentifier("periodSummary")
                     // Budget serré (FR-2718) : astuces proposées ; sous le minimum, minimum montré aussi.
-                    if let preferences = allPreferences.first, let minimum = BudgetFloor.tight(
-                        days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
-                    ) {
-                        if preferences.budgetCeiling * Double(dayCount) / 7 < minimum { BudgetFloorNote(minimum: minimum) }
-                        HackOffers(days: dayCount, profile: profiles.first, preferences: preferences) { hackAnswers += 1 }
-                            .id(hackAnswers)
+                    if let preferences = allPreferences.first {
+                        let tight = BudgetFloor.tight(
+                            days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context
+                        ) != nil
+                        if tight, let eaten = BudgetFloor.minimum(
+                            days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context,
+                            basis: .eaten
+                        ), preferences.budgetCeiling * Double(dayCount) / 7 < eaten { BudgetFloorNote(minimum: eaten) }
+                        // Liste figée : cocher une astuce ne fait pas disparaître les autres.
+                        if tight || hackOffers?.isEmpty == false {
+                            HackOffers(
+                                days: dayCount, profile: profiles.first, preferences: preferences, offers: $hackOffers
+                            ) { hackAnswers += 1 }
+                        }
                     }
-                    PantryQuestion(hasPantry: $hasPantry, rows: $pantry, suggestions: suggestions)
+                    // Stock à la place des ingrédients à écouler (FR-2725) : utilisé en priorité, déduit des courses.
+                    PlanStockCard(entries: PlanStore.stockEntries(
+                        before: chosen, through: lastDay, declared: [], in: context
+                    ))
                     if !savedRecipes.isEmpty {
                         RecipePicker(recipes: savedRecipes, picked: Binding(
                             get: { pickedRecipes ?? Set(savedRecipes.filter(\.isQueued).map(\.id)) },
@@ -163,8 +169,7 @@ struct NewWeekSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Générer") {
                         let picked = pickedRecipes ?? Set(savedRecipes.filter(\.isQueued).map(\.id))
-                        let ingredients = hasPantry ? pantry.compactMap(\.ingredient) : []
-                        start(chosen, dayCount, ingredients, savedRecipes.filter { picked.contains($0.id) })
+                        start(chosen, dayCount, [], savedRecipes.filter { picked.contains($0.id) })
                     }
                         .accessibilityIdentifier("startGeneration")
                 }
@@ -205,23 +210,49 @@ struct BudgetFloorNote: View {
     var body: some View {
         Label {
             let amount = Format.money(minimum, whole: true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("""
-                Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement \
-                le plafond. Les repas viseront les produits les moins chers.
-                """)
-                    .foregroundStyle(Theme.ink)
-                Text("""
-                Estimation sur des prix moyens nationaux, souvent plus hauts que ceux de ton magasin : la tolérance \
-                absorbe l'écart, et tes tickets de caisse ajustent les prix.
-                """)
-                    .foregroundStyle(Theme.muted)
-            }
-            .font(Theme.text(.footnote))
+            Text("""
+            Budget sous le minimum estimé pour tes cibles (environ \(amount)) : les courses dépasseront probablement \
+            le plafond. Les repas viseront les produits les moins chers.
+            """)
+                .foregroundStyle(Theme.ink)
+                .font(Theme.text(.footnote))
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.tomato)
         }
         .card()
         .accessibilityIdentifier("budgetFloorNote")
+    }
+}
+
+/// Stock proposé à l'IA avant de générer (spec 027, FR-2725) : nombre d'articles, valeur, lien vers « Gérer mon stock ».
+private struct PlanStockCard: View {
+    let entries: [StockEntry]
+
+    var body: some View {
+        let value = Prices.shared.level.local(
+            entries.enumerated().reduce(0) { $0 + StockRow(entry: $1.element, manual: nil, index: $1.offset).valueEur }
+        )
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(title: "Ton stock")
+            Text(entries.isEmpty
+                ? String(localized: "Ajoute ce que tu as déjà chez toi : l'IA s'en sert en priorité et tes courses baissent.")
+                : String(localized: """
+                    \(entries.count) articles déjà chez toi (environ \(Format.cost(value))) : l'IA s'en sert en priorité, \
+                    ils sont déduits des courses.
+                    """))
+                .font(Theme.text(.footnote))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                StockView(plan: nil)
+            } label: {
+                Label("Gérer mon stock", systemImage: "archivebox")
+            }
+            .buttonStyle(CompactButtonStyle(prominent: false))
+            .accessibilityIdentifier("planManageStock")
+        }
+        .card()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("planStock")
     }
 }

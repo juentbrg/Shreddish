@@ -81,6 +81,7 @@ pub fn relaxed_limits() -> shreddish_api::security::RateLimits {
         notifications: many,
         app: many,
         api: many,
+        invites: many,
     }
 }
 

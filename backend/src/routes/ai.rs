@@ -3,19 +3,24 @@
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{DefaultBodyLimit, State};
-use axum::http::HeaderMap;
+use std::time::Duration;
+
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use chrono::Utc;
+use futures::StreamExt;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio::sync::OwnedSemaphorePermit;
+use tokio::time::Instant;
 use uuid::Uuid;
 
 use crate::auth::AuthInstall;
 use crate::config::OpenAiConfig;
 use crate::error::{ApiJson, AppError};
-use crate::{AppState, prompts, ticket};
+use crate::{AiClient, AppState, prompts, ticket};
 
 /// Corps admis (FR-2305) : tout autre champ (modèle, conservation, consignes de l'app…) est ignoré.
 #[derive(Deserialize)]
@@ -74,17 +79,7 @@ async fn responses(
     prompts::check_input(schema, &request.input)?;
     ticket::take_call(&state.db, ticket_id, install.id, Utc::now()).await?;
 
-    let mut upstream = ai
-        .http
-        .post(format!(
-            "{}/responses",
-            ai.config.base_url.trim_end_matches('/')
-        ))
-        .bearer_auth(&ai.config.api_key)
-        .json(&upstream_body(&ai.config, instructions, &request));
-    if !request.stream {
-        upstream = upstream.timeout(ai.config.timeout);
-    }
+    let body = upstream_body(&ai.config, instructions, &request);
     let failed = |error: AppError| async {
         // Appel en échec : rendu au ticket (US3). Échec de la restitution : journalisé seulement.
         if let Err(give_back) = ticket::give_back(&state.db, ticket_id).await {
@@ -92,9 +87,9 @@ async fn responses(
         }
         Err(error)
     };
-    let response = match upstream.send().await {
-        Ok(response) => response,
-        Err(error) => return failed(upstream_error(&error)).await,
+    let (response, permit) = match send_upstream(ai, &body, request.stream).await {
+        Ok(sent) => sent,
+        Err(error) => return failed(error).await,
     };
     if !response.status().is_success() {
         // Jamais l'erreur OpenAI brute : l'app lirait 401 comme « clé invalide » (FR-2308).
@@ -103,7 +98,11 @@ async fn responses(
     }
     if request.stream {
         // Flux transmis au fil de l'eau ; client parti : flux abandonné, connexion OpenAI fermée (FR-2307).
-        let body = Body::from_stream(response.bytes_stream());
+        // Place gardée jusqu'à la fin du flux.
+        let body = Body::from_stream(response.bytes_stream().map(move |chunk| {
+            let _held = &permit;
+            chunk
+        }));
         return Ok((
             [
                 (CONTENT_TYPE, "text/event-stream"),
@@ -117,7 +116,110 @@ async fn responses(
         Ok(bytes) => bytes,
         Err(error) => return failed(upstream_error(&error)).await,
     };
+    drop(permit);
     Ok(([(CONTENT_TYPE, "application/json")], bytes).into_response())
+}
+
+/// Appel OpenAI en file d'attente (FR-2313) : place parmi les appels simultanés, puis, à chaque refus de débit
+/// (429), nouvel essai après le délai indiqué par OpenAI, tant que l'attente cumulée reste sous
+/// `rate_limit_wait`. Crédit épuisé (`insufficient_quota`) : refus immédiat.
+async fn send_upstream(
+    ai: &AiClient,
+    body: &Value,
+    stream: bool,
+) -> Result<(reqwest::Response, OwnedSemaphorePermit), AppError> {
+    let url = format!("{}/responses", ai.config.base_url.trim_end_matches('/'));
+    let deadline = Instant::now() + ai.config.rate_limit_wait;
+    let mut backoff = Duration::from_millis(500);
+    loop {
+        let Ok(Ok(permit)) =
+            tokio::time::timeout_at(deadline, ai.gate.clone().acquire_owned()).await
+        else {
+            tracing::warn!("file d'attente OpenAI : attente trop longue");
+            return Err(AppError::UpstreamError);
+        };
+        let mut upstream = ai
+            .http
+            .post(&url)
+            .bearer_auth(&ai.config.api_key)
+            .json(body);
+        if !stream {
+            upstream = upstream.timeout(ai.config.timeout);
+        }
+        let response = upstream
+            .send()
+            .await
+            .map_err(|error| upstream_error(&error))?;
+        if response.status() != StatusCode::TOO_MANY_REQUESTS {
+            return Ok((response, permit));
+        }
+        let wait = retry_after(response.headers()).unwrap_or(backoff);
+        backoff = (backoff * 2).min(Duration::from_secs(8));
+        drop(permit);
+        if response
+            .text()
+            .await
+            .unwrap_or_default()
+            .contains("insufficient_quota")
+        {
+            tracing::error!("crédit OpenAI épuisé");
+            return Err(AppError::UpstreamError);
+        }
+        if Instant::now() + wait > deadline {
+            tracing::warn!(?wait, "limite de débit OpenAI : attente trop longue");
+            return Err(AppError::UpstreamError);
+        }
+        tracing::warn!(?wait, "limite de débit OpenAI : nouvel essai");
+        tokio::time::sleep(wait).await;
+    }
+}
+
+/// Délai avant nouvel essai : `retry-after-ms`, `retry-after` (secondes), sinon remise à zéro de la limite
+/// épuisée (`x-ratelimit-reset-requests` ou `-tokens`, ex. `1s`, `6m0s`, `250ms`).
+fn retry_after(headers: &HeaderMap) -> Option<Duration> {
+    let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    let seconds = |value: &str| {
+        value
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|s| s.is_finite() && *s >= 0.0)
+    };
+    if let Some(ms) = text("retry-after-ms").and_then(seconds) {
+        return Some(Duration::from_secs_f64(ms / 1000.0));
+    }
+    if let Some(s) = text("retry-after").and_then(seconds) {
+        return Some(Duration::from_secs_f64(s));
+    }
+    ["requests", "tokens"]
+        .iter()
+        .filter(|limit| text(&format!("x-ratelimit-remaining-{limit}")) == Some("0"))
+        .filter_map(|limit| text(&format!("x-ratelimit-reset-{limit}")).and_then(go_duration))
+        .max()
+}
+
+/// Durée au format d'OpenAI : `1m30.5s`, `250ms`, `6m0s`.
+fn go_duration(text: &str) -> Option<Duration> {
+    let (mut total, mut number) = (0.0_f64, String::new());
+    let mut chars = text.trim().chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() || c == '.' {
+            number.push(c);
+            continue;
+        }
+        let value: f64 = std::mem::take(&mut number).parse().ok()?;
+        total += match c {
+            'h' => value * 3600.0,
+            'm' if chars.peek() == Some(&'s') => {
+                chars.next();
+                value / 1000.0
+            }
+            'm' => value * 60.0,
+            's' => value,
+            _ => return None,
+        };
+    }
+    (number.is_empty() && total.is_finite()).then(|| Duration::from_secs_f64(total))
 }
 
 /// Requête OpenAI construite par le serveur (FR-2305, FR-2306), consignes du serveur (FR-2311).
@@ -150,5 +252,28 @@ fn upstream_error(error: &reqwest::Error) -> AppError {
         AppError::UpstreamTimeout
     } else {
         AppError::UpstreamError
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn openai_delays_are_read() {
+        assert_eq!(go_duration("250ms"), Some(Duration::from_millis(250)));
+        assert_eq!(go_duration("6m0s"), Some(Duration::from_secs(360)));
+        assert_eq!(go_duration("1m30.5s"), Some(Duration::from_millis(90_500)));
+        assert_eq!(go_duration("abc"), None);
+        assert_eq!(go_duration("12"), None);
+        let mut headers = HeaderMap::new();
+        headers.insert("x-ratelimit-remaining-tokens", "0".parse().unwrap());
+        headers.insert("x-ratelimit-reset-tokens", "1.5s".parse().unwrap());
+        headers.insert("x-ratelimit-reset-requests", "9s".parse().unwrap());
+        assert_eq!(retry_after(&headers), Some(Duration::from_millis(1500)));
+        headers.insert("retry-after", "2".parse().unwrap());
+        assert_eq!(retry_after(&headers), Some(Duration::from_secs(2)));
+        headers.insert("retry-after-ms", "120".parse().unwrap());
+        assert_eq!(retry_after(&headers), Some(Duration::from_millis(120)));
     }
 }

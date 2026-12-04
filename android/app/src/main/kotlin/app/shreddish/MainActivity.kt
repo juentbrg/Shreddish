@@ -196,8 +196,14 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
+        // Lancement (Android seulement) : Room et les catalogues répondent après la première image ; écran de
+        // chargement jusqu'à ce que le profil, les plannings et les catalogues soient lus.
+        val plansLoaded = model.tabData.allPlans.collectAsState().value != null && model.tabData.activePlans.collectAsState().value != null
+        val catalogsReady by model.catalogsReady.collectAsState()
         when (val current = profile) {
-            Loading -> Unit
+            Loading -> LaunchLoading()
+            is ProfileEntity -> if (!plansLoaded || !catalogsReady) LaunchLoading()
+                else AppNavigation(database, model, current, today, if (justOnboarded) Tab.PROFILE else Tab.WEEK)
             null -> {
                 // Courses du premier lancement (FR-2721) : préférences enregistrées avec le profil.
                 var onboardingPrefs by remember { mutableStateOf(model.newPreferences()) }
@@ -208,7 +214,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                     app.shreddish.ui.settings.BudgetSection(onboardingPrefs, { onboardingPrefs = it }, level, model::resetPriceCalibration, null)
                     app.shreddish.ui.settings.ShoppingHabitsSection(habits, model::setHabits)
                     app.shreddish.ui.settings.VarietySection(variety, null, model::setVariety)
-                }) { draft ->
+                }, consentNeeded = !model.consentGranted.collectAsState().value, grantConsent = model::grantConsent) { draft ->
                 val input = draft.input(today) ?: return@OnboardingScreen
                 justOnboarded = true
                 scope.launch {
@@ -225,7 +231,6 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                 }
                 }
             }
-            else -> AppNavigation(database, model, current, today, if (justOnboarded) Tab.PROFILE else Tab.WEEK)
         }
     }
 }
@@ -259,9 +264,11 @@ private object Route {
     const val HISTORY = "plan/history"
     const val PAYWALL = "subscription/paywall"
     const val SUBSCRIPTION = "settings/subscription"
+    const val INVITE = "settings/invite"
     const val LEGAL = "settings/legal/{privacy}"
     const val MEMBER_JOURNAL = "settings/member/{id}/journal"
     const val PLAN_VIEW = "plan/view/{id}"
+    const val STOCK = "shopping/stock?plan={plan}"
 }
 
 @Composable
@@ -332,6 +339,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 plan = { nav.navigate("plan/new?from=${it.toEpochDay()}") }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
                 tabState = tabState, openHistory = { nav.navigate(Route.HISTORY) },
+                openStock = { nav.navigate("shopping/stock?plan=" + Uri.encode(it ?: "")) },
                 profileActions = ProfileActions(
                     settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
                     macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.PROFILE_EDIT) },
@@ -361,7 +369,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         meal.id in preparing || (meal.prepSessionRef != null && "${plan.plan.id}-${meal.prepSessionRef}" in sessions),
                         saved, members, prefs.settings(members.flatMap { it.allergies }).allergies, prefs.supplements, session?.title,
                         MealActions(
-                            replace = { model.replaceMeal(meal.id) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
+                            replace = { model.replaceMeal(meal.id, it) }, replaceOptions = model::replaceOptions, placeRecipe = { model.placeRecipe(meal.id, it) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
                         ),
@@ -488,6 +496,14 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             }
         }
         }
+        composable(Route.STOCK, listOf(navArgument("plan") { type = NavType.StringType; defaultValue = "" })) { entry ->
+            val planId = entry.arguments?.getString("plan")?.takeIf { it.isNotEmpty() }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.shopping.StockScreen(
+                    app.shreddish.ui.shopping.StockActions(load = { model.stock(planId) }, remove = model::removeStock, save = model::saveStock), back,
+                )
+            }
+        }
         composable(Route.HISTORY) {
             val store = remember { PlanStore(database) }
             val plans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
@@ -537,7 +553,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 NewWeekScreen(today, plans, saved, leftovers, start = { start, days, pantry, recipes ->
                     back()
                     model.generateWeek(start, days, pantry, recipes)
-                }, back, budgetCeiling = prefs.budgetCeiling, minimum = { model.budgetMinimum(it) }, offers = model::hackOffers, decideHack = model::decideSmartBuy)
+                }, back, budgetCeiling = prefs.budgetCeiling, minimum = { model.budgetMinimum(it) }, floorNote = { model.budgetMinimum(it, basis = app.shreddish.core.BudgetBasis.EATEN) }, offers = model::hackOffers, checkHack = model::checkHack,
+                    stock = { from, to -> model.shopping.stockEntries(from, to, emptyList()) }, openStock = { nav.navigate("shopping/stock?plan=") })
             }
         }
         }
@@ -569,6 +586,11 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
                             stringResource(if (it.isYearly) R.string.annuelle else R.string.mensuelle)
                         } ?: stringResource(R.string.essai_gratuit_de_7_jours),
+                        invite = if (model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                        inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
+                            stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                                .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
+                        } ?: stringResource(R.string.j_ai_un_code_d_invitation),
                     ),
                     back,
                 )
@@ -579,11 +601,12 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 val level by model.prices.level.collectAsState()
                 val habits by model.prices.habitsFlow.collectAsState()
                 val choices by remember { database.shopping().observeChoices() }.collectAsState(initial = emptyList())
-                val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs, choices, level) { value = model.budgetMinimum(7, prefs) }
+                val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs, choices, level) { value = model.budgetMinimum(7, prefs, basis = app.shreddish.core.BudgetBasis.EATEN) }
                 PreferencesScreen(
                     prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back, minimum,
                     habits, model::setHabits, choices.associate { it.productId to it.accepted }, model::decideSmartBuy,
                     model.variety.collectAsState().value, profile?.adaptedVariety(java.time.LocalDate.now()), model::setVariety,
+                    portions = app.shreddish.data.Household.portions(members),
                 )
             }
         }
@@ -641,13 +664,23 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         dialog(Route.PAYWALL, dialogProperties = sheetDialog) {
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             Box(Modifier) {
-                app.shreddish.ui.settings.PaywallScreen(model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back)
+                app.shreddish.ui.settings.PaywallScreen(
+                    model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back,
+                    // Feuille remplacée par l'écran de saisie (retour : là où l'action IA a été demandée).
+                    openInvite = if (model.serverMode) ({ nav.navigate(Route.INVITE) { popUpTo(Route.PAYWALL) { inclusive = true } } }) else null,
+                )
             }
         }
         }
         composable(Route.SUBSCRIPTION) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
+            }
+        }
+        composable(Route.INVITE) {
+            val end by model.inviteAccessEnd.collectAsState()
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.InviteScreen(end, model::redeemInvite, back)
             }
         }
         composable(Route.LEGAL, listOf(navArgument("privacy") { type = NavType.BoolType })) { entry ->
@@ -700,19 +733,28 @@ private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
     preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
     openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, profileActions: ProfileActions,
-    tabState: androidx.compose.runtime.MutableState<Tab>, openHistory: () -> Unit,
+    tabState: androidx.compose.runtime.MutableState<Tab>, openHistory: () -> Unit, openStock: (String?) -> Unit = {},
 ) {
     var tab by tabState
     val state by model.state.collectAsState()
     val store = remember { PlanStore(database) }
-    val plans by remember(store) { store.observeActive() }.collectAsState(initial = emptyList())
-    val allPlans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
+    // Lu dès le lancement pour tous les onglets (`AppModel.TabData`), `null` tant que pas lu : loader, jamais d'état
+    // vide furtif.
+    val data = model.tabData
+    val plans by data.activePlans.collectAsState()
+    val allPlans by data.allPlans.collectAsState()
+    val items by data.items.collectAsState()
+    val validations by data.validations.collectAsState()
+    val receipts by data.receipts.collectAsState()
+    val choices by data.choices.collectAsState()
+    val recipes by data.recipes.collectAsState()
+    val weights by data.weights.collectAsState()
     var sharing by remember { mutableStateOf<app.shreddish.data.PlanWithDays?>(null) }
     sharing?.let { plan ->
         // Courses de la semaine (tous les repas) et budget de la période.
         val budget by androidx.compose.runtime.produceState<app.shreddish.ui.week.WeekBudget?>(null, plan) { value = model.weekBudget(plan) }
         budget?.let { b ->
-            val cost = b.summary.budgetCostEur(b.basis)
+            val cost = b.summary.checkoutEur
             val limit = b.preferences.settings().budget(plan.days.size)
             app.shreddish.ui.share.ShareCardDialog(
                 stringResource(R.string.ma_semaine),
@@ -731,10 +773,10 @@ private fun Tabs(
             if (!online) OfflineBanner()
             Box(Modifier.fillMaxSize()) {
             when (tab) {
-                Tab.WEEK -> WeekScreen(
+                Tab.WEEK -> allPlans?.let { allPlans -> WeekScreen(
                     allPlans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
                     WeekActions(
-                        plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal,
+                        plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal, replaceOptions = model::replaceOptions, placeRecipe = model::placeRecipe,
                         regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
                         reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
                         history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
@@ -746,37 +788,61 @@ private fun Tabs(
                         val day = today.toEpochDay() + 2_440_588
                         if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
                     },
-                )
-                Tab.JOURNAL -> JournalScreen(plans, today, journal)
+                ) } ?: TabLoading()
+                Tab.JOURNAL -> plans?.let { JournalScreen(it, today, journal) } ?: TabLoading()
                 Tab.SHOPPING -> {
-                    val shopping = database.shopping()
-                    val items by remember { shopping.observeItems() }.collectAsState(initial = emptyList())
-                    val validations by remember { shopping.observeValidations() }.collectAsState(initial = emptyList())
-                    val receipts by remember { shopping.observeReceipts() }.collectAsState(initial = emptyList())
-                    val choices by remember { shopping.observeChoices() }.collectAsState(initial = emptyList())
                     val level by model.prices.level.collectAsState()
-                    ShoppingScreen(
+                    val plans = plans
+                    val items = items
+                    val validations = validations
+                    val receipts = receipts
+                    val choices = choices
+                    if (plans == null || items == null || validations == null || receipts == null || choices == null) TabLoading() else ShoppingScreen(
                         plans, today, ShoppingData(items, validations, receipts, choices, preferences, level, app.shreddish.data.Household.portions(members)), model.shopping, state.isBusy,
                         ShoppingActions(
                             toggle = { item, plan -> model.toggleItem(item, plan.plan) }, uncheckAll = { model.uncheckAll(it.plan) },
                             validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decidePlanHack,
                             ban = { model.ban(it) }, replaceAll = model::replaceAll, recordReceipt = model::recordReceipt,
                             comparedLevel = { model.prices.level(it) },
+                            openStock = openStock,
                         ),
                     )
                 }
-                Tab.RECIPES -> {
-                    val recipes by remember { database.recipes().observe() }.collectAsState(initial = emptyList())
+                Tab.RECIPES -> recipes?.let { recipes ->
                     RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
-                }
+                } ?: TabLoading()
                 Tab.PROFILE -> profile.targets(today)?.let {
-                    val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
                     val calibration by model.calibrationMessage.collectAsState()
-                    TargetsScreen(profile, it, openSettings, weights, calibration, profileActions)
+                    weights?.let { w -> TargetsScreen(profile, it, openSettings, w, calibration, profileActions) } ?: TabLoading()
                 }
             }
         }
         }
+    }
+}
+
+/** Écran de lancement : nom de l'app et loader, le temps de lire la base et les catalogues. */
+@Composable
+private fun LaunchLoading() {
+    Column(
+        Modifier.fillMaxSize().background(Theme.palette.paper).testTag("launchLoading"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            "Shreddish", color = Theme.palette.ink,
+            style = MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(40), fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp)),
+        )
+        androidx.compose.material3.CircularProgressIndicator(color = Theme.palette.accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+    }
+}
+
+/** Onglet dont les données ne sont pas encore lues : loader, montré seulement au-delà de 150 ms (pas de clignotement). */
+@Composable
+private fun TabLoading() {
+    var visible by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(150); visible = true }
+    if (visible) Box(Modifier.fillMaxSize().testTag("tabLoading"), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.CircularProgressIndicator(color = Theme.palette.accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
     }
 }
 

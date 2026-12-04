@@ -431,7 +431,21 @@ struct SharedShoppingGoldenTests {
             let accepted = Set(smart.enumerated().filter { $0.offset % 2 == start / 6 % 2 }.map(\.element))
             let lines = ShoppingListBuilder.build(from: ingredients, owned: owned, pantry: pantry, accepted: accepted)
             let summary = ShoppingListBuilder.summary(lines)
+            // Stock suivant (FR-2722) : stock reporté non utilisé plus restes des lignes cochées (une sur deux).
+            // Conservation (FR-2723) : stock reçu acheté 7 jours plus tôt, stock suivant gardé jusqu'à 6, 13 et 30 jours.
+            let stock = ShoppingListBuilder.stockAfter(
+                lines: lines, bought: lines.enumerated().filter { $0.offset % 2 == 0 }.map(\.element),
+                carried: pantry.map { StockItem(ingredient: $0, boughtDay: 93) }, declared: Array(pantry.prefix(1)),
+                boughtDay: 100, accepted: accepted
+            )
             weeks.append([
+                "stock_after": stock.map { ["ingredient": SharedPipelineGoldenTests.ingredientJSON($0.ingredient), "bought_day": $0.boughtDay] },
+                "usable": [106, 113, 130].map { last in
+                    ShoppingListBuilder.usable(stock, through: last, accepted: accepted).map(\.ingredient.name)
+                },
+                "keeps": lines.map {
+                    ShoppingListBuilder.packing(key: $0.key, quantity: $0.totalQuantity, unit: $0.unit, accepted: accepted).keepsDays
+                },
                 "ingredients": ingredients.map(SharedPipelineGoldenTests.ingredientJSON), "owned": owned,
                 "accepted": accepted.sorted(), "pantry": pantry.map(SharedPipelineGoldenTests.ingredientJSON),
                 "first": first.map(Self.lineJSON),
@@ -439,7 +453,8 @@ struct SharedShoppingGoldenTests {
                 "packings": lines.map { line -> [String: Any] in
                     let p = ShoppingListBuilder.packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, accepted: accepted)
                     return ["packs": p.packs.map { [$0.size, $0.count] as [Any] }, "bought": p.bought, "leftover": p.leftover,
-                            "perishable": p.perishable, "leftover_value": p.leftoverValue]
+                            "perishable": p.perishable, "leftover_value": p.leftoverValue,
+                            "loose_pieces": p.loosePieces.map { $0 as Any } ?? NSNull(), "cost": p.costEur.map { $0 as Any } ?? NSNull()]
                 },
                 "summary": ["checkout": summary.checkoutEur, "kept": summary.keptEur, "wasted": summary.wastedEur],
             ])
@@ -510,7 +525,8 @@ struct SharedPromptsGoldenTests {
                                                         recipes: Array(meals.prefix(1)))),
                 "replace": Self.json(PromptBuilder.replaceMealInput(targets: targets, goal: goal, preferences: preferences, dayOffset: 2,
                                                                     existingDayMeals: meals, mealTypeToReplace: .lunch, avoidMealNames: ["Riz au thon"],
-                                                                    costLimitEur: 3.333, feedback: feedback)),
+                                                                    costLimitEur: 3.333, feedback: feedback,
+                                                                    cravings: index % 2 == 0 ? [.spicy, .noCooking] : [])),
                 "recipe": Self.json(PromptBuilder.recipeInput(meal: meals[index % meals.count], supplementDoses: ["Créatine : 5 g"], preferences: preferences)),
                 "prep_session": Self.json(PromptBuilder.prepSessionInput(
                     session: session,

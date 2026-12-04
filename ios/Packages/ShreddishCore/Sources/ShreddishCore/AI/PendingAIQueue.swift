@@ -7,7 +7,7 @@ public enum PendingAIAction: Codable, Sendable, Equatable {
     case generateWeek(startDayKey: Int, dayCount: Int, pantry: [IngredientDTO], recipeNames: [String])
     case regenerateDay(planID: UUID, dayKey: Int, pantry: [IngredientDTO])
     /// Repas visé par son rang et son nom : remplacé entre-temps, il n'est plus le même.
-    case replaceMeal(planID: UUID, dayKey: Int, order: Int, name: String)
+    case replaceMeal(planID: UUID, dayKey: Int, order: Int, name: String, cravings: [Craving]? = nil)
     case reduceCost(planID: UUID)
 
     /// Deux demandes sur la même cible : la plus récente remplace l'autre.
@@ -15,7 +15,7 @@ public enum PendingAIAction: Codable, Sendable, Equatable {
         switch self {
         case let .generateWeek(start, _, _, _): "week-\(start)"
         case let .regenerateDay(plan, day, _): "day-\(plan)-\(day)"
-        case let .replaceMeal(plan, day, order, _): "meal-\(plan)-\(day)-\(order)"
+        case let .replaceMeal(plan, day, order, _, _): "meal-\(plan)-\(day)-\(order)"
         case let .reduceCost(plan): "cost-\(plan)"
         }
     }

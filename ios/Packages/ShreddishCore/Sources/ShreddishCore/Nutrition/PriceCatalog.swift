@@ -30,12 +30,17 @@ public struct PurchaseProduct: Sendable, Equatable {
     public let price: Double?
     /// Tailles de paquet vendues, dans l'unité d'achat (boîte de 400 g, boîte de 6 œufs) ; vide : au détail.
     public let packs: [Double]
-    /// Se perd une fois ouvert (frais, conserve) : le reste d'un paquet est compté comme dépensé.
-    public let perishable: Bool
+    /// Jours où un paquet entamé reste bon (FR-2723, `ShelfLife`).
+    public let keepsDays: Int
+    /// Le reste d'un paquet entamé ne tient pas jusqu'à la semaine suivante : compté comme dépensé.
+    public var perishable: Bool { keepsDays < ShelfLife.carryDays }
+    /// Vendu aussi en vrac, à la pièce (spec 027, FR-2724) : oignons, carottes, pommes de terre.
+    public let loose: Loose?
 
+    /// `keepsDays` absent : 3 jours pour un produit `perishable`, sinon produit qui se garde.
     public init(
         id: String, label: String, unit: MeasureUnit = .g, pieceG: Double? = nil, aisle: Aisle = .autre,
-        price: Double? = nil, packs: [Double] = [], perishable: Bool = false
+        price: Double? = nil, packs: [Double] = [], perishable: Bool = false, keepsDays: Int? = nil, loose: Loose? = nil
     ) {
         self.id = id
         self.label = label
@@ -44,7 +49,27 @@ public struct PurchaseProduct: Sendable, Equatable {
         self.aisle = aisle
         self.price = price
         self.packs = packs.filter { $0 > 0 }.sorted()
-        self.perishable = perishable
+        self.keepsDays = keepsDays ?? (perishable ? 3 : ShelfLife.pantryDays)
+        self.loose = loose
+    }
+
+    /// Vente en vrac d'un produit aussi vendu en filet ou en sachet (FR-2724) : au prix du catalogue, pièces entières ;
+    /// le filet coûte `packDiscount` de moins au kg (hypothèse par produit, `tools/prices/foods.json`).
+    public struct Loose: Sendable, Equatable {
+        /// Poids d'une pièce moyenne en g.
+        public let pieceG: Double
+        /// Baisse du prix au kg en filet ou en sachet, de 0 à 1.
+        public let packDiscount: Double
+
+        public init(pieceG: Double, packDiscount: Double) {
+            self.pieceG = pieceG
+            self.packDiscount = packDiscount
+        }
+    }
+
+    /// Coût de paquets entiers : prix au kg baissé en filet quand le produit se vend aussi en vrac (FR-2724).
+    public func packCost(of quantity: Double) -> Double? {
+        cost(of: quantity).map { $0 * (1 - (loose?.packDiscount ?? 0)) }
     }
 
     /// Coût d'une quantité dans l'unité d'achat (€ par kg ou L pour g et ml, € par pièce).
@@ -100,6 +125,8 @@ public struct SmartBuy: Sendable, Equatable {
     public let prep: [String]
     /// Frais : le reste se congèle (conseil affiché), compté comme stock gardé et non perdu.
     public let freeze: Bool
+    /// Jours où l'équivalent se garde frais une fois entamé, avant congélation (FR-2723).
+    public let freshDays: Int
     /// Prix au kg paré : original, équivalent.
     public let originalPerKg: Double
     public let perKg: Double
@@ -174,6 +201,9 @@ public final class PriceCatalog: Sendable {
     /// Produit par identifiant (clé d'une ligne de courses).
     public func product(id: String) -> PurchaseProduct? { productsById[id] }
 
+    /// Produits du catalogue (ajout au stock, FR-2725).
+    public var products: [PurchaseProduct] { Array(productsById.values) }
+
     /// Achat malin possible d'un produit, par son identifiant (clé de ligne de courses).
     public func smartBuy(productId: String) -> SmartBuy? { smartBuys[productId] }
 
@@ -196,11 +226,11 @@ public final class PriceCatalog: Sendable {
             guard let best, let target = products[best.id], let bestCut = cuts[best.id] else { continue }
             let product = PurchaseProduct(
                 id: id, label: target.label, unit: target.unit, pieceG: target.pieceG, aisle: target.aisle,
-                price: target.price, packs: target.packs, perishable: false
+                price: target.price, packs: target.packs, keepsDays: target.perishable ? ShelfLife.frozenDays : target.keepsDays
             )
             result[id] = SmartBuy(
                 original: original, product: product, productId: best.id, yield: bestCut.yield / cut.yield,
-                prep: bestCut.prep, freeze: target.perishable, originalPerKg: BudgetMath.cents(originalPerKg),
+                prep: bestCut.prep, freeze: target.perishable, freshDays: target.keepsDays, originalPerKg: BudgetMath.cents(originalPerKg),
                 perKg: BudgetMath.cents(best.perKg)
             )
         }
@@ -257,7 +287,7 @@ public final class PriceCatalog: Sendable {
         self.init(prices: prices, groupRanges: ranges, groupMedians: medians, links: links, cuts: cuts)
     }
 
-    /// Ligne `products` (libellé, unité d'achat, poids d'une pièce, rayon, prix, paquets, périssable) ;
+    /// Ligne `products` (libellé, unité d'achat, poids d'une pièce, rayon, prix, paquets, conservation, vrac) ;
     /// `nil` si invalide.
     private static func product(id: String, row: [JSONCell]) -> PurchaseProduct? {
         guard row.count >= 4, let label = row[0].text, let unit = row[1].text.flatMap(MeasureUnit.init(rawValue:)) else {
@@ -269,8 +299,14 @@ public final class PriceCatalog: Sendable {
         let cell = { (index: Int) in row.indices.contains(index) ? row[index] : JSONCell.null }
         return PurchaseProduct(
             id: id, label: label, unit: unit, pieceG: pieceG, aisle: aisle, price: cell(4).number,
-            packs: cell(5).numbers, perishable: (cell(6).number ?? 0) > 0
+            packs: cell(5).numbers, keepsDays: cell(6).number.map { Int($0) }, loose: loose(cell(7).numbers)
         )
+    }
+
+    /// Colonne vrac : `[poids d'une pièce, baisse du filet]`, vide sinon (FR-2724).
+    private static func loose(_ cells: [Double]) -> PurchaseProduct.Loose? {
+        guard cells.count == 2, cells[0] > 0, (0..<1).contains(cells[1]) else { return nil }
+        return PurchaseProduct.Loose(pieceG: cells[0], packDiscount: cells[1])
     }
 
     public func price(code: Int) -> FoodPrice? { prices[code] }

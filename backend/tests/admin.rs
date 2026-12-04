@@ -498,3 +498,95 @@ async fn platforms_are_badged_and_counted() {
     .await;
     assert!(!ios_only.body.contains(&purchase));
 }
+
+/// Invitations (spec 031 FR-3106) : code montré une fois à la création, nom, activation visible, révocation,
+/// audit.
+#[tokio::test]
+async fn invites_are_created_listed_and_revoked() {
+    let (app, db) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let label = format!("Testeur {}", Uuid::new_v4().simple());
+    let form = format!("label={}&days=45", label.replace(' ', "+"));
+    let page = write(
+        &app,
+        Method::POST,
+        "/admin/invites",
+        &session,
+        &form,
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&label));
+    let marker = "<code id=\"new-code\">";
+    let start = page.body.find(marker).unwrap() + marker.len();
+    let code = page.body[start..start + 14].to_owned();
+    assert_eq!(
+        shreddish_api::invites::normalize(&code).map(|c| c.len()),
+        Some(12),
+        "{code}"
+    );
+    // Liste suivante : plus de code en clair.
+    let list = get(&app, "/admin/invites", Some(&session.cookie)).await;
+    assert!(list.body.contains(&label) && list.body.contains("En attente"));
+    assert!(!list.body.contains(&code));
+
+    let (install, token) = common::register(&app).await;
+    let (status, _) = common::call(
+        &app,
+        Method::POST,
+        "/v1/invites/redeem",
+        Some(&token),
+        Some(serde_json::json!({ "code": code })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let list = get(&app, "/admin/invites", Some(&session.cookie)).await;
+    assert!(list.body.contains(&install.to_string()[..8]));
+    assert!(list.body.contains("Actif"));
+
+    let id: Uuid = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT id FROM invites WHERE label = $1",
+            [label.clone().into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "id")
+        .unwrap();
+    // Sans jeton CSRF : refus.
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/invites/{id}/revoke"),
+        &session,
+        "",
+        None,
+    )
+    .await;
+    assert_ne!(page.status, StatusCode::OK);
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/invites/{id}/revoke"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("Révoqué"));
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT entitlement, (SELECT count(*) FROM admin_audit WHERE target LIKE $2) AS audits FROM installs WHERE id = $1",
+            [install.into(), format!("{id}%").into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.try_get::<String>("", "entitlement").unwrap(), "none");
+    assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 2);
+}
