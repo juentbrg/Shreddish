@@ -1,0 +1,116 @@
+import Foundation
+import ShreddishCore
+import Testing
+@testable import Shreddish
+
+/// Faux serveur : réponse (statut, corps) par chemin, requêtes gardées.
+final class ServerStub: AITransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var responses: [String: [(Int, String)]]
+    private(set) var requests: [URLRequest] = []
+
+    init(_ responses: [String: [(Int, String)]]) { self.responses = responses }
+
+    var paths: [String] { lock.withLock { requests.map { $0.url?.path ?? "" } } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let path = request.url?.path ?? ""
+        let response: (Int, String)? = lock.withLock {
+            requests.append(request)
+            guard var queue = responses[path], !queue.isEmpty else { return nil }
+            let first = queue.removeFirst()
+            responses[path] = queue.isEmpty ? [first] : queue
+            return first
+        }
+        guard let (status, body) = response else { throw URLError(.notConnectedToInternet) }
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+/// Apps branchées sur le serveur (spec 031) : ticket par action, appels IA par le proxy, codes d'invitation.
+@MainActor
+struct ServerAccessTests {
+    let url = URL(string: "https://api.example.test")!
+    static let installed = (201, #"{"install_id":"i","token":"tok"}"#)
+    static let consumed = (200, #"{"kind":"week","limit":3,"used":1,"remaining":2,"ticket":{"id":"t-1","kind":"week","max_calls":150,"expires_at":"2026-12-04T10:15:00Z"}}"#)
+
+    static func failure(_ code: String) -> String { #"{"error":{"code":"\#(code)","message":"…"}}"# }
+
+    @Test func eachActionConsumesItsKindAndCallsTheProxyWithTheTicket() async throws {
+        let stub = ServerStub([
+            "/v1/installs": [Self.installed],
+            "/v1/quota/consume": [Self.consumed],
+            "/v1/ai/responses": [(200, #"{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}]}"#)],
+        ])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore())
+        let access = try await server.access(for: .week)
+        let body = stub.requests.last?.httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
+        #expect(body == ["kind": "week"])
+        _ = try await OpenAIClient(transport: stub).generate(
+            kind: .week, instructions: "consignes de l'app", input: "{}", model: "m", access: access
+        )
+        let call = try #require(stub.requests.last)
+        #expect(call.url?.path == "/v1/ai/responses")
+        #expect(call.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(call.value(forHTTPHeaderField: "X-Shreddish-Ticket") == "t-1")
+        #expect(stub.paths == ["/v1/installs", "/v1/quota/consume", "/v1/ai/responses"])
+    }
+
+    @Test func serverRefusalsAreReadable() async {
+        let cases: [((Int, String), AIError)] = [
+            ((402, Self.failure("subscription_required")), .accessRequired),
+            ((429, Self.failure("quota_exceeded")), .quotaExceeded),
+            ((429, Self.failure("rate_limited")), .rateLimited),
+            ((503, Self.failure("ai_unavailable")), .serviceUnavailable),
+        ]
+        for (response, expected) in cases {
+            let stub = ServerStub(["/v1/installs": [Self.installed], "/v1/quota/consume": [response]])
+            let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore())
+            await #expect(throws: expected) { try await server.access(for: .meal) }
+        }
+        #expect(ServerAccess.error(status: 504, body: nil) == .timeout)
+    }
+
+    @Test func revokedTokenRegistersAgainOnce() async throws {
+        let stub = ServerStub(["/v1/installs": [Self.installed], "/v1/quota/consume": [(401, "{}"), Self.consumed]])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore(token: "old"))
+        _ = try await server.access(for: .day)
+        #expect(stub.paths == ["/v1/quota/consume", "/v1/installs", "/v1/quota/consume"])
+    }
+
+    @Test func inviteCodesActivateOrExplainWhy() async throws {
+        let stub = ServerStub([
+            "/v1/installs": [Self.installed],
+            "/v1/invites/redeem": [
+                (200, #"{"entitlement":"subscribed","expires_at":"2027-03-04T10:00:00.123456789Z"}"#),
+                (400, Self.failure("invite_invalid")), (429, Self.failure("rate_limited")),
+            ],
+        ])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore())
+        let until = try await server.redeem(code: "7k4p-q9xm-a2bc")
+        #expect(until == ISO8601DateFormatter().date(from: "2027-03-04T10:00:00Z"))
+        await #expect(throws: InviteError.invalid) { try await server.redeem(code: "x") }
+        await #expect(throws: InviteError.tooManyAttempts) { try await server.redeem(code: "x") }
+        let offline = ServerAccess(baseURL: url, transport: ServerStub([:]), tokens: InMemoryInstallTokenStore(token: "t"))
+        await #expect(throws: InviteError.unreachable) { try await offline.redeem(code: "x") }
+    }
+
+    /// Serveur configuré : jamais la clé du build ; code actif = accès même sans abonnement.
+    @Test func serverModeIgnoresTheKeyAndInvitesOpenAccess() {
+        let server = ServerAccess(baseURL: url, transport: ServerStub([:]), tokens: InMemoryInstallTokenStore())
+        let model = AppModel(
+            clock: SystemClock(), keyStore: InMemoryKeyStore(key: nil), transport: UITestAITransport(), isUITest: true,
+            server: server
+        )
+        #expect(model.access is ServerAccess)
+        #expect(model.hasAPIKey)
+        let defaults = UserDefaults(suiteName: "server-access-\(UUID().uuidString)")!
+        let store = SubscriptionStore(enforced: true, defaults: defaults)
+        #expect(!store.hasAccess)
+        store.setServerAccess(until: .now.addingTimeInterval(86_400))
+        #expect(store.hasAccess)
+        #expect(SubscriptionStore(enforced: true, defaults: defaults).hasAccess)
+        store.setServerAccess(until: .now.addingTimeInterval(-60))
+        #expect(!store.hasAccess)
+    }
+}

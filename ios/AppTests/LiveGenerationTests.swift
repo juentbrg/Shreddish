@@ -111,11 +111,11 @@ struct LiveGenerationTests {
         context.insert(preferences)
 
         let transport = CountingTransport()
-        let generator = PlanGenerator(client: OpenAIClient(transport: transport), keyStore: BundledKeyStore(), clock: clock)
+        let generator = PlanGenerator(client: OpenAIClient(transport: transport), access: KeyAccess(keyStore: BundledKeyStore()), clock: clock)
         let started = Date()
         let warnings = try await generator.generateWeek(profile: profile, preferences: preferences, in: context)
         let seconds = Date().timeIntervalSince(started)
-        let recipes = RecipeGenerator(client: OpenAIClient(transport: transport), keyStore: BundledKeyStore())
+        let recipes = RecipeGenerator(client: OpenAIClient(transport: transport), access: KeyAccess(keyStore: BundledKeyStore()))
         let recipesStarted = Date()
         recipes.fillMissing(in: context)
         await recipes.waitUntilIdle()
@@ -204,7 +204,7 @@ struct LiveStreamingTests {
         context.insert(preferences)
         let seen = Seen()
         let generator = PlanGenerator(
-            client: OpenAIClient(transport: URLSessionTransport()), keyStore: BundledKeyStore(), clock: SystemClock()
+            client: OpenAIClient(transport: URLSessionTransport()), access: KeyAccess(keyStore: BundledKeyStore()), clock: SystemClock()
         )
         let started = Date()
         try await generator.generateWeek(profile: profile, preferences: preferences, in: context) { text in

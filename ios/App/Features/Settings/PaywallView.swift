@@ -68,6 +68,12 @@ struct PaywallView: View {
                             .accessibilityIdentifier("redeemCode")
                     }
                     .font(Theme.text(.footnote, .semibold))
+                    // Serveur configuré : accès par code d'invitation (spec 031, testeurs).
+                    if model.server != nil {
+                        NavigationLink("J'ai un code d'invitation") { InviteCodeView() }
+                            .font(Theme.text(.footnote, .semibold))
+                            .accessibilityIdentifier("inviteFromPaywall")
+                    }
                     HStack {
                         NavigationLink("Conditions d'utilisation") {
                             LegalText(title: "Conditions", text: LegalTexts.terms)
@@ -87,6 +93,7 @@ struct PaywallView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Plus tard") { dismiss() } }
             }
             .task { await store.load() }
+            .onChange(of: store.hasServerAccess) { _, granted in if granted { dismiss() } }
             // Code d'offre App Store (partenaires, promotions : spec 028), saisi dans la feuille d'Apple.
             .offerCodeRedemption(isPresented: $redeeming) { _ in
                 Task {

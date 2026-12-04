@@ -1,0 +1,225 @@
+import Foundation
+import ShreddishCore
+
+/// Droit d'appeler l'IA pour une action (spec 031 FR-3109) : clé du build (développement, sans serveur) ou ticket
+/// du serveur (quota consommé pour l'action).
+enum AIAccess: Sendable {
+    case key(String)
+    case ticket(ServerTicket)
+}
+
+/// Ticket d'appels du serveur : proxy `/v1/ai/responses`, jeton de l'installation, ticket de l'action.
+struct ServerTicket: Sendable {
+    let baseURL: URL
+    let installToken: String
+    let id: String
+}
+
+/// Type d'action IA côté serveur : quota et ticket (spec 022 FR-2204, spec 023 FR-2303).
+enum AIActionKind: String, Sendable {
+    /// Semaine générée (et ses brouillons de repas, correspondances Ciqual).
+    case week
+    /// Jour régénéré.
+    case day
+    /// Repas remplacé, coût réduit.
+    case meal
+    /// Recette ou déroulé de batch cooking : un ticket chacun.
+    case recipe
+}
+
+/// Fournit l'accès à l'IA pour une action.
+protocol AIAccessProvider: Sendable {
+    /// Accès possible sans réseau (clé présente, ou serveur configuré).
+    var isConfigured: Bool { get }
+    func access(for kind: AIActionKind) async throws(AIError) -> AIAccess
+}
+
+/// Clé du build (spec 009) : sans serveur, développement seulement.
+struct KeyAccess: AIAccessProvider {
+    let keyStore: any APIKeyStore
+
+    var isConfigured: Bool { keyStore.read() != nil }
+
+    func access(for kind: AIActionKind) async throws(AIError) -> AIAccess {
+        guard let key = keyStore.read() else { throw .missingKey }
+        return .key(key)
+    }
+}
+
+/// Serveur Shreddish (spec 031) : installation enregistrée, quota consommé par action, ticket d'appels, code
+/// d'invitation. Jeton partagé avec la synchro d'abonnement (`EntitlementSync`) : une installation par appareil.
+actor ServerAccess: AIAccessProvider {
+    let baseURL: URL
+    private let transport: any AITransport
+    private let tokens: any InstallTokenStore
+
+    init(baseURL: URL, transport: any AITransport, tokens: any InstallTokenStore) {
+        self.baseURL = baseURL
+        self.transport = transport
+        self.tokens = tokens
+    }
+
+    /// Serveur du build (`ShreddishBackendURL`), `nil` si absent : mode clé. HTTPS hors Debug.
+    static func live(bundle: Bundle = .main) -> ServerAccess? {
+        let raw = (bundle.object(forInfoDictionaryKey: "ShreddishBackendURL") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !raw.isEmpty, !raw.hasPrefix("$("), let url = URL(string: raw), url.host != nil else { return nil }
+        #if !DEBUG
+        guard url.scheme == "https" else { return nil }
+        #endif
+        return ServerAccess(baseURL: url, transport: URLSessionTransport(timeout: 30), tokens: KeychainInstallTokenStore())
+    }
+
+    nonisolated var isConfigured: Bool { true }
+
+    func access(for kind: AIActionKind) async throws(AIError) -> AIAccess {
+        let (status, data, token) = try await authorized("v1/quota/consume", body: ["kind": kind.rawValue])
+        guard (200..<300).contains(status) else { throw Self.error(status: status, body: data) }
+        guard let consumed = try? JSONDecoder().decode(Consumed.self, from: data) else {
+            throw .unexpected("Réponse du serveur illisible")
+        }
+        return .ticket(ServerTicket(baseURL: baseURL, installToken: token, id: consumed.ticket.id))
+    }
+
+    /// Fin d'accès après activation d'un code (FR-3103).
+    func redeem(code: String) async throws(InviteError) -> Date {
+        let result: (Int, Data, String)
+        do {
+            result = try await authorized("v1/invites/redeem", body: ["code": code])
+        } catch {
+            throw .unreachable
+        }
+        switch result.0 {
+        case 200..<300:
+            guard let redeemed = try? Self.decoder.decode(Redeemed.self, from: result.1) else { throw .unreachable }
+            return redeemed.expiresAt
+        case 429: throw .tooManyAttempts
+        case 400: throw .invalid
+        default: throw .unreachable
+        }
+    }
+
+    /// Fin de l'accès actuel (abonnement ou code), `nil` sans accès ; `.unreachable` hors réseau.
+    func accessUntil() async throws(InviteError) -> Date? {
+        let result: (Int, Data, String)
+        do {
+            result = try await authorized("v1/quota", method: "GET", body: nil)
+        } catch {
+            throw .unreachable
+        }
+        guard (200..<300).contains(result.0), let snapshot = try? Self.decoder.decode(Snapshot.self, from: result.1) else {
+            throw .unreachable
+        }
+        return snapshot.entitlement == "subscribed" ? snapshot.expiresAt : nil
+    }
+
+    // MARK: - Transport
+
+    /// Requête authentifiée ; jeton refusé (base remise à zéro, révocation) : nouvelle installation, une fois.
+    private func authorized(
+        _ path: String, method: String = "POST", body: [String: String]?
+    ) async throws(AIError) -> (Int, Data, String) {
+        for attempt in 0..<2 {
+            let token = try await token(renew: attempt > 0)
+            let (status, data) = try await send(path, method: method, token: token, body: body)
+            if status == 401, attempt == 0 { continue }
+            return (status, data, token)
+        }
+        throw .accessRequired
+    }
+
+    private func token(renew: Bool) async throws(AIError) -> String {
+        if !renew, let token = tokens.read() { return token }
+        let (status, data) = try await send("v1/installs", method: "POST", token: nil, body: ["platform": "ios"])
+        guard status == 201, let registered = try? JSONDecoder().decode(Registered.self, from: data) else {
+            throw Self.error(status: status, body: data)
+        }
+        tokens.write(registered.token)
+        return registered.token
+    }
+
+    private func send(
+        _ path: String, method: String, token: String?, body: [String: String]?
+    ) async throws(AIError) -> (Int, Data) {
+        var request = URLRequest(url: baseURL.appending(path: path))
+        request.httpMethod = method
+        request.timeoutInterval = 30
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONEncoder().encode(body)
+        }
+        do {
+            let (data, response) = try await transport.send(request)
+            return (response.statusCode, data)
+        } catch let error as URLError {
+            throw OpenAIClient.map(error)
+        } catch is CancellationError {
+            throw .cancelled
+        } catch {
+            throw .unexpected(error.localizedDescription)
+        }
+    }
+
+    /// Refus du serveur traduit (FR-3110) : code d'erreur du corps `{"error": {"code"}}`.
+    static func error(status: Int, body: Data?) -> AIError {
+        let code = body.flatMap { try? JSONDecoder().decode(ErrorBody.self, from: $0) }?.error.code
+        switch (status, code) {
+        case (402, _): return .accessRequired
+        case (429, "quota_exceeded"): return .quotaExceeded
+        case (429, _): return .rateLimited
+        case (504, _): return .timeout
+        case (502, _), (503, _): return .serviceUnavailable
+        case (401, _): return .accessRequired
+        case (403, _), (410, _): return .server(status: status)
+        case (500..., _): return .server(status: status)
+        default: return .unexpected(code ?? "HTTP \(status)")
+        }
+    }
+
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            // Fractions de seconde du serveur (jusqu'à 9 chiffres) ignorées : la minute suffit.
+            let text = try decoder.singleValueContainer().decode(String.self)
+                .replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+            if let date = ISO8601DateFormatter().date(from: text) { return date }
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: text))
+        }
+        return decoder
+    }()
+
+    private struct Registered: Decodable { let token: String }
+    private struct Consumed: Decodable {
+        struct Ticket: Decodable { let id: String }
+        let ticket: Ticket
+    }
+    private struct Redeemed: Decodable {
+        let expiresAt: Date
+        enum CodingKeys: String, CodingKey { case expiresAt = "expires_at" }
+    }
+    private struct Snapshot: Decodable {
+        let entitlement: String
+        let expiresAt: Date?
+        enum CodingKeys: String, CodingKey { case entitlement, expiresAt = "expires_at" }
+    }
+    private struct ErrorBody: Decodable {
+        struct Detail: Decodable { let code: String }
+        let error: Detail
+    }
+}
+
+/// Échec de l'activation d'un code d'invitation (FR-3110).
+enum InviteError: Error, Equatable {
+    case invalid
+    case tooManyAttempts
+    case unreachable
+
+    var message: String {
+        switch self {
+        case .invalid: String(localized: "Code invalide ou déjà utilisé.")
+        case .tooManyAttempts: String(localized: "Trop d'essais : réessaie dans une heure.")
+        case .unreachable: String(localized: "Serveur injoignable : réessaie plus tard.")
+        }
+    }
+}
