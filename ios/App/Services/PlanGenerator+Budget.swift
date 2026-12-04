@@ -137,7 +137,7 @@ extension PlanGenerator {
             feedback: feedback
         )
         guard let data = try? await client.generate(
-            kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, apiKey: ctx.apiKey
+            kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, access: ctx.access
         ), let decoded = try? AIResponseDecoder.decodeMeal(data) else { return nil }
         let result = AIOutputValidator.validate(meal: decoded, constraints: constraints, expectedType: meal.type)
         guard var draft = result.sanitized else { return nil }

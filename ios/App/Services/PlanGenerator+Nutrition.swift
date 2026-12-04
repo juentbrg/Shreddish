@@ -40,7 +40,7 @@ extension PlanGenerator {
         do {
             let data = try await client.generate(
                 kind: .foodMatch, instructions: PromptBuilder.foodMatchInstructions(),
-                input: PromptBuilder.foodMatchInput(questions), model: ctx.model, apiKey: ctx.apiKey
+                input: PromptBuilder.foodMatchInput(questions), model: ctx.model, access: ctx.access
             )
             ctx.resolver.record(try AIResponseDecoder.decodeFoodChoices(data), for: questions)
         } catch {
