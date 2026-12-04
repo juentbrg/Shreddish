@@ -7,6 +7,7 @@ pub mod entities;
 pub mod entitlement;
 pub mod error;
 pub mod google_play;
+pub mod invites;
 pub mod migration;
 pub mod prompts;
 pub mod quota;
@@ -93,6 +94,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::installs::router())
         .merge(routes::quota::router())
         .merge(routes::entitlements::router())
+        .merge(routes::invites::router())
         .merge(routes::ai::router())
         .merge(routes::appstore::router())
         .merge(routes::googleplay::router())

@@ -132,6 +132,46 @@ pub struct GrantTable {
     pub message: Option<String>,
 }
 
+pub struct InviteRow {
+    pub id: String,
+    pub label: String,
+    /// 4 derniers caractères du code.
+    pub hint: String,
+    pub days: i32,
+    /// Classe du badge : `trial` (en attente), `active`, `expired`, `revoked`.
+    pub status: &'static str,
+    pub status_label: &'static str,
+    pub created: String,
+    pub activated: String,
+    pub until: String,
+    pub install: Option<String>,
+    pub platform: Option<String>,
+    pub last_day: String,
+    pub actions: i64,
+    pub revocable: bool,
+}
+
+/// Code tout juste créé : montré une seule fois (spec 031 FR-3101).
+pub struct CreatedInvite {
+    pub label: String,
+    pub code: String,
+}
+
+#[derive(Template)]
+#[template(path = "admin/invites.html")]
+pub struct Invites {
+    pub csrf: String,
+    pub table: InviteTable,
+}
+
+#[derive(Template)]
+#[template(path = "admin/invite_table.html")]
+pub struct InviteTable {
+    pub rows: Vec<InviteRow>,
+    pub message: Option<String>,
+    pub created: Option<CreatedInvite>,
+}
+
 pub struct PartnerRow {
     pub id: String,
     pub name: String,
