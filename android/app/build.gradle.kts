@@ -16,8 +16,23 @@ val localProps = Properties().apply {
     rootDir.resolve("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
-/** Clé OpenAI de développement : local.properties, sinon celle de l'app iOS (Config/Secrets.xcconfig, non commitée). */
-val openAIKey: String = localProps.getProperty("openai.apiKey")
+/**
+ * Serveur Shreddish (spec 031, FR-3109) : `-Pbackend.url=…` ou `backend.url` dans local.properties ; vide par défaut.
+ * Renseigné : mode serveur, aucune clé OpenAI dans l'APK.
+ */
+val backendURL: String = ((findProperty("backend.url") as String?) ?: localProps.getProperty("backend.url") ?: "").trim()
+
+/** Clé donnée explicitement (`-Popenai.apiKey` ou local.properties) : jamais avec un serveur. */
+val explicitOpenAIKey: String? = ((findProperty("openai.apiKey") as String?) ?: localProps.getProperty("openai.apiKey"))?.trim()?.takeIf { it.isNotEmpty() }
+if (backendURL.isNotEmpty() && explicitOpenAIKey != null) {
+    throw GradleException("backend.url et openai.apiKey renseignés ensemble : jamais de clé OpenAI dans un build serveur (spec 031).")
+}
+
+/**
+ * Clé OpenAI de développement : local.properties, sinon celle de l'app iOS (Config/Secrets.xcconfig, non commitée).
+ * Build serveur : aucune, la clé iOS n'est pas lue.
+ */
+val openAIKey: String = if (backendURL.isNotEmpty()) "" else explicitOpenAIKey
     ?: repo.resolve("ios/Config/Secrets.xcconfig").takeIf { it.exists() }?.readLines()
         ?.firstNotNullOfOrNull { Regex("""^\s*OPENAI_API_KEY\s*=\s*(\S+)\s*$""").find(it)?.groupValues?.get(1) }
     ?: ""
@@ -33,7 +48,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BACKEND_URL", "\"${localProps.getProperty("backend.url", "")}\"")
+        buildConfigField("String", "BACKEND_URL", "\"$backendURL\"")
     }
 
     buildTypes {
@@ -166,6 +181,13 @@ val iosFonts by tasks.registering(Copy::class) {
     rename("BricolageGrotesque.ttf", "bricolage_grotesque.ttf")
 }
 tasks.named("preBuild") { dependsOn(iosStrings, iosFonts) }
+
+// HTTPS obligatoire hors debug (spec 031) : HTTP seulement pour le serveur du Mac, en debug.
+tasks.matching { it.name == "preReleaseBuild" || it.name == "prePerfBuild" }.configureEach {
+    doFirst {
+        if (backendURL.isNotEmpty() && !backendURL.startsWith("https://")) throw GradleException("backend.url doit être en HTTPS hors debug.")
+    }
+}
 
 dependencies {
     implementation(project(":core"))

@@ -26,7 +26,7 @@ public enum AIError: Error, Equatable, Sendable {
     /// Erreurs pour lesquelles un nouvel essai automatique a un sens.
     public var isRetryable: Bool {
         switch self {
-        case .timeout, .server, .serviceUnavailable, .incomplete, .invalidOutput: true
+        case .timeout, .server, .incomplete, .invalidOutput: true
         default: false
         }
     }
