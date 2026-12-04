@@ -67,6 +67,11 @@ pub struct OpenAiConfig {
     pub model: String,
     pub max_output_tokens: i32,
     pub timeout: Duration,
+    /// Appels OpenAI simultanés au plus (`OPENAI_MAX_CONCURRENT`) : au-delà, attente de son tour (FR-2313).
+    pub max_concurrent: usize,
+    /// Attente cumulée au plus avant l'appel, tour et limites de débit d'OpenAI compris
+    /// (`OPENAI_RATE_LIMIT_WAIT_SECONDS`) ; au-delà : `upstream_error`.
+    pub rate_limit_wait: Duration,
 }
 
 impl OpenAiConfig {
@@ -78,6 +83,8 @@ impl OpenAiConfig {
             model: "gpt-6-luna".into(),
             max_output_tokens: 16_000,
             timeout: Duration::from_secs(120),
+            max_concurrent: 64,
+            rate_limit_wait: Duration::from_secs(20),
         }
     }
 }
@@ -144,6 +151,9 @@ pub struct AdminConfig {
 
 pub struct Config {
     pub database_url: String,
+    /// Connexions Postgres au plus (`DATABASE_MAX_CONNECTIONS`, 20 par défaut). Aucune n'est gardée pendant un
+    /// appel OpenAI : quelques-unes suffisent à beaucoup d'appels IA simultanés.
+    pub db_max_connections: u32,
     pub bind_addr: SocketAddr,
     pub limits: Limits,
     pub tickets: TicketPolicy,
@@ -233,6 +243,10 @@ impl Config {
     pub fn from_env() -> Result<Self, String> {
         let database_url =
             env::var("DATABASE_URL").map_err(|_| "DATABASE_URL manquant".to_string())?;
+        let db_max_connections = match limit("DATABASE_MAX_CONNECTIONS", 20)? {
+            n @ 2..=500 => n as u32,
+            n => return Err(format!("DATABASE_MAX_CONNECTIONS invalide : {n} (2 à 500)")),
+        };
         let bind_addr = var_or("BIND_ADDR", "127.0.0.1:8080")
             .parse()
             .map_err(|e| format!("BIND_ADDR invalide : {e}"))?;
@@ -268,6 +282,14 @@ impl Config {
                         defaults.max_output_tokens,
                     )?,
                     timeout: Duration::from_secs(limit("OPENAI_TIMEOUT_SECONDS", 120)? as u64),
+                    max_concurrent: match limit("OPENAI_MAX_CONCURRENT", 64)? {
+                        0 => return Err("OPENAI_MAX_CONCURRENT invalide : 0".into()),
+                        n => n as usize,
+                    },
+                    rate_limit_wait: Duration::from_secs(limit(
+                        "OPENAI_RATE_LIMIT_WAIT_SECONDS",
+                        20,
+                    )? as u64),
                     ..defaults
                 })
             }
@@ -389,6 +411,7 @@ impl Config {
         let trust_proxy = var_or("TRUST_PROXY", &var_or("ADMIN_TRUST_PROXY", "false")) == "true";
         Ok(Self {
             database_url,
+            db_max_connections,
             bind_addr,
             limits,
             tickets,
