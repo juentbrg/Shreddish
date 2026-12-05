@@ -26,6 +26,7 @@ fn config() -> AdminConfig {
         apple_commission: 0.15,
         totp_secret: None,
         allowed_networks: vec![],
+        invite_key: Some([7; 32]),
         environment: "sandbox".into(),
     }
 }
@@ -526,10 +527,33 @@ async fn invites_are_created_listed_and_revoked() {
         Some(12),
         "{code}"
     );
-    // Liste suivante : plus de code en clair.
+    // Liste suivante : plus de code en clair, mais réaffichable tant qu'il est en attente.
     let list = get(&app, "/admin/invites", Some(&session.cookie)).await;
     assert!(list.body.contains(&label) && list.body.contains("En attente"));
     assert!(!list.body.contains(&code));
+    let pending: Uuid = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT id FROM invites WHERE label = $1",
+            [label.clone().into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "id")
+        .unwrap();
+    assert!(list.body.contains(&format!("/admin/invites/{pending}/reveal")));
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/invites/{pending}/reveal"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&format!("<code id=\"new-code\">{code}</code>")));
 
     let (install, token) = common::register(&app).await;
     let (status, _) = common::call(
@@ -544,6 +568,18 @@ async fn invites_are_created_listed_and_revoked() {
     let list = get(&app, "/admin/invites", Some(&session.cookie)).await;
     assert!(list.body.contains(&install.to_string()[..8]));
     assert!(list.body.contains("Actif"));
+    // Activé : plus réaffichable.
+    assert!(!list.body.contains(&format!("/admin/invites/{pending}/reveal")));
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/invites/{pending}/reveal"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert!(!page.body.contains(&code));
 
     let id: Uuid = db
         .query_one(Statement::from_sql_and_values(
@@ -588,5 +624,5 @@ async fn invites_are_created_listed_and_revoked() {
         .unwrap()
         .unwrap();
     assert_eq!(row.try_get::<String>("", "entitlement").unwrap(), "none");
-    assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 2);
+    assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 3);
 }

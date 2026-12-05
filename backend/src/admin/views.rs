@@ -149,12 +149,16 @@ pub struct InviteRow {
     pub last_day: String,
     pub actions: i64,
     pub revocable: bool,
+    /// Code gardé chiffré et encore en attente : bouton « Afficher ».
+    pub revealable: bool,
 }
 
 /// Code tout juste créé : montré une seule fois (spec 031 FR-3101).
 pub struct CreatedInvite {
     pub label: String,
     pub code: String,
+    /// Réaffichable depuis la liste tant qu'il n'est pas activé.
+    pub revealable: bool,
 }
 
 #[derive(Template)]

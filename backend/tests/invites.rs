@@ -10,7 +10,7 @@ use shreddish_api::invites;
 use shreddish_api::security::Rate;
 
 async fn new_code(db: &sea_orm::DatabaseConnection, days: i32) -> String {
-    invites::create(db, "Testeur", days, Utc::now())
+    invites::create(db, "Testeur", days, None, Utc::now())
         .await
         .unwrap()
         .code
@@ -171,7 +171,7 @@ async fn unknown_malformed_and_stale_codes_are_refused_and_never_stored_in_clear
         assert_eq!(body["error"]["code"], "invite_invalid");
     }
     // Plus activable 30 jours après sa création.
-    let stale = invites::create(&db, "Retard", 30, Utc::now() - Duration::days(31))
+    let stale = invites::create(&db, "Retard", 30, None, Utc::now() - Duration::days(31))
         .await
         .unwrap();
     assert_eq!(
@@ -193,6 +193,53 @@ async fn unknown_malformed_and_stale_codes_are_refused_and_never_stored_in_clear
         invites::code_hash(&stale.code)
     );
     assert_eq!(row.try_get::<String>("", "hint").unwrap(), stale.code[8..]);
+}
+
+/// Code chiffré (FR-3101) : réaffichable en attente, effacé à l'activation, jamais en clair en base.
+#[tokio::test]
+async fn sealed_codes_can_be_revealed_until_activation() {
+    let (app, db) = common::setup().await;
+    let key = [9; 32];
+    let created = invites::create(&db, "Scellé", 30, Some(&key), Utc::now())
+        .await
+        .unwrap();
+    let sealed: Vec<u8> = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT code_sealed FROM invites WHERE id = $1",
+            [created.id.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "code_sealed")
+        .unwrap();
+    assert!(!sealed.windows(12).any(|w| w == created.code.as_bytes()));
+    let revealed = invites::reveal(&db, created.id, &key, Utc::now()).await.unwrap();
+    assert_eq!(revealed, Some(("Scellé".into(), created.code.clone())));
+    assert_eq!(
+        invites::reveal(&db, created.id, &[1; 32], Utc::now()).await.unwrap(),
+        None
+    );
+
+    let (_, token) = common::register(&app).await;
+    assert_eq!(redeem(&app, &token, &created.code).await.0, StatusCode::OK);
+    assert_eq!(
+        invites::reveal(&db, created.id, &key, Utc::now()).await.unwrap(),
+        None
+    );
+    let cleared: Option<Vec<u8>> = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT code_sealed FROM invites WHERE id = $1",
+            [created.id.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "code_sealed")
+        .unwrap();
+    assert_eq!(cleared, None);
 }
 
 #[tokio::test]

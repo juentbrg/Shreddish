@@ -20,9 +20,11 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
 
 ## Exigences
 - FR-3101 Code : 12 caractères base32 de Crockford (60 bits, sans I, L, O, U), affiché `XXXX-XXXX-XXXX`.
-  Saisie tolérante : casse, espaces et tirets ignorés, `O` lu `0`, `I` et `L` lus `1`. Seule l'empreinte
-  SHA-256 est gardée ; le code est montré une seule fois, à la création, avec ses 4 derniers caractères
-  gardés comme repère.
+  Saisie tolérante : casse, espaces et tirets ignorés, `O` lu `0`, `I` et `L` lus `1`. L'activation se
+  fait sur l'empreinte SHA-256 ; 4 derniers caractères gardés comme repère. Avec la clé `INVITE_CODE_KEY`
+  (2026-12-05), le code est aussi gardé chiffré (AES-256-GCM, identifiant du code en données associées),
+  réaffichable tant qu'il est en attente, effacé à l'activation et à la révocation ; sans clé, montré une
+  seule fois à la création.
 - FR-3102 Un code par personne : nom obligatoire à la création, durée d'accès de 1 à 366 jours comptée à
   l'activation, activable 30 jours après sa création.
 - FR-3103 Activation `POST /v1/invites/redeem` (jeton d'installation) : en une opération, le code non
@@ -33,7 +35,8 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
   et tickets qu'un abonné ; le reflet `installs.entitlement` est recalculé.
 - FR-3105 Révocation depuis le back-office : code inutilisable, accès offert de l'installation retiré, droits
   recalculés ; le ticket en cours est refusé à l'appel suivant (spec 023 FR-2304).
-- FR-3106 Page « Invitations » du back-office : création (nom, durée), code affiché une fois avec copie,
+- FR-3106 Page « Invitations » du back-office : création (nom, durée), code affiché avec copie (bouton
+  « Afficher » pour un code en attente, affichage journalisé),
   liste (nom, repère, statut : en attente, actif, expiré, révoqué ; création, activation, fin d'accès,
   plateforme et identifiant de l'installation, dernier jour et nombre d'actions IA). Création et révocation
   journalisées (audit), protégées comme le reste du back-office (session, CSRF, double authentification).
@@ -52,7 +55,7 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
 - SC-3101 Deux activations concurrentes du même code depuis deux installations : une seule réussit (test sur
   vrai Postgres).
 - SC-3102 Code révoqué : l'appel IA suivant de l'installation est refusé.
-- SC-3103 Aucun code en clair en base ni dans les journaux.
+- SC-3103 Aucun code en clair en base ni dans les journaux (chiffré seulement, clé hors base).
 
 ## Hors champ
 - Envoi du code par le serveur (e-mail, SMS) : l'auteur le transmet lui-même.

@@ -1,7 +1,7 @@
 {% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
 {% if let Some(created) = created %}
 <div class="card created-code">
-  <p>Code pour <b>{{ created.label }}</b>, affiché une seule fois : copie-le maintenant.</p>
+  <p>Code pour <b>{{ created.label }}</b>{% if created.revealable %} : réaffichable ici tant qu'il n'est pas activé.{% else %}, affiché une seule fois : copie-le maintenant.{% endif %}</p>
   <p class="code-line"><code id="new-code">{{ created.code }}</code> <button class="ghost" type="button" data-copy="#new-code">Copier</button></p>
   <p class="muted">À activer dans les 30 jours : Réglages de l'app, « Code d'invitation ».</p>
 </div>
@@ -20,7 +20,7 @@
       <td>{% if let Some(install) = v.install %}{% if let Some(platform) = v.platform %}<span class="badge {{ platform }}">{% if platform == "android" %}Android{% else %}iOS{% endif %}</span> {% endif %}<code title="{{ install }}">{{ install|truncate(8) }}</code>{% else %}<span class="muted">–</span>{% endif %}</td>
       <td>{{ v.last_day }}</td>
       <td>{{ v.actions }}</td>
-      <td>{% if v.revocable %}<button class="ghost danger" hx-post="/admin/invites/{{ v.id }}/revoke" hx-target="#invites" hx-confirm="Révoquer l'invitation de {{ v.label }} ? L'accès s'arrête aussitôt.">Révoquer</button>{% endif %}</td>
+      <td class="row-actions">{% if v.revealable %}<button class="ghost" hx-post="/admin/invites/{{ v.id }}/reveal" hx-target="#invites">Afficher</button> {% endif %}{% if v.revocable %}<button class="ghost danger" hx-post="/admin/invites/{{ v.id }}/revoke" hx-target="#invites" hx-confirm="Révoquer l'invitation de {{ v.label }} ? L'accès s'arrête aussitôt.">Révoquer</button>{% endif %}</td>
     </tr>
   {% endfor %}
   {% if rows.is_empty() %}<tr><td colspan="10" class="muted">Aucune invitation.</td></tr>{% endif %}

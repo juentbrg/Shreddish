@@ -145,6 +145,9 @@ pub struct AdminConfig {
     pub totp_secret: Option<Vec<u8>>,
     /// Réseaux autorisés (`ADMIN_ALLOWED_IPS`) ; vide : toutes adresses.
     pub allowed_networks: Vec<crate::security::Network>,
+    /// Clé AES-256 des codes d'invitation (`INVITE_CODE_KEY`, 32 octets en base64) : code réaffichable tant
+    /// qu'il n'est pas activé. Absente : code montré une seule fois.
+    pub invite_key: Option<[u8; 32]>,
     /// Environnement des abonnés affichés : `production` ou `sandbox` (`APPSTORE_ENVIRONMENT`).
     pub environment: String,
 }
@@ -388,6 +391,15 @@ impl Config {
                             .ok_or_else(|| format!("ADMIN_ALLOWED_IPS : réseau invalide {network}"))
                     })
                     .collect::<Result<_, _>>()?,
+                invite_key: match env::var("INVITE_CODE_KEY").ok().filter(|s| !s.is_empty()) {
+                    None => None,
+                    Some(key) => Some(
+                        base64::Engine::decode(&base64::engine::general_purpose::STANDARD, key.trim())
+                            .ok()
+                            .and_then(|bytes| <[u8; 32]>::try_from(bytes).ok())
+                            .ok_or("INVITE_CODE_KEY invalide (32 octets en base64 : openssl rand -base64 32)")?,
+                    ),
+                },
                 environment: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
                     "production" => "production".into(),
                     _ => "sandbox".into(),

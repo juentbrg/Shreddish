@@ -29,6 +29,7 @@ fn config(totp_secret: Option<&[u8]>, allowed: &[&str]) -> AdminConfig {
         apple_commission: 0.15,
         totp_secret: totp_secret.map(<[u8]>::to_vec),
         allowed_networks: allowed.iter().map(|n| Network::parse(n).unwrap()).collect(),
+        invite_key: None,
         environment: "sandbox".into(),
     }
 }
