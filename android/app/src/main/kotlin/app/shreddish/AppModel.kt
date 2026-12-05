@@ -13,6 +13,8 @@ import app.shreddish.core.PendingAIQueue
 import app.shreddish.core.PendingAIRequest
 import app.shreddish.core.PendingStorage
 import app.shreddish.core.PlanGenerator
+import app.shreddish.core.QuotaKind
+import app.shreddish.core.quotaKind
 import app.shreddish.core.StubAI
 import app.shreddish.core.ValidationIssue
 import app.shreddish.data.AIConsent
@@ -67,7 +69,7 @@ data class AIState(
  * Actions IA de l'app, à l'échelle de l'application : une rotation d'écran n'annule jamais une génération payée.
  * `stub` : réponses simulées (debug, `--ez stub true`), aucun appel réseau.
  */
-class AppModel(private val context: Context, private val database: ShreddishDatabase, private val apiKey: String) {
+class AppModel(private val context: Context, private val database: ShreddishDatabase, private val apiKey: String, backendURL: String = "") {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /**
@@ -147,12 +149,47 @@ class AppModel(private val context: Context, private val database: ShreddishData
     /** Préférences neuves : budget par défaut dans la devise locale. */
     fun newPreferences() = PreferencesEntity(weeklyBudget = prices.defaultBudget)
 
-    /** Recettes rédigées en arrière-plan (spec 010). */
-    val recipes = app.shreddish.ai.RecipeWriter(context, database, scope, client = { client }, consented = { consent.isGranted })
+    /**
+     * Serveur Shreddish (spec 031) si `BACKEND_URL` est fixée au build : chaque action IA passe par lui (quota,
+     * ticket, proxy) et la clé du build n'est jamais utilisée. Absent : clé du build, appels directs (développement).
+     */
+    val backend = app.shreddish.ai.Backend.of(context, backendURL, BuildConfig.DEBUG)
+    val serverMode get() = backend != null
+
+    /** Recettes rédigées en arrière-plan (spec 010) : un ticket « recette » par recette et par déroulé de session. */
+    val recipes = app.shreddish.ai.RecipeWriter(
+        context, database, scope, client = { kind -> aiClient(kind) },
+        consented = { consent.isGranted && (backend == null || stub || hasAIAccess()) },
+    )
 
     var stub = false
-    val hasAPIKey get() = stub || apiKey.isNotBlank()
-    private val client: AIClient get() = if (stub) slowStub else OpenAIClient(apiKey)
+    val hasAPIKey get() = stub || backend != null || apiKey.isNotBlank()
+
+    /**
+     * Client IA d'une action de type `kind` : réponses simulées, clé du build, ou ticket du serveur pris tout de suite
+     * (quota consommé, refus levés ici) et partagé par tous les appels de l'action.
+     */
+    private suspend fun aiClient(kind: QuotaKind): AIClient = when {
+        stub -> slowStub
+        backend != null -> backend.client(kind)
+        else -> OpenAIClient(apiKey)
+    }
+
+    /**
+     * IA permise sur l'appareil (comme iOS) : abonnement Google Play, code d'invitation encore valable (mode serveur),
+     * ou paiement non exigé (debug). Le serveur reste juge : refus → écran d'abonnement.
+     */
+    private fun hasAIAccess() = subscriptions.hasAccess || backend?.hasAccess() == true
+
+    /** Fin de l'accès par code d'invitation (mode serveur), observée par l'écran de saisie. */
+    val inviteAccessEnd: StateFlow<java.time.Instant?> = backend?.accessEnd ?: MutableStateFlow(null)
+
+    /** Code d'invitation saisi : null si activé (recettes en attente relancées), sinon la raison du refus. */
+    suspend fun redeemInvite(code: String): app.shreddish.core.RedeemFailure? {
+        val failure = backend?.redeem(code) ?: return app.shreddish.core.RedeemFailure.UNREACHABLE
+        if (failure == null) { recipes.resume(); recipes.fillMissing() }
+        return failure
+    }
 
     /** Réponses simulées livrées en flux, comme une vraie génération (écran en direct, rotation pendant l'appel). */
     private val slowStub = AIClient { kind, instructions, input, onText ->
@@ -370,7 +407,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 targets.macros, profile.goal, profile.training?.sessionsPerWeek,
                 app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
             ).copy(carried = shopping.carriedStock(start, start.plusDays(live.dayCount - 1L), pantry)).withHacks(hackUses)
-            val result = PlanGenerator(client).generateWeek(ctx, live.dayCount, pantry, recipes.map { it.dto }, onText = { text ->
+            val result = PlanGenerator(aiClient(queued.quotaKind)).generateWeek(ctx, live.dayCount, pantry, recipes.map { it.dto }, onText = { text ->
                 // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.
                 if (text.length - parsedAt < 400) return@generateWeek
                 parsedAt = text.length
@@ -429,8 +466,11 @@ class AppModel(private val context: Context, private val database: ShreddishData
             return Outcome.DEFERRED
         }
         // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
-        if (!subscriptions.hasAccess) subscriptions.refresh()
-        if (!subscriptions.hasAccess) {
+        if (!hasAIAccess()) {
+            subscriptions.refresh()
+            backend?.refreshAccess()
+        }
+        if (!hasAIAccess()) {
             _state.update { it.copy(needsPaywall = true) }
             return Outcome.DEFERRED
         }
@@ -458,6 +498,11 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 else pending = message to action
                 val name = message.replace("…", "")
                 _state.update { AIState(warningMessage = context.getString(R.string.hors_ligne_reprendra_au_retour_du_reseau, name), undoable = it.undoable) }
+                Outcome.DEFERRED
+            } else if (e == AIError.AccessRequired && backend != null) {
+                // Code révoqué ou expiré, abonnement échu (comme iOS) : écran d'abonnement, code d'invitation possible.
+                backend.forgetAccess()
+                _state.update { AIState(needsPaywall = true, undoable = it.undoable) }
                 Outcome.DEFERRED
             } else {
                 _state.update { AIState(errorMessage = userMessage(e)) }
@@ -535,6 +580,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
         is AIError.Infeasible -> context.getString(R.string.contraintes_impossibles_a_respecter, error.reason)
         AIError.Cancelled -> context.getString(R.string.generation_annulee)
         is AIError.Unexpected -> context.getString(R.string.erreur_inattendue, error.detail)
+        AIError.AccessRequired -> context.getString(R.string.acces_a_l_ia_requis_active_un)
+        is AIError.QuotaExceeded -> context.getString(R.string.limite_du_jour_atteinte_pour_cette_action)
+        is AIError.Unavailable -> context.getString(R.string.service_ia_momentanement_indisponible_reessaie_dans_un)
     }
 
     /** Avertissements résumés en une phrase (`AppModel.describe` iOS). */
@@ -606,7 +654,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         val queued = PendingAIAction.ReplaceMeal(plan.plan.id, day.day.dayKey, meal.order, meal.name, cravings.map { it.raw })
         val outcome = run(message, queued = queued) {
             val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
-            val result = PlanGenerator(client).replaceMeal(
+            val result = PlanGenerator(aiClient(queued.quotaKind)).replaceMeal(
                 ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), plan.plan.prepSessions.map { it.index }.toSet(),
                 settings.budget(plan.days.size) / share, cravings,
             )
@@ -649,7 +697,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
             val recipe = database.recipes().all().firstOrNull { it.id == recipeId } ?: return@launch
             val (ctx, settings, share) = planContext(plan) ?: return@launch
             try {
-                val result = PlanGenerator(client).placeRecipe(
+                // Sans appel à l'IA : aucun ticket consommé.
+                val result = PlanGenerator { _, _, _, _ -> throw AIError.MissingKey }.placeRecipe(
                     ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), recipe.dto, settings.budget(plan.days.size) / share,
                 )
                 val newId = store.replaceMeal(meal.id, result.meal) ?: return@launch
@@ -733,14 +782,17 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     private suspend fun regenerateDayNow(
         plan: app.shreddish.data.PlanWithDays, day: app.shreddish.data.DayWithMeals, pantry: List<app.shreddish.core.IngredientDTO>, message: String,
-    ): Outcome = run(message, queued = PendingAIAction.RegenerateDay(plan.plan.id, day.day.dayKey, pantry)) {
-        val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
-        val result = PlanGenerator(client).regenerateDay(
-            ctx, plan.days.map { it.dto }, day.day.offset, plan.plan.prepSessions.map { it.index }.toSet(),
-            settings.budget(plan.days.size) / share, pantry,
-        )
-        store.replaceDay(day.day.id, result.day)
-        result.warnings
+    ): Outcome {
+        val queued = PendingAIAction.RegenerateDay(plan.plan.id, day.day.dayKey, pantry)
+        return run(message, queued = queued) {
+            val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+            val result = PlanGenerator(aiClient(queued.quotaKind)).regenerateDay(
+                ctx, plan.days.map { it.dto }, day.day.offset, plan.plan.prepSessions.map { it.index }.toSet(),
+                settings.budget(plan.days.size) / share, pantry,
+            )
+            store.replaceDay(day.day.id, result.day)
+            result.warnings
+        }
     }
 
     /** Remplace un à un les repas qui contiennent un aliment banni. */
@@ -765,14 +817,16 @@ class AppModel(private val context: Context, private val database: ShreddishData
         }
     }
 
-    private suspend fun reduceCostNow(plan: app.shreddish.data.PlanWithDays, message: String): Outcome =
-        run(message, queued = PendingAIAction.ReduceCost(plan.plan.id)) {
+    private suspend fun reduceCostNow(plan: app.shreddish.data.PlanWithDays, message: String): Outcome {
+        val queued = PendingAIAction.ReduceCost(plan.plan.id)
+        return run(message, queued = queued) {
             val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
             val locked = plan.days.flatMap { day ->
                 day.meals.withIndex().filter { it.value.status != app.shreddish.core.MealStatus.PLANNED }.map { "${day.day.offset}-${it.index}" }
             }.toSet()
             val before = plan.days.map { it.dto }
-            val result = PlanGenerator(client).reduceCost(ctx, before, locked, settings.budget(plan.days.size) / share)
+            // Ticket pris avant le premier appel : les appels de la réduction ne lèvent pas leurs erreurs.
+            val result = PlanGenerator(aiClient(queued.quotaKind)).reduceCost(ctx, before, locked, settings.budget(plan.days.size) / share)
             for ((day, change) in plan.days.zip(before.zip(result.days))) {
                 val (old, new) = change
                 if (old == new) continue
@@ -782,6 +836,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             }
             result.warnings
         }
+    }
 
     /** Export RGPD (FR-1714) : fichier JSON dans le cache de l'app, proposé aux apps de partage. */
     fun exportData(launch: (android.content.Intent) -> Unit) {
@@ -909,6 +964,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** Au lancement (prix, calibration et rappels : `onResume`, qui suit). */
     fun onLaunch() {
+        // Accès par code d'invitation relu auprès du serveur (fin, révocation), sans retarder le reste.
+        backend?.let { scope.launch { it.refreshAccess() } }
         scope.launch {
             recipes.fillMissing()
             app.shreddish.notifications.Reminders.ensureChannel(context)

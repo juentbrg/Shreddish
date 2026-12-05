@@ -15,7 +15,7 @@ struct OpenAIClient: Sendable {
     /// Envoie une requête de génération et renvoie le texte JSON produit par le modèle.
     /// `onText` : texte reçu jusqu'ici, en flux, si le transport le permet (spec 017, FR-1717).
     func generate(
-        kind: ResponseSchemas.Kind, instructions: String, input: String, model: String, apiKey: String,
+        kind: ResponseSchemas.Kind, instructions: String, input: String, model: String, access: AIAccess,
         onText: (@Sendable (String) -> Void)? = nil
     ) async throws(AIError) -> Data {
         var body: [String: Any] = [
@@ -40,9 +40,19 @@ struct OpenAIClient: Sendable {
         guard let payload = try? JSONSerialization.data(withJSONObject: body) else {
             throw .unexpected("Requête non encodable")
         }
-        var request = URLRequest(url: AIConfig.baseURL.appending(path: "responses"))
+        var request: URLRequest
+        switch access {
+        case let .key(apiKey):
+            request = URLRequest(url: AIConfig.baseURL.appending(path: "responses"))
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        case let .ticket(ticket):
+            // Proxy du serveur (spec 031) : même corps, modèle et consignes fixés par le serveur.
+            request = URLRequest(url: ticket.baseURL.appending(path: "v1/ai/responses"))
+            request.setValue("Bearer \(ticket.installToken)", forHTTPHeaderField: "Authorization")
+            request.setValue(ticket.id, forHTTPHeaderField: "X-Shreddish-Ticket")
+        }
+        let server = if case .ticket = access { true } else { false }
         request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = payload
 
@@ -50,9 +60,9 @@ struct OpenAIClient: Sendable {
             var streamed = body
             streamed["stream"] = true
             request.httpBody = try? JSONSerialization.data(withJSONObject: streamed)
-            return try await stream(request, transport: streaming, onText: onText)
+            return try await stream(request, transport: streaming, server: server, onText: onText)
         }
-        let data = try await send(request)
+        let data = try await send(request, server: server)
         return try Self.outputText(from: data)
     }
 
@@ -72,8 +82,9 @@ struct OpenAIClient: Sendable {
         }
     }
 
-    /// Statut HTTP traduit en erreur lisible.
-    static func check(status: Int, body: Data?) throws(AIError) {
+    /// Statut HTTP traduit en erreur lisible ; `server` : refus du serveur Shreddish (spec 031).
+    static func check(status: Int, body: Data?, server: Bool = false) throws(AIError) {
+        if server, !(200..<300).contains(status) { throw ServerAccess.error(status: status, body: body) }
         switch status {
         case 200..<300: return
         case 401, 403: throw .invalidKey
@@ -85,7 +96,7 @@ struct OpenAIClient: Sendable {
 
     /// Lecture en flux : deltas de texte cumulés, fin sur `response.completed`.
     private func stream(
-        _ request: URLRequest, transport: URLSessionTransport, onText: @Sendable (String) -> Void
+        _ request: URLRequest, transport: URLSessionTransport, server: Bool, onText: @Sendable (String) -> Void
     ) async throws(AIError) -> Data {
         var text = ""
         var failure: AIError?
@@ -101,13 +112,13 @@ struct OpenAIClient: Sendable {
         } catch {
             throw .unexpected(error.localizedDescription)
         }
-        try Self.check(status: result.1.statusCode, body: result.0)
+        try Self.check(status: result.1.statusCode, body: result.0, server: server)
         if let failure { throw failure }
         guard !text.isEmpty else { throw .invalidOutput("Aucun texte dans la réponse") }
         return Data(text.utf8)
     }
 
-    private func send(_ request: URLRequest) async throws(AIError) -> Data {
+    private func send(_ request: URLRequest, server: Bool) async throws(AIError) -> Data {
         let data: Data
         let response: HTTPURLResponse
         do {
@@ -118,6 +129,9 @@ struct OpenAIClient: Sendable {
             throw .cancelled
         } catch {
             throw .unexpected(error.localizedDescription)
+        }
+        if server, !(200..<300).contains(response.statusCode) {
+            throw ServerAccess.error(status: response.statusCode, body: data)
         }
         switch response.statusCode {
         case 200..<300: return data

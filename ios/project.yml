@@ -101,7 +101,7 @@ targets:
         NSHealthUpdateUsageDescription: "Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives."
         # Vide sauf si Config/Secrets.xcconfig la définit (spec 009).
         ShreddishOpenAIKey: $(OPENAI_API_KEY)
-        # Backend (spec 028) : vide = preuves d'achat non envoyées (Config/Secrets.example.xcconfig).
+        # Backend (spec 028, 031) : vide = mode clé, preuves d'achat non envoyées (Config/Secrets.example.xcconfig).
         ShreddishBackendURL: $(BACKEND_URL)
     settings:
       base:
@@ -110,6 +110,14 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     preBuildScripts:
+      # Spec 031 FR-3109 : un build branché sur le serveur n'embarque jamais de clé OpenAI.
+      - name: Clé ou serveur
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ -n "${BACKEND_URL}" ] && [ -n "${OPENAI_API_KEY}" ]; then
+            echo "error: BACKEND_URL et OPENAI_API_KEY renseignés ensemble : vide OPENAI_API_KEY (Config/Secrets.xcconfig)"
+            exit 1
+          fi
       - name: SwiftLint
         basedOnDependencyAnalysis: false
         script: |

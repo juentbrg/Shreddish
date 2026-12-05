@@ -127,7 +127,7 @@ struct PlanGeneratorTests {
 
     /// Prix France (facteur 1) quelle que soit la région du simulateur.
     func generator(_ transport: ScriptedTransport, key: String? = "sk-test", priceFactor: Double = 1) -> PlanGenerator {
-        let generator = PlanGenerator(client: OpenAIClient(transport: transport), keyStore: InMemoryKeyStore(key: key), clock: clock)
+        let generator = PlanGenerator(client: OpenAIClient(transport: transport), access: KeyAccess(keyStore: InMemoryKeyStore(key: key)), clock: clock)
         generator.priceFactor = { priceFactor }
         return generator
     }
@@ -225,7 +225,7 @@ struct PlanGeneratorTests {
 
         // Réponses servies selon la tâche : déroulés et recettes partent en parallèle.
         let stub = TaskCountingTransport()
-        let recipes = RecipeGenerator(client: OpenAIClient(transport: stub), keyStore: InMemoryKeyStore(key: "sk-test"))
+        let recipes = RecipeGenerator(client: OpenAIClient(transport: stub), access: KeyAccess(keyStore: InMemoryKeyStore(key: "sk-test")))
         recipes.fillMissing(in: context)
         await recipes.waitUntilIdle()
         // 12 repas préparés (2 sessions × 6) : 2 déroulés et 16 recettes au lieu de 28 recettes.
@@ -253,7 +253,7 @@ struct PlanGeneratorTests {
         #expect(plan.sortedDays.flatMap(\.meals).allSatisfy { $0.needsRecipe })
 
         AIConsent.grant()
-        let recipes = RecipeGenerator(client: OpenAIClient(transport: transport), keyStore: InMemoryKeyStore(key: "sk-test"))
+        let recipes = RecipeGenerator(client: OpenAIClient(transport: transport), access: KeyAccess(keyStore: InMemoryKeyStore(key: "sk-test")))
         recipes.fillMissing(in: context)
         await recipes.waitUntilIdle()
         #expect(plan.sortedDays.flatMap(\.meals).allSatisfy { $0.steps.count == 4 })

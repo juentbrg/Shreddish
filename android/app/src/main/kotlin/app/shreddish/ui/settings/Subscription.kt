@@ -58,7 +58,7 @@ import app.shreddish.ui.theme.Theme
  * encore droit, restauration, code, liens conditions et confidentialité.
  */
 @Composable
-fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close: () -> Unit) {
+fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close: () -> Unit, openInvite: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val plans by store.plans.collectAsState()
@@ -92,6 +92,12 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
         }
         error?.let { Text(it, color = Theme.palette.tomato, style = MaterialTheme.typography.bodySmall) }
         Text(stringResource(if (trial) R.string.android_paywall_trial_note else R.string.android_paywall_note), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        // Mode serveur (spec 031) : accès offert par un code d'invitation.
+        openInvite?.let { open ->
+            TextButton(onClick = open, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("openInvite")) {
+                Text(stringResource(R.string.j_ai_un_code_d_invitation), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.accent)
+            }
+        }
         Row {
             TextButton(onClick = { scope.launch { store.refresh() } }) { Text(stringResource(R.string.restaurer_mes_achats), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink) }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))

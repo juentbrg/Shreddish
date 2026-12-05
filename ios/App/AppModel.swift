@@ -59,7 +59,10 @@ final class AppModel {
     }
 
     let clock: any AppClock
-    let keyStore: any APIKeyStore
+    /// Accès à l'IA : serveur si configuré au build, sinon clé du build (spec 031 FR-3109).
+    let access: any AIAccessProvider
+    /// Serveur Shreddish (codes d'invitation) ; `nil` : mode clé.
+    let server: ServerAccess?
     let client: OpenAIClient
     let generator: PlanGenerator
     /// Recettes rédigées en arrière-plan (spec 010).
@@ -120,15 +123,18 @@ final class AppModel {
 
     init(
         clock: any AppClock, keyStore: any APIKeyStore, transport: any AITransport, isUITest: Bool = false,
-        matchCache: any FoodMatchCache = InMemoryFoodMatchCache()
+        matchCache: any FoodMatchCache = InMemoryFoodMatchCache(), server: ServerAccess? = nil
     ) {
         self.clock = clock
         dayKey = clock.today.key
-        self.keyStore = keyStore
+        // Serveur configuré : jamais la clé du build (FR-3109).
+        let access: any AIAccessProvider = server ?? KeyAccess(keyStore: keyStore)
+        self.access = access
+        self.server = server
         self.isUITest = isUITest
         client = OpenAIClient(transport: transport)
-        generator = PlanGenerator(client: client, keyStore: keyStore, clock: clock, matchCache: matchCache)
-        recipes = RecipeGenerator(client: client, keyStore: keyStore)
+        generator = PlanGenerator(client: client, access: access, clock: clock, matchCache: matchCache)
+        recipes = RecipeGenerator(client: client, access: access)
         notifications = NotificationService(enabled: !isUITest)
         health = HealthService(enabled: !isUITest)
         pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
@@ -157,11 +163,30 @@ final class AppModel {
         LegacyKeychain.deleteStoredKey()
         return AppModel(
             clock: SystemClock(), keyStore: BundledKeyStore(), transport: URLSessionTransport(),
-            matchCache: UserDefaultsFoodMatchCache()
+            matchCache: UserDefaultsFoodMatchCache(), server: ServerAccess.live()
         )
     }
 
-    var hasAPIKey: Bool { keyStore.read() != nil }
+    /// IA utilisable : serveur configuré ou clé présente.
+    var hasAPIKey: Bool { access.isConfigured }
+
+    /// Accès du serveur relu (code d'invitation activé ailleurs, révoqué, expiré) ; hors réseau : inchangé.
+    func refreshServerAccess() async {
+        guard let server, let until = try? await server.accessUntil() else { return }
+        subscriptions.setServerAccess(until: until)
+    }
+
+    /// Active un code d'invitation (spec 031 FR-3110) ; message d'erreur lisible en cas d'échec.
+    func redeemInvite(_ code: String) async -> String? {
+        guard let server else { return InviteError.unreachable.message }
+        do {
+            let until = try await server.redeem(code: code)
+            subscriptions.setServerAccess(until: until)
+            return nil
+        } catch {
+            return error.message
+        }
+    }
 
     var isBusy: Bool { busyMessage != nil }
 
@@ -188,7 +213,10 @@ final class AppModel {
             return .deferred
         }
         // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
-        if !subscriptions.hasAccess { await subscriptions.refresh() }
+        if !subscriptions.hasAccess {
+            await subscriptions.refresh()
+            await refreshServerAccess()
+        }
         guard subscriptions.hasAccess else {
             try? await Task.sleep(for: .milliseconds(700))
             needsPaywall = true
@@ -228,6 +256,11 @@ final class AppModel {
                 }
                 let action = message.replacingOccurrences(of: "…", with: "")
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
+                return .deferred
+            } else if error == .accessRequired, server != nil {
+                // Code révoqué ou expiré, abonnement échu : écran d'abonnement (code d'invitation possible).
+                subscriptions.setServerAccess(until: nil)
+                needsPaywall = true
                 return .deferred
             } else {
                 errorMessage = error.userMessage

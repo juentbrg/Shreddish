@@ -672,6 +672,90 @@
           }
         }
       }
+    },
+    "Accès à l'IA requis : active un code d'invitation ou un abonnement.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Zugang erforderlich: Aktiviere einen Einladungscode oder ein Abo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI access required: activate an invitation code or a subscription."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita acceso a la IA: activa un código de invitación o una suscripción."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesso all'IA richiesto: attiva un codice d'invito o un abbonamento."
+          }
+        }
+      }
+    },
+    "Limite du jour atteinte pour cette action : réessaie demain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tageslimit für diese Aktion erreicht: Versuche es morgen erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily limit reached for this action: try again tomorrow."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite diario alcanzado para esta acción: inténtalo mañana."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite giornaliero raggiunto per questa azione: riprova domani."
+          }
+        }
+      }
+    },
+    "Service IA momentanément indisponible. Réessaie dans un instant.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Dienst vorübergehend nicht verfügbar. Versuche es gleich noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI service temporarily unavailable. Try again in a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio de IA no disponible por el momento. Inténtalo en un instante."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servizio IA momentaneamente non disponibile. Riprova tra un istante."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
