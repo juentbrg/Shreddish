@@ -171,6 +171,9 @@ dans le prompt.
   « Des ingrédients à écouler ? » de « Planifier » (carte « Ton stock » et lien vers la page ; la régénération d'un
   jour garde sa saisie). Repas sautés : leurs ingrédients restent en stock. Page redessinée comme les courses : carte
   de tête (valeur, articles), cartes par rayon, menu « … » (Modifier, Je n'en ai plus), saisie en pastilles.
+  Frais ou surgelé (2026-12-03) : produit frais au poids (ni pièce, ni déjà surgelé) ajouté « Surgelé » : nommé
+  « … · surgelé », rangé sur la ligne surgelée (rayon surgelés, 8 mois, sachets 750 g ou 1 kg) ; frais par défaut.
+  Sous la carte Surgelés de la page, le mot « surgelé » est omis (déjà dit par le rayon).
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

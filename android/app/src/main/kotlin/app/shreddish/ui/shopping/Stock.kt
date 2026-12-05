@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
+import app.shreddish.core.ManualStock
 import app.shreddish.core.ManualStockItem
 import app.shreddish.core.MeasureUnit
 import app.shreddish.core.PriceCatalog
@@ -71,7 +72,7 @@ class StockActions(
     val load: suspend () -> StockState,
     val remove: (StockEntry) -> Unit,
     /** Produit, quantité achetée, estimée, article remplacé (correction). */
-    val save: (String, Double, Boolean, StockEntry?) -> Unit,
+    val save: (String, Double, Boolean, Boolean, StockEntry?) -> Unit,
 )
 
 /**
@@ -86,7 +87,7 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.gerer_mon_stock), back) {
         val s = state ?: return@PushedScreen
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SummaryCard(s)
             app.shreddish.ui.PillButton(stringResource(R.string.ajouter_au_stock), Modifier.testTag("addStock"), icon = Icons.Outlined.Add) { adding = true }
             if (s.entries.isEmpty()) {
@@ -118,9 +119,9 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
             }
         }
     }
-    if (adding) StockEditDialog(null, null, dismiss = { adding = false }) { id, quantity, estimated -> actions.save(id, quantity, estimated, null) }
+    if (adding) StockEditDialog(null, null, dismiss = { adding = false }) { id, quantity, estimated, frozen -> actions.save(id, quantity, estimated, frozen, null) }
     editing?.let { entry ->
-        StockEditDialog(entry, state?.manual?.get(entry.manualId ?: ""), dismiss = { editing = null }) { id, quantity, estimated -> actions.save(id, quantity, estimated, entry) }
+        StockEditDialog(entry, state?.manual?.get(entry.manualId ?: ""), dismiss = { editing = null }) { id, quantity, estimated, frozen -> actions.save(id, quantity, estimated, frozen, entry) }
     }
 }
 
@@ -144,7 +145,10 @@ private fun SummaryCard(s: StockState) {
 }
 
 /** Identifiant du produit d'un article du stock. */
-private fun productId(entry: StockEntry) = ShoppingListBuilder.lineKey(entry.ingredient)?.substringBefore("|")
+private fun productId(entry: StockEntry) = ShoppingListBuilder.lineKey(entry.ingredient)?.let { ShoppingListBuilder.productOfKey(it).first }
+
+/** Version surgelée d'un produit frais. */
+private fun isFrozen(entry: StockEntry) = ShoppingListBuilder.lineKey(entry.ingredient)?.let { ShoppingListBuilder.productOfKey(it).second } ?: false
 
 /** Quantité telle qu'achetée (avant part comestible), comme on la pèse. */
 private fun purchased(entry: StockEntry): Double {
@@ -163,7 +167,7 @@ private fun StockRow(entry: StockEntry, state: StockState, edit: (() -> Unit)?, 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 52.dp).clickable(enabled = edit != null) { edit?.invoke() }.padding(vertical = 6.dp).testTag("stockRow"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(entry.ingredient.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                Text(ManualStock.shelfName(entry.ingredient.name, entry.ingredient.aisle), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                 Text(stringResource(if (manual == null) R.string.reste_de_tes_courses else R.string.ajoute_a_la_main), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -205,14 +209,20 @@ private fun fillLabel(fill: Double) = stringResource(
 
 /** Ajout ou correction (`StockEditSheet` iOS) : produit du catalogue (autocomplétion), quantité exacte ou estimée. */
 @Composable
-private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismiss: () -> Unit, save: (String, Double, Boolean) -> Unit) {
+private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismiss: () -> Unit, save: (String, Double, Boolean, Boolean) -> Unit) {
     val initial = entry?.let { productId(it) }?.let { PriceCatalog.shared.product(it) }
+    var frozen by remember { mutableStateOf(entry?.let(::isFrozen) ?: false) }
     var product by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     var estimated by remember { mutableStateOf(entry == null) }
     var exact by remember { mutableStateOf(entry?.let { Format.number(purchased(it)) } ?: "") }
     var pieces by remember { mutableIntStateOf(1) }
-    var packSize by remember { mutableStateOf(initial?.let { sizes(it).last() } ?: 500.0) }
+    var packSize by remember { mutableStateOf(initial?.let { sizes(it, frozen).last() } ?: 500.0) }
+    // Surgelé : formats des sachets surgelés ; frais : ceux du catalogue.
+    fun setFrozen(on: Boolean, p: PurchaseProduct) {
+        frozen = on
+        if (packSize !in sizes(p, on)) packSize = sizes(p, on).last()
+    }
     var fill by remember { mutableStateOf(1.0) }
     val typed = TextNormalizer.basic(query)
     val suggestions = if (typed.isEmpty()) emptyList() else PriceCatalog.shared.productsById.values
@@ -232,12 +242,16 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                 if (p == null) {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("stockProductField"), placeholder = { Text(stringResource(R.string.riz_lentilles_huile)) }, singleLine = true)
                     suggestions.forEach { candidate ->
-                        Text(candidate.label, Modifier.fillMaxWidth().clickable { product = candidate; packSize = sizes(candidate).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
+                        Text(candidate.label, Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(p.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                         if (entry == null) TextButton(onClick = { product = null; query = "" }) { Text(stringResource(R.string.changer)) }
+                    }
+                    if (ManualStock.canFreeze(p)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Choice(stringResource(R.string.frais), !frozen) { setFrozen(false, p) }
+                        Choice(stringResource(R.string.surgele), frozen, Modifier.testTag("stockFrozen")) { setFrozen(true, p) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice(stringResource(R.string.estimee), estimated) { estimated = true }
@@ -254,7 +268,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                             if (p.unit != MeasureUnit.PIECE) Text(stringResource(R.string.environ, quantityText(pieces * pieceG, p.unit)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         } else {
                             Text(stringResource(R.string.paquet), style = MaterialTheme.typography.labelMedium, color = Theme.palette.muted)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { sizes(p).forEach { size -> Choice(quantityText(size, p.unit), packSize == size) { packSize = size } } }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { sizes(p, frozen).forEach { size -> Choice(quantityText(size, p.unit), packSize == size) { packSize = size } } }
                             Text(stringResource(R.string.rempli), style = MaterialTheme.typography.labelMedium, color = Theme.palette.muted)
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { FILLS.forEach { f -> Choice(fillLabel(f), fill == f) { fill = f } } }
                         }
@@ -272,7 +286,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         confirmButton = {
             val p = product
             val q = p?.let { quantity(it) }
-            TextButton(onClick = { if (p != null && q != null) { save(p.id, q, estimated); dismiss() } }, enabled = q != null, modifier = Modifier.testTag("saveStock")) {
+            TextButton(onClick = { if (p != null && q != null) { save(p.id, q, estimated, frozen && ManualStock.canFreeze(p)); dismiss() } }, enabled = q != null, modifier = Modifier.testTag("saveStock")) {
                 Text(stringResource(R.string.enregistrer))
             }
         },
@@ -281,10 +295,10 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, select: () -> Unit) {
+private fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, select: () -> Unit) {
     Text(
         label,
-        Modifier.background(if (selected) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(50)).clickable(onClick = select).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.background(if (selected) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(50)).clickable(onClick = select).padding(horizontal = 14.dp, vertical = 8.dp),
         color = if (selected) Theme.palette.onAccent else Theme.palette.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -293,4 +307,4 @@ private fun Choice(label: String, selected: Boolean, select: () -> Unit) {
 private fun pieceWeight(p: PurchaseProduct): Double? = if (p.unit == MeasureUnit.PIECE) p.pieceG ?: 1.0 else p.loose?.pieceG
 
 /** Formats du catalogue, sinon formats courants. */
-private fun sizes(p: PurchaseProduct) = p.packs.ifEmpty { listOf(250.0, 500.0, 1000.0) }
+private fun sizes(p: PurchaseProduct, frozen: Boolean) = if (frozen) ShoppingListBuilder.FROZEN_PACKS else p.packs.ifEmpty { listOf(250.0, 500.0, 1000.0) }

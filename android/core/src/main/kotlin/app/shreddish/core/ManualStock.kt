@@ -7,17 +7,41 @@ import kotlinx.serialization.Serializable
  * catalogue, quantité achetée (g, ml ou pièces) exacte ou estimée, jour d'ajout (numéro de jour). Réglage de l'appareil.
  */
 @Serializable
-data class ManualStockItem(val id: String, val productId: String, val quantity: Double, val addedDay: Int, val estimated: Boolean)
+data class ManualStockItem(
+    val id: String, val productId: String, val quantity: Double, val addedDay: Int, val estimated: Boolean,
+    /** Version surgelée d'un produit frais : rayon surgelés, 8 mois de conservation ; absent (avant l'option) : frais. */
+    val frozen: Boolean = false,
+)
 
 /** Stock tenu à la main (FR-2725) : articles ajoutés, stock calculé déclaré épuisé. Règles pures, stockage dans l'app. */
 object ManualStock {
+    /** Produit frais vendu aussi surgelé (légumes, viande, poisson…) : ni produit déjà surgelé, ni produit à la pièce. */
+    fun canFreeze(product: PurchaseProduct): Boolean = product.aisle != Aisle.SURGELES && product.unit != MeasureUnit.PIECE
+
+    /** Nom d'un article surgelé : le mot « surgelé » le range sur la ligne surgelée des courses (`AisleClassifier`). */
+    fun frozenName(label: String) = "$label · surgelé"
+
+    /** Nom montré dans « Gérer mon stock » : sous la carte Surgelés, sans le mot « surgelé » (déjà dit par le rayon). */
+    fun shelfName(name: String, aisle: Aisle): String {
+        if (aisle != Aisle.SURGELES) return name
+        val trimmed = FROZEN_WORD.replace(name, "").trim()
+        if (trimmed.isEmpty()) return name
+        return trimmed.substring(0, 1).uppercase() + trimmed.substring(1)
+    }
+
+    private val FROZEN_WORD = Regex("""\s*(·\s*)?(?<!\p{L})(surgel|congel)(é|e)e?s?(?!\p{L})""", RegexOption.IGNORE_CASE)
+
     /** Article en stock reporté : quantité mangeable et code Ciqual comme les restes, pour retomber sur la même ligne. */
     fun stockItem(item: ManualStockItem, prices: PriceCatalog = PriceCatalog.shared): StockItem? {
         val product = prices.product(item.productId) ?: return null
         if (item.quantity <= 0) return null
         val (code, edibleYield) = prices.purchasedFood(product.id) ?: return null
         val quantity = if (product.unit == MeasureUnit.PIECE) item.quantity else (item.quantity * edibleYield).roundedSwift()
-        val ingredient = IngredientDTO(product.label, quantity, product.unit.raw, product.aisle, 0.0, pieceG = product.pieceG, foodCode = code)
+        val frozen = item.frozen && canFreeze(product)
+        val ingredient = IngredientDTO(
+            if (frozen) frozenName(product.label) else product.label, quantity, product.unit.raw,
+            if (frozen) Aisle.SURGELES else product.aisle, 0.0, pieceG = product.pieceG, foodCode = code,
+        )
         return StockItem(ingredient, item.addedDay, item.id)
     }
 

@@ -66,7 +66,7 @@ public struct ShoppingSummary: Sendable, Equatable {
 
 public enum ShoppingListBuilder {
     /// Sachets de surgelés courants, pour la version surgelée d'un produit frais.
-    static let frozenPacks: [Double] = [750, 1000]
+    public static let frozenPacks: [Double] = [750, 1000]
 
     public static func normalize(_ name: String) -> String {
         TextNormalizer.singular(name)
@@ -167,6 +167,12 @@ public enum ShoppingListBuilder {
     }
 
     private static let frozenSuffix = " surgele"
+
+    /// Produit d'une clé de ligne, et s'il s'agit de sa version surgelée (« haricots verts surgele|g »).
+    public static func product(ofKey key: String) -> (id: String, frozen: Bool) {
+        let id = String(key.split(separator: "|").first ?? "")
+        return id.hasSuffix(frozenSuffix) ? (String(id.dropLast(frozenSuffix.count)), true) : (id, false)
+    }
 
     /// Quantité dans l'unité d'achat du produit ; `nil` si une pièce sans poids empêche la conversion.
     private static func purchasedQuantity(_ ingredient: IngredientDTO, link: PurchaseLink) -> Double? {

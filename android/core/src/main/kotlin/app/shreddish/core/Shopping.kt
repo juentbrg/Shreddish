@@ -49,8 +49,14 @@ enum class BudgetBasis { CHECKOUT, EATEN }
 
 /** Liste de courses (portage de `ShoppingListBuilder.swift`). `accepted` : achats malins du planning (spec 027, FR-2718). */
 object ShoppingListBuilder {
-    private val FROZEN_PACKS = listOf(750.0, 1000.0)
+    val FROZEN_PACKS = listOf(750.0, 1000.0)
     private const val FROZEN_SUFFIX = " surgele"
+
+    /** Produit d'une clé de ligne, et s'il s'agit de sa version surgelée (« haricots verts surgele|g »). */
+    fun productOfKey(key: String): Pair<String, Boolean> {
+        val id = key.substringBefore("|")
+        return if (id.endsWith(FROZEN_SUFFIX)) id.dropLast(FROZEN_SUFFIX.length) to true else id to false
+    }
     private const val FROZEN_VEGETABLES_ID = "legumes surgeles"
 
     fun normalize(name: String) = TextNormalizer.singular(name)

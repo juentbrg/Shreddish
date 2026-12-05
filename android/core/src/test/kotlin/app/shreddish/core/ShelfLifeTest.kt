@@ -50,6 +50,23 @@ class ShelfLifeTest {
         assertEquals(120, removed.last().boughtDay)
     }
 
+    /** Haricots verts ajoutés surgelés : ligne surgelée, 8 mois ; frais : vie courte ; enregistré avant l'option : frais. */
+    @Test fun frozenManualStockLandsOnTheFrozenLine() {
+        val frozen = ManualStock.stockItem(ManualStockItem("f", "haricots verts", 750.0, 0, false, frozen = true))!!
+        assertEquals("haricots verts" to true, ShoppingListBuilder.productOfKey(ShoppingListBuilder.lineKey(frozen.ingredient)!!))
+        assertEquals(ShelfLife.FROZEN_DAYS, ShoppingListBuilder.keepsDays(frozen))
+        assertEquals("Haricots verts", ManualStock.shelfName(frozen.ingredient.name, frozen.ingredient.aisle))
+        assertEquals("Épinards hachés", ManualStock.shelfName("Épinards surgelés hachés", Aisle.SURGELES))
+        assertEquals("Mélange de légumes", ManualStock.shelfName("Mélange de légumes surgelés", Aisle.SURGELES))
+        assertEquals("Surgelé", ManualStock.shelfName("Surgelé", Aisle.SURGELES))
+        assertEquals("Haricots verts · surgelé", ManualStock.shelfName("Haricots verts · surgelé", Aisle.FRUITS_LEGUMES))
+        val fresh = ManualStock.stockItem(ManualStockItem("g", "haricots verts", 750.0, 0, false))!!
+        assertEquals("haricots verts" to false, ShoppingListBuilder.productOfKey(ShoppingListBuilder.lineKey(fresh.ingredient)!!))
+        assertTrue(ShoppingListBuilder.keepsDays(fresh)!! < ShelfLife.CARRY_DAYS)
+        val legacy = kotlinx.serialization.json.Json.decodeFromString<List<ManualStockItem>>("""[{"id":"x","productId":"riz","quantity":500,"addedDay":3,"estimated":true}]""")
+        assertFalse(legacy.first().frozen)
+    }
+
     @Test fun usableUntilLastDay() {
         assertTrue(ShelfLife.usable(13, 100, 113))
         assertFalse(ShelfLife.usable(12, 100, 113))

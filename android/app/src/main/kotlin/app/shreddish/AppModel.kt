@@ -693,14 +693,14 @@ class AppModel(private val context: Context, private val database: ShreddishData
     }
 
     /** Article ajouté ou corrigé (`replacing`) : un reste calculé corrigé devient un article ajouté aujourd'hui. */
-    fun saveStock(productId: String, quantity: Double, estimated: Boolean, replacing: app.shreddish.core.StockEntry?) {
+    fun saveStock(productId: String, quantity: Double, estimated: Boolean, frozen: Boolean, replacing: app.shreddish.core.StockEntry?) {
         scope.launch {
             val today = LocalDate.now().toEpochDay().toInt()
             val items = app.shreddish.data.ManualStockStore.items().toMutableList()
             val previous = replacing?.manualId?.let { id -> items.firstOrNull { it.id == id } }
             if (previous != null) items.remove(previous)
             else replacing?.let { app.shreddish.core.ShoppingListBuilder.lineKey(it.ingredient) }?.let { app.shreddish.data.ManualStockStore.remove(it, today) }
-            items += app.shreddish.core.ManualStockItem(java.util.UUID.randomUUID().toString(), productId, quantity, previous?.addedDay ?: today, estimated)
+            items += app.shreddish.core.ManualStockItem(java.util.UUID.randomUUID().toString(), productId, quantity, previous?.addedDay ?: today, estimated, frozen)
             app.shreddish.data.ManualStockStore.save(items)
             rebuildActiveShopping()
         }

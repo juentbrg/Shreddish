@@ -44,7 +44,7 @@ struct ShoppingListView: View {
             .navigationTitle("Ma liste")
             .toolbar {
                 // Stock tenu à la main (FR-2725), même sans liste : ajouter ce qu'on a déjà avant de planifier.
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         StockView(plan: shownPlan)
                     } label: {

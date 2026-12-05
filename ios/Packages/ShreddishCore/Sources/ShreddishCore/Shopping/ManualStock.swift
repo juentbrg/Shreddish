@@ -11,13 +11,27 @@ public struct ManualStockItem: Codable, Sendable, Equatable, Identifiable {
     public var addedDay: Int
     /// Estimée (paquet à moitié…) plutôt que pesée : montrée « ~ ».
     public var estimated: Bool
+    /// Version surgelée d'un produit frais (haricots verts surgelés) : rayon surgelés, 8 mois de conservation.
+    public var frozen: Bool
 
-    public init(id: UUID = UUID(), productId: String, quantity: Double, addedDay: Int, estimated: Bool) {
+    public init(id: UUID = UUID(), productId: String, quantity: Double, addedDay: Int, estimated: Bool, frozen: Bool = false) {
         self.id = id
         self.productId = productId
         self.quantity = quantity
         self.addedDay = addedDay
         self.estimated = estimated
+        self.frozen = frozen
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        productId = try container.decode(String.self, forKey: .productId)
+        quantity = try container.decode(Double.self, forKey: .quantity)
+        addedDay = try container.decode(Int.self, forKey: .addedDay)
+        estimated = try container.decode(Bool.self, forKey: .estimated)
+        // Articles enregistrés avant l'option : frais.
+        frozen = try container.decodeIfPresent(Bool.self, forKey: .frozen) ?? false
     }
 }
 
@@ -55,14 +69,34 @@ public enum ManualStock {
         defaults.removeObject(forKey: removalsKey)
     }
 
+    /// Produit frais vendu aussi surgelé (légumes, viande, poisson…) : ni produit déjà surgelé, ni produit à la pièce.
+    public static func canFreeze(_ product: PurchaseProduct) -> Bool {
+        product.aisle != .surgeles && product.unit != .piece
+    }
+
+    /// Nom d'un article surgelé : le mot « surgelé » le range sur la ligne surgelée des courses (`AisleClassifier`).
+    public static func frozenName(_ label: String) -> String { "\(label) · surgelé" }
+
+    /// Nom montré dans « Gérer mon stock » : sous la carte Surgelés, sans le mot « surgelé » (déjà dit par le rayon).
+    public static func shelfName(_ name: String, aisle: Aisle) -> String {
+        guard aisle == .surgeles else { return name }
+        let pattern = #"\s*(·\s*)?(?<!\p{L})(surgel|congel)(é|e)e?s?(?!\p{L})"#
+        let trimmed = name.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return name }
+        return trimmed.prefix(1).uppercased() + trimmed.dropFirst()
+    }
+
     /// Article en stock reporté : quantité mangeable et code Ciqual comme les restes (`ShoppingListBuilder.leftovers`),
     /// pour retomber sur la même ligne de courses ; `nil` hors catalogue.
     public static func stockItem(_ item: ManualStockItem, prices: PriceCatalog = .shared) -> StockItem? {
         guard let product = prices.product(id: item.productId), item.quantity > 0,
               let food = prices.purchasedFood(productId: product.id) else { return nil }
         let quantity = product.unit == .piece ? item.quantity : (item.quantity * food.edibleYield).rounded()
+        let frozen = item.frozen && canFreeze(product)
         let ingredient = IngredientDTO(
-            name: product.label, quantity: quantity, unit: product.unit.rawValue, aisle: product.aisle, costEur: 0,
+            name: frozen ? frozenName(product.label) : product.label, quantity: quantity, unit: product.unit.rawValue,
+            aisle: frozen ? .surgeles : product.aisle, costEur: 0,
             pieceG: product.pieceG, foodCode: food.code
         )
         return StockItem(ingredient: ingredient, boughtDay: item.addedDay, manualID: item.id)

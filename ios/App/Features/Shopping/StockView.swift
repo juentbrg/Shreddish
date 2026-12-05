@@ -149,7 +149,9 @@ struct StockRow: Identifiable {
 
     var id: String { entry.manualID?.uuidString ?? "\(index)-\(entry.ingredient.name)" }
     var key: String? { ShoppingListBuilder.lineKey(of: entry.ingredient) }
-    var productId: String? { key.map { String($0.split(separator: "|")[0]) } }
+    var productId: String? { key.map { ShoppingListBuilder.product(ofKey: $0).id } }
+    /// Version surgelée d'un produit frais.
+    var frozen: Bool { key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
     var unit: MeasureUnit { entry.ingredient.measureUnit ?? .g }
 
     /// Quantité telle qu'achetée (avant part comestible), comme on la pèse.
@@ -239,7 +241,7 @@ private struct StockRowView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(row.entry.ingredient.name).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                        Text(ManualStock.shelfName(row.entry.ingredient.name, aisle: row.entry.ingredient.aisle)).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
                         Text(row.manual == nil ? String(localized: "Reste de tes courses") : String(localized: "Ajouté à la main"))
                             .font(Theme.text(.caption))
                             .foregroundStyle(Theme.muted)
@@ -296,6 +298,7 @@ struct StockEditSheet: View {
     @State private var query = ""
     @State private var product: PurchaseProduct?
     @State private var estimated = true
+    @State private var frozen = false
     @State private var exact: Double?
     @State private var packSize: Double = 0
     @State private var fill = 1.0
@@ -323,7 +326,10 @@ struct StockEditSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         guard let product, let quantity = quantity(product) else { return }
-                        save(ManualStockItem(productId: product.id, quantity: quantity, addedDay: 0, estimated: estimated))
+                        save(ManualStockItem(
+                            productId: product.id, quantity: quantity, addedDay: 0, estimated: estimated,
+                            frozen: frozen && ManualStock.canFreeze(product)
+                        ))
                         dismiss()
                     }
                     .disabled(product.flatMap(quantity) == nil)
@@ -379,6 +385,13 @@ struct StockEditSheet: View {
 
     private func quantityCard(_ product: PurchaseProduct) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            if ManualStock.canFreeze(product) {
+                HStack(spacing: 6) {
+                    ChoicePill(title: String(localized: "Frais"), selected: !frozen) { setFrozen(false, product) }
+                    ChoicePill(title: String(localized: "Surgelé"), selected: frozen) { setFrozen(true, product) }
+                        .accessibilityIdentifier("stockFrozen")
+                }
+            }
             HStack(spacing: 6) {
                 ChoicePill(title: String(localized: "Estimée"), selected: estimated) { estimated = true }
                 ChoicePill(title: String(localized: "Exacte"), selected: !estimated) { estimated = false }
@@ -435,14 +448,22 @@ struct StockEditSheet: View {
 
     private func choose(_ candidate: PurchaseProduct) {
         product = candidate
+        frozen = false
         packSize = packSizes(candidate).last ?? 500
         estimated = true
         typing = false
     }
 
+    /// Surgelé : formats des sachets surgelés ; frais : ceux du catalogue.
+    private func setFrozen(_ on: Bool, _ product: PurchaseProduct) {
+        frozen = on
+        if !packSizes(product).contains(packSize) { packSize = packSizes(product).last ?? 500 }
+    }
+
     private func prefill() {
         guard let row, let id = row.productId, let found = PriceCatalog.shared.product(id: id) else { return }
         choose(found)
+        frozen = row.frozen
         estimated = false
         exact = row.purchased
     }
@@ -454,7 +475,8 @@ struct StockEditSheet: View {
 
     /// Formats du catalogue, sinon formats courants.
     private func packSizes(_ product: PurchaseProduct) -> [Double] {
-        product.packs.isEmpty ? [250, 500, 1000] : product.packs
+        if frozen { return ShoppingListBuilder.frozenPacks }
+        return product.packs.isEmpty ? [250, 500, 1000] : product.packs
     }
 
     private func quantity(_ product: PurchaseProduct) -> Double? {

@@ -19,6 +19,30 @@ struct ManualStockTests {
         #expect(ManualStock.entryIndex(addedDay: 25, chainEndDays: ends) == nil)
     }
 
+    /// Haricots verts ajoutés surgelés : ligne surgelée, 8 mois de conservation ; frais : ligne fraîche, vie courte.
+    /// Article enregistré avant l'option : frais.
+    @Test func frozenItemLandsOnTheFrozenLine() throws {
+        let frozen = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "haricots verts", quantity: 750, addedDay: 0, estimated: false, frozen: true)
+        ))
+        let key = try #require(ShoppingListBuilder.lineKey(of: frozen.ingredient))
+        #expect(ShoppingListBuilder.product(ofKey: key) == ("haricots verts", true))
+        #expect(ShoppingListBuilder.keepsDays(of: frozen) == ShelfLife.frozenDays)
+        #expect(ManualStock.shelfName(frozen.ingredient.name, aisle: frozen.ingredient.aisle) == "Haricots verts")
+        #expect(ManualStock.shelfName("Épinards surgelés hachés", aisle: .surgeles) == "Épinards hachés")
+        #expect(ManualStock.shelfName("Mélange de légumes surgelés", aisle: .surgeles) == "Mélange de légumes")
+        #expect(ManualStock.shelfName("Surgelé", aisle: .surgeles) == "Surgelé")
+        #expect(ManualStock.shelfName("Haricots verts · surgelé", aisle: .fruitsLegumes) == "Haricots verts · surgelé")
+        let fresh = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "haricots verts", quantity: 750, addedDay: 0, estimated: false)
+        ))
+        #expect(ShoppingListBuilder.product(ofKey: try #require(ShoppingListBuilder.lineKey(of: fresh.ingredient))) == ("haricots verts", false))
+        #expect(try #require(ShoppingListBuilder.keepsDays(of: fresh)) < ShelfLife.carryDays)
+        let legacy = #"[{"id":"\#(UUID().uuidString)","productId":"riz","quantity":500,"addedDay":3,"estimated":true}]"#
+        let decoded = try JSONDecoder().decode([ManualStockItem].self, from: Data(legacy.utf8))
+        #expect(decoded.first?.frozen == false)
+    }
+
     /// Paquet sec entamé de la semaine type (gardé au moins 60 jours).
     func dryLine(_ context: ModelContext, _ targets: NutritionTargets) throws -> ShoppingLine {
         let probe = try PlanStore.saveWeek(
