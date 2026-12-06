@@ -1,6 +1,14 @@
+<div class="stores">
 {%- match page.site.app_store_url -%}
 {%- when Some with (url) -%}
 <a class="cta" href="{{ url }}" rel="noopener">{% call icons::icon("apple") %}<span>Télécharger sur l'App Store</span></a>
 {%- when None -%}
 <span class="cta cta-soon">{% call icons::icon("apple") %}<span>Bientôt sur l'App Store</span></span>
 {%- endmatch -%}
+{%- match page.site.play_store_url -%}
+{%- when Some with (url) -%}
+<a class="cta" href="{{ url }}" rel="noopener">{% call icons::icon("play") %}<span>Disponible sur Google Play</span></a>
+{%- when None -%}
+<span class="cta cta-soon">{% call icons::icon("play") %}<span>Bientôt sur Google Play</span></span>
+{%- endmatch -%}
+</div>

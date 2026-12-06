@@ -1,100 +1,249 @@
 {% extends "site/base.html" %}
 {% import "site/icons.html" as icons %}
+{% import "site/app.html" as app %}
 {% block head %}
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shreddish",
-   "operatingSystem": "iOS", "applicationCategory": "HealthApplication", "inLanguage": ["fr", "en", "es", "de", "it"],
+   "operatingSystem": "iOS, Android", "applicationCategory": "HealthApplication", "inLanguage": ["fr", "en", "es", "de", "it"],
    "description": "{{ page.description }}", "url": "{{ page.canonical() }}", "image": "{{ page.site.url }}/static/og.png",
    "offers": [{"@type": "Offer", "price": "7.99", "priceCurrency": "EUR", "name": "Mensuel"},
               {"@type": "Offer", "price": "49.99", "priceCurrency": "EUR", "name": "Annuel"}]}
   </script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-    {"@type": "Question", "name": "Shreddish remplace-t-il un nutritionniste ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical."}},
-    {"@type": "Question", "name": "Faut-il créer un compte ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton iPhone."}},
-    {"@type": "Question", "name": "Combien coûte Shreddish ?", "acceptedAnswer": {"@type": "Answer", "text": "7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer."}},
-    {"@type": "Question", "name": "Comment résilier ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans les réglages de ton identifiant Apple, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer."}}
+    {"@type": "Question", "name": "Shreddish remplace-t-il un nutritionniste ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical."}},
+    {"@type": "Question", "name": "Faut-il créer un compte ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton téléphone."}},
+    {"@type": "Question", "name": "Combien coûte Shreddish ?", "acceptedAnswer": {"@type": "Answer", "text": "7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer."}},
+    {"@type": "Question", "name": "Comment résilier ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans les réglages de ton identifiant Apple ou dans Google Play, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer."}}
   ]}
   </script>
 {% endblock %}
 {% block content %}
+    <div class="progress" aria-hidden="true"></div>
     <section class="hero">
+      <div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap hero-in">
         <div class="hero-text">
-          <p class="eyebrow">Pour iPhone et Apple Watch</p>
-          <h1>Ta semaine de repas, calée sur tes macros.</h1>
-          <p class="lead">Shreddish compose sept jours de menus qui tiennent tes calories et tes protéines, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
-          <div class="hero-actions">
+          <p class="eyebrow rise">Pour iPhone, Apple Watch et Android</p>
+          <h1 class="words"><span>Ta</span> <span>semaine</span> <span>de</span> <span>repas,</span> <em><span>calée</span> <span>sur</span> <span>tes</span> <span>macros.</span></em></h1>
+          <p class="lead rise r2">Shreddish compose sept jours de menus qui tiennent tes calories et tes protéines, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
+          <div class="hero-actions rise r3">
             {% include "site/store_button.html" %}
-            <span class="muted small">7 jours gratuits, sans engagement</span>
+            <span class="muted small hint">7 jours gratuits, sans engagement</span>
           </div>
+          <ul class="trust rise r4">
+            <li>{% call icons::icon("lock") %}Aucun compte</li>
+            <li>{% call icons::icon("check") %}Aucune publicité</li>
+            <li>{% call icons::icon("users") %}Tout le foyer</li>
+          </ul>
         </div>
-        <figure class="mock" aria-label="Exemple de journée composée par Shreddish">
-          <div class="mock-head"><b>Lundi</b><span>2 140 kcal · 162 g protéines</span></div>
-          <ol class="meals">
-            <li><span class="dot d1"></span><div><b>Overnight oats, skyr et framboises</b><small>Petit-déjeuner · 520 kcal</small></div></li>
-            <li><span class="dot d2"></span><div><b>Poulet rôti, riz basmati, brocolis</b><small>Déjeuner · 690 kcal</small></div></li>
-            <li><span class="dot d3"></span><div><b>Fromage blanc, amandes</b><small>Collation · 240 kcal</small></div></li>
-            <li><span class="dot d4"></span><div><b>Saumon, patate douce, haricots verts</b><small>Dîner · 690 kcal</small></div></li>
-          </ol>
-          <div class="macros" role="img" aria-label="Répartition : protéines 30 %, glucides 45 %, lipides 25 %">
-            <span class="m-p"></span><span class="m-c"></span><span class="m-f"></span>
+
+        <figure class="stage" aria-label="Écran Journal de Shreddish : les repas du jour cochés font monter les calories mangées">
+          <div class="phone phone-hero">
+            <div class="ph-screen">
+              {% call app::status() %}
+              <div class="ph-body">
+                <div class="ph-title">Journal</div>
+                <div class="ph-days">
+                  <span class="on"><small>DIM</small>6</span><span><small>LUN</small>7</span><span><small>MAR</small>8</span><span><small>MER</small>9</span><span><small>JEU</small>10</span><span><small>VEN</small>11</span><span><small>SAM</small>12</span>
+                </div>
+                <div class="ph-card eaten">
+                  <div class="ph-row"><span class="ph-label">Mangé aujourd'hui</span><span class="ph-pill ok">Dans la cible</span></div>
+                  <p class="ph-big"><b class="kcal"></b><span> / 1 819 kcal</span></p>
+                  <div class="ph-track"><i class="fill-kcal"></i></div>
+                  <div class="ph-macros">
+                    <div class="mt p"><span>Protéines</span><b>152 g</b><div class="ph-track"><i></i></div></div>
+                    <div class="mt c"><span>Glucides</span><b>159 g</b><div class="ph-track"><i></i></div></div>
+                    <div class="mt f"><span>Lipides</span><b>64 g</b><div class="ph-track"><i></i></div></div>
+                  </div>
+                </div>
+                <div class="ph-row ph-sub"><b>Repas du jour</b><span class="eaten-count"></span></div>
+                <ul class="ph-checks">
+                  <li><i class="tick"></i><div><b>Porridge, skyr et myrtilles</b><small>08:00 · Petit-déjeuner · 458 kcal</small></div></li>
+                  <li><i class="tick"></i><div><b>Poulet rôti, riz et brocolis</b><small>12:30 · Déjeuner · 612 kcal</small></div></li>
+                  <li><i class="tick"></i><div><b>Fromage blanc et amandes</b><small>17:00 · Collation · 284 kcal</small></div></li>
+                  <li><i class="tick"></i><div><b>Saumon, patate douce, haricots</b><small>20:00 · Dîner · 465 kcal</small></div></li>
+                </ul>
+              </div>
+              {% call app::tabbar("journal") %}
+            </div>
           </div>
-          <div class="legend"><span><i class="m-p"></i>Protéines</span><span><i class="m-c"></i>Glucides</span><span><i class="m-f"></i>Lipides</span></div>
-          <figcaption class="muted small">Exemple illustratif.</figcaption>
+          <div class="float f-cart" aria-hidden="true">
+            <span class="f-icon">{% call icons::icon("cart") %}</span>
+            <div><small>Courses de la semaine</small><b>62,40 €</b></div>
+          </div>
+          <div class="float f-ring" aria-hidden="true">
+            <span class="ring"><b>152 g</b></span>
+            <div><small>Protéines du jour</small><b>Objectif atteint</b></div>
+          </div>
+          <div class="float f-recipe" aria-hidden="true">
+            <span class="f-icon">{% call icons::icon("clock") %}</span>
+            <div><small>Recette du soir</small><b>Prête en 20 min</b></div>
+          </div>
+          <figcaption class="muted small">Écran de l'app, exemple illustratif.</figcaption>
         </figure>
       </div>
     </section>
 
-    <section class="steps wrap" aria-labelledby="comment">
-      <h2 id="comment">Comment ça marche</h2>
-      <ol class="step-list">
-        <li><b>1</b><h3>Tes cibles</h3><p>Âge, taille, poids, activité et objectif : Shreddish calcule tes calories et tes macros (Mifflin-St Jeor).</p></li>
-        <li><b>2</b><h3>Ta semaine</h3><p>Sept jours de repas variés selon tes goûts, tes allergies, ton budget et ton temps de cuisine.</p></li>
-        <li><b>3</b><h3>Tes courses</h3><p>Une liste par rayon, quantités en paquets entiers, coût estimé de la semaine.</p></li>
-      </ol>
+    <section class="story wrap" aria-labelledby="comment">
+      <p class="eyebrow center reveal">Comment ça marche</p>
+      <h2 id="comment" class="reveal">De tes cibles à ton caddie, en trois écrans.</h2>
+      <div class="story-grid">
+
+      <article class="chapter">
+        <div class="chapter-text reveal t1">
+          <b class="num">1</b>
+          <h3>Tes cibles, calculées pour toi</h3>
+          <p>Âge, taille, poids, activité et objectif : Shreddish calcule tes calories et tes macros (Mifflin-St Jeor), puis les affine avec tes pesées quand le corps ne suit pas la théorie.</p>
+          <ul class="ticks"><li>{% call icons::icon("check") %}Sèche, maintien ou prise de masse</li><li>{% call icons::icon("check") %}Calibration sur tes pesées</li></ul>
+        </div>
+        <div class="phone reveal ph1" aria-hidden="true">
+          <div class="ph-screen">
+            {% call app::status() %}
+            <div class="ph-body">
+              <div class="ph-title">Mon profil</div>
+              <div class="ph-card">
+                <div class="ph-row"><span class="ph-label">Sèche · cible par jour</span><span class="ph-pill">−20 %</span></div>
+                <p class="ph-big"><b>1 819</b><span> kcal</span></p>
+                <div class="tri grow"><i class="p"></i><i class="c"></i><i class="f"></i></div>
+                <div class="ph-macros">
+                  <div class="mt p"><span>Protéines</span><b>152 g</b></div>
+                  <div class="mt c"><span>Glucides</span><b>159 g</b></div>
+                  <div class="mt f"><span>Lipides</span><b>64 g</b></div>
+                </div>
+              </div>
+              <div class="ph-card ph-row"><div><span class="ph-label">Poids</span><p class="ph-mid">80 kg</p></div><span class="ph-btn">Peser</span></div>
+              <div class="ph-tiles">
+                <div class="ph-card"><i class="ti w">{% call icons::icon("user") %}</i><b>Modifier mon profil</b><small>180 cm · 30 ans</small></div>
+                <div class="ph-card"><i class="ti g">{% call icons::icon("trend") %}</i><b>Mes progrès</b><small>Pesées, photos</small></div>
+                <div class="ph-card"><i class="ti c">{% call icons::icon("target") %}</i><b>Ajuster les macros</b><small>Protéines, lipides</small></div>
+                <div class="ph-card"><i class="ti b">{% call icons::icon("scale") %}</i><b>Calibration</b><small>Auto, par les pesées</small></div>
+              </div>
+              <div class="ph-card ph-row"><div><span class="ph-label">Dépense estimée</span><p class="ph-mid">2 274 kcal</p></div><span class="ph-pill ok">Calibrée</span></div>
+            </div>
+            {% call app::tabbar("profil") %}
+          </div>
+        </div>
+      </article>
+
+      <article class="chapter flip">
+        <div class="chapter-text reveal t2">
+          <b class="num">2</b>
+          <h3>Ta semaine, composée en une minute</h3>
+          <p>Sept jours de repas variés selon tes goûts, tes allergies, ton budget et ton temps de cuisine. Chaque jour est vérifié contre tes cibles avant d'arriver dans ton planning.</p>
+          <ul class="ticks"><li>{% call icons::icon("check") %}Un repas ne te plaît pas : remplacé en un geste</li><li>{% call icons::icon("check") %}Recettes pas à pas ou batch cooking du week-end</li></ul>
+        </div>
+        <div class="phone reveal ph2" aria-hidden="true">
+          <div class="ph-screen">
+            {% call app::status() %}
+            <div class="ph-body">
+              <div class="ph-title">Ma semaine</div>
+              <div class="ph-card ph-week"><i class="ph-round">{% call icons::icon("chevron") %}</i><div><small>Semaine en cours</small><b>6 déc. → 12 déc.</b></div><i class="ph-round add">{% call icons::icon("plus") %}</i></div>
+              <div class="ph-days cycle">
+                <span><small>DIM</small>6</span><span><small>LUN</small>7</span><span><small>MAR</small>8</span><span><small>MER</small>9</span><span><small>JEU</small>10</span><span><small>VEN</small>11</span><span><small>SAM</small>12</span>
+              </div>
+              <div class="ph-card">
+                <div class="ph-row"><span class="ph-label">Prévu ce jour</span><span class="ph-pill ok">Dans la cible</span></div>
+                <p class="ph-big"><b>1 819</b><span> kcal</span></p>
+                <div class="tri"><i class="p"></i><i class="c"></i><i class="f"></i></div>
+              </div>
+              <div class="ph-row ph-sub"><b>Au menu</b><span>9,40 € la journée</span></div>
+              <ul class="ph-meals">
+                <li><i class="mi w">{% call icons::icon("sunrise") %}</i><div><small>08:00 · Petit-déjeuner</small><b>Porridge, skyr et myrtilles</b><span>458 kcal · 10 min · 2,05 €</span></div></li>
+                <li><i class="mi g">{% call icons::icon("sun") %}</i><div><small>12:30 · Déjeuner</small><b>Poulet rôti, riz et brocolis</b><span>612 kcal · 25 min · 3,10 €</span></div></li>
+                <li><i class="mi r">{% call icons::icon("carrot") %}</i><div><small>17:00 · Collation</small><b>Fromage blanc et amandes</b><span>284 kcal · 2 min · 1,15 €</span></div></li>
+                <li><i class="mi v">{% call icons::icon("moon") %}</i><div><small>20:00 · Dîner</small><b>Saumon, patate douce, haricots</b><span>465 kcal · 20 min · 3,10 €</span></div></li>
+              </ul>
+            </div>
+            {% call app::tabbar("semaine") %}
+          </div>
+        </div>
+      </article>
+
+      <article class="chapter">
+        <div class="chapter-text reveal t3">
+          <b class="num">3</b>
+          <h3>Tes courses, chiffrées au centime près</h3>
+          <p>Une liste par rayon, quantités en paquets entiers, coût estimé de la semaine. Tu coches en magasin, Shreddish garde le reste en stock pour la suite.</p>
+          <ul class="ticks"><li>{% call icons::icon("check") %}Budget suivi avec la marge que tu choisis</li><li>{% call icons::icon("check") %}Achats malins proposés, jamais imposés</li></ul>
+        </div>
+        <div class="phone reveal ph3 android" aria-hidden="true">
+          <div class="ph-screen">
+            {% call app::status() %}
+            <div class="ph-body">
+              <div class="ph-title">Ma liste</div>
+              <p class="ph-note">Du dimanche 6 au samedi 12 déc. · 14 articles</p>
+              <div class="ph-card">
+                <div class="ph-row"><span class="ph-label">Ticket estimé</span><span class="ph-pill ok">Dans le budget</span></div>
+                <p class="ph-big"><b>62,40 €</b></p>
+                <div class="ph-track budget"><i></i><em></em></div>
+                <div class="ph-legend"><span><i class="lp"></i>Budget 70 €</span><span><i class="lc"></i>Tolérance 77 €</span></div>
+              </div>
+              <div class="ph-card ph-list">
+                <div class="ph-row ph-aisle"><b><i class="dot-r"></i>Viande et poisson</b><span class="aisle-count"></span></div>
+                <ul class="shop">
+                  <li><i class="tick"></i><div><b>Filets de poulet</b><small>2 × 600 g</small></div><span>12,90 €</span></li>
+                  <li><i class="tick"></i><div><b>Pavés de saumon</b><small>2 × 250 g</small></div><span>9,80 €</span></li>
+                  <li><i class="tick"></i><div><b>Œufs plein air</b><small>1 × 12</small></div><span>3,45 €</span></li>
+                </ul>
+                <div class="ph-row ph-aisle"><b><i class="dot-g"></i>Fruits et légumes</b><span>0 sur 4</span></div>
+                <ul class="shop still">
+                  <li><i class="tick"></i><div><b>Brocolis</b><small>1 kg</small></div><span>2,60 €</span></li>
+                  <li><i class="tick"></i><div><b>Patates douces</b><small>1,5 kg</small></div><span>3,90 €</span></li>
+                </ul>
+              </div>
+              <div class="ph-card ph-row"><div><span class="ph-label">Reste à acheter</span><p class="ph-mid">36,25 €</p></div><span class="ph-pill">Stock gardé</span></div>
+            </div>
+            {% call app::tabbar("courses") %}
+          </div>
+        </div>
+      </article>
+      </div>
+      <p class="muted small center">Écrans de l'app sur iPhone et Android, exemples illustratifs.</p>
     </section>
 
     <section class="features wrap" id="fonctionnalites" aria-labelledby="fonctions">
-      <h2 id="fonctions">Tout ce qu'il faut pour tenir le cap</h2>
+      <p class="eyebrow center reveal">Fonctionnalités</p>
+      <h2 id="fonctions" class="reveal">Tout ce qu'il faut pour tenir le cap</h2>
       <div class="grid">
-        <article>{% call icons::icon("target") %}<h3>Macros respectées</h3><p>Chaque jour vérifié contre tes cibles : un repas qui déborde est corrigé avant d'arriver dans ton planning.</p></article>
-        <article>{% call icons::icon("cart") %}<h3>Courses chiffrées</h3><p>Paquets entiers, achats malins proposés, budget de la semaine suivi avec une marge que tu choisis.</p></article>
-        <article>{% call icons::icon("chef") %}<h3>Recettes et batch cooking</h3><p>Pas à pas pour chaque plat, ou une séance de cuisine le week-end pour toute la semaine.</p></article>
-        <article>{% call icons::icon("users") %}<h3>Tout le foyer</h3><p>Portions et courses pour chaque membre du foyer, avec un seul abonnement.</p></article>
-        <article>{% call icons::icon("trend") %}<h3>Calibré sur tes pesées</h3><p>Tes pesées affinent ta dépense réelle : les cibles s'ajustent quand le corps ne suit pas la théorie.</p></article>
-        <article>{% call icons::icon("watch") %}<h3>Au poignet</h3><p>Calories et protéines restantes, repas du jour : tout sur Apple Watch. Et Apple Santé si tu l'actives.</p></article>
+        <article class="reveal">{% call icons::icon("target") %}<h3>Macros respectées</h3><p>Chaque jour vérifié contre tes cibles : un repas qui déborde est corrigé avant d'arriver dans ton planning.</p></article>
+        <article class="reveal">{% call icons::icon("cart") %}<h3>Courses chiffrées</h3><p>Paquets entiers, achats malins proposés, budget de la semaine suivi avec une marge que tu choisis.</p></article>
+        <article class="reveal">{% call icons::icon("chef") %}<h3>Recettes et batch cooking</h3><p>Pas à pas pour chaque plat, ou une séance de cuisine le week-end pour toute la semaine.</p></article>
+        <article class="reveal">{% call icons::icon("users") %}<h3>Tout le foyer</h3><p>Portions et courses pour chaque membre du foyer, avec un seul abonnement.</p></article>
+        <article class="reveal">{% call icons::icon("trend") %}<h3>Calibré sur tes pesées</h3><p>Tes pesées affinent ta dépense réelle : les cibles s'ajustent quand le corps ne suit pas la théorie.</p></article>
+        <article class="reveal">{% call icons::icon("watch") %}<h3>Au poignet</h3><p>Avec l'iPhone, calories et protéines restantes et repas du jour sur Apple Watch. Et Apple Santé si tu l'actives.</p></article>
       </div>
     </section>
 
     <section class="privacy-band">
-      <div class="wrap band-in">
-        {% call icons::icon("lock") %}
+      <div class="wrap band-in reveal">
+        <span class="band-icon">{% call icons::icon("lock") %}</span>
         <div>
-          <h2>Tes données restent sur ton iPhone</h2>
+          <h2>Tes données restent sur ton téléphone</h2>
           <p>Aucun compte, aucune publicité, aucun traceur. Seules tes cibles et tes préférences partent vers l'IA qui compose les menus, avec ton accord. <a href="/confidentialite">Lire la politique de confidentialité</a></p>
         </div>
       </div>
     </section>
 
     <section class="pricing wrap" id="tarifs" aria-labelledby="prix">
-      <h2 id="prix">Un prix, tout le foyer</h2>
-      <p class="muted center">Essai gratuit de 7 jours, puis l'une des deux formules. Résiliable à tout moment.</p>
+      <p class="eyebrow center reveal">Tarifs</p>
+      <h2 id="prix" class="reveal">Un prix, tout le foyer</h2>
+      <p class="muted center">Essai gratuit de 7 jours, puis l'une des deux formules. Résiliable à tout moment.</p>
       <div class="plans">
-        <article class="plan">
+        <article class="plan reveal">
           <h3>Mensuel</h3>
-          <p class="price"><b>7,99 €</b> par mois</p>
+          <p class="price"><b>7,99 €</b> par mois</p>
           <ul>
             <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
             <li>{% call icons::icon("check") %}Tout le foyer</li>
             <li>{% call icons::icon("check") %}Sans engagement</li>
           </ul>
         </article>
-        <article class="plan plan-best">
-          <p class="badge">−47 %</p>
+        <article class="plan plan-best reveal">
+          <p class="badge">−47 %</p>
           <h3>Annuel</h3>
-          <p class="price"><b>49,99 €</b> par an</p>
-          <p class="muted small">soit 4,17 € par mois, 47 % de moins que le mensuel</p>
+          <p class="price"><b>49,99 €</b> par an</p>
+          <p class="muted small">soit 4,17 € par mois, 47 % de moins que le mensuel</p>
           <ul>
             <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
             <li>{% call icons::icon("check") %}Tout le foyer</li>
@@ -102,20 +251,23 @@
           </ul>
         </article>
       </div>
-      <p class="muted small center">Prix TTC en France. Paiement et résiliation via ton identifiant Apple.</p>
+      <p class="muted small center">Prix TTC en France. Paiement et résiliation via l'App Store ou Google Play.</p>
     </section>
 
     <section class="faq wrap" aria-labelledby="questions">
-      <h2 id="questions">Questions fréquentes</h2>
-      <details><summary>Shreddish remplace-t-il un nutritionniste ?</summary><p>Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, mineur, ou si ta santé dépend de ton alimentation.</p></details>
-      <details><summary>Faut-il créer un compte ?</summary><p>Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton iPhone.</p></details>
-      <details><summary>Combien coûte Shreddish ?</summary><p>7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer.</p></details>
-      <details><summary>Comment résilier ?</summary><p>Dans les réglages de ton identifiant Apple, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer.</p></details>
+      <h2 id="questions" class="reveal">Questions fréquentes</h2>
+      <details><summary>Shreddish remplace-t-il un nutritionniste ?</summary><p>Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, mineur, ou si ta santé dépend de ton alimentation.</p></details>
+      <details><summary>Faut-il créer un compte ?</summary><p>Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton téléphone.</p></details>
+      <details><summary>Combien coûte Shreddish ?</summary><p>7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer.</p></details>
+      <details><summary>Comment résilier ?</summary><p>Dans les réglages de ton identifiant Apple ou dans Google Play, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer.</p></details>
       <p><a href="/aide">Toutes les questions et le contact</a></p>
     </section>
 
     <section class="final wrap">
-      <h2>Ta prochaine semaine est prête en une minute.</h2>
-      {% include "site/store_button.html" %}
+      <div class="final-card reveal">
+        <h2>Ta prochaine semaine est prête en une minute.</h2>
+        <p>Sept jours de menus, les recettes et la liste de courses. Il ne te reste qu'à cuisiner.</p>
+        {% include "site/store_button.html" %}
+      </div>
     </section>
 {% endblock %}

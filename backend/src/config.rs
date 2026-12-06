@@ -177,6 +177,8 @@ pub struct SiteConfig {
     pub url: String,
     pub contact_email: Option<String>,
     pub app_store_url: Option<String>,
+    /// Fiche Google Play (`SITE_PLAY_STORE_URL`) ; absente : « Bientôt sur Google Play ».
+    pub play_store_url: Option<String>,
     /// Éditeur : nom, statut, adresse, une information par ligne (`\n` accepté dans la variable).
     pub publisher: Option<String>,
     /// Directeur de la publication.
@@ -222,6 +224,7 @@ impl SiteConfig {
                 .to_owned(),
             contact_email: read("SITE_CONTACT_EMAIL"),
             app_store_url: read("SITE_APP_STORE_URL"),
+            play_store_url: read("SITE_PLAY_STORE_URL"),
             publisher: read("SITE_PUBLISHER").map(|v| unbreakable(&v)),
             director: read("SITE_DIRECTOR"),
             host: read("SITE_HOST").map(|v| unbreakable(&v)),

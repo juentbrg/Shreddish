@@ -39,7 +39,17 @@ async fn pages_are_indexable_and_locked_down() {
         assert!(body.contains(r#"<meta name="description""#));
         assert!(!body.contains("noindex"));
         let csp = headers["content-security-policy"].to_str().unwrap();
-        assert!(csp.contains("default-src 'none'") && !csp.contains("script-src"));
+        // Un seul script, local (FR-2907) : ni script en ligne ni extérieur.
+        assert!(csp.contains("default-src 'none'") && csp.contains("script-src 'self';"));
+        assert!(!csp.contains("unsafe") && !csp.contains("connect-src"));
+        assert!(body.contains(r#"<script src="/static/smooth.js?v="#));
+        for script in body.split("<script").skip(1) {
+            assert!(
+                script.starts_with(r#" type="application/ld+json">"#)
+                    || script.starts_with(r#" src="/static/smooth.js?v="#),
+                "{path}: script inattendu"
+            );
+        }
         assert_eq!(headers["x-frame-options"], "DENY");
         assert!(headers.get("set-cookie").is_none());
     }
@@ -63,6 +73,10 @@ async fn sitemap_robots_and_assets() {
             .unwrap()
             .contains("max-age=604800")
     );
+    let (status, headers, script) = get(&app, "/static/smooth.js").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "text/javascript; charset=utf-8");
+    assert!(!script.contains("fetch(") && !script.contains("Storage") && !script.contains("cookie"));
     assert_eq!(
         get(&app, "/static/../Cargo.toml").await.0,
         StatusCode::NOT_FOUND
@@ -78,5 +92,8 @@ async fn missing_legal_details_are_flagged() {
     assert!(body.contains("identité de l'éditeur à compléter"));
     assert!(body.contains("hébergeur à compléter"));
     let (_, _, home) = get(&app, "/").await;
-    assert!(home.contains("Bientôt sur l'App Store"));
+    assert!(home.contains("Bientôt sur l'App Store") && home.contains("Bientôt sur Google Play"));
+    // Écrans de l'app recréés en HTML (FR-2906) : aucun style en ligne, interdit par la CSP.
+    assert!(home.contains("phone-hero") && home.contains("Écran de l'app, exemple illustratif."));
+    assert!(!home.contains("style=") && !home.contains("<style"));
 }

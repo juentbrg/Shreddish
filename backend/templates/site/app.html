@@ -1,0 +1,10 @@
+{# Éléments communs des écrans de l'app recréés (barre d'état, barre d'onglets), décoratifs. #}
+{% import "site/icons.html" as icons %}
+{% macro status() %}<div class="ph-status" aria-hidden="true"><b>9:41</b><i class="ph-island"></i><span class="ph-sys"><i></i><i></i><i></i></span></div>{% endmacro %}
+{% macro tabbar(active) %}<nav class="ph-tabs" aria-hidden="true">
+<span class="{% if active == "semaine" %}on{% endif %}">{% call icons::icon("calendar") %}Semaine</span>
+<span class="{% if active == "journal" %}on{% endif %}">{% call icons::icon("journal") %}Journal</span>
+<span class="{% if active == "courses" %}on{% endif %}">{% call icons::icon("cart") %}Courses</span>
+<span>{% call icons::icon("bookmark") %}Recettes</span>
+<span class="{% if active == "profil" %}on{% endif %}">{% call icons::icon("user") %}Profil</span>
+</nav>{% endmacro %}

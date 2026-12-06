@@ -27,7 +27,7 @@ const PAGES: [(&str, &str); 5] = [
 ];
 
 /// Version des fichiers statiques (cache des navigateurs).
-const ASSETS: &str = "1";
+const ASSETS: &str = "6";
 
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
@@ -125,7 +125,7 @@ async fn home(State(state): State<AppState>) -> Response {
             "/",
             "Shreddish : menus de la semaine calés sur tes macros",
             "Shreddish compose ta semaine de repas selon tes cibles de calories et de macros, avec les recettes \
-             et la liste de courses au prix réel. Pour tout le foyer, sur iPhone et Apple Watch.",
+             et la liste de courses au prix réel. Pour tout le foyer, sur iPhone, Apple Watch et Android.",
         ),
     })
 }
@@ -217,6 +217,10 @@ async fn asset(Path(file): Path<String>) -> Response {
             "text/css; charset=utf-8",
             include_bytes!("../static/site.css"),
         ),
+        "smooth.js" => (
+            "text/javascript; charset=utf-8",
+            include_bytes!("../static/smooth.js"),
+        ),
         "DMSans.ttf" => ("font/ttf", include_bytes!("../static/fonts/DMSans.ttf")),
         "BricolageGrotesque.ttf" => (
             "font/ttf",
@@ -239,7 +243,7 @@ async fn asset(Path(file): Path<String>) -> Response {
         .into_response()
 }
 
-/// En-têtes du site : aucune ressource extérieure, aucun script, pas d'affichage dans un cadre ; pages en cache
+/// En-têtes du site : aucune ressource extérieure, seul script `smooth.js` (local), pas d'affichage dans un cadre ; pages en cache
 /// court (contenu statique, mentions modifiables par configuration).
 async fn headers(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
@@ -250,7 +254,7 @@ async fn headers(request: Request, next: Next) -> Response {
     set(
         headers,
         CONTENT_SECURITY_POLICY,
-        "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'none'; \
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'none'; \
          frame-ancestors 'none'; base-uri 'none'",
     );
     set(headers, X_FRAME_OPTIONS, "DENY");
