@@ -94,7 +94,7 @@ async fn missing_legal_details_are_flagged() {
     let (_, _, home) = get(&app, "/").await;
     assert!(home.contains("Bientôt sur l'App Store") && home.contains("Bientôt sur Google Play"));
     // Écrans de l'app recréés en HTML (FR-2906) : aucun style en ligne, interdit par la CSP.
-    assert!(home.contains("phone-hero") && home.contains("Écran de l'app, exemple illustratif."));
+    assert!(home.contains("phone-hero"));
     assert!(!home.contains("style=") && !home.contains("<style"));
 }
 

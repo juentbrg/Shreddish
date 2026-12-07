@@ -29,7 +29,7 @@ const PAGES: [(&str, &str); 5] = [
 ];
 
 /// Version des fichiers statiques (cache des navigateurs).
-const ASSETS: &str = "14";
+const ASSETS: &str = "15";
 
 /// Titre et description de l'accueil : mots-clés en tête, essai gratuit visible dans les résultats.
 const HOME_TITLE: &str = "Menus de la semaine selon tes macros, 7 jours gratuits · Shreddish";

@@ -25,8 +25,8 @@ d'accueil lisible par les moteurs, sans JavaScript.
 - FR-2905 Boutons App Store et Google Play : liens `SITE_APP_STORE_URL` et `SITE_PLAY_STORE_URL`, sinon « Bientôt sur
   l'App Store » et « Bientôt sur Google Play ». Textes valables sur iPhone et Android (téléphone, App Store ou Google Play).
 - FR-2906 Accueil animé (2026-12-06) : écrans de l'app (Journal, Profil, Semaine, Liste) recréés en HTML et CSS
-  avec les couleurs et polices de l'app (Liste dans un cadre Android), données d'exemple signalées « exemple
-  illustratif » ; animations en CSS seul : repas cochés qui remplissent les jauges sur place, articles cochés, jour
+  avec les couleurs et polices de l'app (Liste dans un cadre Android), données d'exemple
+  sans légende (écrans fidèles à l'app), chiffre du calcul de cibles accompagné de son profil d'exemple ; animations en CSS seul : repas cochés qui remplissent les jauges sur place, articles cochés, jour
   sélectionné ; là où `animation-timeline` existe, barre de progression de lecture, apparitions au défilement et,
   sur grand écran, récit épinglé (téléphone fixe dont l'écran change au rythme du texte, `timeline-scope`). Mouvement réduit ou navigateur sans ces
   fonctions : écrans dans leur état final, tout visible. Aucun style en ligne (CSP `style-src 'self'`).
