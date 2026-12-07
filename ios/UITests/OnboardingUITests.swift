@@ -171,6 +171,29 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Étape 1 sur 4"].waitForExistence(timeout: 2))
     }
 
+    /// Spec 017 : écran d'achat en trois niveaux, un seul « J'ai un code » (code promo App Store), aucun code
+    /// d'invitation ; conditions et confidentialité en pied.
+    func testPaywallSingleCodeEntry() {
+        let app = launch()
+        onboard(app)
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
+        app.buttons["settings"].tap()
+        let subscription = app.buttons["subscriptionSettings"]
+        reveal(subscription, in: app)
+        subscription.tap()
+        app.buttons["openPaywall"].tap()
+        XCTAssertTrue(app.buttons["Plus tard"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        Self.saveScreenshot(app, name: "paywall-top")
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.6)
+        Self.saveScreenshot(app, name: "paywall-bottom")
+        XCTAssertTrue(app.buttons["paywallCode"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["restorePurchases"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["paywallLegal"].exists)
+        XCTAssertFalse(app.buttons["inviteFromPaywall"].exists)
+    }
+
     /// Spec 007 : valeurs d'un complément selon sa nature (whey à macros, créatine en dose).
     func testSupplementProteinPerServing() {
         let app = launch()

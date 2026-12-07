@@ -666,8 +666,6 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             Box(Modifier) {
                 app.shreddish.ui.settings.PaywallScreen(
                     model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back,
-                    // Feuille remplacée par l'écran de saisie (retour : là où l'action IA a été demandée).
-                    openInvite = if (model.serverMode) ({ nav.navigate(Route.INVITE) { popUpTo(Route.PAYWALL) { inclusive = true } } }) else null,
                 )
             }
         }

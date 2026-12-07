@@ -50,6 +50,8 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
 - FR-3110 Apps : Réglages → « Code d'invitation » : saisie, activation, fin d'accès affichée. Accès IA en mode
   serveur : abonnement de la boutique ou code actif. Refus du serveur traduits : accès requis (invitation ou
   abonnement), quota du jour atteint (heure de remise à zéro), service IA indisponible.
+  Écran d'achat : plus de lien vers le code d'invitation (2026-12-07), Réglages seulement ; codes d'invitation
+  retirés avant la sortie publique (règle App Store 3.1.1).
 
 ## Critères de succès
 - SC-3101 Deux activations concurrentes du même code depuis deux installations : une seule réussit (test sur

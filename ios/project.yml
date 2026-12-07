@@ -179,6 +179,9 @@ schemes:
       targets:
         Shreddish: all
         UITests: [test]
+    run:
+      config: Debug
+      storeKitConfiguration: App/Resources/Shreddish.storekit
     test:
       config: Debug
       targets:

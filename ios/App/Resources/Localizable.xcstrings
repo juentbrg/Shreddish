@@ -473,58 +473,30 @@
         }
       }
     },
-    "%@ par an": {
+    "%@ par an. Résiliable à tout moment.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ pro Jahr"
+            "value": "%@ pro Jahr. Jederzeit kündbar."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per year"
+            "value": "%@ per year. Cancel anytime."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ al año"
+            "value": "%@ al año. Cancela cuando quieras."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ all'anno"
-          }
-        }
-      }
-    },
-    "%@ par an · 7 jours offerts": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pro Jahr · 7 Tage gratis"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ per year · 7 days free"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ al año · 7 días gratis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ all'anno · 7 giorni gratis"
+            "value": "%@ all'anno. Disdici quando vuoi."
           }
         }
       }
@@ -625,58 +597,30 @@
         }
       }
     },
-    "%@ par mois": {
+    "%@ par mois. Résiliable à tout moment.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ pro Monat"
+            "value": "%@ pro Monat. Jederzeit kündbar."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per month"
+            "value": "%@ per month. Cancel anytime."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ al mes"
+            "value": "%@ al mes. Cancela cuando quieras."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ al mese"
-          }
-        }
-      }
-    },
-    "%@ par mois · 7 jours offerts": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pro Monat · 7 Tage gratis"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ per month · 7 days free"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ al mes · 7 días gratis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ al mese · 7 giorni gratis"
+            "value": "%@ al mese. Disdici quando vuoi."
           }
         }
       }
@@ -2958,6 +2902,90 @@
         }
       }
     },
+    "7 jours gratuits, puis %@ par an. Résiliable à tout moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage gratis, danach %@ pro Jahr. Jederzeit kündbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days free, then %@ per year. Cancel anytime."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días gratis, luego %@ al año. Cancela cuando quieras."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 giorni gratis, poi %@ all'anno. Disdici quando vuoi."
+          }
+        }
+      }
+    },
+    "7 jours gratuits, puis %@ par mois. Résiliable à tout moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage gratis, danach %@ pro Monat. Jederzeit kündbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days free, then %@ per month. Cancel anytime."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días gratis, luego %@ al mes. Cancela cuando quieras."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 giorni gratis, poi %@ al mese. Disdici quando vuoi."
+          }
+        }
+      }
+    },
+    "7 jours gratuits, sans engagement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage gratis, ohne Verpflichtung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days free, no commitment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días gratis, sin compromiso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 giorni gratis, senza impegno"
+          }
+        }
+      }
+    },
     "80": {},
     "Abonnement": {
       "localizations": {
@@ -3011,6 +3039,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbonamento attivo"
+          }
+        }
+      }
+    },
+    "Accès complet, rien à payer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voller Zugriff, nichts zu zahlen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full access, nothing to pay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso completo, nada que pagar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesso completo, niente da pagare"
           }
         }
       }
@@ -3999,6 +4055,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settimana passata"
+          }
+        }
+      }
+    },
+    "Annuel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jährlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuale"
           }
         }
       }
@@ -6743,34 +6827,6 @@
         }
       }
     },
-    "Continue avec Shreddish": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weiter mit Shreddish"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue with Shreddish"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continúa con Shreddish"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continua con Shreddish"
-          }
-        }
-      }
-    },
     "Continuer": {
       "localizations": {
         "de": {
@@ -8033,6 +8089,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pranzo"
+          }
+        }
+      }
+    },
+    "Déjà abonné ou un code ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon abonniert oder einen Code?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already subscribed or have a code?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ya tienes suscripción o un código?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già abbonato o hai un codice?"
           }
         }
       }
@@ -9359,6 +9443,34 @@
         }
       }
     },
+    "Formules indisponibles pour le moment. Réessaie un peu plus tard.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abos gerade nicht verfügbar. Versuche es etwas später erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plans unavailable right now. Try again a little later."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planes no disponibles por ahora. Vuelve a intentarlo más tarde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piani non disponibili al momento. Riprova più tardi."
+          }
+        }
+      }
+    },
     "Foyer · %@": {
       "localizations": {
         "de": {
@@ -10282,6 +10394,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Digiuno intermittente"
+          }
+        }
+      }
+    },
+    "Jour 7": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag 7"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day 7"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día 7"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno 7"
           }
         }
       }
@@ -11687,6 +11827,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mattina"
+          }
+        }
+      }
+    },
+    "Mensuel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensile"
           }
         }
       }
@@ -13102,6 +13270,34 @@
         }
       }
     },
+    "par an": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pro Jahr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per year"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "al año"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all'anno"
+          }
+        }
+      }
+    },
     "Par dose": {
       "localizations": {
         "de": {
@@ -13183,6 +13379,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al giorno"
+          }
+        }
+      }
+    },
+    "par mois": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pro Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "al mes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "al mese"
           }
         }
       }
@@ -15235,6 +15459,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Primo pagamento"
+          }
+        }
+      }
+    },
+    "Premier paiement de %@ par an, sauf si tu résilies avant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Zahlung von %@ pro Jahr, außer du kündigst vorher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First payment of %@ per year, unless you cancel before"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer pago de %@ al año, salvo que canceles antes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo pagamento di %@ all'anno, a meno che tu non disdica prima"
+          }
+        }
+      }
+    },
+    "Premier paiement de %@ par mois, sauf si tu résilies avant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Zahlung von %@ pro Monat, außer du kündigst vorher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First payment of %@ per month, unless you cancel before"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer pago de %@ al mes, salvo que canceles antes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo pagamento di %@ al mese, a meno che tu non disdica prima"
           }
         }
       }
@@ -18464,6 +18744,34 @@
         }
       }
     },
+    "Sans engagement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Verpflichtung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No commitment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin compromiso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza impegno"
+          }
+        }
+      }
+    },
     "Sans gluten": {
       "localizations": {
         "de": {
@@ -19160,6 +19468,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shreddish conserva i tuoi dati sul tuo iPhone. Nessun account, nessuna pubblicità, nessun tracker.\n\nSul tuo iPhone: il tuo profilo (età, altezza, peso, attività, obiettivo), le tue preferenze, i tuoi piani, il tuo diario, le tue pesate, le tue misure e le tue foto dei progressi restano sul dispositivo. Non abbiamo accesso a questi dati.\n\nMenù e ricette: solo con il tuo consenso, Shreddish invia a OpenAI i tuoi obiettivi nutrizionali, il tuo obiettivo, le tue preferenze alimentari (gusti, allergie, budget, tempo di cucina) e gli ingredienti dei pasti da scrivere. Mai la tua età, il tuo peso, la tua altezza, il tuo diario, le tue foto o i tuoi dati sanitari. OpenAI (Stati Uniti) agisce come responsabile del trattamento: il trasferimento è regolato dalle clausole contrattuali tipo della Commissione europea; le richieste non vengono mai usate per addestrare i suoi modelli, sono conservate al massimo 30 giorni per rilevare gli abusi, poi cancellate.\n\nAbbonamento: il pagamento è gestito da Apple; non riceviamo né il tuo nome, né il tuo indirizzo e-mail, né i tuoi dati bancari. Per verificare il tuo abbonamento, il nostro server riceve da Apple le informazioni sulla transazione (identificativi, piano, date, prezzo, paese dello store), collegate a un identificativo di installazione casuale. Sono conservate finché l'abbonamento esiste, poi per 25 mesi per la contabilità e la gestione dei rimborsi.\n\nIl nostro server: gli scambi sono cifrati. Il tuo indirizzo IP serve solo a limitare gli abusi; è tenuto in memoria al massimo un'ora e mai registrato.\n\nCodice a barre: solo il codice scansionato viene inviato a Open Food Facts per trovare il prodotto.\n\nApple Salute: disattivato per impostazione predefinita. Una volta attivato, i dati restano tra Shreddish e Salute, sul tuo iPhone; nulla viene inviato a OpenAI o al nostro server.\n\nI tuoi diritti (GDPR): esportare i tuoi dati (Impostazioni → Privacy), cancellarli (Impostazioni → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI e presentare un reclamo alla CNIL (cnil.fr). Titolare del trattamento: l'editore indicato nelle note legali del sito di Shreddish."
+          }
+        }
+      }
+    },
+    "soit %@ par mois": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "also %@ pro Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "that's %@ per month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o sea %@ al mes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ovvero %@ al mese"
           }
         }
       }
@@ -19946,6 +20282,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tuo dispendio attivo conferma il tuo obiettivo: %@."
+          }
+        }
+      }
+    },
+    "Ta semaine de repas, calée sur tes macros": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Essenswoche, abgestimmt auf deine Makros"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week of meals, matched to your macros"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu semana de comidas, ajustada a tus macros"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua settimana di pasti, calibrata sulle tue macro"
           }
         }
       }

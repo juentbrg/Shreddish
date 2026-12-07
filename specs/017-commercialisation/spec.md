@@ -129,6 +129,11 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - manifestes de confidentialité (app et Watch) ;
   - écran d'achat : essai affiché seulement si l'identifiant Apple y a droit, réduction annuelle calculée,
     liens conditions et confidentialité ; réglages → abonnement : formule, essai, renouvellement, gestion Apple ;
+  - écran d'achat refait (2026-12-07, iOS et Android) en trois niveaux : formules (prix facturé en premier,
+    équivalent mensuel de l'annuel dessous), étapes de l'essai (aujourd'hui, jour 7) et bouton d'achat fixe en bas
+    avec le prix ; « Déjà abonné ou un code ? » (restauration, un seul « J'ai un code » : code promo du store,
+    jamais le code d'invitation) ; renouvellement et liens conditions et confidentialité en pied. Formules
+    indisponibles : message, ni promesse d'essai ni bouton d'achat ;
   - demande de note après 5 jours de repas suivis, au plus tous les 4 mois ;
   - rappel « Bilan de ta semaine » le soir du dernier jour planifié ;
   - confidentialité : OpenAI sous-traitant (États-Unis, clauses contractuelles types), conservation 30 jours.

@@ -12,6 +12,8 @@ final class SubscriptionStore {
     static let accountTokenKey = "appAccountToken"
 
     private(set) var products: [Product] = []
+    /// Réponse de l'App Store reçue (formules éventuellement absentes : réseau, build sans configuration StoreKit).
+    private(set) var productsLoaded = false
     private(set) var isSubscribed = false
     /// Abonnement en cours, affiché dans les réglages ; `nil` sans abonnement.
     private(set) var active: ActiveSubscription?
@@ -68,6 +70,7 @@ final class SubscriptionStore {
             products = ((try? await Product.products(for: Self.productIDs)) ?? [])
                 .sorted { Self.productIDs.firstIndex(of: $0.id) ?? 0 < Self.productIDs.firstIndex(of: $1.id) ?? 0 }
         }
+        productsLoaded = true
         if let subscription = products.first?.subscription {
             isEligibleForTrial = await subscription.isEligibleForIntroOffer
         }
