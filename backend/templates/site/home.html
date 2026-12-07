@@ -2,21 +2,7 @@
 {% import "site/icons.html" as icons %}
 {% import "site/app.html" as app %}
 {% block head %}
-  <script type="application/ld+json">
-  {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shreddish",
-   "operatingSystem": "iOS, Android", "applicationCategory": "HealthApplication", "inLanguage": ["fr", "en", "es", "de", "it"],
-   "description": "{{ page.description }}", "url": "{{ page.canonical() }}", "image": "{{ page.site.url }}/static/og.png",
-   "offers": [{"@type": "Offer", "price": "7.99", "priceCurrency": "EUR", "name": "Mensuel"},
-              {"@type": "Offer", "price": "49.99", "priceCurrency": "EUR", "name": "Annuel"}]}
-  </script>
-  <script type="application/ld+json">
-  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-    {"@type": "Question", "name": "Shreddish remplace-t-il un nutritionniste ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical."}},
-    {"@type": "Question", "name": "Faut-il créer un compte ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton téléphone."}},
-    {"@type": "Question", "name": "Combien coûte Shreddish ?", "acceptedAnswer": {"@type": "Answer", "text": "7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer."}},
-    {"@type": "Question", "name": "Comment résilier ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans les réglages de ton identifiant Apple ou dans Google Play, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer."}}
-  ]}
-  </script>
+  <script type="application/ld+json">{{ json_ld|safe }}</script>
 {% endblock %}
 {% block content %}
     <div class="progress" aria-hidden="true"></div>
@@ -24,12 +10,13 @@
       <div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap hero-in">
         <div class="hero-text">
-          <p class="eyebrow rise">Pour iPhone, Apple Watch et Android</p>
+          <a class="trial-tag rise" href="#essai">{% call icons::icon("sparkles") %}<b>7 jours gratuits</b><span>Accès complet, sans engagement</span></a>
+          <p class="eyebrow rise">Planning de repas pour iPhone, Apple Watch et Android</p>
           <h1 class="words"><span>Ta</span> <span>semaine</span> <span>de</span> <span>repas,</span> <em><span>calée</span> <span>sur</span> <span>tes</span> <span>macros.</span></em></h1>
-          <p class="lead rise r2">Shreddish compose sept jours de menus qui tiennent tes calories et tes protéines, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
+          <p class="lead rise r2">Shreddish compose tes menus de la semaine selon tes calories et tes macros, en sèche, maintien ou prise de masse, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
           <div class="hero-actions rise r3">
             {% include "site/store_button.html" %}
-            <span class="muted small hint">7 jours gratuits, sans engagement</span>
+            <span class="muted small hint"><b>Essai gratuit de 7 jours</b>, puis 7,99 € par mois ou 49,99 € par an. Résiliable à tout moment.</span>
           </div>
           <ul class="trust rise r4">
             <li>{% call icons::icon("lock") %}Aucun compte</li>
@@ -96,6 +83,12 @@
           <h3>Tes cibles, calculées pour toi</h3>
           <p>Âge, taille, poids, activité et objectif : Shreddish calcule tes calories et tes macros (Mifflin-St Jeor), puis les affine avec tes pesées quand le corps ne suit pas la théorie.</p>
           <ul class="ticks"><li>{% call icons::icon("check") %}Sèche, maintien ou prise de masse</li><li>{% call icons::icon("check") %}Calibration sur tes pesées</li></ul>
+          <div class="calc">
+            <div class="calc-tile"><span>Dépense estimée</span><b>2 274 kcal</b></div>
+            <span class="calc-op">−20 %<small>sèche</small></span>
+            <div class="calc-tile calc-res"><span>Cible du jour</span><b>1 819 kcal</b></div>
+          </div>
+          <p class="calc-note">Exemple : 80 kg, activité modérée, objectif sèche.</p>
         </div>
         <div class="phone reveal ph1" aria-hidden="true">
           <div class="ph-screen">
@@ -132,6 +125,14 @@
           <h3>Ta semaine, composée en une minute</h3>
           <p>Sept jours de repas variés selon tes goûts, tes allergies, ton budget et ton temps de cuisine. Chaque jour est vérifié contre tes cibles avant d'arriver dans ton planning.</p>
           <ul class="ticks"><li>{% call icons::icon("check") %}Un repas ne te plaît pas : remplacé en un geste</li><li>{% call icons::icon("check") %}Recettes pas à pas ou batch cooking du week-end</li></ul>
+          <ul class="chips" aria-label="Exemples de préférences">
+            <li>{% call icons::icon("lock") %}Sans arachides</li>
+            <li>{% call icons::icon("clock") %}30 min max en semaine</li>
+            <li>{% call icons::icon("wallet") %}Budget 70 € par semaine</li>
+            <li>{% call icons::icon("users") %}2 adultes</li>
+            <li>{% call icons::icon("carrot") %}Végétarien le lundi</li>
+            <li>{% call icons::icon("chef") %}Batch cooking le dimanche</li>
+          </ul>
         </div>
         <div class="phone reveal ph2" aria-hidden="true">
           <div class="ph-screen">
@@ -166,6 +167,11 @@
           <h3>Tes courses, chiffrées au centime près</h3>
           <p>Une liste par rayon, quantités en paquets entiers, coût estimé de la semaine. Tu coches en magasin, Shreddish garde le reste en stock pour la suite.</p>
           <ul class="ticks"><li>{% call icons::icon("check") %}Budget suivi avec la marge que tu choisis</li><li>{% call icons::icon("check") %}Achats malins proposés, jamais imposés</li></ul>
+          <div class="spend">
+            <div class="spend-row"><span>Budget de la semaine</span><b>70,00 €</b></div>
+            <div class="spend-meter"><i></i><em></em></div>
+            <div class="spend-row"><span><b>62,40 €</b> estimés</span><span class="ok">7,60 € de marge</span></div>
+          </div>
         </div>
         <div class="phone reveal ph3 android" aria-hidden="true">
           <div class="ph-screen">
@@ -225,15 +231,28 @@
       </div>
     </section>
 
+    <section class="trial wrap" id="essai" aria-labelledby="essai-titre">
+      <p class="eyebrow center reveal">Essai gratuit</p>
+      <h2 id="essai-titre" class="reveal">7 jours pour tout essayer, sans rien payer</h2>
+      <p class="muted center reveal">Menus, recettes, courses et Apple Watch : l'app complète pendant une semaine. Tu juges sur ta vraie semaine, pas sur une démo.</p>
+      <ol class="trial-steps">
+        <li class="reveal"><span class="trial-day">Aujourd'hui</span><b>Tu installes, tu renseignes tes cibles</b><p>Shreddish calcule tes calories et tes macros et compose ta première semaine en une minute.</p></li>
+        <li class="reveal"><span class="trial-day">Jours 1 à 7</span><b>Accès complet, gratuitement</b><p>Menus de la semaine, recettes pas à pas, liste de courses chiffrée, pour tout le foyer.</p></li>
+        <li class="reveal"><span class="trial-day">Jour 7</span><b>Tu continues, ou pas</b><p>L'abonnement démarre seulement si tu ne résilies pas au moins 24 heures avant la fin. Rien n'est prélevé avant.</p></li>
+      </ol>
+      <div class="trial-cta reveal">{% include "site/store_button.html" %}</div>
+    </section>
+
     <section class="pricing wrap" id="tarifs" aria-labelledby="prix">
       <p class="eyebrow center reveal">Tarifs</p>
       <h2 id="prix" class="reveal">Un prix, tout le foyer</h2>
-      <p class="muted center">Essai gratuit de 7 jours, puis l'une des deux formules. Résiliable à tout moment.</p>
+      <p class="muted center">Les deux formules commencent par 7 jours gratuits. Résiliable à tout moment.</p>
       <div class="plans">
         <article class="plan reveal">
           <h3>Mensuel</h3>
           <p class="price"><b>7,99 €</b> par mois</p>
           <ul>
+            <li>{% call icons::icon("check") %}<b>7 jours gratuits</b></li>
             <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
             <li>{% call icons::icon("check") %}Tout le foyer</li>
             <li>{% call icons::icon("check") %}Sans engagement</li>
@@ -245,6 +264,7 @@
           <p class="price"><b>49,99 €</b> par an</p>
           <p class="muted small">soit 4,17 € par mois, 47 % de moins que le mensuel</p>
           <ul>
+            <li>{% call icons::icon("check") %}<b>7 jours gratuits</b></li>
             <li>{% call icons::icon("check") %}Toutes les fonctionnalités</li>
             <li>{% call icons::icon("check") %}Tout le foyer</li>
             <li>{% call icons::icon("check") %}Un seul paiement par an</li>
@@ -256,17 +276,17 @@
 
     <section class="faq wrap" aria-labelledby="questions">
       <h2 id="questions" class="reveal">Questions fréquentes</h2>
-      <details><summary>Shreddish remplace-t-il un nutritionniste ?</summary><p>Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, mineur, ou si ta santé dépend de ton alimentation.</p></details>
-      <details><summary>Faut-il créer un compte ?</summary><p>Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton téléphone.</p></details>
-      <details><summary>Combien coûte Shreddish ?</summary><p>7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer.</p></details>
-      <details><summary>Comment résilier ?</summary><p>Dans les réglages de ton identifiant Apple ou dans Google Play, à tout moment. Pendant l'essai, résilie au moins 24 heures avant la fin pour ne rien payer.</p></details>
+      {% for (question, answer) in faq %}
+      <details{% if loop.first %} open{% endif %}><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+      {% endfor %}
       <p><a href="/aide">Toutes les questions et le contact</a></p>
     </section>
 
     <section class="final wrap">
       <div class="final-card reveal">
+        <p class="trial-tag">{% call icons::icon("sparkles") %}<b>7 jours gratuits</b><span>Sans engagement</span></p>
         <h2>Ta prochaine semaine est prête en une minute.</h2>
-        <p>Sept jours de menus, les recettes et la liste de courses. Il ne te reste qu'à cuisiner.</p>
+        <p>Menus calés sur tes macros, recettes et liste de courses. Essaie Shreddish gratuitement pendant 7 jours.</p>
         {% include "site/store_button.html" %}
       </div>
     </section>

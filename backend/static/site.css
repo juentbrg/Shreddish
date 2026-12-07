@@ -1,6 +1,6 @@
 /* Site public Shreddish (spec 029) : couleurs et polices de l'app (Theme.swift, « Couleurs du marché »). */
-@font-face { font-family: "Bricolage Grotesque"; src: url("/static/BricolageGrotesque.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: "DM Sans"; src: url("/static/DMSans.ttf") format("truetype"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/static/BricolageGrotesque.woff") format("woff"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/static/DMSans.woff") format("woff"); font-weight: 400 800; font-display: swap; }
 
 :root {
   --paper: #F5F1E8; --card: #FFFFFF; --ink: #1E2A22; --muted: #4F5B53; --line: #E6E0D3;
@@ -59,6 +59,8 @@ p { margin: 0; }
 .top nav { display: flex; gap: 6px; }
 .top nav a { color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 999px; font-size: 15px; }
 .top nav a:hover, .top nav a[aria-current="page"] { color: var(--ink); background: var(--card); }
+.top nav a.nav-trial { color: var(--on-accent); background: var(--accent); }
+.top nav a.nav-trial:hover { background: var(--accent-deep); color: var(--on-accent); }
 
 /* Accueil (spec 029) : écrans de l'app recréés en HTML, animations en CSS seul. Sans animation (mouvement réduit,
    navigateur ancien) : tout est visible, écrans dans leur état final. */
@@ -83,14 +85,31 @@ p { margin: 0; }
 
 /* Héros */
 .hero { position: relative; overflow: clip; padding: clamp(40px, 7vw, 88px) 0 clamp(56px, 8vw, 104px); }
-.glow { position: absolute; inset: 0; pointer-events: none; }
+.glow { position: absolute; inset: 0; pointer-events: none; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
+/* Lueurs douces le long de la page : prolongent celles du haut, sans couper net sous le bandeau. */
+main:has(> .hero) { position: relative; isolation: isolate; }
+main:has(> .hero)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(700px 600px at 92% 17%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    radial-gradient(620px 560px at 6% 28%, color-mix(in srgb, var(--fat) 20%, transparent), transparent 70%),
+    radial-gradient(660px 560px at 92% 40%, color-mix(in srgb, var(--carbs) 17%, transparent), transparent 70%),
+    radial-gradient(680px 560px at 8% 51%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    radial-gradient(660px 560px at 92% 63%, color-mix(in srgb, var(--success) 19%, transparent), transparent 70%),
+    radial-gradient(900px 520px at 50% 74%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(620px 520px at 8% 85%, color-mix(in srgb, var(--fat) 17%, transparent), transparent 70%),
+    radial-gradient(900px 560px at 50% 97%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%); }
 .glow i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
 .glow i:nth-child(1) { width: 520px; height: 520px; right: -120px; top: -140px; background: var(--tomato-soft); }
 .glow i:nth-child(2) { width: 420px; height: 420px; right: 26%; bottom: -200px; background: var(--wheat); }
 .glow i:nth-child(3) { width: 360px; height: 360px; left: -160px; top: 30%; background: var(--fat-soft); opacity: .45; }
 .hero-in { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
 .hero h1 { font-size: clamp(42px, 6.4vw, 76px); letter-spacing: -.035em; line-height: 1.02; }
-.hero h1 em { font-style: normal; color: var(--accent); background: linear-gradient(transparent 70%, var(--tomato-soft) 70%) no-repeat 0 0 / 100% 100%; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+/* Trait de pinceau sous « macros. » (forme dans swoosh.svg, couleur par le dégradé). */
+.hero h1 em span:last-child { position: relative; }
+.hero h1 em span:last-child::after { content: ""; position: absolute; left: -3%; right: -2%; bottom: -.16em; height: .26em; pointer-events: none;
+  background: linear-gradient(90deg, var(--accent), var(--carbs)); -webkit-mask: url("/static/swoosh.svg") center / 100% 100% no-repeat;
+  mask: url("/static/swoosh.svg") center / 100% 100% no-repeat; }
 .words span { display: inline-block; }
 .lead { font-size: clamp(18px, 1.9vw, 21px); color: var(--muted); margin-top: 24px; max-width: 33em; }
 .hero-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 32px; }
@@ -243,6 +262,32 @@ section > h2, .story h2, .features h2 { text-align: center; }
 .ticks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 10px; }
 .ticks li { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
 .ticks .icon { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--success-soft); color: var(--success); margin-top: 1px; }
+/* Récit : grand numéro en filigrane et un détail concret par écran (calcul, préférences, budget). */
+.chapter-text { position: relative; isolation: isolate; }
+.chapter-text::before { position: absolute; z-index: -1; top: 50%; left: -.12em; translate: 0 -54%; pointer-events: none;
+  font: 800 clamp(180px, 20vw, 300px)/1 "Bricolage Grotesque", system-ui; letter-spacing: -.06em; color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+.t1::before { content: "01"; } .t2::before { content: "02"; } .t3::before { content: "03"; }
+.calc { display: flex; align-items: center; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+.calc-tile { display: grid; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.calc-tile span { color: var(--muted); font-size: 13px; }
+.calc-tile b { font: 800 22px/1.1 "Bricolage Grotesque", system-ui; letter-spacing: -.02em; }
+.calc-res { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 30%, transparent); }
+.calc-res b { color: var(--success); }
+.calc-op { display: grid; justify-items: center; font-weight: 800; color: var(--accent); }
+.calc-op small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.chapter-text .calc-note { font-size: 13px; margin-top: 10px; }
+.chips { list-style: none; padding: 0; margin: 26px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px 7px 9px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.chips .icon { width: 18px; height: 18px; color: var(--accent); }
+.spend { margin-top: 26px; padding: 16px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: grid; gap: 10px; max-width: 26em; }
+.spend-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
+.spend-row b { color: var(--ink); font: 800 17px/1.2 "Bricolage Grotesque", system-ui; }
+.spend-row .ok { color: var(--success); font-weight: 700; }
+.spend-meter { position: relative; height: 10px; border-radius: 99px; background: var(--line); }
+.spend-meter i { position: absolute; inset: 0 11% 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--success), var(--carbs)); transform-origin: left; }
+.spend-meter em { position: absolute; top: -4px; bottom: -4px; right: 0; width: 2px; border-radius: 2px; background: var(--ink); opacity: .35; }
 .story > p.small { margin-top: 48px; }
 
 /* Fonctionnalités */
@@ -279,6 +324,33 @@ section > h2, .story h2, .features h2 { text-align: center; }
 .plan li { display: flex; gap: 10px; align-items: center; font-size: 16px; }
 .plan li .icon { width: 18px; height: 18px; color: var(--success); }
 
+/* Essai gratuit : étiquette du haut de page, section en trois temps. */
+.trial-tag { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; padding: 6px 14px 6px 8px;
+  border-radius: 999px; background: var(--success-soft); color: var(--success); font-size: 14px; font-weight: 600;
+  text-decoration: none; border: 1px solid color-mix(in srgb, var(--success) 25%, transparent); }
+.trial-tag .icon { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--success); color: var(--success-soft); }
+.trial-tag span { color: var(--muted); font-weight: 500; }
+a.trial-tag:hover { border-color: var(--success); }
+.final-card .trial-tag { margin: 0; background: rgba(142, 209, 168, .14); color: #8ED1A8; border-color: rgba(142, 209, 168, .3); }
+.final-card .trial-tag .icon { background: #8ED1A8; color: #16231B; }
+.final-card .trial-tag span { color: #C9CFC9; }
+.hint b { color: var(--ink); }
+.trial { padding: clamp(56px, 8vw, 104px) 0 0; text-align: center; }
+.trial > p.muted { max-width: 36em; margin: 12px auto 0; }
+.trial-steps { list-style: none; padding: 0; margin: 40px 0 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px; counter-reset: step; text-align: left; position: relative; isolation: isolate; }
+.trial-steps::before { content: ""; position: absolute; left: 8%; right: 8%; top: 31px; height: 2px; z-index: -1;
+  background: linear-gradient(90deg, var(--success), var(--carbs), var(--accent)); transform-origin: left; }
+.trial-steps li { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+.trial-steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 34px; height: 34px;
+  margin-bottom: 14px; border-radius: 50%; background: var(--success); color: var(--success-soft); font: 800 16px/1 "Bricolage Grotesque", system-ui; }
+.trial-steps li:nth-child(2)::before { background: var(--carbs); color: #1E2A22; }
+.trial-steps li:nth-child(3)::before { background: var(--accent); color: var(--on-accent); }
+.trial-day { display: block; color: var(--wheat-ink); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.trial-steps b { display: block; margin: 4px 0 6px; font: 700 19px/1.25 "Bricolage Grotesque", system-ui; }
+.trial-steps p { margin: 0; color: var(--muted); font-size: 15px; }
+.trial-cta .stores { justify-content: center; }
+
 .faq { max-width: 760px; }
 .faq h2 { margin-bottom: 28px; }
 details { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; transition: border-color .2s ease; }
@@ -308,7 +380,7 @@ details p { padding: 0 22px 20px; color: var(--muted); }
   .words > span:nth-child(2) { animation-delay: .06s; } .words > span:nth-child(3) { animation-delay: .12s; } .words > span:nth-child(4) { animation-delay: .18s; }
   .words em span:nth-child(1) { animation-delay: .28s; } .words em span:nth-child(2) { animation-delay: .34s; }
   .words em span:nth-child(3) { animation-delay: .40s; } .words em span:nth-child(4) { animation-delay: .46s; }
-  .hero h1 em { animation: highlight .9s .9s cubic-bezier(.6, 0, .2, 1) both; }
+  .hero h1 em span:last-child::after { animation: draw .8s 1s cubic-bezier(.6, 0, .2, 1) both; }
   .rise { animation: rise .8s .35s cubic-bezier(.2, .8, .2, 1) both; }
   .rise.r2 { animation-delay: .5s; } .rise.r3 { animation-delay: .65s; } .rise.r4 { animation-delay: .8s; }
   .stage .phone-hero { animation: enter 1.1s .3s cubic-bezier(.2, .8, .2, 1) both; }
@@ -339,8 +411,10 @@ details p { padding: 0 22px 20px; color: var(--muted); }
       background: linear-gradient(90deg, var(--accent), var(--carbs), var(--success)); animation: grow linear both; animation-timeline: scroll(root); }
     .band-icon { animation: lock cubic-bezier(.3, 1.5, .5, 1) both; animation-timeline: view(); animation-range: entry 30% cover 45%; }
     .final-card { animation: reveal cubic-bezier(.2, .7, .2, 1) both, glowup linear both; animation-timeline: view(), view(); animation-range: entry 0% cover 35%, entry 0% cover 60%; }
-    .grid article:nth-child(3n + 2), .plan:nth-child(2) { animation-range: entry 8% cover 34%; }
-    .grid article:nth-child(3n) { animation-range: entry 16% cover 40%; }
+    .grid article:nth-child(3n + 2), .plan:nth-child(2), .trial-steps li:nth-child(2) { animation-range: entry 8% cover 34%; }
+    .grid article:nth-child(3n), .trial-steps li:nth-child(3) { animation-range: entry 16% cover 40%; }
+    .trial-steps::before { animation: grow linear both; animation-timeline: view(); animation-range: entry 30% cover 50%; }
+    @media (max-width: 620px) { .trial-steps::before { animation-name: growy; } }
     .chapter .phone.reveal { animation-range: entry 0% cover 36%; }
     .tri.grow i, .budget i { animation: fill linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
     .ph-meals li { animation: reveal linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
@@ -352,7 +426,7 @@ details p { padding: 0 22px 20px; color: var(--muted); }
     .story-grid { display: grid; grid-template-columns: minmax(0, 30em) auto; justify-content: center;
       column-gap: clamp(56px, 9vw, 140px); timeline-scope: --t1, --t2, --t3; margin-top: 24px; }
     .story-grid .chapter { display: contents; }
-    .story-grid .chapter-text { grid-column: 1; order: 0; min-height: 92vh; display: flex; flex-direction: column; justify-content: center;
+    .story-grid .chapter-text { grid-column: 1; order: 0; min-height: 80vh; display: flex; flex-direction: column; justify-content: center;
       animation: focus linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
     .story-grid .t1 { grid-row: 1; view-timeline: --t1 block; }
     .story-grid .t2 { grid-row: 2; view-timeline: --t2 block; }
@@ -368,6 +442,13 @@ details p { padding: 0 22px 20px; color: var(--muted); }
     .story-grid .ph2 .ph-meals li:nth-child(2) { animation-range: cover 25% cover 43%; }
     .story-grid .ph2 .ph-meals li:nth-child(3) { animation-range: cover 28% cover 46%; }
     .story-grid .ph2 .ph-meals li:nth-child(4) { animation-range: cover 31% cover 49%; }
+    .story-grid .calc > * { animation: chipin cubic-bezier(.2, .7, .2, 1) both; animation-timeline: --t1; animation-range: cover 24% cover 38%; }
+    .story-grid .calc > :nth-child(2) { animation-range: cover 28% cover 42%; } .story-grid .calc > :nth-child(3) { animation-range: cover 32% cover 46%; }
+    .story-grid .chips li { animation: chipin cubic-bezier(.2, .7, .2, 1) both; animation-timeline: --t2; animation-range: cover 22% cover 34%; }
+    .story-grid .chips li:nth-child(2) { animation-range: cover 24% cover 36%; } .story-grid .chips li:nth-child(3) { animation-range: cover 26% cover 38%; }
+    .story-grid .chips li:nth-child(4) { animation-range: cover 28% cover 40%; } .story-grid .chips li:nth-child(5) { animation-range: cover 30% cover 42%; }
+    .story-grid .chips li:nth-child(6) { animation-range: cover 32% cover 44%; }
+    .story-grid .spend-meter i { animation: fill cubic-bezier(.2, .7, .2, 1) both; animation-timeline: --t3; animation-range: cover 28% cover 50%; }
   }
 }
 @keyframes focus { 0% { opacity: .15; transform: translateY(48px); } 35%, 65% { opacity: 1; transform: none; } 100% { opacity: .15; transform: translateY(-48px); } }
@@ -377,16 +458,18 @@ details p { padding: 0 22px 20px; color: var(--muted); }
   82%, 100% { opacity: 0; transform: translateY(-70px) rotate(-2deg); filter: blur(10px); } }
 @keyframes swap-last { 0%, 18% { opacity: 0; transform: translateY(70px) rotate(2deg); filter: blur(10px); } 36%, 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes grow { from { transform: scaleX(0); } }
+@keyframes growy { from { transform: scaleY(0); } }
 @keyframes lock { from { transform: translateY(18px) rotate(-12deg); opacity: 0; } }
 @keyframes glowup { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); } }
 @keyframes rise { from { opacity: 0; transform: translateY(.45em); } }
-@keyframes highlight { from { background-size: 0% 100%; } }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } }
 @keyframes enter { from { opacity: 0; transform: translateY(40px) rotate(-3deg); } }
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
 @keyframes bob { to { translate: 0 -10px; } }
 @keyframes drift { to { transform: translate(-60px, 40px) scale(1.15); } }
 @keyframes reveal { from { opacity: 0; transform: translateY(56px); filter: blur(8px); } }
 @keyframes fill { from { transform: scaleX(0); } }
+@keyframes chipin { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { --a: 360deg; } }
 @keyframes day {
   0%, 5% { --n: 0; --c: 0; } 9%, 24% { --n: 458; --c: 1; } 28%, 43% { --n: 1070; --c: 2; }
@@ -438,11 +521,17 @@ details p { padding: 0 22px 20px; color: var(--muted); }
   .chapter, .chapter.flip { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .chapter.flip .chapter-text { order: 0; }
   .ticks { justify-items: center; }
+  .calc, .chips { justify-content: center; } .spend { margin-inline: auto; text-align: left; }
+  .chapter-text::before { left: 50%; translate: -50% -54%; }
 }
+@media (max-width: 400px) { .top nav a[href="/aide"] { display: none; } }
 @media (max-width: 620px) {
   body { font-size: 16px; }
-  .top nav a:not([href="/aide"]) { display: none; }
-  .grid, .plans { grid-template-columns: 1fr; }
+  .top nav a:not([href="/aide"], .nav-trial) { display: none; }
+  .grid, .plans, .trial-steps { grid-template-columns: 1fr; }
+  .trial-steps::before { left: 39px; right: auto; top: 8%; bottom: 8%; width: 2px; height: auto; transform-origin: top;
+    background: linear-gradient(180deg, var(--success), var(--carbs), var(--accent)); }
+  .trial-tag span { display: none; }
   .band-in { flex-direction: column; align-items: flex-start; gap: 16px; }
   .foot-in { grid-template-columns: 1fr; }
   .foot nav { grid-template-columns: 1fr; }

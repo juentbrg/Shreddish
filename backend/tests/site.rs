@@ -97,3 +97,60 @@ async fn missing_legal_details_are_flagged() {
     assert!(home.contains("phone-hero") && home.contains("Écran de l'app, exemple illustratif."));
     assert!(!home.contains("style=") && !home.contains("<style"));
 }
+
+/// Référencement de l'accueil (FR-2902, FR-2908) : essai gratuit dans le titre, graphe schema.org valide, questions
+/// identiques à celles affichées, aucune note inventée, résumé `/llms.txt`, polices allégées.
+#[tokio::test]
+async fn home_is_structured_for_search_and_promotes_the_trial() {
+    let (app, _) = common::setup().await;
+    let (_, _, home) = get(&app, "/").await;
+    let title = home.split("<title>").nth(1).unwrap().split("</title>").next().unwrap();
+    assert!(title.contains("7 jours gratuits") && title.chars().count() <= 70, "{title}");
+    let description = home
+        .split(r#"<meta name="description" content=""#)
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(description.contains("Essai gratuit") && description.chars().count() <= 160);
+    assert!(home.contains(r#"<meta name="twitter:title""#) && home.contains(r#"hreflang="fr""#));
+    assert!(home.contains(r#"id="essai""#) && home.contains(r#"href="/#essai""#));
+    assert_eq!(home.matches("<h1").count(), 1);
+
+    let raw = home
+        .split(r#"<script type="application/ld+json">"#)
+        .nth(1)
+        .unwrap()
+        .split("</script>")
+        .next()
+        .unwrap();
+    let graph: serde_json::Value = serde_json::from_str(raw).unwrap();
+    let nodes = graph["@graph"].as_array().unwrap();
+    let node = |kind: &str| nodes.iter().find(|n| n["@type"] == kind).unwrap();
+    for kind in ["Organization", "WebSite", "WebPage"] {
+        node(kind);
+    }
+    let app_node = node("MobileApplication");
+    assert_eq!(app_node["operatingSystem"], "iOS, Android");
+    assert!(app_node.get("aggregateRating").is_none() && app_node.get("review").is_none());
+    let offers = app_node["offers"].as_array().unwrap();
+    assert_eq!(offers[0]["price"], "0");
+    assert_eq!(offers[0]["eligibleDuration"]["value"], 7);
+    let questions = node("FAQPage")["mainEntity"].as_array().unwrap();
+    assert_eq!(questions.len(), home.matches("<summary>").count());
+    let visible = home.replace("&#39;", "'").replace("&#x27;", "'");
+    for question in questions {
+        let name = question["name"].as_str().unwrap();
+        let answer = question["acceptedAnswer"]["text"].as_str().unwrap();
+        assert!(visible.contains(&format!("<summary>{name}</summary><p>{answer}</p>")), "{name}");
+    }
+
+    let (status, headers, llms) = get(&app, "/llms.txt").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(headers["content-type"].to_str().unwrap().starts_with("text/plain"));
+    assert!(llms.starts_with("# Shreddish") && llms.contains("essai gratuit de 7 jours"));
+    assert!(llms.contains("(https://shreddish.test/aide)"));
+    let (status, headers, _) = get(&app, "/static/DMSans.woff").await;
+    assert_eq!((status, &headers["content-type"]), (StatusCode::OK, &"font/woff".parse().unwrap()));
+}

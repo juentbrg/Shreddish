@@ -1,7 +1,9 @@
 //! Site public (spec 029) : accueil, confidentialité, conditions, mentions légales, aide. Rendu par le serveur
-//! (référencement, aucune dépendance), sans JavaScript ni traceur ni cookie ; mêmes couleurs et polices que l'app.
+//! (référencement, aucune dépendance), sans traceur ni cookie, un seul script local (défilement fluide) ; mêmes
+//! couleurs et polices que l'app.
 
 use askama::Template;
+use serde_json::{Value, json};
 use axum::Router;
 use axum::extract::{Path, Request, State};
 use axum::http::header::{
@@ -27,7 +29,56 @@ const PAGES: [(&str, &str); 5] = [
 ];
 
 /// Version des fichiers statiques (cache des navigateurs).
-const ASSETS: &str = "6";
+const ASSETS: &str = "14";
+
+/// Titre et description de l'accueil : mots-clés en tête, essai gratuit visible dans les résultats.
+const HOME_TITLE: &str = "Menus de la semaine selon tes macros, 7 jours gratuits · Shreddish";
+const HOME_DESCRIPTION: &str = "Planning de repas calé sur tes calories et tes macros, recettes et liste de courses \
+    chiffrée, pour tout le foyer. Essai gratuit de 7 jours.";
+
+/// Questions de l'accueil, affichées et reprises telles quelles dans les données structurées.
+const FAQ: [(&str, &str); 8] = [
+    (
+        "Comment fonctionne l'essai gratuit de 7 jours ?",
+        "Installe Shreddish et choisis ta formule : les 7 premiers jours sont gratuits, avec un accès complet. \
+         L'abonnement démarre ensuite, sauf si tu résilies au moins 24 heures avant la fin de l'essai. Un essai par \
+         compte App Store ou Google Play.",
+    ),
+    (
+        "Combien coûte Shreddish ?",
+        "7,99 € par mois ou 49,99 € par an, après un essai gratuit de 7 jours. Un abonnement couvre tout le foyer.",
+    ),
+    (
+        "Shreddish convient-il pour une sèche ou une prise de masse ?",
+        "Oui. Tu choisis sèche, maintien ou prise de masse : Shreddish calcule tes calories et tes macros, puis \
+         compose des menus qui les respectent jour après jour.",
+    ),
+    (
+        "Comment sont calculées mes calories et mes macros ?",
+        "À partir de ton âge, ta taille, ton poids, ton activité et ton objectif, avec la formule de Mifflin-St \
+         Jeor. Tes pesées affinent ensuite ta dépense réelle quand le corps ne suit pas la théorie.",
+    ),
+    (
+        "Shreddish fonctionne-t-il sur Android ?",
+        "Oui, sur iPhone et sur Android, avec les mêmes formules. Avec l'iPhone, l'Apple Watch affiche aussi tes \
+         calories et protéines restantes et les repas du jour.",
+    ),
+    (
+        "Shreddish remplace-t-il un nutritionniste ?",
+        "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce \
+         sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, \
+         mineur, ou si ta santé dépend de ton alimentation.",
+    ),
+    (
+        "Faut-il créer un compte ?",
+        "Non. Aucun compte, aucune adresse e-mail : tes données restent sur ton téléphone.",
+    ),
+    (
+        "Comment résilier ?",
+        "Dans les réglages de ton identifiant Apple ou dans Google Play, à tout moment. Pendant l'essai, résilie au \
+         moins 24 heures avant la fin pour ne rien payer.",
+    ),
+];
 
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
@@ -38,6 +89,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/mentions-legales", get(legal))
         .route("/robots.txt", get(robots))
         .route("/sitemap.xml", get(sitemap))
+        .route("/llms.txt", get(llms))
         .route("/favicon.ico", get(favicon))
         .route("/static/{file}", get(asset))
         .layer(axum::middleware::from_fn_with_state(state, headers))
@@ -79,12 +131,22 @@ impl<'a> Page<'a> {
     pub fn current(&self, path: &str) -> &'static str {
         if self.path == path { "page" } else { "false" }
     }
+
+    /// Identifiant App Store (`…/id1234567890`) : bannière d'installation de Safari.
+    pub fn app_store_id(&self) -> Option<&str> {
+        let url = self.site.app_store_url.as_deref()?;
+        let id = url.rsplit("/id").next()?.split(['?', '/']).next()?;
+        (url.contains("/id") && !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+    }
 }
 
 #[derive(Template)]
 #[template(path = "site/home.html")]
 struct Home<'a> {
     page: Page<'a>,
+    faq: &'static [(&'static str, &'static str)],
+    /// Données structurées (schema.org) en JSON, `</` échappé pour rester dans la balise script.
+    json_ld: String,
 }
 
 #[derive(Template)]
@@ -120,14 +182,120 @@ fn render(template: &impl Template) -> Response {
 
 async fn home(State(state): State<AppState>) -> Response {
     render(&Home {
-        page: Page::new(
-            &state.site,
-            "/",
-            "Shreddish : menus de la semaine calés sur tes macros",
-            "Shreddish compose ta semaine de repas selon tes cibles de calories et de macros, avec les recettes \
-             et la liste de courses au prix réel. Pour tout le foyer, sur iPhone, Apple Watch et Android.",
-        ),
+        page: Page::new(&state.site, "/", HOME_TITLE, HOME_DESCRIPTION),
+        faq: &FAQ,
+        json_ld: home_json_ld(&state.site),
     })
+}
+
+/// Graphe schema.org de l'accueil : éditeur, site, page, application (offres, essai compris), questions.
+/// Aucune note ni avis : rien d'inventé (spec 029).
+fn home_json_ld(site: &SiteConfig) -> String {
+    let url = &site.url;
+    let image = format!("{url}/static/og.png");
+    let stores: Vec<&str> = [site.app_store_url.as_deref(), site.play_store_url.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect();
+    // Disponible seulement avec une fiche de store configurée ; sinon « Bientôt » sur la page, rien de plus ici.
+    let availability = (!stores.is_empty()).then_some("https://schema.org/InStock");
+    let plan = |name: &str, price: &str, period: &str, description: &str| {
+        let mut offer = json!({
+            "@type": "Offer", "name": name, "category": "subscription", "description": description,
+            "price": price, "priceCurrency": "EUR", "url": format!("{url}/#tarifs"),
+            "priceSpecification": {
+                "@type": "UnitPriceSpecification", "price": price, "priceCurrency": "EUR",
+                "billingDuration": period
+            }
+        });
+        if let Some(availability) = availability {
+            offer["availability"] = json!(availability);
+        }
+        offer
+    };
+    let mut organization = json!({
+        "@type": "Organization", "@id": format!("{url}/#editeur"), "name": "Shreddish", "url": format!("{url}/"),
+        "logo": {"@type": "ImageObject", "url": format!("{url}/static/icon-192.png"), "width": 192, "height": 192}
+    });
+    if let Some(email) = &site.contact_email {
+        organization["email"] = json!(email);
+    }
+    let mut app = json!({
+        "@type": "MobileApplication", "@id": format!("{url}/#app"), "name": "Shreddish", "url": format!("{url}/"),
+        "description": HOME_DESCRIPTION,
+        "operatingSystem": "iOS, Android", "availableOnDevice": "iPhone, Apple Watch, Android",
+        "applicationCategory": "HealthApplication", "applicationSubCategory": "Planification de repas",
+        "inLanguage": ["fr", "en", "es", "de", "it"], "image": image, "screenshot": image,
+        "publisher": {"@id": format!("{url}/#editeur")},
+        "featureList": [
+            "Calcul des calories et des macros (Mifflin-St Jeor), calibré sur les pesées",
+            "Menus de la semaine générés selon les cibles : sèche, maintien ou prise de masse",
+            "Recettes pas à pas et batch cooking",
+            "Liste de courses chiffrée en paquets entiers, budget suivi",
+            "Portions pour tout le foyer avec un seul abonnement",
+            "Apple Watch et Apple Santé"
+        ],
+        "offers": [
+            json!({
+                "@type": "Offer", "name": "Essai gratuit de 7 jours", "category": "free trial", "price": "0",
+                "priceCurrency": "EUR", "url": format!("{url}/#essai"),
+                "description": "7 jours d'accès complet, puis abonnement mensuel ou annuel sauf résiliation.",
+                "eligibleDuration": {"@type": "QuantitativeValue", "value": 7, "unitCode": "DAY"}
+            }),
+            plan("Mensuel", "7.99", "P1M", "Toutes les fonctionnalités, tout le foyer, sans engagement."),
+            plan("Annuel", "49.99", "P1Y", "Toutes les fonctionnalités, tout le foyer, un paiement par an."),
+        ]
+    });
+    if !stores.is_empty() {
+        app["sameAs"] = json!(stores);
+        app["installUrl"] = json!(stores[0]);
+    }
+    let questions: Vec<Value> = FAQ
+        .iter()
+        .map(|(question, answer)| {
+            json!({"@type": "Question", "name": question,
+                   "acceptedAnswer": {"@type": "Answer", "text": answer}})
+        })
+        .collect();
+    let graph = json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            organization,
+            {"@type": "WebSite", "@id": format!("{url}/#site"), "url": format!("{url}/"), "name": "Shreddish",
+             "inLanguage": "fr-FR", "publisher": {"@id": format!("{url}/#editeur")}},
+            {"@type": "WebPage", "@id": format!("{url}/#page"), "url": format!("{url}/"), "name": HOME_TITLE,
+             "description": HOME_DESCRIPTION, "inLanguage": "fr-FR", "isPartOf": {"@id": format!("{url}/#site")},
+             "about": {"@id": format!("{url}/#app")},
+             "primaryImageOfPage": {"@type": "ImageObject", "url": image, "width": 1200, "height": 630}},
+            app,
+            {"@type": "FAQPage", "@id": format!("{url}/#questions"), "isPartOf": {"@id": format!("{url}/#page")},
+             "inLanguage": "fr-FR", "mainEntity": questions}
+        ]
+    });
+    graph.to_string().replace("</", "<\\/")
+}
+
+/// Résumé en texte pour les moteurs et assistants IA (`/llms.txt`) : faits de l'accueil, liens des pages.
+async fn llms(State(state): State<AppState>) -> Response {
+    let url = &state.site.url;
+    let body = format!(
+        "# Shreddish\n\n> {HOME_DESCRIPTION}\n\n\
+         - Application iPhone, Apple Watch et Android, en français, anglais, espagnol, allemand et italien.\n\
+         - Calcule calories et macros (Mifflin-St Jeor, calibré sur les pesées), compose les menus de la semaine \
+         selon l'objectif (sèche, maintien, prise de masse), rédige les recettes, chiffre la liste de courses en \
+         paquets entiers.\n\
+         - Tarifs : essai gratuit de 7 jours, puis 7,99 € par mois ou 49,99 € par an, pour tout le foyer, \
+         résiliable à tout moment via l'App Store ou Google Play.\n\
+         - Aucun compte, aucune publicité, aucun traceur ; données gardées sur le téléphone.\n\
+         - Estimations nutritionnelles, pas un avis médical.\n\n\
+         ## Pages\n\n\
+         - [Accueil]({url}/) : fonctionnalités, essai gratuit, tarifs, questions\n\
+         - [Aide et contact]({url}/aide)\n\
+         - [Confidentialité]({url}/confidentialite)\n\
+         - [Conditions d'utilisation]({url}/conditions)\n\
+         - [Mentions légales]({url}/mentions-legales)\n"
+    );
+    ([(CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response()
 }
 
 async fn support(State(state): State<AppState>) -> Response {
@@ -148,7 +316,7 @@ async fn privacy(State(state): State<AppState>) -> Response {
             &state.site,
             "/confidentialite",
             "Politique de confidentialité · Shreddish",
-            "Données gardées sur ton iPhone, sans compte, sans publicité ni traceur : ce que Shreddish envoie, à \
+            "Données gardées sur ton téléphone, sans compte, sans publicité ni traceur : ce que Shreddish envoie, à \
              qui, pourquoi, et tes droits.",
         ),
     })
@@ -221,14 +389,16 @@ async fn asset(Path(file): Path<String>) -> Response {
             "text/javascript; charset=utf-8",
             include_bytes!("../static/smooth.js"),
         ),
-        "DMSans.ttf" => ("font/ttf", include_bytes!("../static/fonts/DMSans.ttf")),
-        "BricolageGrotesque.ttf" => (
-            "font/ttf",
-            include_bytes!("../static/fonts/BricolageGrotesque.ttf"),
+        // Polices réduites au latin, axes inutiles figés (`static/fonts/README.md`).
+        "DMSans.woff" => ("font/woff", include_bytes!("../static/fonts/DMSans.woff")),
+        "BricolageGrotesque.woff" => (
+            "font/woff",
+            include_bytes!("../static/fonts/BricolageGrotesque.woff"),
         ),
         "icon-192.png" => ("image/png", include_bytes!("../static/icon-192.png")),
         "icon-32.png" => ("image/png", include_bytes!("../static/icon-32.png")),
         "og.png" => ("image/png", include_bytes!("../static/og.png")),
+        "swoosh.svg" => ("image/svg+xml", include_bytes!("../static/swoosh.svg")),
         _ => return AppError::NotFound.into_response(),
     };
     (
@@ -274,4 +444,49 @@ async fn headers(request: Request, next: Next) -> Response {
         set(headers, CACHE_CONTROL, "public, max-age=300");
     }
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn site(app_store: Option<&str>) -> SiteConfig {
+        SiteConfig {
+            url: "https://shreddish.test".into(),
+            app_store_url: app_store.map(Into::into),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn app_store_id_comes_from_the_store_url_only() {
+        let id = |url| Page::new(&site(url), "/", "", "").app_store_id().map(str::to_owned);
+        let ok = Some("https://apps.apple.com/fr/app/shreddish/id123456789?l=fr");
+        assert_eq!(id(ok).as_deref(), Some("123456789"));
+        assert_eq!(id(Some("https://apps.apple.com/fr/app/shreddish")), None);
+        assert_eq!(id(Some("https://apps.apple.com/fr/app/id12a")), None);
+        assert_eq!(id(None), None);
+    }
+
+    /// Offres « en stock » et liens de store seulement quand une fiche existe (page : « Bientôt » sinon).
+    #[test]
+    fn offers_are_available_only_with_a_store() {
+        let app = |config: &SiteConfig| {
+            let graph: Value = serde_json::from_str(&home_json_ld(config)).unwrap();
+            graph["@graph"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|node| node["@type"] == "MobileApplication")
+                .unwrap()
+                .clone()
+        };
+        let soon = app(&site(None));
+        assert!(soon["offers"][1].get("availability").is_none() && soon.get("sameAs").is_none());
+        let store = "https://apps.apple.com/fr/app/shreddish/id123456789";
+        let live = app(&site(Some(store)));
+        assert_eq!(live["offers"][1]["availability"], "https://schema.org/InStock");
+        assert_eq!(live["sameAs"][0], store);
+        assert_eq!(live["installUrl"], store);
+    }
 }
