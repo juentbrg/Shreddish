@@ -5,6 +5,7 @@ import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.Haptics
+import app.shreddish.ui.pressScaleClick
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
@@ -140,8 +142,6 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     val hacks = remember(plan?.plan?.id, revision) { plan?.let { app.shreddish.data.PlanHackStore.uses(it.plan.id) } ?: emptyMap() }
     val accepted = app.shreddish.core.PlanHacks.accepted(hacks)
     app.shreddish.ui.LargeTitleLayout(stringResource(R.string.ma_liste), actions = {
-        // Stock tenu à la main (FR-2725), même sans liste : ajouter ce qu'on a déjà avant de planifier.
-        app.shreddish.ui.CircleButton(Icons.Outlined.Inventory2, stringResource(R.string.gerer_mon_stock), Modifier.testTag("manageStock")) { actions.openStock(plan?.plan?.id) }
         if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
             val text = exportText(plan, items, accepted)
             app.shreddish.ui.CircleButton(Icons.Outlined.IosShare, stringResource(R.string.partager_la_liste), Modifier.testTag("shareShoppingList")) {
@@ -156,6 +156,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                 Icon(Icons.Outlined.ShoppingCart, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
                 Text(stringResource(R.string.liste_vide), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
                 Text(stringResource(R.string.la_liste_se_remplit_a_partir_de), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+                // Stock tenu à la main (FR-2725), même sans liste : ajouter ce qu'on a déjà avant de planifier.
+                StockButton(0, Modifier.padding(top = 20.dp)) { actions.openStock(plan?.plan?.id) }
             }
             return@Column
         }
@@ -170,7 +172,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
             BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), checked, items.size) else null)
-            Status(validation, logged, carried, today, reopen = { actions.reopen(plan.plan.id) })
+            Status(validation, logged, reopen = { actions.reopen(plan.plan.id) })
+            StockButton(carried.size) { actions.openStock(plan.plan.id) }
             if (validation == null) {
                 val seen = HashSet<String>()
                 for (offer in items.filter { it.totalQuantity > 0 }.mapNotNull { item -> item.productId.takeIf { it !in hacks && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
@@ -418,7 +421,7 @@ fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: In
 }
 
 @Composable
-private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: List<app.shreddish.core.StockEntry>, today: java.time.LocalDate, reopen: () -> Unit) {
+private fun Status(validation: ShoppingValidationEntity?, logged: Int, reopen: () -> Unit) {
     if (validation != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Verified, null, tint = Theme.palette.success)
@@ -432,30 +435,31 @@ private fun Status(validation: ShoppingValidationEntity?, logged: Int, carried: 
             Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else stringResource(R.string.repas_deja_manges_ou_sautes_retires_de, logged), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
     }
-    if (carried.isNotEmpty()) StockList(carried, today)
 }
 
-/** Stock des courses précédentes (articles cochés) encore bon pendant ce planning, déduit de la liste (`StockList`, FR-2722). */
+/** Accès au stock (`StockButton` iOS, FR-2722, FR-2725) : bouton bien visible, le détail vit sur « Gérer mon stock ». */
 @Composable
-private fun StockList(entries: List<app.shreddish.core.StockEntry>, today: java.time.LocalDate) {
-    Column(Modifier.fillMaxWidth().testTag("carriedStock"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Inventory2, null, tint = Theme.palette.success, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.ton_stock_deduit_de_la_liste), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.success)
+private fun StockButton(count: Int, modifier: Modifier = Modifier, open: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().testTag("manageStock").pressScaleClick(open)
+            .background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(40.dp).background(Theme.palette.successSoft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Inventory2, null, tint = Theme.palette.success, modifier = Modifier.size(20.dp))
         }
-        entries.forEach { entry ->
-            val item = entry.ingredient
-            Row(verticalAlignment = Alignment.Top) {
-                Text("${item.name} · ${quantityText(item.quantity, item.measureUnit ?: MeasureUnit.G)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = Theme.palette.ink)
-                val last = java.time.LocalDate.ofEpochDay(entry.lastDay.toLong())
-                Text(
-                    // Au-delà de 60 jours, pas de date lointaine.
-                    if (last.toEpochDay() - today.toEpochDay() > 60) stringResource(R.string.se_garde_encore_longtemps) else stringResource(R.string.bon_jusqu_au, Format.shortDate(last)),
-                    Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
-                )
-            }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.mon_stock), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+            Text(
+                when (count) {
+                    0 -> stringResource(R.string.ajoute_ce_que_tu_as_deja_il)
+                    1 -> stringResource(R.string.t_1_produit_deduit_de_la_liste)
+                    else -> stringResource(R.string.produits_deduits_de_la_liste, count)
+                },
+                style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+            )
         }
-        Text(stringResource(R.string.coche_ce_que_tu_achetes_les_restes), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
     }
 }
 

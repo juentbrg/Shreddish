@@ -147,8 +147,11 @@ dans le prompt.
   dans le plafond » (ambre), avertissement « courses estimées à X, dont Y de stock pour les semaines suivantes : ce qui
   est mangé reste sous le plafond de Z », pas d'alerte rouge ni de « Réduire le coût ». Hors champ : viande fraîche
   prévue loin du jour des courses (contrôle du planning, pas du stock).
-  Suivi du stock (2026-12-01) : carte « Ton stock, déduit de la liste » dans l'onglet Courses, article, quantité et
-  « Bon jusqu'au … » (« Se garde encore longtemps » au-delà de 60 jours). Seuls les articles cochés passent au stock.
+  Suivi du stock (2026-12-01) : article, quantité et « Bon jusqu'au … » (« Se garde encore longtemps » au-delà de
+  60 jours), sur la page « Gérer mon stock » (FR-2725). Seuls les articles cochés passent au stock.
+  Onglet Courses (2026-12-07) : la carte « Ton stock, déduit de la liste » (doublon de la page) et l'icône en haut à
+  droite sont remplacées par un bouton « Mon stock » bien visible sous le budget (« N produits déduits de la liste »,
+  sinon « Ajoute ce que tu as déjà : il sort de la liste. »), aussi sur la liste vide.
 - FR-2724 Vrac (2026-12-01) : produit vendu aussi en vrac (`loose` dans `tools/prices/foods.json` : poids d'une pièce,
   baisse du prix au kg en filet ; `prices.json`, 8e colonne). Pièces entières (marge de 0,15 pièce) au prix du
   catalogue, sauf si le filet ou le sachet coûte moins ; reste d'une pièce entamée ni stock ni perte. Ligne :

@@ -107,6 +107,9 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         XCTAssertTrue(app.descendants(matching: .any)["weekCost"].waitForExistence(timeout: 5))
+        // Stock en bouton sous le budget, plus de carte ni d'icône en haut (spec 027, FR-2725).
+        XCTAssertTrue(app.buttons["manageStock"].exists)
+        Self.saveScreenshot(app, name: "shopping-top")
         // Spec 018 : article coché (déjà chez soi) retiré du reste à acheter.
         let remaining = app.descendants(matching: .any)["remainingCost"]
         XCTAssertTrue(remaining.waitForExistence(timeout: 5))

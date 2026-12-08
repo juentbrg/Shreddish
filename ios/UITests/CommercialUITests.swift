@@ -624,6 +624,7 @@ extension OnboardingUITests {
         app.tab("Courses").tap()
         let manage = app.buttons["manageStock"]
         XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "shopping-stock-button")
         manage.tap()
         app.buttons["addStock"].tap()
         let field = app.textFields["stockProductField"]

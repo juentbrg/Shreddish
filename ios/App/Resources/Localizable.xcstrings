@@ -26173,34 +26173,6 @@
         }
       }
     },
-    "Coche ce que tu achètes : les restes passent au stock et font baisser les courses suivantes.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hake ab, was du kaufst: Reste kommen in den Vorrat und senken die nächsten Einkäufe."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tick what you buy: leftovers go into your stock and lower the next shopping lists."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marca lo que compras: las sobras pasan a tus reservas y abaratan las compras siguientes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spunta ciò che compri: gli avanzi passano alle scorte e abbassano le spese successive."
-          }
-        }
-      }
-    },
     "Congèle ce qui ne sert pas d'ici le lendemain.": {
       "localizations": {
         "de": {
@@ -27691,34 +27663,6 @@
         }
       }
     },
-    "Ton stock, déduit de la liste": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Vorrat, von der Liste abgezogen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your stock, deducted from the list"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus reservas, descontadas de la lista"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le tue scorte, detratte dalla lista"
-          }
-        }
-      }
-    },
     "Tout en une casserole": {
       "localizations": {
         "de": {
@@ -28483,6 +28427,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un codice per persona, valido su un solo dispositivo."
+          }
+        }
+      }
+    },
+    "Mon stock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Vorrat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My stock"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis reservas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mie scorte"
+          }
+        }
+      }
+    },
+    "Ajoute ce que tu as déjà : il sort de la liste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge hinzu, was du schon hast: Es fällt von der Liste."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add what you already have: it comes off the list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade lo que ya tienes: sale de la lista."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi quello che hai già: esce dalla lista."
+          }
+        }
+      }
+    },
+    "1 produit déduit de la liste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Produkt von der Liste abgezogen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 item taken off the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 producto descontado de la lista"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 prodotto tolto dalla lista"
+          }
+        }
+      }
+    },
+    "%lld produits déduits de la liste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Produkte von der Liste abgezogen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld items taken off the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld productos descontados de la lista"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld prodotti tolti dalla lista"
           }
         }
       }
