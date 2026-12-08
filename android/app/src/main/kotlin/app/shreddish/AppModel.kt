@@ -569,9 +569,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** Message pour l'utilisateur, dans la langue de l'appareil (`AIError.userMessage`). */
     fun userMessage(error: AIError): String = when (error) {
-        AIError.MissingKey -> context.getString(R.string.android_missing_api_key)
-        AIError.InvalidKey -> context.getString(R.string.android_invalid_api_key)
-        AIError.RateLimited -> context.getString(R.string.quota_openai_atteint_ou_trop_de_requetes)
+        // Aucune clé à saisir côté utilisateur : un problème de configuration se présente comme une indisponibilité.
+        AIError.MissingKey, AIError.InvalidKey -> context.getString(R.string.service_ia_momentanement_indisponible_reessaie_dans_un)
+        AIError.RateLimited -> context.getString(R.string.trop_de_demandes_en_ce_moment_reessaie)
         AIError.Offline -> context.getString(R.string.pas_de_connexion_internet_ton_planning_actuel)
         AIError.Timeout -> context.getString(R.string.openai_met_trop_de_temps_a_repondre)
         is AIError.Server -> context.getString(R.string.openai_est_indisponible_erreur_reessaie_dans_un, error.status)

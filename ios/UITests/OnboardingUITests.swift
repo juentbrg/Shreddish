@@ -84,12 +84,12 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(next.isEnabled)
     }
 
-    /// Sans clé dans le build : génération indisponible, aucune saisie (spec 009).
-    func testWithoutKeyExplainsMissingBuildKey() {
+    /// Sans accès à l'IA dans le build : génération indisponible, jamais de clé à saisir ni de clé mentionnée (spec 009).
+    func testWithoutKeyShowsServiceUnavailable() {
         let app = launch(["-uitest-no-key"])
         onboard(app)
         app.tab("Semaine").tap()
-        XCTAssertTrue(app.staticTexts["missingAPIKey"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["aiUnavailable"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["generateWeek"].exists)
     }
 

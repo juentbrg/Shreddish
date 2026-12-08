@@ -46,11 +46,10 @@ public enum AIError: Error, Equatable, Sendable {
     /// Message pour l'utilisateur, dans la langue de l'appareil.
     public var userMessage: String {
         switch self {
-        case .missingKey: String(localized: "Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.",
-            bundle: .module)
-        case .invalidKey: String(localized: "Clé API refusée par OpenAI : remplace-la dans Config/Secrets.xcconfig.", bundle: .module)
-        case .rateLimited:
-            String(localized: "Quota OpenAI atteint ou trop de requêtes. Réessaie plus tard ou vérifie ton crédit.", bundle: .module)
+        // Aucune clé à saisir côté utilisateur : un problème de configuration se présente comme une indisponibilité.
+        case .missingKey, .invalidKey, .serviceUnavailable:
+            String(localized: "Service IA momentanément indisponible. Réessaie dans un instant.", bundle: .module)
+        case .rateLimited: String(localized: "Trop de demandes en ce moment. Réessaie dans quelques minutes.", bundle: .module)
         case .offline: String(localized: "Pas de connexion internet. Ton planning actuel reste disponible.", bundle: .module)
         case .timeout: String(localized: "OpenAI met trop de temps à répondre. Réessaie dans un instant.", bundle: .module)
         case let .server(status): String(localized: "OpenAI est indisponible (erreur \(status)). Réessaie dans un instant.",
@@ -63,8 +62,6 @@ public enum AIError: Error, Equatable, Sendable {
         case .accessRequired:
             String(localized: "Accès à l'IA requis : active un code d'invitation ou un abonnement.", bundle: .module)
         case .quotaExceeded: String(localized: "Limite du jour atteinte pour cette action : réessaie demain.", bundle: .module)
-        case .serviceUnavailable:
-            String(localized: "Service IA momentanément indisponible. Réessaie dans un instant.", bundle: .module)
         }
     }
 }

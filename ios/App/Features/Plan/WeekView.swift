@@ -175,8 +175,8 @@ struct WeekView: View {
                         "Plus aucun repas prévu à partir d'aujourd'hui. Planifie la suite : 7 jours calés sur tes cibles."
                     ))
             } else {
-                Text("Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.")
-                    .accessibilityIdentifier("missingAPIKey")
+                Text(AIError.serviceUnavailable.userMessage)
+                    .accessibilityIdentifier("aiUnavailable")
             }
         } actions: {
             if model.hasAPIKey {

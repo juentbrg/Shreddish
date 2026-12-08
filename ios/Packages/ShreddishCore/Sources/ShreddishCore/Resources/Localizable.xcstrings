@@ -169,62 +169,6 @@
         }
       }
     },
-    "Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API-Schlüssel fehlt im Build: OPENAI_API_KEY in Config/Secrets.xcconfig setzen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API key missing from the build: set OPENAI_API_KEY in Config/Secrets.xcconfig."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falta la clave API en la compilación: define OPENAI_API_KEY en Config/Secrets.xcconfig."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave API assente nella build: imposta OPENAI_API_KEY in Config/Secrets.xcconfig."
-          }
-        }
-      }
-    },
-    "Clé API refusée par OpenAI : remplace-la dans Config/Secrets.xcconfig.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API-Schlüssel von OpenAI abgelehnt: ersetze ihn in Config/Secrets.xcconfig."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API key rejected by OpenAI: replace it in Config/Secrets.xcconfig."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clave API rechazada por OpenAI: cámbiala en Config/Secrets.xcconfig."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave API rifiutata da OpenAI: sostituiscila in Config/Secrets.xcconfig."
-          }
-        }
-      }
-    },
     "Contraintes impossibles à respecter : %@": {
       "localizations": {
         "de": {
@@ -561,34 +505,6 @@
         }
       }
     },
-    "Quota OpenAI atteint ou trop de requêtes. Réessaie plus tard ou vérifie ton crédit.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI-Kontingent erreicht oder zu viele Anfragen. Versuch es später oder prüf dein Guthaben."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI quota reached or too many requests. Try again later or check your credit."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuota de OpenAI alcanzada o demasiadas solicitudes. Inténtalo más tarde o revisa tu crédito."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quota OpenAI raggiunta o troppe richieste. Riprova più tardi o controlla il credito."
-          }
-        }
-      }
-    },
     "Repas suivis, poids, budget : vois comment s'est passée ta semaine.": {
       "localizations": {
         "de": {
@@ -753,6 +669,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Servizio IA momentaneamente non disponibile. Riprova tra un istante."
+          }
+        }
+      }
+    },
+    "Trop de demandes en ce moment. Réessaie dans quelques minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade zu viele Anfragen. Versuch es in ein paar Minuten erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many requests right now. Try again in a few minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiadas solicitudes ahora mismo. Vuelve a intentarlo en unos minutos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troppe richieste in questo momento. Riprova tra qualche minuto."
           }
         }
       }

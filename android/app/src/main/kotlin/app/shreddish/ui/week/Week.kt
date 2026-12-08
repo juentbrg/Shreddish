@@ -281,13 +281,13 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
         Text(
             stringResource(
                 when {
-                    !hasKey -> R.string.android_missing_api_key
+                    !hasKey -> R.string.service_ia_momentanement_indisponible_reessaie_dans_un
                     noPlan -> R.string.t_7_jours_de_repas_simples_cales_sur
                     else -> R.string.plus_aucun_repas_prevu_a_partir_d
                 },
             ),
             style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center,
-            modifier = if (hasKey) Modifier else Modifier.testTag("missingAPIKey"),
+            modifier = if (hasKey) Modifier else Modifier.testTag("aiUnavailable"),
         )
         if (hasKey) {
             Spacer(Modifier.height(20.dp))

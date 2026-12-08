@@ -6434,34 +6434,6 @@
         }
       }
     },
-    "Clé API absente du build : renseigne OPENAI_API_KEY dans Config/Secrets.xcconfig.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API-Schlüssel fehlt im Build: OPENAI_API_KEY in Config/Secrets.xcconfig setzen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API key missing from the build: set OPENAI_API_KEY in Config/Secrets.xcconfig."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falta la clave API en la compilación: define OPENAI_API_KEY en Config/Secrets.xcconfig."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave API assente nella build: imposta OPENAI_API_KEY in Config/Secrets.xcconfig."
-          }
-        }
-      }
-    },
     "Coche tous tes repas et pèse-toi 2 fois par semaine.": {
       "localizations": {
         "de": {
