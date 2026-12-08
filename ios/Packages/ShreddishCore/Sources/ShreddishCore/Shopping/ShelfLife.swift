@@ -26,11 +26,14 @@ public struct StockItem: Sendable, Equatable {
     public var boughtDay: Int
     /// Article ajouté à la main (`ManualStockItem.id`), gardé d'un planning à l'autre (FR-2725) ; `nil` : reste calculé.
     public var manualID: UUID?
+    /// Viande à la coupe congelée à la maison (FR-2726) : même ligne de courses que le frais, 8 mois de conservation.
+    public var frozen: Bool
 
-    public init(ingredient: IngredientDTO, boughtDay: Int, manualID: UUID? = nil) {
+    public init(ingredient: IngredientDTO, boughtDay: Int, manualID: UUID? = nil, frozen: Bool = false) {
         self.ingredient = ingredient
         self.boughtDay = boughtDay
         self.manualID = manualID
+        self.frozen = frozen
     }
 }
 

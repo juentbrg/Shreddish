@@ -135,8 +135,10 @@ public enum ShoppingListBuilder {
             let product = link.product
             let unitKey = product.unit == .ml ? MeasureUnit.g : product.unit
             // Version surgelée d'un produit frais (« haricots verts surgelés ») : ligne à part, au rayon surgelés.
-            // Produit à la pièce (banane) : acheté frais, jamais en sachet surgelé.
-            if product.aisle != .surgeles, product.unit != .piece, AisleClassifier.inferred(ingredient.name) == .surgeles {
+            // Produit à la pièce (banane) : acheté frais, jamais en sachet surgelé. Viande à la coupe (FR-2726) :
+            // achetée fraîche au poids, même congelée en stock.
+            if product.aisle != .surgeles, product.unit != .piece, !product.weighed,
+               AisleClassifier.inferred(ingredient.name) == .surgeles {
                 return ShoppingLine(
                     key: "\(product.id)\(frozenSuffix)|\(unitKey.rawValue)", name: displayName(ingredient.name),
                     totalQuantity: quantity, unit: product.unit, aisle: .surgeles, costEur: ingredient.costEur
@@ -226,7 +228,7 @@ public enum ShoppingListBuilder {
         }
         return PurchaseProduct(
             id: product.id, label: product.label, unit: product.unit, pieceG: product.pieceG, aisle: .surgeles,
-            price: price, packs: product.packs, keepsDays: product.keepsDays
+            price: price, packs: product.packs, keepsDays: product.keepsDays, weighed: product.weighed
         )
     }
 
@@ -235,13 +237,14 @@ public enum ShoppingListBuilder {
 
     /// Paquets à acheter pour une ligne : la combinaison de formats (mélangés au besoin) qui laisse le moins de
     /// reste, puis le moins de paquets, puis les plus grands formats ; au détail sans format connu. Produit vendu aussi
-    /// en vrac (FR-2724) : pièces entières si elles ne coûtent pas plus que le filet.
+    /// en vrac (FR-2724) : pièces entières si elles ne coûtent pas plus que le filet. Viande à la coupe (FR-2726) : au
+    /// poids, sans reste.
     public static func packing(
         key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = .shared, accepted: Set<String>? = nil
     ) -> Packing {
         let product = product(forKey: key, prices: prices, accepted: accepted)
         let frozen = key.split(separator: "|").first?.hasSuffix(frozenSuffix) ?? false
-        let sizes = frozen ? frozenPacks : product?.packs ?? []
+        let sizes = frozen ? frozenPacks : product?.weighed == true ? [] : product?.packs ?? []
         let keepsDays = frozen ? ShelfLife.frozenDays : product?.keepsDays ?? ShelfLife.pantryDays
         let perishable = keepsDays < ShelfLife.carryDays
         guard quantity > 0, !sizes.isEmpty else {
@@ -378,6 +381,7 @@ public enum ShoppingListBuilder {
 
     /// Jours où l'article du stock reste bon après son achat (FR-2723) ; `nil` hors catalogue.
     public static func keepsDays(of item: StockItem, prices: PriceCatalog = .shared, accepted: Set<String> = []) -> Int? {
+        if item.frozen { return ShelfLife.frozenDays }
         guard let key = purchase(of: item.ingredient, prices: prices, accepted: accepted)?.key else { return nil }
         let unit = item.ingredient.measureUnit ?? .g
         return packing(key: key, quantity: 0, unit: unit, prices: prices, accepted: accepted).keepsDays

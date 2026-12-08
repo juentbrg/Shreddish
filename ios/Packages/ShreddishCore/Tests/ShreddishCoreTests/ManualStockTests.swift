@@ -43,6 +43,52 @@ struct ManualStockTests {
         #expect(decoded.first?.frozen == false)
     }
 
+    /// Viande à la coupe congelée à la maison (FR-2726) : même ligne que le frais (« congelé » ou « surgelé » dans le
+    /// nom des repas compris), stock déduit, le reste acheté frais au poids ; 8 mois de conservation.
+    @Test func homeFrozenMeatStaysOnTheFreshLineBoughtByWeight() throws {
+        let stock = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "poulet filet", quantity: 400, addedDay: 0, estimated: false, frozen: true)
+        ))
+        #expect(stock.frozen)
+        #expect(stock.ingredient.name == "Filet de poulet · congelé")
+        #expect(stock.ingredient.aisle == .viandePoisson)
+        #expect(ShoppingListBuilder.keepsDays(of: stock) == ShelfLife.frozenDays)
+        func chicken(_ name: String, _ grams: Double) -> IngredientDTO {
+            IngredientDTO(name: name, quantity: grams, unit: "g", aisle: .viandePoisson, costEur: 0)
+        }
+        let lines = ShoppingListBuilder.build(
+            from: [chicken("Filet de poulet · surgelé", 300), chicken("Filet de poulet · congelé", 200), chicken("Filet de poulet", 350)],
+            pantry: [stock.ingredient]
+        )
+        let meat = lines.filter { $0.key.hasPrefix("poulet filet") }
+        #expect(meat.count == 1)
+        let line = try #require(meat.first)
+        #expect(line.key == "poulet filet|g")
+        #expect(line.aisle == .viandePoisson)
+        #expect(line.fromPantry > 0)
+        let packing = ShoppingListBuilder.packing(key: line.key, quantity: line.totalQuantity, unit: line.unit)
+        #expect(packing.packs.isEmpty)
+        #expect(packing.leftover == 0)
+        #expect(packing.bought == line.totalQuantity)
+        #expect(lines.allSatisfy { $0.aisle != .surgeles })
+    }
+
+    /// Surgelés achetés tels quels et formats gardés : haricots verts surgelés, poulet entier, steak haché.
+    @Test func otherProductsKeepTheirPacks() throws {
+        for id in ["poulet entier", "boeuf hache 5"] {
+            let packing = ShoppingListBuilder.packing(key: "\(id)|g", quantity: 300, unit: .g)
+            #expect(!packing.packs.isEmpty, "\(id)")
+        }
+        let beans = ShoppingListBuilder.build(from: [
+            IngredientDTO(name: "Haricots verts surgelés", quantity: 300, unit: "g", aisle: .surgeles, costEur: 0),
+        ])
+        #expect(beans.first?.aisle == .surgeles)
+        let item = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "haricots verts", quantity: 750, addedDay: 0, estimated: false, frozen: true)
+        ))
+        #expect(!item.frozen)
+    }
+
     /// Paquet sec entamé de la semaine type (gardé au moins 60 jours).
     func dryLine(_ context: ModelContext, _ targets: NutritionTargets) throws -> ShoppingLine {
         let probe = try PlanStore.saveWeek(

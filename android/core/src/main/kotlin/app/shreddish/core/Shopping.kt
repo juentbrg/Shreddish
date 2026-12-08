@@ -122,7 +122,8 @@ object ShoppingListBuilder {
         if (link != null && quantity != null) {
             val product = link.product
             val unitKey = if (product.unit == MeasureUnit.ML) MeasureUnit.G else product.unit
-            if (product.aisle != Aisle.SURGELES && product.unit != MeasureUnit.PIECE && AisleClassifier.inferred(ingredient.name) == Aisle.SURGELES) {
+            // Viande à la coupe (FR-2726) : achetée fraîche au poids, même congelée en stock.
+            if (product.aisle != Aisle.SURGELES && product.unit != MeasureUnit.PIECE && !product.weighed && AisleClassifier.inferred(ingredient.name) == Aisle.SURGELES) {
                 return ShoppingLine("${product.id}$FROZEN_SUFFIX|${unitKey.raw}", displayName(ingredient.name), quantity, product.unit, Aisle.SURGELES, ingredient.costEur)
             }
             return ShoppingLine("${product.id}|${unitKey.raw}", product.label, quantity, product.unit, product.aisle, ingredient.costEur)
@@ -184,13 +185,14 @@ object ShoppingListBuilder {
         var price = product.price
         val bag = prices.product(FROZEN_VEGETABLES_ID)?.price
         if (product.aisle == Aisle.FRUITS_LEGUMES && price != null && bag != null) price = minOf(price, bag)
-        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.keepsDays)
+        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.keepsDays, weighed = product.weighed)
     }
 
     fun packing(key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Packing {
         val product = product(key, prices, accepted)
         val frozen = key.split("|").firstOrNull()?.endsWith(FROZEN_SUFFIX) ?: false
-        val sizes = if (frozen) FROZEN_PACKS else product?.packs ?: emptyList()
+        // Viande à la coupe (FR-2726) : au poids, sans reste.
+        val sizes = if (frozen) FROZEN_PACKS else if (product?.weighed == true) emptyList() else product?.packs ?: emptyList()
         val keepsDays = if (frozen) ShelfLife.FROZEN_DAYS else product?.keepsDays ?: ShelfLife.PANTRY_DAYS
         val perishable = keepsDays < ShelfLife.CARRY_DAYS
         if (quantity <= 0 || sizes.isEmpty()) {
@@ -296,6 +298,7 @@ object ShoppingListBuilder {
 
     /** Jours où l'article du stock reste bon après son achat (FR-2723) ; null hors catalogue. */
     fun keepsDays(item: StockItem, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Int? {
+        if (item.frozen) return ShelfLife.FROZEN_DAYS
         val key = purchase(item.ingredient, prices, accepted)?.key ?: return null
         return packing(key, 0.0, item.ingredient.measureUnit ?: MeasureUnit.G, prices, accepted).keepsDays
     }

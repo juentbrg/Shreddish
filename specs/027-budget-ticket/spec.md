@@ -177,6 +177,14 @@ dans le prompt.
   Frais ou surgelé (2026-12-03) : produit frais au poids (ni pièce, ni déjà surgelé) ajouté « Surgelé » : nommé
   « … · surgelé », rangé sur la ligne surgelée (rayon surgelés, 8 mois, sachets 750 g ou 1 kg) ; frais par défaut.
   Sous la carte Surgelés de la page, le mot « surgelé » est omis (déjà dit par le rayon).
+- FR-2726 Viande à la coupe (2026-12-07) : filet et cuisses de poulet, escalopes de dinde, steak de bœuf, filet
+  mignon, rôti ou côtes de porc (`weighed` dans `tools/prices/foods.json`, 9e colonne de `prices.json`). Achetés au
+  poids, sans barquette ni reste (formats du catalogue gardés pour estimer le stock), jamais sur la ligne surgelée,
+  même si un repas dit « surgelé » ou « congelé ». Dans « Gérer mon stock », l'option devient « Congelé » (congelé à
+  la maison) : article nommé « … · congelé » (l'IA sait qu'il faut le décongeler), sur la ligne du frais, déduit des
+  courses, 8 mois de conservation ; le reste s'achète frais. Achat malin vers un produit à la coupe (filet mignon vers
+  rôti) : au poids aussi ; poulet entier, haché, jambon, poisson inchangés. Article déjà enregistré « Surgelé » sur
+  ces viandes : relu comme congelé ; liste non validée recalculée à l'affichage (clés changées).
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

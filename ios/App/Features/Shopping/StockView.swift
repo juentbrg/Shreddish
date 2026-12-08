@@ -150,8 +150,8 @@ struct StockRow: Identifiable {
     var id: String { entry.manualID?.uuidString ?? "\(index)-\(entry.ingredient.name)" }
     var key: String? { ShoppingListBuilder.lineKey(of: entry.ingredient) }
     var productId: String? { key.map { ShoppingListBuilder.product(ofKey: $0).id } }
-    /// Version surgelée d'un produit frais.
-    var frozen: Bool { key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
+    /// Version surgelée d'un produit frais, ou viande à la coupe congelée (même ligne que le frais, FR-2726).
+    var frozen: Bool { manual?.frozen ?? key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
     var unit: MeasureUnit { entry.ingredient.measureUnit ?? .g }
 
     /// Quantité telle qu'achetée (avant part comestible), comme on la pèse.
@@ -388,7 +388,10 @@ struct StockEditSheet: View {
             if ManualStock.canFreeze(product) {
                 HStack(spacing: 6) {
                     ChoicePill(title: String(localized: "Frais"), selected: !frozen) { setFrozen(false, product) }
-                    ChoicePill(title: String(localized: "Surgelé"), selected: frozen) { setFrozen(true, product) }
+                    // Viande à la coupe : congelée à la maison, pas achetée surgelée (FR-2726).
+                    ChoicePill(
+                        title: product.weighed ? String(localized: "Congelé") : String(localized: "Surgelé"), selected: frozen
+                    ) { setFrozen(true, product) }
                         .accessibilityIdentifier("stockFrozen")
                 }
             }
@@ -475,7 +478,7 @@ struct StockEditSheet: View {
 
     /// Formats du catalogue, sinon formats courants.
     private func packSizes(_ product: PurchaseProduct) -> [Double] {
-        if frozen { return ShoppingListBuilder.frozenPacks }
+        if frozen, !product.weighed { return ShoppingListBuilder.frozenPacks }
         return product.packs.isEmpty ? [250, 500, 1000] : product.packs
     }
 

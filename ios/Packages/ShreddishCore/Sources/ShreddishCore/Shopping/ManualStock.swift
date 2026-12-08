@@ -77,6 +77,10 @@ public enum ManualStock {
     /// Nom d'un article surgelé : le mot « surgelé » le range sur la ligne surgelée des courses (`AisleClassifier`).
     public static func frozenName(_ label: String) -> String { "\(label) · surgelé" }
 
+    /// Viande à la coupe congelée à la maison (FR-2726) : « congelé » dit à l'IA de la décongeler, la ligne de
+    /// courses reste celle du frais (`ShoppingListBuilder.purchase`).
+    public static func homeFrozenName(_ label: String) -> String { "\(label) · congelé" }
+
     /// Nom montré dans « Gérer mon stock » : sous la carte Surgelés, sans le mot « surgelé » (déjà dit par le rayon).
     public static func shelfName(_ name: String, aisle: Aisle) -> String {
         guard aisle == .surgeles else { return name }
@@ -94,12 +98,13 @@ public enum ManualStock {
               let food = prices.purchasedFood(productId: product.id) else { return nil }
         let quantity = product.unit == .piece ? item.quantity : (item.quantity * food.edibleYield).rounded()
         let frozen = item.frozen && canFreeze(product)
+        let name = !frozen ? product.label : product.weighed ? homeFrozenName(product.label) : frozenName(product.label)
         let ingredient = IngredientDTO(
-            name: frozen ? frozenName(product.label) : product.label, quantity: quantity, unit: product.unit.rawValue,
-            aisle: frozen ? .surgeles : product.aisle, costEur: 0,
+            name: name, quantity: quantity, unit: product.unit.rawValue,
+            aisle: frozen && !product.weighed ? .surgeles : product.aisle, costEur: 0,
             pieceG: product.pieceG, foodCode: food.code
         )
-        return StockItem(ingredient: ingredient, boughtDay: item.addedDay, manualID: item.id)
+        return StockItem(ingredient: ingredient, boughtDay: item.addedDay, manualID: item.id, frozen: frozen && product.weighed)
     }
 
     /// Planning où entre un article ajouté le jour `addedDay` (FR-2725) : `chainEndDays` = derniers jours des

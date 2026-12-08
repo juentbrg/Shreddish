@@ -303,7 +303,7 @@ struct ShoppingListBuilderTests {
         filet.foodCode = 28204
         let plain = try #require(ShoppingListBuilder.build(from: [filet], accepted: []).first)
         #expect(plain.name == "Filet mignon de porc")
-        #expect(plain.costEur == 9.5) // 500 g à 19 €/kg
+        #expect(plain.costEur == 8.55) // à la coupe (FR-2726) : 450 g à 19 €/kg
         let line = try #require(ShoppingListBuilder.build(from: [filet], accepted: ["porc filet mignon"]).first)
         #expect(line.key == plain.key)
         #expect(line.name == "Rôti ou côtes de porc")

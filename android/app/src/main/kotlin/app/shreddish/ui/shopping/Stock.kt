@@ -211,7 +211,8 @@ private fun fillLabel(fill: Double) = stringResource(
 @Composable
 private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismiss: () -> Unit, save: (String, Double, Boolean, Boolean) -> Unit) {
     val initial = entry?.let { productId(it) }?.let { PriceCatalog.shared.product(it) }
-    var frozen by remember { mutableStateOf(entry?.let(::isFrozen) ?: false) }
+    // Article ajouté : son option ; viande à la coupe congelée sur la ligne du frais (FR-2726).
+    var frozen by remember { mutableStateOf(manual?.frozen ?: entry?.let(::isFrozen) ?: false) }
     var product by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     var estimated by remember { mutableStateOf(entry == null) }
@@ -251,7 +252,8 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                     }
                     if (ManualStock.canFreeze(p)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice(stringResource(R.string.frais), !frozen) { setFrozen(false, p) }
-                        Choice(stringResource(R.string.surgele), frozen, Modifier.testTag("stockFrozen")) { setFrozen(true, p) }
+                        // Viande à la coupe : congelée à la maison, pas achetée surgelée (FR-2726).
+                        Choice(stringResource(if (p.weighed) R.string.congele else R.string.surgele), frozen, Modifier.testTag("stockFrozen")) { setFrozen(true, p) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice(stringResource(R.string.estimee), estimated) { estimated = true }
@@ -307,4 +309,4 @@ private fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifi
 private fun pieceWeight(p: PurchaseProduct): Double? = if (p.unit == MeasureUnit.PIECE) p.pieceG ?: 1.0 else p.loose?.pieceG
 
 /** Formats du catalogue, sinon formats courants. */
-private fun sizes(p: PurchaseProduct, frozen: Boolean) = if (frozen) ShoppingListBuilder.FROZEN_PACKS else p.packs.ifEmpty { listOf(250.0, 500.0, 1000.0) }
+private fun sizes(p: PurchaseProduct, frozen: Boolean) = if (frozen && !p.weighed) ShoppingListBuilder.FROZEN_PACKS else p.packs.ifEmpty { listOf(250.0, 500.0, 1000.0) }
