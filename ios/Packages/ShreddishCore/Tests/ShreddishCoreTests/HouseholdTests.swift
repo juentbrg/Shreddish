@@ -50,11 +50,19 @@ struct HouseholdTests {
             startDay: LocalDay(year: 2026, month: 11, day: 20), targets: targets, createdAt: .now, in: context
         )
         let alone = try #require(plan.shoppingItems.first).totalQuantity
-        plan.shoppingItems.first?.isChecked = true
         context.insert(HouseholdMember(name: "Léa", portion: 1))
         PlanStore.rebuildActiveShoppingLists(in: context)
         let item = try #require(plan.shoppingItems.first)
         #expect(abs(item.totalQuantity - alone * 2) < 0.01)
-        #expect(item.isChecked)
+        // Ligne cochée (achat réel, FR-2727) gardée telle quelle ; le complément pour un troisième convive
+        // n'est ajouté que si les paquets achetés ne suffisent pas.
+        item.isChecked = true
+        let bought = item.packing.bought
+        context.insert(HouseholdMember(name: "Tom", portion: 1))
+        PlanStore.rebuildActiveShoppingLists(in: context)
+        let checked = plan.shoppingItems.filter(\.isChecked)
+        #expect(checked.map(\.totalQuantity) == [alone * 2])
+        let extra = plan.shoppingItems.filter { !$0.isChecked }.reduce(0) { $0 + $1.totalQuantity }
+        #expect(abs(extra - max(0, alone * 3 - bought)) < 0.01)
     }
 }

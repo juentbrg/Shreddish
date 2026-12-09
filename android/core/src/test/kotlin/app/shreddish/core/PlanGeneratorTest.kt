@@ -207,7 +207,8 @@ class PlanGeneratorTest {
         val dayCalls = client.calls.filter { it.kind == ResponseKind.DAY }
         assertEquals(listOf(2), dayCalls.map { it.input["day_offset"]!!.jsonPrimitive.int })
         assertTrue(dayCalls[0].input["previous_attempt_feedback"]!!.jsonPrimitive.content.isNotEmpty())
-        assertTrue(result.plan.days[2].meals.all { it.name.endsWith("bis") })
+        // Jour régénéré : d'autres plats que ceux de la semaine.
+        assertTrue(result.plan.days[2].meals.none { it.name == StubAI.weekDish(it.type, 2) })
     }
 
     /** Semaine du stub au déjeuner identique tous les jours (même nom, mêmes ingrédients). */
@@ -244,7 +245,7 @@ class PlanGeneratorTest {
         }
         val result = PlanGenerator(client).generateWeek(context())
         assertEquals(1, client.count(ResponseKind.DAY))
-        assertTrue(result.plan.days[2].meals.all { it.name.endsWith("J3") })
+        assertTrue(result.plan.days[2].meals.all { it.name == StubAI.weekDish(it.type, 2) })
     }
 
     @Test
@@ -300,7 +301,7 @@ class PlanGeneratorTest {
         val client = Scripted()
         val result = PlanGenerator(client).replaceMeal(context(), week.days, dayOffset = 2, mealIndex = 1, prepSessionIndexes = emptySet(), periodBudget = 300.0)
         assertEquals(MealType.LUNCH, result.meal.type)
-        assertTrue(result.meal.name.contains("remplacé"))
+        assertNotEquals(week.days[2].meals[1].name, result.meal.name)
         assertEquals("12:30", result.meal.time)
         val input = client.calls.first { it.kind == ResponseKind.MEAL }.input
         assertEquals("lunch", input["meal_type_to_replace"]!!.jsonPrimitive.content)
@@ -312,8 +313,19 @@ class PlanGeneratorTest {
         val client = Scripted()
         val result = PlanGenerator(client).regenerateDay(context(), week.days, dayOffset = 4, prepSessionIndexes = emptySet(), periodBudget = 300.0)
         assertEquals(4, result.day.dayOffset)
-        assertTrue(result.day.meals.all { it.name.endsWith("bis") })
+        assertTrue(result.day.meals.none { m -> week.days.flatMap { it.meals }.any { it.name == m.name } })
         assertNotEquals(week.days[4].meals.map { it.name }, result.day.meals.map { it.name })
+    }
+
+    /** Jour régénéré : stock reporté envoyé à l'IA comme à la génération (FR-2725), comme sur iOS. */
+    @Test
+    fun regeneratedDayReceivesTheCarriedStock() = runTest {
+        val week = PlanGenerator(Scripted()).generateWeek(context()).plan
+        val client = Scripted()
+        val rice = IngredientDTO("Riz blanc", 1000.0, "g", Aisle.EPICERIE, 0.0)
+        PlanGenerator(client).regenerateDay(context().copy(carried = listOf(rice)), week.days, 4, emptySet(), 300.0)
+        val input = client.calls.first { it.kind == ResponseKind.DAY }.input
+        assertTrue(input["ingredients_to_use"].toString().contains("Riz blanc"))
     }
 
     @Test
@@ -324,6 +336,7 @@ class PlanGeneratorTest {
         val result = PlanGenerator(client).reduceCost(context(budget = 20.0), week.days, locked, periodBudget = 20.0)
         assertTrue(client.count(ResponseKind.MEAL_DRAFT) > 0)
         assertEquals(week.days[0], result.days[0])
-        assertTrue(result.days.flatMap { it.meals }.any { it.name.contains("remplacé") })
+        val names = week.days.flatMap { it.meals }.map { it.name }.toSet()
+        assertTrue(result.days.flatMap { it.meals }.any { it.name !in names })
     }
 }

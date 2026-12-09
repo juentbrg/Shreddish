@@ -59,7 +59,7 @@ struct ServerAccessTests {
     @Test func serverRefusalsAreReadable() async {
         let cases: [((Int, String), AIError)] = [
             ((402, Self.failure("subscription_required")), .accessRequired),
-            ((429, Self.failure("quota_exceeded")), .quotaExceeded),
+            ((429, Self.failure("quota_exceeded")), .quotaExceeded()),
             ((429, Self.failure("rate_limited")), .rateLimited),
             ((503, Self.failure("ai_unavailable")), .serviceUnavailable),
         ]
@@ -73,6 +73,21 @@ struct ServerAccessTests {
         #expect(ServerAccess.error(status: 429, body: Data(Self.failure("ticket_exhausted").utf8)) == .serviceUnavailable)
         #expect(ServerAccess.error(status: 410, body: nil) == .serviceUnavailable)
         #expect(!AIError.serviceUnavailable.isRetryable)
+    }
+
+    /// Même table qu'Android (`BackendProtocolTest.serverErrorsMapToAIErrors`) ; quota : heure de remise à zéro.
+    @Test func statusMappingMatchesAndroid() {
+        let quota = #"{"error":{"code":"quota_exceeded","message":"…","details":{"kind":"week","limit":3,"used":3,"resets_at":"2026-12-05T00:00:00.123456Z"}}}"#
+        #expect(ServerAccess.error(status: 429, body: Data(quota.utf8)) == .quotaExceeded(resetsAt: Date(timeIntervalSince1970: 1_796_428_800)))
+        #expect(ServerAccess.error(status: 429, body: nil) == .rateLimited)
+        #expect(ServerAccess.error(status: 429, body: Data("<html>".utf8)) == .rateLimited)
+        #expect(ServerAccess.error(status: 403, body: nil) == .serviceUnavailable)
+        #expect(ServerAccess.error(status: 403, body: Data(Self.failure("ticket_invalid").utf8)) == .serviceUnavailable)
+        #expect(ServerAccess.error(status: 410, body: Data(Self.failure("ticket_expired").utf8)) == .serviceUnavailable)
+        #expect(ServerAccess.error(status: 502, body: Data("<html>".utf8)) == .server(status: 502))
+        #expect(ServerAccess.error(status: 503, body: Data(Self.failure("ai_unavailable").utf8)) == .serviceUnavailable)
+        #expect(ServerAccess.error(status: 500, body: Data(Self.failure("internal").utf8)) == .server(status: 500))
+        #expect(ServerAccess.error(status: 400, body: Data(Self.failure("invalid_request").utf8)) == .unexpected("invalid_request"))
     }
 
     @Test func revokedTokenRegistersAgainOnce() async throws {

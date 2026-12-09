@@ -61,3 +61,39 @@ struct ProgressTests {
         #expect(try context.fetch(FetchDescriptor<ProgressPhoto>()).first?.imageData == Data([1, 2, 3]))
     }
 }
+
+/// « Repas suivis sur 30 jours » : tous les plannings lus, un seul exemplaire par jour.
+@MainActor
+struct TrackedMealsTests {
+    @Test func regeneratedDayIsCountedOnce() throws {
+        let (container, context, targets) = try PlanStoreTests.setup()
+        _ = container
+        let start = PlanStoreTests.start
+        let first = try PlanStore.saveWeek(try Fixture.week(), startDay: start, targets: targets, createdAt: .now, in: context)
+        let started = try #require(first.sortedDays.first { $0.day == start.adding(days: 1) })
+        started.sortedMeals[0].setStatus(.eaten, at: .now)
+        try context.save()
+        // Nouvelle période le lendemain : ce jour gardé dans l'historique, puis recopié (repas coché repris).
+        _ = try PlanStore.saveWeek(
+            try Fixture.week(), startDay: start.adding(days: 1), targets: targets, createdAt: .now.addingTimeInterval(60),
+            today: start.adding(days: 1), in: context
+        )
+        let plans = try context.fetch(FetchDescriptor<WeeklyPlan>())
+        let today = start.adding(days: 1)
+        let naive = plans.flatMap(\.days).filter { $0.day <= today }.flatMap(\.meals)
+        #expect(naive.count > 8)
+        let meals = MonthlyReport.trackedMeals(plans: plans, through: today)
+        #expect(meals.count == 8)
+        #expect(meals.filter { $0.status == .eaten }.count == 1)
+    }
+
+    @Test func activePlanWinsOverANewerArchive() {
+        let day = LocalDay(year: 2026, month: 11, day: 20)
+        let meals = MonthlyReport.trackedMeals([
+            PlannedDayMeals(day: day, statuses: [.planned, .planned], isCurrent: false, createdAt: .now),
+            PlannedDayMeals(day: day, statuses: [.eaten], isCurrent: true, createdAt: .distantPast),
+            PlannedDayMeals(day: day.adding(days: 1), statuses: [.planned], isCurrent: true, createdAt: .now),
+        ], through: day)
+        #expect(meals.map(\.status) == [.eaten])
+    }
+}

@@ -125,12 +125,12 @@ interface ProfileDao {
 }
 
 /**
- * Base locale (équivalent de SwiftData). Version 1 tant qu'aucune version n'est publiée ; ensuite, chaque
- * changement passe par une migration testée sur le schéma exporté (`app/schemas`, SC-3004).
+ * Base locale (équivalent de SwiftData). Chaque changement passe par une migration explicite, sur le schéma exporté
+ * (`app/schemas`, SC-3004). Version 2 (2026-12-08) : allergènes et traces des aliments rapides.
  */
 @Database(
     entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class, MemberIntakeEntity::class, MemberWeightEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class ShreddishDatabase : RoomDatabase() {
@@ -146,7 +146,15 @@ abstract class ShreddishDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
             if (inMemory) Room.inMemoryDatabaseBuilder(context, ShreddishDatabase::class.java).build()
-            else Room.databaseBuilder(context, ShreddishDatabase::class.java, "shreddish.db").build()
+            else Room.databaseBuilder(context, ShreddishDatabase::class.java, "shreddish.db").addMigrations(MIGRATION_1_2).build()
+
+        /** Version 2 : allergènes et traces des aliments rapides (colonnes facultatives, rien de transformé). */
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE quick_food ADD COLUMN allergenIdsJson TEXT")
+                db.execSQL("ALTER TABLE quick_food ADD COLUMN traceIdsJson TEXT")
+            }
+        }
     }
 }
 

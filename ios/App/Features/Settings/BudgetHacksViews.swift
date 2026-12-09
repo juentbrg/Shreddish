@@ -81,8 +81,9 @@ struct ShoppingHabitsSection: View {
             }
             .accessibilityIdentifier("shoppingRange")
         } header: {
+            // Pas « Tes courses » : déjà le titre de l'étape de l'onboarding qui montre cette section.
             ListHeader {
-                Text("Tes courses")
+                Text("Magasin et gamme")
             }
         } footer: {
             ListFooter {
@@ -258,10 +259,14 @@ struct SavingTipCard: View {
                     Image(systemName: "lightbulb.fill").foregroundStyle(Theme.wheatInk)
                 }
                 Spacer(minLength: 8)
-                Button("Masquer", systemImage: "xmark") { hiddenDay = today.key }
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(Theme.muted)
-                    .frame(minWidth: 44, minHeight: 44)
+                // Zone tactile de 44 pt dans le bouton lui-même (un cadre posé autour ne l'agrandit pas).
+                Button { hiddenDay = today.key } label: {
+                    Label("Masquer", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(Theme.muted)
             }
             .card()
             .accessibilityIdentifier("savingTip")

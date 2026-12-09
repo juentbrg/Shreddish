@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import app.shreddish.core.DaySlot
+import app.shreddish.core.DayStructure
 import app.shreddish.core.Diets
 import app.shreddish.core.EatingWindow
 import app.shreddish.core.GenerationSettings
@@ -73,6 +74,7 @@ data class PreferencesEntity(
         return copy(supplementInfoJson = storeJson.encodeToString(MapSerializer(String.serializer(), SupplementInfo.serializer()), map))
     }
 
+    /** Enregistrée dans l'ordre donné (édition en cours : lignes qui ne bougent pas), lue triée (`dayStructure`). */
     fun withDayStructure(slots: List<DaySlot>?) = copy(
         dayStructureJson = slots?.takeIf { it.isNotEmpty() }?.let { storeJson.encodeToString(ListSerializer(DaySlot.serializer()), it) },
         mealsPerDay = slots?.takeIf { it.isNotEmpty() }?.size ?: mealsPerDay,
@@ -99,7 +101,12 @@ data class PreferencesEntity(
         get() = runCatching { storeJson.decodeFromString(MapSerializer(String.serializer(), SupplementInfo.serializer()), supplementInfoJson) }
             .getOrDefault(emptyMap())
 
+    /** Structure choisie (spec 026), triée par heure comme `DayStructure.stored` iOS ; null : automatique. */
     val dayStructure: List<DaySlot>?
+        get() = editedDayStructure?.takeIf { it.isNotEmpty() }?.let(DayStructure::sorted)
+
+    /** Structure dans l'ordre d'édition (lignes stables à l'écran), comme enregistrée par `withDayStructure`. */
+    val editedDayStructure: List<DaySlot>?
         get() = dayStructureJson?.let { runCatching { storeJson.decodeFromString(ListSerializer(DaySlot.serializer()), it) }.getOrNull() }
 
     /** Réglages tels qu'utilisés par la génération ; `householdAllergies` : allergies des membres en plus. */

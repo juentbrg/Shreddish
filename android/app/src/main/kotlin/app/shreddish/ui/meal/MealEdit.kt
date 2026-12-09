@@ -77,14 +77,12 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
     }
     val conflict = AllergyGuard.conflict(draft, allergies)
     val canSave = draft.name.isNotBlank() && draft.ingredients.isNotEmpty()
-    PushedScreen(title, back, inline = true, actions = {
-        app.shreddish.ui.ToolbarTextButton(enabled = canSave, modifier = Modifier.testTag("saveMealEdit"), onClick = { if (conflict != null) confirmAllergy = true else done() }) {
-            Text(stringResource(R.string.enregistrer), color = if (canSave) Theme.palette.accent else Theme.palette.muted)
-        }
+    PushedScreen(title, back, inline = true, closeIcon = true, actions = {
+        app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMealEdit"), enabled = canSave) { if (conflict != null) confirmAllergy = true else done() }
     }) {
         conflict?.let { AllergyWarningCard(it) }
         FormSection {
-            InlineField(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.nom_du_plat), Modifier.fillMaxWidth().testTag("editMealName"))
+            InlineField(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.nom_du_repas), Modifier.fillMaxWidth().testTag("editMealName"))
             RowDivider()
             PickerRow(stringResource(R.string.type), draft.type, MealType.entries, { mealTypeLabel(it) }) { draft = draft.copy(type = it) }
             RowDivider()
@@ -124,7 +122,7 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
             FormRow(stringResource(R.string.calories), Modifier.testTag("editMealKcal")) { Text(Format.kcal(total.kcal), color = Theme.palette.ink) }
             RowDivider()
             Text(
-                "${Format.kcal(total.kcal)} · P ${Format.grams(total.proteinG)} · G ${Format.grams(total.carbsG)} · L ${Format.grams(total.fatG)}",
+                stringResource(R.string.p_g_l_7a15, Format.kcal(total.kcal), Format.grams(total.proteinG), Format.grams(total.carbsG), Format.grams(total.fatG)),
                 style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
             RowDivider()
@@ -143,7 +141,7 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
     if (confirmAllergy) {
         AlertDialog(
             onDismissRequest = { confirmAllergy = false },
-            title = { Text(stringResource(R.string.ce_plat_contient_peut_etre_un_allergene)) },
+            title = { Text(stringResource(R.string.ce_repas_contient_peut_etre_un_allergene)) },
             confirmButton = { TextButton(onClick = { confirmAllergy = false; done() }) { Text(stringResource(R.string.enregistrer_quand_meme), color = Theme.palette.tomatoInk) } },
             dismissButton = { TextButton(onClick = { confirmAllergy = false }) { Text(stringResource(R.string.annuler)) } },
         )

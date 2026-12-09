@@ -64,7 +64,8 @@ final class NotificationService: NSObject {
         guard let center, let container, let model else { return }
         authorization = await center.notificationSettings().authorizationStatus
         center.removeAllPendingNotificationRequests()
-        guard [.authorized, .provisional, .ephemeral].contains(authorization) else { return }
+        // Sans profil (accueil, après « Tout supprimer ») : aucun rappel, pesée comprise.
+        guard hasProfile, [.authorized, .provisional, .ephemeral].contains(authorization) else { return }
         let input = Self.input(in: container.mainContext)
         let reminders = NotificationPlanner.reminders(
             settings: settings, input: input, now: model.clock.now, calendar: model.clock.calendar
@@ -92,7 +93,8 @@ final class NotificationService: NSObject {
         let slots = plans.map { plan in
             ReminderInput.PlanSlot(
                 startDay: plan.startDay, endDay: plan.endDay, prepSessions: plan.prepSessions,
-                uncheckedItems: plan.shoppingItems.filter { !$0.isChecked }.count
+                // Lignes « Déjà chez toi » (rien à acheter) hors du compte.
+                uncheckedItems: plan.shoppingItems.filter { !$0.isChecked && $0.totalQuantity > 0 }.count
             )
         }
         let weighed = Set(((try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []).map(\.day))

@@ -8,6 +8,8 @@ struct SubscriptionSettingsView: View {
     @State private var showPaywall = false
     @State private var showManage = false
     @State private var redeeming = false
+    /// « Restaurer mes achats » sans abonnement trouvé.
+    @State private var restoreMessage: String?
 
     var body: some View {
         let store = model.subscriptions
@@ -43,19 +45,34 @@ struct SubscriptionSettingsView: View {
                 }
             } else {
                 Section {
+                    // Action principale de l'écran : bouton plein, couleur de l'app (pas une ligne de liste).
                     Button(
                         store.isEligibleForTrial ? "Essayer 7 jours gratuitement" : "S'abonner",
                         systemImage: "sparkles"
                     ) { showPaywall = true }
+                    .buttonStyle(PillButtonStyle())
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                     .accessibilityIdentifier("openPaywall")
                 } footer: {
                     ListFooter { Text("Un abonnement couvre tout le foyer.") }
                 }
             }
+            // Même ordre que l'écran d'achat (paywall) : « Restaurer mes achats », puis « J'ai un code ».
             Section {
+                Button("Restaurer mes achats", systemImage: "arrow.clockwise") {
+                    Task {
+                        await store.restore()
+                        restoreMessage = store.isSubscribed ? nil : String(localized: "Aucun abonnement à restaurer.")
+                    }
+                }
+                .accessibilityIdentifier("restoreSubscription")
                 Button("J'ai un code", systemImage: "ticket") { redeeming = true }
                     .accessibilityIdentifier("redeemCode")
-                Button("Restaurer mes achats", systemImage: "arrow.clockwise") { Task { await store.restore() } }
+            } footer: {
+                if let restoreMessage {
+                    ListFooter { Text(restoreMessage) }.accessibilityIdentifier("restoreMessage")
+                }
             }
         }
         .themedList()

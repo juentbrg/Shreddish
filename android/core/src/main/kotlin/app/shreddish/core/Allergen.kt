@@ -99,11 +99,16 @@ object Allergens {
 /** Conflit entre un plat et une allergie déclarée. */
 data class AllergyConflict(val allergy: String, val food: String, val isTrace: Boolean = false)
 
-/** Libellé du produit acheté pour un ingrédient (catalogue de prix), branché quand il est porté. */
+/** Libellé du produit acheté pour un ingrédient (catalogue de prix). */
 fun interface PurchaseLabels {
     fun label(ingredient: IngredientDTO): String?
 
-    companion object { val NONE = PurchaseLabels { null } }
+    companion object {
+        val NONE = PurchaseLabels { null }
+
+        /** Catalogue de prix de l'app : produit acheté toujours lu, comme `AllergyGuard` iOS. */
+        val CATALOG = PurchaseLabels { PriceCatalog.shared.purchase(it)?.product?.label }
+    }
 }
 
 /** Vérification des allergies sur un plat (portage de `AllergyGuard`). */
@@ -120,7 +125,7 @@ object AllergyGuard {
     fun conflict(
         meal: MealDTO,
         allergies: List<String>,
-        labels: PurchaseLabels = PurchaseLabels.NONE,
+        labels: PurchaseLabels = PurchaseLabels.CATALOG,
         catalog: FoodCatalog = FoodCatalog.shared,
     ): AllergyConflict? {
         val list = allergies.map { it.trim() }.filter { it.isNotEmpty() }

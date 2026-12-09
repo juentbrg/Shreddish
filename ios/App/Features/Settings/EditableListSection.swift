@@ -21,6 +21,32 @@ enum Suggestions {
         "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques",
     ]
 
+    /// Libellés traduits des allergènes et équipements suggérés : la valeur enregistrée reste en français, comme
+    /// l'attendent la vérification des allergènes et la génération ; une saisie libre s'affiche telle quelle.
+    static func label(_ value: String) -> String { labels[value] ?? value }
+
+    private static let labels: [String: String] = [
+        "Gluten": String(localized: "Gluten"), "Crustacés": String(localized: "Crustacés"),
+        "Œufs": String(localized: "Œufs"), "Poisson": String(localized: "Poisson"),
+        "Arachide": String(localized: "Arachide"), "Soja": String(localized: "Soja"), "Lait": String(localized: "Lait"),
+        "Fruits à coque": String(localized: "Fruits à coque"), "Céleri": String(localized: "Céleri"),
+        "Moutarde": String(localized: "Moutarde"), "Sésame": String(localized: "Sésame"),
+        "Sulfites": String(localized: "Sulfites"), "Lupin": String(localized: "Lupin"),
+        "Mollusques": String(localized: "Mollusques"),
+        "Micro-ondes": String(localized: "Micro-ondes"), "Four": String(localized: "Four"),
+        "Plaques de cuisson": String(localized: "Plaques de cuisson"), "Airfryer": String(localized: "Airfryer"),
+        "Robot cuiseur": String(localized: "Robot cuiseur"), "Mixeur plongeant": String(localized: "Mixeur plongeant"),
+        "Blender": String(localized: "Blender"), "Autocuiseur": String(localized: "Autocuiseur"),
+        "Cuiseur à riz": String(localized: "Cuiseur à riz"), "Cuiseur vapeur": String(localized: "Cuiseur vapeur"),
+        "Poêle": String(localized: "Poêle"), "Wok": String(localized: "Wok"), "Casserole": String(localized: "Casserole"),
+        "Plancha": String(localized: "Plancha"), "Grill": String(localized: "Grill"),
+        "Grille-pain": String(localized: "Grille-pain"), "Gaufrier": String(localized: "Gaufrier"),
+        "Croque-monsieur": String(localized: "Croque-monsieur"), "Mijoteuse": String(localized: "Mijoteuse"),
+        "Robot pâtissier": String(localized: "Robot pâtissier"),
+        "Balance de cuisine": String(localized: "Balance de cuisine"), "Mandoline": String(localized: "Mandoline"),
+        "Hachoir": String(localized: "Hachoir"), "Boîtes de conservation": String(localized: "Boîtes de conservation"),
+    ]
+
     static let foods = [
         "Poulet", "Dinde", "Bœuf", "Steak haché", "Porc", "Jambon", "Saumon", "Thon", "Cabillaud", "Crevettes",
         "Œufs", "Tofu", "Lentilles", "Pois chiches", "Haricots rouges", "Riz", "Pâtes", "Pommes de terre",
@@ -38,6 +64,8 @@ struct EditableListSection: View {
     @Binding var items: [String]
     let footer: String?
     var suggestions: [String] = []
+    /// Libellé affiché d'une valeur enregistrée (suggestions traduites).
+    var label: (String) -> String = { $0 }
     /// Sous-titre d'un élément (ex. protéines par dose).
     var detail: ((String) -> String?)?
     /// Écran de détail d'un élément (ex. préciser la dose).
@@ -49,7 +77,7 @@ struct EditableListSection: View {
         let added = Set(items.map(TextNormalizer.singular))
         return suggestions
             .filter { !added.contains(TextNormalizer.singular($0)) }
-            .filter { query.isEmpty || TextNormalizer.singular($0).contains(query) }
+            .filter { query.isEmpty || TextNormalizer.singular($0).contains(query) || TextNormalizer.singular(label($0)).contains(query) }
             .prefix(query.isEmpty ? 8 : 12)
             .map { $0 }
     }
@@ -68,7 +96,7 @@ struct EditableListSection: View {
                     } else {
                         row(item)
                     }
-                    DeleteRowButton(label: item) { remove(item) }
+                    DeleteRowButton(label: label(item)) { remove(item) }
                 }
             }
             .onDelete { items.remove(atOffsets: $0) }
@@ -87,7 +115,7 @@ struct EditableListSection: View {
                             Button {
                                 add(suggestion)
                             } label: {
-                                Label(suggestion, systemImage: "plus")
+                                Label(label(suggestion), systemImage: "plus")
                                     .font(Theme.text(.subheadline))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
@@ -113,7 +141,7 @@ struct EditableListSection: View {
     private func row(_ item: String) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(item)
+                Text(label(item))
                 if let text = detail?(item) {
                     Text(text)
                         .font(Theme.text(.caption))

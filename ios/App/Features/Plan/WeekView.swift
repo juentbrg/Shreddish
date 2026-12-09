@@ -60,6 +60,11 @@ struct WeekView: View {
             .navigationTitle("Ma semaine")
             // Nouveau jour : retour au planning du jour, choix d'une autre semaine oublié.
             .onChange(of: model.dayKey) { selectedPlanID = nil }
+            // Planning visé par une alerte (budget, allergène, jour hors cible) : affiché avec son avertissement.
+            // Sans alerte, la semaine affichée ne change pas.
+            .onChange(of: model.alertPlanID) { _, id in
+                if let id { selectedPlanID = id }
+            }
             .toolbar { toolbar }
             .navigationDestination(for: MealRef.self) { ref in
                 if let meal = meal(ref) { MealDetailView(meal: meal) }
@@ -163,8 +168,8 @@ struct WeekView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label(
-                plans.isEmpty ? LocalizedStringKey("Pas encore de planning") : LocalizedStringKey("Ta semaine est terminée"),
+            EmptyLabel(
+                title: plans.isEmpty ? LocalizedStringKey("Pas de planning") : LocalizedStringKey("Ta semaine est terminée"),
                 systemImage: "fork.knife"
             )
         } description: {
@@ -230,6 +235,7 @@ struct WeekView: View {
                 // Écran « semaine prête » : tous les plats enregistrés, kcal après ajustement des portions (le flux
                 // lu par tranches peut manquer la fin de la réponse).
                 if let plan = PlanStore.activePlans(in: context).first(where: { $0.startDay == liveWeek.startDay }) {
+                    model.warningPlanID = plan.id
                     model.liveMeals = plan.sortedDays.flatMap { day in
                         day.sortedMeals.map { LiveMeal(day: day.offset, type: $0.type, name: $0.name, kcal: $0.kcal, time: $0.time) }
                     }
@@ -358,10 +364,12 @@ struct WeekPlanList: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if plan.isCurrent, let warning = model.warningMessage {
+                if plan.isCurrent, let warning = model.warningMessage, model.warningPlanID == nil || model.warningPlanID == plan.id {
+                    // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
+                    let canReduce = model.canReduceCost && model.warningPlanID == plan.id
                     WarningBanner(
-                        text: warning, actionTitle: model.canReduceCost ? "Réduire le coût" : nil,
-                        action: model.canReduceCost ? { reduceCost() } : nil
+                        text: warning, actionTitle: canReduce ? "Réduire le coût" : nil,
+                        action: canReduce ? { reduceCost() } : nil
                     )
                 } else if let overCeiling = overCeilingText {
                     // Courses au-dessus du plafond, vu à chaque ouverture et pas seulement après la génération (spec 027).
@@ -550,19 +558,16 @@ struct DayStrip: View {
     }
 }
 
-/// Badge hors cible (> 10 %) d'un jour (FR-011). Le budget se contrôle à la semaine (spec 003).
+/// Badges d'un jour : glucides au-dessus de la cible (spec 004) ; hors cible (FR-011) dans la carte du jour.
 struct DayBadges: View {
     let day: DayPlan
     let targets: NutritionTargets?
 
     var body: some View {
         let totals = day.plannedTotals
-        let deviation = Totals.deviation(totals, targetKcal: Double(targets?.targetKcal ?? 0))
         let carbsTarget = targets?.macros.carbsG ?? 0
         let carbsDeviation = carbsTarget > 0 ? totals.carbsG / carbsTarget - 1 : 0
-        if Totals.isOffTarget(deviation) {
-            WarningBadge(text: String(localized: "Hors cible \(Format.percent(deviation, signed: true))"))
-        }
+        // « Hors cible » déjà dans la pastille de la carte du jour : pas répété ici (comme Android).
         // Spec 004 : glucides nettement au-dessus de la cible.
         if carbsDeviation > 0.15 {
             WarningBadge(

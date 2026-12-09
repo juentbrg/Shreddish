@@ -40,9 +40,19 @@ object StubAI {
         )
         val types = mealTypes(preferences.int("meals_per_day") ?: 4)
 
-        fun day(offset: Int, variant: String) = DayPlanDTO(offset, types.mapIndexed { index, type ->
-            meal(type, 1.0 / types.size, target, variant, draft = true, combo = offset * types.size + index)
-        })
+        // Plats déjà au planning (jour régénéré, repas remplacé) : jamais redonnés.
+        val avoid = input["avoid_meal_names"]?.let { it as? kotlinx.serialization.json.JsonArray }?.map { it.jsonPrimitive.content }?.toSet() ?: emptySet()
+
+        /** `regenerated` : autre plat que ceux à éviter, sinon le plat du jour dans la semaine. */
+        fun day(offset: Int, regenerated: Boolean): DayPlanDTO {
+            val used = avoid.toMutableSet()
+            return DayPlanDTO(offset, types.mapIndexed { index, type ->
+                val occurrence = types.take(index).count { it == type }
+                val name = if (regenerated) otherDish(type, offset + occurrence, used) else weekDish(type, offset, occurrence)
+                used += name
+                meal(type, 1.0 / types.size, target, name, draft = true, combo = offset * types.size + index)
+            })
+        }
 
         return when (task) {
             "recipe" -> json.encodeToString(RecipeEnvelope.serializer(), RecipeEnvelope(listOf(
@@ -54,10 +64,11 @@ object StubAI {
                     FoodChoice(o.int("index") ?: 0, o["candidates"]?.jsonArray?.firstOrNull()?.jsonObject?.int("code"))
                 },
             ))
-            "day" -> json.encodeToString(DayEnvelope.serializer(), DayEnvelope(day = day(input.int("day_offset") ?: 0, "bis")))
+            "day" -> json.encodeToString(DayEnvelope.serializer(), DayEnvelope(day = day(input.int("day_offset") ?: 0, regenerated = true)))
             "replace_meal" -> {
                 val type = MealType.of(input["meal_type_to_replace"]?.jsonPrimitive?.content ?: "lunch") ?: MealType.LUNCH
-                json.encodeToString(MealEnvelope.serializer(), MealEnvelope(meal = meal(type, 1.0 / types.size, target, "remplacé")))
+                val name = otherDish(type, input.int("day_offset") ?: 0, avoid)
+                json.encodeToString(MealEnvelope.serializer(), MealEnvelope(meal = meal(type, 1.0 / types.size, target, name)))
             }
             "prep_session" -> json.encodeToString(PrepEnvelope.serializer(), PrepEnvelope(
                 80,
@@ -67,7 +78,7 @@ object StubAI {
             ))
             else -> {
                 val count = input.int("day_count") ?: 7
-                var days = (0 until count).map { day(it, "J${it + 1}") }
+                var days = (0 until count).map { day(it, regenerated = false) }
                 var sessions = emptyList<PrepSessionDTO>()
                 // Batch cooking (spec 025) : déjeuners et dîners des jours 0 à 2 en une session, 3 à 5 en une seconde.
                 if (preferences["batch_cooking"]?.jsonPrimitive?.booleanOrNull == true) {
@@ -107,14 +118,55 @@ object StubAI {
         StubFood("Pâtes sèches, standard, crues", 12.0, 72.7, 1.6, 1.5, Aisle.EPICERIE),
         StubFood("Semoule de blé dur, crue", 11.8, 69.8, 1.3, 1.8, Aisle.EPICERIE),
     )
-    private val NAMES = mapOf(
-        MealType.BREAKFAST to "Porridge fromage blanc", MealType.LUNCH to "Poulet riz brocolis",
-        MealType.SNACK to "Skyr et amandes", MealType.DINNER to "Omelette pommes de terre",
+    /**
+     * Plats simulés, réalistes et sans suffixe (`UITestAITransport.dishes` iOS) : les 7 premiers pour la semaine (un par
+     * jour), les 7 suivants pour les jours régénérés, les remplacements et la seconde collation du jour.
+     */
+    val DISHES = mapOf(
+        MealType.BREAKFAST to listOf(
+            "Porridge au fromage blanc", "Tartines complètes et œufs brouillés", "Bol de skyr, flocons d'avoine et banane",
+            "Pancakes à la banane", "Pain complet, jambon et kiwi", "Fromage blanc, muesli et pomme",
+            "Omelette aux herbes et pain grillé", "Overnight oats à la pomme", "Crêpes de sarrasin et compote",
+            "Yaourt grec, granola et poire", "Pain perdu à la cannelle", "Galettes de riz et fromage frais",
+            "Smoothie banane et flocons d'avoine", "Tartine de ricotta et figues",
+        ),
+        MealType.LUNCH to listOf(
+            "Poulet, riz et brocolis", "Bœuf sauté aux poivrons et nouilles", "Dinde à la provençale et semoule",
+            "Pâtes bolognaise maison", "Chili con carne et riz", "Wok de poulet aux légumes", "Salade de pâtes à la dinde",
+            "Couscous de poulet aux légumes", "Riz cantonais à la dinde", "Taboulé au poulet grillé", "Hachis parmentier",
+            "Bœuf aux carottes et pâtes", "Poulet basquaise et riz", "Gratin de pâtes à la dinde",
+        ),
+        MealType.SNACK to listOf(
+            "Skyr et amandes", "Yaourt grec et miel", "Fromage blanc aux fruits rouges", "Banane et noix",
+            "Compote et biscuits secs", "Pomme et fromage frais", "Barre de céréales maison", "Cottage cheese et ananas",
+            "Smoothie banane et lait", "Galettes de riz et chocolat noir", "Mélange de fruits secs",
+            "Yaourt nature et granola", "Œuf dur et clémentine", "Riz au lait léger",
+        ),
+        MealType.DINNER to listOf(
+            "Omelette aux pommes de terre", "Steak haché, purée et haricots verts", "Soupe de légumes et tartine au fromage",
+            "Poulet rôti et semoule aux herbes", "Curry de dinde et riz basmati", "Gratin de courgettes au bœuf",
+            "Pâtes au pesto et poulet", "Quiche sans pâte aux légumes", "Boulettes de bœuf à la tomate", "Fajitas au poulet",
+            "Risotto aux champignons", "Dinde aux champignons et riz", "Ratatouille et œufs au plat",
+            "Poêlée de légumes et poulet",
+        ),
     )
+
+    /** Plat de la semaine : un par jour ; second repas du même type dans la journée (collation) pris plus loin. */
+    fun weekDish(type: MealType, offset: Int, occurrence: Int = 0): String {
+        val pool = DISHES[type] ?: listOf("Assiette complète")
+        return pool[(offset % 7 + occurrence * 7) % pool.size]
+    }
+
+    /** Autre plat (jour régénéré, repas remplacé) : premier de la seconde moitié absent des plats à éviter. */
+    fun otherDish(type: MealType, offset: Int, avoid: Set<String>): String {
+        val pool = DISHES[type] ?: listOf("Assiette complète")
+        val order = pool.indices.map { pool[(7 + offset + it) % pool.size] }
+        return order.firstOrNull { it !in avoid } ?: order[0]
+    }
     private val TIMES = mapOf(MealType.BREAKFAST to "08:00", MealType.LUNCH to "12:30", MealType.SNACK to "17:00", MealType.DINNER to "20:00")
 
     /** Repas simulé : protéine, féculent et huile dosés pour tomber sur la part de cible ; `combo` varie l'association. */
-    fun meal(type: MealType, share: Double, target: MacroTotals, variant: String, draft: Boolean = false, combo: Int = 0): MealDTO {
+    fun meal(type: MealType, share: Double, target: MacroTotals, name: String, draft: Boolean = false, combo: Int = 0): MealDTO {
         val protein = (target.proteinG * share).roundedSwift()
         val carbs = (target.carbsG * share).roundedSwift()
         val fat = (target.fatG * share).roundedSwift()
@@ -124,7 +176,7 @@ object StubAI {
         val meatG = maxOf(0.0, ((protein - starchG * starch.protein / 100) / (meat.protein / 100)).roundedSwift())
         val oil = maxOf(0.0, (fat - meatG * meat.fat / 100 - starchG * starch.fat / 100).roundedSwift())
         return MealDTO(
-            type = type, name = "${NAMES[type] ?: "Repas"} $variant",
+            type = type, name = name,
             ingredients = listOf(
                 IngredientDTO(starch.name, starchG, "g", starch.aisle, 0.0, unitPriceEur = starch.price),
                 IngredientDTO(meat.name, meatG, "g", meat.aisle, 0.0, unitPriceEur = meat.price),

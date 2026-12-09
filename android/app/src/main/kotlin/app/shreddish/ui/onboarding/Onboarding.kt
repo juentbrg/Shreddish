@@ -88,20 +88,22 @@ fun OnboardingScreen(
     onSave: (ProfileDraft) -> Unit,
 ) {
     var accepted by rememberSaveable { mutableStateOf(false) }
-    var profile by remember { mutableStateOf<ProfileDraft?>(null) }
-    var asksConsent by remember { mutableStateOf(false) }
+    // Saisie gardée au niveau de l'écran (comme iOS) : « Retour » depuis les courses et la rotation ne la perdent pas.
+    val draft = rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
+    var profileDone by rememberSaveable { mutableStateOf(false) }
+    var asksConsent by rememberSaveable { mutableStateOf(false) }
     when {
         !accepted -> Disclaimer { accepted = true }
-        profile == null -> ProfileStep(today) { profile = it }
+        !profileDone -> ProfileStep(draft, today) { profileDone = true }
         asksConsent -> {
             androidx.activity.compose.BackHandler { asksConsent = false }
             app.shreddish.ui.week.AIConsentScreen(
-                accept = { grantConsent(); profile?.let(onSave) },
-                later = { profile?.let(onSave) },
+                accept = { grantConsent(); onSave(draft.value) },
+                later = { onSave(draft.value) },
             )
         }
-        else -> ShoppingStep(shopping, consentNeeded, back = { profile = null }) {
-            if (consentNeeded) asksConsent = true else profile?.let(onSave)
+        else -> ShoppingStep(shopping, consentNeeded, back = { profileDone = false }) {
+            if (consentNeeded) asksConsent = true else onSave(draft.value)
         }
     }
 }
@@ -147,7 +149,7 @@ private fun Disclaimer(onAccept: () -> Unit) {
                     Modifier.widthIn(max = 460.dp).fillMaxWidth().cascadeIn(2).background(p.card, RoundedCornerShape(24.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Point(Icons.Outlined.MedicalServices, stringResource(R.string.pas_un_avis_medical), p.tomatoInk, p.tomatoSoft)
+                    Point(Icons.Outlined.MedicalServices, stringResource(R.string.estimations_pas_un_avis_medical), p.tomatoInk, p.tomatoSoft)
                     Point(Icons.Outlined.Calculate, stringResource(R.string.cibles_valeurs_et_prix_des_estimations), p.wheatInk, p.wheat)
                     Point(Icons.Outlined.HealthAndSafety, stringResource(R.string.pathologie_grossesse_doute_vois_un_professionnel_de), p.success, p.successSoft)
                 }
@@ -213,7 +215,7 @@ data class ProfileDraft(
 @Composable
 private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
     val input = draft.input(today)
-        ?: return if (draft.height.isEmpty() || draft.weight.isEmpty()) null else stringResource(R.string.android_height_weight_numbers)
+        ?: return if (draft.height.isEmpty() || draft.weight.isEmpty()) null else stringResource(R.string.taille_et_poids_doivent_etre_des_nombres)
     return when (runCatching { NutritionCalculator.validate(input) }.exceptionOrNull()) {
         null -> null
         ProfileValidationError.AgeOutOfRange -> stringResource(R.string.age_accepte_de_18_a_90_ans)
@@ -224,19 +226,14 @@ private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
 }
 
 @Composable
-private fun ProfileStep(today: LocalDate, onNext: (ProfileDraft) -> Unit) {
-    val state = rememberSaveable(stateSaver = draftSaver) { mutableStateOf(ProfileDraft(birthEpochDay = today.minusYears(30).toEpochDay())) }
+private fun ProfileStep(state: androidx.compose.runtime.MutableState<ProfileDraft>, today: LocalDate, onNext: (ProfileDraft) -> Unit) {
     val draft by state
     val message = validationMessage(draft, today)
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         app.shreddish.ui.LargeTitleColumn(stringResource(R.string.ton_profil), spacing = 14.dp) {
             ProfileForm(state, today)
-            app.shreddish.ui.FormSection {
-                Box(Modifier.fillMaxWidth().clickable(enabled = draft.input(today) != null && message == null) { onNext(draft) }.padding(vertical = 14.dp).testTag("profileNext"), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.continuer), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
-                        color = if (draft.input(today) != null && message == null) Theme.palette.accent else Theme.palette.muted)
-                }
-            }
+            // Même bouton plein que les autres étapes (comme iOS).
+            PillButton(stringResource(R.string.continuer), Modifier.testTag("profileNext"), enabled = draft.input(today) != null && message == null) { onNext(draft) }
         }
     }
 }

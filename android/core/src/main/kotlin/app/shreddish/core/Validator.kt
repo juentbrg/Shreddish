@@ -21,7 +21,7 @@ data class GenerationConstraints(
     val dayCount: Int = 7,
     val dayStructure: List<DaySlot>? = null,
     /** Libellés des produits achetés (allergies), branché sur le catalogue de prix. */
-    val labels: PurchaseLabels = PurchaseLabels { PriceCatalog.shared.purchase(it)?.product?.label },
+    val labels: PurchaseLabels = PurchaseLabels.CATALOG,
 ) {
     val budgetCeilingEur get() = weeklyBudgetEur * (1 + budgetTolerance)
 }
@@ -318,7 +318,7 @@ object AIOutputValidator {
     }
 
     /** Premier aliment exclu présent dans le nom du repas, d'un ingrédient ou de son produit acheté (mots entiers). */
-    fun excludedFood(meal: MealDTO, excluded: List<String>, labels: PurchaseLabels = PurchaseLabels { PriceCatalog.shared.purchase(it)?.product?.label }): String? {
+    fun excludedFood(meal: MealDTO, excluded: List<String>, labels: PurchaseLabels = PurchaseLabels.CATALOG): String? {
         val haystacks = listOf(meal.name) + meal.ingredients.map { it.name } + meal.ingredients.mapNotNull(labels::label)
         return excluded.firstOrNull { food -> haystacks.any { TextNormalizer.containsWords(it, food) } }
     }

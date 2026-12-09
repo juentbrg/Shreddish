@@ -21,7 +21,7 @@ struct JournalView: View {
                 } else {
                     EmptyState(
                         title: "Pas de planning", systemImage: "checklist",
-                        message: String(localized: "Génère ta semaine pour suivre tes repas.")
+                        message: String(localized: "Planifie ta semaine pour suivre tes repas.")
                     )
                     .paperBackground()
                 }
@@ -144,7 +144,7 @@ struct JournalDayView: View {
     private var extras: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Extras")
+                Text("Écarts")
                     .font(Theme.text(.subheadline, .bold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()

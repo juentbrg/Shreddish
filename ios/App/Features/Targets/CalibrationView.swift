@@ -77,7 +77,7 @@ struct CalibrationView: View {
         case let .implausible(observed):
             ThemedSection("Estimation écartée") {
                 Label(
-                    String(localized: "Dépense de \(Format.kcal(observed)), trop loin de la formule : extras oubliés ?"),
+                    String(localized: "Dépense de \(Format.kcal(observed)), trop loin du calcul : des écarts oubliés ?"),
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .foregroundStyle(Theme.tomato)
@@ -109,7 +109,8 @@ struct CalibrationView: View {
             if profile.tdeeAdjustmentKcal != nil {
                 Button("Réinitialiser l'ajustement", role: .destructive) {
                     profile.tdeeAdjustmentKcal = nil
-                    profile.lastCalibrationAt = nil
+                    // Daté de maintenant : sinon l'ajustement automatique revient au prochain passage dans l'app.
+                    profile.lastCalibrationAt = model.clock.now
                     model.calibrationMessage = nil
                     try? context.save()
                     refresh += 1

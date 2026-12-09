@@ -17,7 +17,8 @@ struct DayContent: View {
     /// Zoom d'une carte de repas vers son détail.
     @Namespace private var mealZoom
 
-    private var isEditable: Bool { day.plan?.isCurrent == true }
+    /// Planning en cours, jour d'aujourd'hui ou à venir : remplacer, régénérer (jour passé : repas seulement cochés).
+    private var isEditable: Bool { day.plan?.isCurrent == true && day.day >= model.today }
     /// Allergies du foyer (dépend aussi de `members` : une allergie de membre ajoutée redessine la journée).
     private var allergies: [String] {
         Household.allergies(user: allPreferences.first?.allergyList ?? [], members: members)
@@ -69,7 +70,7 @@ struct DayContent: View {
                 Button {
                     confirmRegenerate = true
                 } label: {
-                    Label("Régénérer cette journée", systemImage: "arrow.clockwise")
+                    Label("Régénérer la journée", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(PillButtonStyle(prominent: false))
                 .disabled(model.isBusy)
@@ -94,7 +95,6 @@ struct DayContent: View {
                 confirmRegenerate = false
                 regenerate(pantry: pantry)
             }
-            .presentationDetents([.medium, .large])
         }
     }
 
@@ -272,6 +272,16 @@ struct MealCard: View {
     var allergies: [String] = []
 
     var body: some View {
+        // Repas supprimé avec son planning : la carte peut être redessinée une fois avant de disparaître ; ses données
+        // ne sont plus lisibles (SwiftData s'arrête sur une propriété non chargée).
+        if meal.isDeleted || meal.modelContext == nil {
+            Color.clear.frame(height: 0)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         HStack(spacing: 12) {
             MealTile(type: meal.type)
             VStack(alignment: .leading, spacing: 2) {

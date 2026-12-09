@@ -13,15 +13,17 @@ extension AppModel {
         let today = clock.today
         switch request.action {
         case let .generateWeek(startKey, dayCount, pantry, recipeNames):
-            let start = LocalDay(key: startKey)
-            guard start.adding(days: dayCount) > today,
-                  !PlanStore.activePlans(in: context).contains(where: { $0.startDay == max(start, today) }) else { return .done }
+            // Fin d'origine gardée : reprise jeudi d'un « mercredi → dimanche », jeudi → dimanche, jamais le lundi
+            // suivant (déjà planifié peut-être).
+            guard let period = PendingAIAction.replayPeriod(startDayKey: startKey, dayCount: dayCount, today: today),
+                  !PlanStore.activePlans(in: context).contains(where: { $0.startDay == period.start }) else { return .done }
             let recipes = ((try? context.fetch(FetchDescriptor<SavedRecipe>())) ?? []).filter { recipeNames.contains($0.name) }
             return await run(request.message, recipesIn: context, queued: request.action) { () async throws(AIError) -> [ValidationIssue] in
                 let warnings = try await generator.generateWeek(
-                    profile: profile, preferences: preferences, startDay: start, dayCount: dayCount, pantry: pantry,
-                    recipes: recipes.map(\.dto), in: context
+                    profile: profile, preferences: preferences, startDay: period.start, dayCount: period.dayCount,
+                    pantry: pantry, recipes: recipes.map(\.dto), in: context
                 )
+                self.warningPlanID = PlanStore.activePlans(in: context).first { $0.startDay == period.start }?.id
                 for recipe in recipes { recipe.isQueued = false }
                 try? context.save()
                 return warnings

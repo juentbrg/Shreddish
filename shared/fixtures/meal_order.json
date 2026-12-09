@@ -1,0 +1,51 @@
+{
+  "about": "Ordre des repas dans la journée (MealOrder) : heure prévue, sinon heure habituelle du moment (petit-déjeuner 08:00, déjeuner 12:30, collation 16:30, dîner 19:30) ; rang d'origine à égalité. Écrit à la main, joué par les tests iOS et Android.",
+  "cases": [
+    {
+      "label": "collation du soir après le dîner",
+      "meals": [
+        { "type": "breakfast", "time": "08:00", "order": 0 },
+        { "type": "lunch", "time": "12:30", "order": 1 },
+        { "type": "snack", "time": "21:30", "order": 2 },
+        { "type": "dinner", "time": "19:30", "order": 3 }
+      ],
+      "expected": [0, 1, 3, 2]
+    },
+    {
+      "label": "sans heure : heure habituelle du moment",
+      "meals": [
+        { "type": "dinner", "time": null, "order": 0 },
+        { "type": "snack", "time": "10:30", "order": 1 },
+        { "type": "lunch", "time": null, "order": 2 }
+      ],
+      "expected": [1, 2, 0]
+    },
+    {
+      "label": "heure illisible : heure habituelle",
+      "meals": [
+        { "type": "lunch", "time": "midi", "order": 0 },
+        { "type": "breakfast", "time": "13:00", "order": 1 }
+      ],
+      "expected": [0, 1]
+    },
+    {
+      "label": "même heure : rang d'origine",
+      "meals": [
+        { "type": "snack", "time": "16:00", "order": 3 },
+        { "type": "snack", "time": "16:00", "order": 1 },
+        { "type": "lunch", "time": "16:00", "order": 2 }
+      ],
+      "expected": [1, 2, 3]
+    },
+    {
+      "label": "jeûne : déjeuner tardif avant la collation",
+      "meals": [
+        { "type": "snack", "time": "16:00", "order": 1 },
+        { "type": "lunch", "time": "13:15", "order": 0 },
+        { "type": "dinner", "time": "19:45", "order": 2 },
+        { "type": "snack", "time": "7:30", "order": 3 }
+      ],
+      "expected": [3, 0, 1, 2]
+    }
+  ]
+}

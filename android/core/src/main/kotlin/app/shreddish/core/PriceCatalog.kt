@@ -213,8 +213,6 @@ class PriceCatalog(
     internal fun fallbackPerKg(group: Int?, aisle: Aisle) = group?.let { groupMedians[it] } ?: aisleMedians[aisle]
 
     companion object {
-        const val ATTRIBUTION = "Prix : relevés Open Prices (Open Food Facts), licence ODbL."
-
         val COOKED_WORDS = setOf("cuit", "cuite", "bouilli", "bouillie", "vapeur", "roti", "rotie", "grille", "grillee", "frit", "poche", "pochee")
 
         val shared: PriceCatalog by lazy {

@@ -20,6 +20,7 @@ import app.shreddish.core.MealType
 import app.shreddish.core.NutritionTargets
 import app.shreddish.core.PrepSessionDTO
 import app.shreddish.core.WeekPlanDTO
+import app.shreddish.core.roundedSwift
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.builtins.ListSerializer
@@ -125,7 +126,7 @@ data class MealEntity(
     }
 }
 
-/** Planning lu avec ses jours et repas, jours par rang, repas par rang. */
+/** Planning lu avec ses jours et repas, jours par rang, repas dans l'ordre de la journée (`dayOrder`). */
 data class PlanWithDays(val plan: PlanEntity, val days: List<DayWithMeals>) {
     val endDay: LocalDate get() = days.maxOfOrNull { it.day.day } ?: plan.startDay.plusDays(6)
     fun contains(day: LocalDate) = !day.isBefore(plan.startDay) && !day.isAfter(endDay)
@@ -187,7 +188,7 @@ interface PlanDao {
     @Query("DELETE FROM plan WHERE id = :planId") suspend fun deletePlan(planId: String)
 
     @Transaction
-    suspend fun withDays(plan: PlanEntity): PlanWithDays = PlanWithDays(plan, days(plan.id).map { DayWithMeals(it, meals(it.id)) })
+    suspend fun withDays(plan: PlanEntity): PlanWithDays = PlanWithDays(plan, days(plan.id).map { DayWithMeals(it, dayOrder(meals(it.id))) })
 
     @Query("UPDATE meal SET statusRaw = :status, statusChangedAtMillis = :at, eatenFraction = :fraction WHERE id = :id")
     suspend fun setStatus(id: Long, status: String, at: Long, fraction: Double?)
@@ -311,19 +312,6 @@ class PlanStore(private val database: ShreddishDatabase) {
             .maxWithOrNull(compareBy({ it.plan.startDayKey }, { it.plan.createdAtMillis }))
     }
 
-    /** Ingrédients des repas pas mangés des `days` derniers jours (`uneatenIngredients`), coût nul, quantités arrondies. */
-    fun uneatenIngredients(plans: List<PlanWithDays>, today: LocalDate, days: Long = 3): List<IngredientDTO> {
-        val totals = LinkedHashMap<String, IngredientDTO>()
-        val meals = plans.flatMap { it.days }.filter { it.day.day.isBefore(today) && !it.day.day.isBefore(today.minusDays(days)) }
-            .flatMap { it.meals }.filter { it.status != MealStatus.EATEN }
-        for (ingredient in meals.flatMap { it.ingredients }) {
-            val key = "${app.shreddish.core.TextNormalizer.singular(ingredient.name)}|${ingredient.unit}"
-            val total = totals[key]
-            totals[key] = total?.copy(quantity = total.quantity + ingredient.quantity) ?: ingredient.copy(costEur = 0.0)
-        }
-        return totals.values.map { it.copy(quantity = Math.rint(it.quantity)) }
-    }
-
     /** Plannings actifs lus une fois. */
     suspend fun active(): List<PlanWithDays> = dao.activePlans().map { dao.withDays(it) }
 
@@ -346,7 +334,7 @@ class PlanStore(private val database: ShreddishDatabase) {
         val daysByPlan = days.groupBy { it.planId }
         plans.map { plan ->
             PlanWithDays(plan, (daysByPlan[plan.id] ?: emptyList()).sortedBy { it.offset }.map { day ->
-                DayWithMeals(day, (mealsByDay[day.id] ?: emptyList()).sortedBy { it.order }, extrasByDay[day.id] ?: emptyList())
+                DayWithMeals(day, dayOrder(mealsByDay[day.id] ?: emptyList()), extrasByDay[day.id] ?: emptyList())
             })
         }
     }.flowOn(kotlinx.coroutines.Dispatchers.Default)
@@ -430,6 +418,19 @@ class PlanStore(private val database: ShreddishDatabase) {
     }
 
     companion object {
+        /** Ingrédients des repas pas mangés des `days` derniers jours (`uneatenIngredients`), coût nul, quantités arrondies (comme `rounded()` Swift). */
+        fun uneatenIngredients(plans: List<PlanWithDays>, today: LocalDate, days: Long = 3): List<IngredientDTO> {
+            val totals = LinkedHashMap<String, IngredientDTO>()
+            val meals = plans.flatMap { it.days }.filter { it.day.day.isBefore(today) && !it.day.day.isBefore(today.minusDays(days)) }
+                .flatMap { it.meals }.filter { it.status != MealStatus.EATEN }
+            for (ingredient in meals.flatMap { it.ingredients }) {
+                val key = "${app.shreddish.core.TextNormalizer.singular(ingredient.name)}|${ingredient.unit}"
+                val total = totals[key]
+                totals[key] = total?.copy(quantity = total.quantity + ingredient.quantity) ?: ingredient.copy(costEur = 0.0)
+            }
+            return totals.values.map { it.copy(quantity = it.quantity.roundedSwift()) }
+        }
+
         /** Repas par moment de la journée, ordre de l'IA gardé à moment égal. */
         fun sortedMeals(meals: List<MealDTO>) = meals.withIndex().sortedWith(compareBy({ it.value.type.sortIndex }, { it.index })).map { it.value }
 
@@ -454,6 +455,12 @@ class PlanStore(private val database: ShreddishDatabase) {
         }
     }
 }
+
+/**
+ * Repas dans l'ordre de la journée, comme `DayPlan.sortedMeals` iOS (`MealOrder`) : affichage, planning envoyé à l'IA,
+ * compléments et rangs de « Réduire le coût » lisent tous cette liste.
+ */
+fun dayOrder(meals: List<MealEntity>) = app.shreddish.core.MealOrder.sorted(meals, { it.time }, { it.type }, { it.order })
 
 /** Clé AAAAMMJJ → jour local. */
 fun dayOf(key: Int): LocalDate = LocalDate.of(key / 10_000, key / 100 % 100, key % 100)

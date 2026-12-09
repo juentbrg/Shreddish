@@ -28,7 +28,8 @@ public final class ShoppingValidation {
         try? context.save()
     }
 
-    /// Rouvre la liste : de nouveau recalculée d'après les repas restants.
+    /// Rouvre la liste : lignes non cochées de nouveau recalculées d'après les repas restants, lignes cochées
+    /// gardées telles qu'achetées (spec 027, FR-2727).
     @MainActor
     public static func reopen(_ plan: WeeklyPlan, in context: ModelContext) {
         let planID = plan.id

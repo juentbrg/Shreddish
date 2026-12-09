@@ -79,7 +79,7 @@ fun WeeklySummaryScreen(plan: PlanWithDays, today: LocalDate, back: () -> Unit) 
                 if (summary.adherenceRate != null) {
                     Text(stringResource(R.string.repas_manges_sur, summary.eatenCount, summary.plannedCount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                     Text(
-                        if (summary.elapsedDays > 1) stringResource(R.string.jours_comptes_71c3, summary.elapsedDays) else stringResource(R.string.jour_compte, summary.elapsedDays),
+                        if (summary.elapsedDays > 1) stringResource(R.string.jours_comptes, summary.elapsedDays) else stringResource(R.string.jour_compte, summary.elapsedDays),
                         style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
                     )
                 } else Text(stringResource(R.string.aucun_jour_termine_le_jour_compte_a), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
@@ -120,7 +120,7 @@ private fun DailyChart(days: List<DayWithMeals>, targetKcal: Double, today: Loca
                     val isToday = day.day.day == today
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * planned / top).dp).border(2.dp, Theme.palette.line, RoundedCornerShape(7.dp)))
+                            Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * planned / top).dp).border(2.dp, plannedStroke(), RoundedCornerShape(7.dp)))
                             if (actual > 0) Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * actual / top).dp).background(if (isToday) Theme.palette.accent else Theme.palette.success, RoundedCornerShape(7.dp)))
                         }
                         Text(Format.weekdayShort(day.day.day).take(1), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (isToday) Theme.palette.accent else Theme.palette.muted)
@@ -133,11 +133,15 @@ private fun DailyChart(days: List<DayWithMeals>, targetKcal: Double, today: Loca
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Legend(Theme.palette.success, true, stringResource(R.string.mange_8e1d))
-            Legend(Theme.palette.line, false, stringResource(R.string.prevu_8a15))
+            Legend(plannedStroke(), false, stringResource(R.string.prevu_8a15))
             if (targetKcal > 0) Text(stringResource(R.string.cible_ff10, Format.kcal(targetKcal)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
     }
 }
+
+/** Contour « Prévu » : au moins 3:1 sur la carte, en clair comme en sombre (texte secondaire à 70 %, comme iOS). */
+@Composable
+private fun plannedStroke() = Theme.palette.muted.copy(alpha = 0.7f)
 
 @Composable
 private fun Legend(color: Color, filled: Boolean, title: String) {

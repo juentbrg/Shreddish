@@ -210,25 +210,35 @@ public enum PlanStore {
         try context.save()
     }
 
-    /// Reconstruit la liste de courses depuis le planning ; coches conservées par clé.
+    /// Reconstruit la liste de courses depuis le planning (spec 027, FR-2727) : lignes cochées gardées telles
+    /// qu'achetées (quantité, paquets, prix), même si leurs repas sont mangés ou retirés ; seules les lignes non
+    /// cochées sont recalculées, pour ce que les achats ne couvrent pas.
     public static func rebuildShoppingList(for plan: WeeklyPlan, in context: ModelContext) {
         // Courses validées : liste figée telle qu'achetée (spec 019).
         guard !isShoppingValidated(plan, in: context) else { return }
-        // Coches suivies sous la clé actuelle de l'article (spec 020 : « tomate concassee en conserve » devenu
-        // « tomates conserve ») ; ligne fusionnée cochée seulement si tous ses anciens articles l'étaient.
-        var states: [String: [Bool]] = [:]
-        for item in plan.shoppingItems {
-            states[item.key, default: []].append(item.isChecked)
-            if let current = ShoppingListBuilder.currentKey(of: item.name, unit: item.unit, aisle: item.aisle), current != item.key {
-                states[current, default: []].append(item.isChecked)
+        let lines = unboughtLines(for: plan, in: context)
+        let bought = plan.shoppingItems.filter(\.isChecked)
+        for item in plan.shoppingItems where !item.isChecked { context.delete(item) }
+        plan.shoppingItems = bought
+        for line in lines {
+            plan.shoppingItems.append(ShoppingItem(line: line, isChecked: false))
+        }
+    }
+
+    /// Lignes à acheter en plus des lignes cochées (FR-2727). Article coché enregistré sous une ancienne clé
+    /// (spec 020 : « tomate concassee en conserve » devenu « tomates conserve ») : rattaché à sa clé actuelle.
+    static func unboughtLines(for plan: WeeklyPlan, in context: ModelContext) -> [ShoppingLine] {
+        let lines = shoppingLines(for: plan, in: context)
+        let keys = Set(lines.map(\.key))
+        let bought = plan.shoppingItems.filter(\.isChecked).map { item in
+            var line = item.line
+            if !keys.contains(line.key),
+               let current = ShoppingListBuilder.currentKey(of: item.name, unit: item.unit, aisle: item.aisle) {
+                line.key = current
             }
+            return line
         }
-        let checked = Set(states.filter { !$0.value.isEmpty && $0.value.allSatisfy { $0 } }.keys)
-        for item in plan.shoppingItems { context.delete(item) }
-        plan.shoppingItems = []
-        for line in shoppingLines(for: plan, in: context) {
-            plan.shoppingItems.append(ShoppingItem(line: line, isChecked: checked.contains(line.key)))
-        }
+        return ShoppingListBuilder.remaining(lines, bought: bought, accepted: PlanHacks.accepted(planId: plan.id))
     }
 
     /// Lignes de courses. Avant validation, repas déjà mangés ou sautés retirés (spec 019) ; `allMeals` : tous
@@ -257,13 +267,14 @@ public enum PlanStore {
     /// Reconstruit une liste faite par une version antérieure (ex. œufs en double avant la spec 012).
     public static func rebuildStaleShoppingList(for plan: WeeklyPlan, in context: ModelContext) {
         guard !isShoppingValidated(plan, in: context) else { return }
-        let lines = shoppingLines(for: plan, in: context)
-        let keys = Set(lines.map(\.key))
+        // Lignes cochées hors comparaison : achats figés (FR-2727).
+        let lines = unboughtLines(for: plan, in: context)
+        let open = plan.shoppingItems.filter { !$0.isChecked }
         // Planning actif : quantités (repas mangés, spec 019) et prix (table mise à jour) aussi comparés ;
         // historique figé.
-        let values = Set(lines.map { "\($0.key)=\($0.totalQuantity)=\($0.costEur)" })
-        let stale = keys != Set(plan.shoppingItems.map(\.key))
-            || (plan.isCurrent && values != Set(plan.shoppingItems.map { "\($0.key)=\($0.totalQuantity)=\($0.costEUR)" }))
+        let values = lines.map { "\($0.key)=\($0.totalQuantity)=\($0.costEur)" }.sorted()
+        let stale = lines.map(\.key).sorted() != open.map(\.key).sorted()
+            || (plan.isCurrent && values != open.map { "\($0.key)=\($0.totalQuantity)=\($0.costEUR)" }.sorted())
         if stale { rebuildShoppingList(for: plan, in: context) }
     }
 

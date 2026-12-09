@@ -35,7 +35,7 @@ struct ShoppingListView: View {
                     list(plan)
                 } else {
                     ContentUnavailableView {
-                        Label("Liste vide", systemImage: "cart")
+                        EmptyLabel(title: "Liste vide", systemImage: "cart")
                     } description: {
                         Text("La liste se remplit à partir de ton planning de la semaine.")
                     } actions: {
@@ -108,12 +108,14 @@ struct ShoppingListView: View {
     }
 
     /// Restes déjà achetés reportés sur le planning suivant (spec 017, FR-1706) : recalcul différé de 0,6 s,
-    /// une seule fois pour une série de coches, sans bloquer l'animation de la coche.
+    /// une seule fois pour une série de coches, sans bloquer l'animation de la coche. Ligne décochée : achat figé
+    /// recalculé avec les autres lignes non cochées (FR-2727).
     private func scheduleFollowingRebuild(after plan: WeeklyPlan) {
         followingRebuild?.cancel()
         followingRebuild = Task {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
+            PlanStore.rebuildStaleShoppingList(for: plan, in: context)
             PlanStore.rebuildFollowingShoppingList(after: plan, in: context)
             try? context.save()
         }
@@ -153,6 +155,9 @@ struct ShoppingListView: View {
         let grouped = Dictionary(grouping: items, by: \.aisle)
         let aisles = grouped.keys.sorted { $0.sortIndex < $1.sortIndex }
         let checked = items.filter(\.isChecked).count
+        // Lignes à acheter : « Déjà chez toi » (quantité 0) n'a pas à être coché pour valider.
+        let toBuy = items.filter { $0.totalQuantity > 0 }
+        let boughtCount = toBuy.filter(\.isChecked).count
         // Coût de la semaine face au budget : tous les repas, mangés compris (spec 019).
         let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
         let validation = validations.first { $0.planID == plan.id }
@@ -167,7 +172,7 @@ struct ShoppingListView: View {
                 ShoppingBudgetCard(
                     summary: summary, preferences: allPreferences.first, days: plan.days.count,
                     progress: validation == nil
-                        ? ShoppingProgress(remaining: plan.remainingShoppingEur, checked: checked, total: items.count) : nil
+                        ? ShoppingProgress(remaining: plan.remainingShoppingEur, checked: boughtCount, total: toBuy.count) : nil
                 )
                 ShoppingStatus(plan: plan, validation: validation, logged: logged)
                 if validation == nil {
@@ -178,13 +183,15 @@ struct ShoppingListView: View {
                 }
                 ForEach(aisles, id: \.self) { aisle in
                     AisleCard(aisle: aisle, items: grouped[aisle] ?? [], hacks: uses, toggle: { item in
+                        // Courses validées : liste figée, coches comprises (spec 019).
+                        guard validation == nil else { return }
                         item.isChecked.toggle()
                         try? context.save()
                         scheduleFollowingRebuild(after: plan)
                     }, ban: ban, revert: { decide($0, accepted: false, in: plan) })
                 }
                 // Tout coché : valider les courses, liste figée ensuite (spec 019).
-                if validation == nil, !items.isEmpty, checked == items.count {
+                if validation == nil, !items.isEmpty, boughtCount == toBuy.count {
                     Button("Valider les courses", systemImage: "checkmark") {
                         ShoppingValidation.validate(plan, at: model.clock.now, in: context)
                     }
@@ -194,6 +201,8 @@ struct ShoppingListView: View {
                 if checked > 0, validation == nil {
                     Button("Tout décocher") {
                         for item in items { item.isChecked = false }
+                        // Achats figés décochés : de nouveau calculés d'après les repas restants (FR-2727).
+                        PlanStore.rebuildShoppingList(for: plan, in: context)
                         try? context.save()
                         scheduleFollowingRebuild(after: plan)
                     }
@@ -216,7 +225,8 @@ struct ShoppingListView: View {
     /// Dates, nombre d'articles, aide derrière « i ».
     private func subtitle(_ plan: WeeklyPlan, count: Int) -> some View {
         HStack(spacing: 6) {
-            Text("\(Format.range(plan, calendar: model.clock.calendar)) · \(count) articles · prix moyens")
+            // Nombre et « articles » insécables : jamais « 7 / articles » sur deux lignes.
+            Text("\(Format.range(plan, calendar: model.clock.calendar)) · \(count)\u{00A0}articles · prix moyens")
                 .font(Theme.text(.subheadline))
                 .foregroundStyle(Theme.muted)
             Button {
@@ -250,6 +260,7 @@ private struct ShoppingStatus: View {
     let logged: Int
     @Environment(\.modelContext) private var context
     @Environment(AppModel.self) private var model
+    @State private var confirmReopen = false
 
     var body: some View {
         if let validation {
@@ -262,9 +273,16 @@ private struct ShoppingStatus: View {
                 .font(Theme.text(.subheadline, .semibold))
                 .foregroundStyle(Theme.success)
                 Spacer()
-                Button("Rouvrir") { ShoppingValidation.reopen(plan, in: context) }
+                Button("Rouvrir") { confirmReopen = true }
                     .buttonStyle(CompactButtonStyle(prominent: false))
                     .accessibilityIdentifier("reopenShopping")
+            }
+            // Rouvrir : la liste suit de nouveau les repas restants, lignes cochées gardées (FR-2727).
+            .confirmationDialog("Rouvrir la liste ?", isPresented: $confirmReopen, titleVisibility: .visible) {
+                Button("Rouvrir") { ShoppingValidation.reopen(plan, in: context) }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Elle suivra de nouveau les repas restants. Tes coches sont gardées.")
             }
         } else if logged > 0 {
             Label(
@@ -277,7 +295,8 @@ private struct ShoppingStatus: View {
             .foregroundStyle(Theme.muted)
             .accessibilityIdentifier("loggedMealsRemoved")
         }
-        StockButton(plan: plan, count: PlanStore.stockEntries(for: plan, in: context).count)
+        // Stock montré : repas mangés retirés (FR-2728).
+        StockButton(plan: plan, count: PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context).count)
     }
 }
 

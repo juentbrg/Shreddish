@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,10 +62,9 @@ import app.shreddish.ui.meal.quantityText
 import app.shreddish.ui.theme.Theme
 import java.time.LocalDate
 
-/** Stock au début du planning (`StockView` iOS) : articles montrés, ajoutés trop courts, articles ajoutés par identifiant. */
+/** Stock du jour (`StockView` iOS) : articles montrés, ajoutés trop courts, articles ajoutés par identifiant. */
 class StockState(
     val entries: List<StockEntry>, val tooShort: List<StockEntry>, val manual: Map<String, ManualStockItem>, val today: LocalDate,
-    val hasPlan: Boolean,
 )
 
 /** Actions de « Gérer mon stock ». */
@@ -121,7 +121,9 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
     }
     if (adding) StockEditDialog(null, null, dismiss = { adding = false }) { id, quantity, estimated, frozen -> actions.save(id, quantity, estimated, frozen, null) }
     editing?.let { entry ->
-        StockEditDialog(entry, state?.manual?.get(entry.manualId ?: ""), dismiss = { editing = null }) { id, quantity, estimated, frozen -> actions.save(id, quantity, estimated, frozen, entry) }
+        // Quantité saisie = quantité montrée : la part déjà prise par les repas mangés, retirée à l'affichage, est rajoutée
+        // pour ne pas la retirer deux fois (FR-2728).
+        StockEditDialog(entry, state?.manual?.get(entry.manualId ?: ""), dismiss = { editing = null }) { id, quantity, estimated, frozen -> actions.save(id, quantity + purchasedEaten(entry), estimated, frozen, entry) }
     }
 }
 
@@ -130,7 +132,7 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
 private fun SummaryCard(s: StockState) {
     val value = s.entries.sumOf { entry -> productId(entry)?.let { PriceCatalog.shared.product(it)?.cost(purchased(entry)) } ?: 0.0 }
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(if (s.hasPlan) R.string.au_debut_de_ce_planning else R.string.ton_stock), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        Text(stringResource(R.string.ton_stock), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         Text(
             Format.cost(value), Modifier.testTag("stockValue"),
             style = MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(38), fontSize = 38.sp, lineHeight = 42.sp),
@@ -156,6 +158,15 @@ private fun purchased(entry: StockEntry): Double {
     val edible = productId(entry)?.let { PriceCatalog.shared.purchasedFood(it)?.second }
     if (unit == MeasureUnit.PIECE || edible == null || edible <= 0) return entry.ingredient.quantity
     return Math.round(entry.ingredient.quantity / edible).toDouble()
+}
+
+/** Part prise par les repas mangés du planning montré (FR-2728), dans la même unité que [purchased]. */
+private fun purchasedEaten(entry: StockEntry): Double {
+    if (entry.eaten <= 0) return 0.0
+    val unit = entry.ingredient.measureUnit ?: MeasureUnit.G
+    val edible = productId(entry)?.let { PriceCatalog.shared.purchasedFood(it)?.second }
+    if (unit == MeasureUnit.PIECE || edible == null || edible <= 0) return entry.eaten
+    return Math.round(entry.eaten / edible).toDouble()
 }
 
 /** Article : nom, origine, quantité, conservation ; appui pour corriger, menu « … » pour retirer. */
@@ -208,6 +219,7 @@ private fun fillLabel(fill: Double) = stringResource(
 )
 
 /** Ajout ou correction (`StockEditSheet` iOS) : produit du catalogue (autocomplétion), quantité exacte ou estimée. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismiss: () -> Unit, save: (String, Double, Boolean, Boolean) -> Unit) {
     val initial = entry?.let { productId(it) }?.let { PriceCatalog.shared.product(it) }
@@ -216,7 +228,9 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
     var product by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     var estimated by remember { mutableStateOf(entry == null) }
-    var exact by remember { mutableStateOf(entry?.let { Format.number(purchased(it)) } ?: "") }
+    // Sans séparateur de milliers (« 1 500 » ne se relit pas) ; article estimé gardé tel quel : reste « ~ ».
+    val prefilled = remember { entry?.let { Format.input(purchased(it)) } }
+    var exact by remember { mutableStateOf(prefilled ?: "") }
     var pieces by remember { mutableIntStateOf(1) }
     var packSize by remember { mutableStateOf(initial?.let { sizes(it, frozen).last() } ?: 500.0) }
     // Surgelé : formats des sachets surgelés ; frais : ceux du catalogue.
@@ -230,7 +244,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         .map { it to TextNormalizer.basic(it.label) }.filter { it.second.contains(typed) }
         .sortedWith(compareBy({ if (it.second.startsWith(typed)) 0 else 1 }, { it.second })).take(6).map { it.first }
     fun quantity(p: PurchaseProduct): Double? {
-        if (!estimated) return exact.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+        if (!estimated) return Format.parseInput(exact)?.takeIf { it > 0 }
         pieceWeight(p)?.let { return if (p.unit == MeasureUnit.PIECE) pieces.toDouble() else pieces * it }
         return Math.round(packSize * fill).toDouble().takeIf { it > 0 }
     }
@@ -270,9 +284,9 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                             if (p.unit != MeasureUnit.PIECE) Text(stringResource(R.string.environ, quantityText(pieces * pieceG, p.unit)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         } else {
                             Text(stringResource(R.string.paquet), style = MaterialTheme.typography.labelMedium, color = Theme.palette.muted)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { sizes(p, frozen).forEach { size -> Choice(quantityText(size, p.unit), packSize == size) { packSize = size } } }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { sizes(p, frozen).forEach { size -> Choice(quantityText(size, p.unit), packSize == size) { packSize = size } } }
                             Text(stringResource(R.string.rempli), style = MaterialTheme.typography.labelMedium, color = Theme.palette.muted)
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { FILLS.forEach { f -> Choice(fillLabel(f), fill == f) { fill = f } } }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { FILLS.forEach { f -> Choice(fillLabel(f), fill == f) { fill = f } } }
                         }
                     } else {
                         OutlinedTextField(
@@ -288,7 +302,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         confirmButton = {
             val p = product
             val q = p?.let { quantity(it) }
-            TextButton(onClick = { if (p != null && q != null) { save(p.id, q, estimated, frozen && ManualStock.canFreeze(p)); dismiss() } }, enabled = q != null, modifier = Modifier.testTag("saveStock")) {
+            TextButton(onClick = { if (p != null && q != null) { save(p.id, q, estimated || (manual?.estimated == true && exact == prefilled), frozen && ManualStock.canFreeze(p)); dismiss() } }, enabled = q != null, modifier = Modifier.testTag("saveStock")) {
                 Text(stringResource(R.string.enregistrer))
             }
         },

@@ -127,14 +127,19 @@ class PipelineGoldenTest {
                 result.first
             }
             val expectedResolved = d["resolved"]!!.jsonArray.map { meal(it.jsonObject) }
+            if (resolved.size != expectedResolved.size) failures += "jour $index : ${resolved.size} repas résolus ≠ ${expectedResolved.size}"
             resolved.zip(expectedResolved).forEachIndexed { i, (a, b) -> if (!same(a, b)) failures += "jour $index repas $i résolu :\n$a\n≠ $b" }
             if (verified != d["verified"]!!.jsonArray.map { it.jsonPrimitive.boolean }) failures += "jour $index vérifiés"
             val adjusted = PortionAdjuster.adjust(resolved, targets, resolver)
-            d["adjusted"]!!.jsonArray.map { meal(it.jsonObject) }.zip(adjusted).forEachIndexed { i, (b, a) ->
+            val expectedAdjusted = d["adjusted"]!!.jsonArray.map { meal(it.jsonObject) }
+            if (adjusted.size != expectedAdjusted.size) failures += "jour $index : ${adjusted.size} repas ajustés ≠ ${expectedAdjusted.size}"
+            expectedAdjusted.zip(adjusted).forEachIndexed { i, (b, a) ->
                 if (!same(a, b)) failures += "jour $index repas $i ajusté :\n$a\n≠ $b"
             }
             val withoutOil = PortionAdjuster.adjust(resolved, targets, resolver, oil = null)
-            d["adjusted_without_oil"]!!.jsonArray.map { meal(it.jsonObject) }.zip(withoutOil).forEachIndexed { i, (b, a) ->
+            val expectedWithoutOil = d["adjusted_without_oil"]!!.jsonArray.map { meal(it.jsonObject) }
+            if (withoutOil.size != expectedWithoutOil.size) failures += "jour $index : ${withoutOil.size} repas sans huile ≠ ${expectedWithoutOil.size}"
+            expectedWithoutOil.zip(withoutOil).forEachIndexed { i, (b, a) ->
                 if (!same(a, b)) failures += "jour $index repas $i sans huile"
             }
             if (Totals.needsRegeneration(Totals.planned(adjusted), targets) != d["needs_regeneration"]!!.jsonPrimitive.boolean) {

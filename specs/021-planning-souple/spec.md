@@ -30,13 +30,18 @@ annulation d'un remplacement, restes à écouler par jour, version surgelée des
   libellé du produit acheté.
 - FR-2106 : repas à venir encore prévus contenant un aliment exclu : bandeau « Remplacer les N repas » dans la
   Semaine, remplacement un à un.
+  - 2026-12-08 : une seule action IA pour les N repas sur les deux apps (« Remplacement du repas i sur N… »,
+    arrêt à la première erreur, accord demandé une fois) ; Android lançait N actions séparées.
+- FR-2104, 2026-12-08 : « Remplacer ce repas » et « Régénérer la journée » (libellé unique, 2026-12-08) proposés seulement
+  pour aujourd'hui et les jours à venir (jours passés : repas cochables seulement), y compris pour le planning
+  en cours ouvert depuis l'historique ; la carte « Remettre l'ancien repas » reste après une action IA en échec.
 - FR-2107 : carte repas de la Semaine : statut visible, coche verte si mangé, croix et nom barré si sauté.
 
 ### Restes à écouler
-- FR-2108 : nouvelle période : restes proposés en liste à cocher (paquets entamés du dernier planning, spec 013
-  FR-1307, et ingrédients des repas non mangés), cochés par défaut, décochés en place, jamais supprimés.
-  Saisie libre en plus.
-- FR-2109 : « Régénérer cette journée » : ingrédients des repas non mangés des 3 derniers jours proposés de même.
+- FR-2108 : ~~nouvelle période : restes proposés en liste à cocher~~ — remplacée (2026-12-08, texte aligné sur
+  les deux apps) par le stock de « Planifier » (spec 027, FR-2725) : restes des courses cochées et articles
+  ajoutés envoyés à l'IA, carte « Ton stock » et lien vers « Gérer mon stock » ; plus de liste à cocher.
+- FR-2109 : « Régénérer la journée » : ingrédients des repas non mangés des 3 derniers jours proposés de même.
 
 ### Courses et prix
 - FR-2110 : ingrédient nommé surgelé d'un produit frais, hors produit à la pièce : ligne à part au rayon

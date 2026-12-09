@@ -145,7 +145,9 @@ public struct SmartBuy: Sendable, Equatable {
 /// Prix France (médiane des relevés Open Prices, licence ODbL) par code Ciqual, générés par
 /// `tools/prices/build_prices.py`. Aliment absent : médiane de son groupe Ciqual, sinon de son rayon (spec 018).
 public final class PriceCatalog: Sendable {
-    public static let attribution = "Prix : relevés Open Prices (Open Food Facts), licence ODbL."
+    public static var attribution: String {
+        String(localized: "Prix : relevés Open Prices (Open Food Facts), licence ODbL.", bundle: .module)
+    }
 
     public static let shared: PriceCatalog = {
         guard let url = Bundle.module.url(forResource: "prices", withExtension: "json"),

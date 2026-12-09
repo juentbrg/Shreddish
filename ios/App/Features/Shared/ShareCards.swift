@@ -66,7 +66,7 @@ struct WeekShareCard: View {
             switch style {
             case .menu:
                 HStack(spacing: 8) {
-                    stat("\(meals.count)", String(localized: "plats"))
+                    stat("\(meals.count)", String(localized: "repas"))
                     if let targets {
                         stat(Format.number(Double(targets.targetKcal), digits: 0), String(localized: "kcal / jour"))
                         stat("\(targets.proteinG) g", String(localized: "protéines / jour"))
@@ -100,7 +100,7 @@ struct WeekShareCard: View {
         switch goal {
         case .cut: String(localized: "de sèche")
         case .bulk: String(localized: "de prise de masse")
-        case .recomp: String(localized: "de recompo")
+        case .recomp: String(localized: "de recomposition")
         }
     }
 
@@ -279,7 +279,7 @@ struct WeekShareCard: View {
                     .foregroundStyle(Palette.paper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text("de courses pour \(meals.count) plats")
+                Text("de courses pour \(meals.count) repas")
                     .font(Theme.text(.footnote, .semibold))
                     .foregroundStyle(Palette.paper.opacity(0.65))
             }
@@ -358,13 +358,23 @@ struct WeekShareCard: View {
 /// Sans donnée sensible par défaut (FR-1718) : courbe sans kilos ; chiffres seulement si l'utilisateur le choisit.
 struct ProgressShareCard: View {
     let report: MonthlyReport
+    var goal: Goal?
     var before: UIImage?
     var after: UIImage?
     var showNumbers = false
 
+    /// Titre selon l'objectif : « sèche » en prise de masse était faux.
+    private var title: LocalizedStringKey {
+        switch goal {
+        case .bulk: "30 jours de prise de masse"
+        case .recomp: "30 jours de recomposition"
+        case .cut, nil: "30 jours de sèche"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("30 jours de sèche")
+            Text(title)
                 .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
                 .foregroundStyle(Theme.onAccent)
             if let before, let after {

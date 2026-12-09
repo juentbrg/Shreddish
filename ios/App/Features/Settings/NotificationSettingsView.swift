@@ -44,7 +44,7 @@ struct NotificationSettingsView: View {
             }
             reminder(
                 "Pesée", toggle: "Rappel de pesée", enabled: $notifications.settings.weighInEnabled,
-                minutes: $notifications.settings.weighInMinutes, footer: "Chaque jour, sauf si tu t'es déjà pesé."
+                minutes: $notifications.settings.weighInMinutes, footer: "Chaque jour, sauf si ta pesée du jour est faite."
             )
             reminder(
                 "Suite du planning", toggle: "Planifier la semaine suivante",

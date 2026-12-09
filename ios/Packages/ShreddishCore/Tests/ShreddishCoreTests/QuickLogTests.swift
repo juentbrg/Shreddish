@@ -34,6 +34,22 @@ struct QuickLogTests {
         #expect(foods.first?.lastGrams == 30)
     }
 
+    /// Code-barres déjà connu, favori ou récent : allergènes et traces de l'emballage gardés avec l'aliment.
+    @Test func packagedAllergensAreKeptWithTheFood() throws {
+        let per100 = MacroTotals(kcal: 540, proteinG: 7, carbsG: 57, fatG: 31)
+        QuickLog.log(
+            name: "Chocolat au lait", per100g: per100, grams: 20, barcode: "3017620422003", allergens: [.milk], traces: [.treeNuts],
+            to: day, at: .now, in: context
+        )
+        let food = try #require(QuickLog.find(name: "", barcode: "3017620422003", foodCode: nil, in: context))
+        #expect(food.allergens == [.milk])
+        #expect(food.traces == [.treeNuts])
+        // Ajout suivant depuis les récents : rien d'effacé.
+        QuickLog.log(name: food.name, per100g: per100, grams: 30, barcode: food.barcode, allergens: food.allergens, traces: food.traces,
+                     to: day, at: .now, in: context)
+        #expect(food.allergens == [.milk] && food.traces == [.treeNuts])
+    }
+
     @Test func favoritesComeFirst() {
         let old = QuickFood(name: "Pomme", per100g: .zero, grams: 150, usedAt: .distantPast)
         old.isFavorite = true

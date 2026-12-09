@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -94,9 +96,19 @@ fun PrepSessionScreen(
                 }
             }
         }
-        sessions.firstOrNull { it.index == index }?.let { session ->
-            SessionContent(plan, RecipeWriter.content(plan, session, portions), portions, writing, openMeal)
-        }
+        val session = sessions.firstOrNull { it.index == index }
+        if (session != null) SessionContent(plan, RecipeWriter.content(plan, session, portions), portions, writing, openMeal)
+        else NoSession()
+    }
+}
+
+/** Planning sans session (repas liés remplacés ou régénérés) : message plutôt qu'une page vide, comme iOS. */
+@Composable
+private fun NoSession() {
+    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp).testTag("noPrepSession"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(Icons.Outlined.OutdoorGrill, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
+        Text(stringResource(R.string.plus_de_session_de_batch_cooking), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(stringResource(R.string.les_repas_lies_ont_ete_remplaces_ou), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -114,8 +126,13 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
     val mealDays = plan.days.filter { d -> d.meals.any { m -> content.meals.any { it.id == m.id } } }
     val lastDay = mealDays.maxOfOrNull { it.day.day }
     val finished = steps.isNotEmpty() && done.size == steps.size
-    val ingredients = remember(content.signature) {
-        ShoppingListBuilder.build(content.meals.flatMap { it.ingredients }.map { it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) })
+    // Astuces acceptées du planning (découpe, fait maison) comme dans les courses (`BatchPlan.content` iOS).
+    val hacks by app.shreddish.data.PlanHackStore.revision.collectAsState()
+    val ingredients = remember(content.signature, hacks) {
+        ShoppingListBuilder.build(
+            content.meals.flatMap { it.ingredients }.map { it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) },
+            accepted = app.shreddish.core.PlanHacks.accepted(app.shreddish.data.PlanHackStore.uses(plan.plan.id)),
+        )
     }
     // En-tête.
     Column(Modifier.fillMaxWidth().background(Theme.palette.wheat, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -131,7 +148,7 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroStat(Icons.Outlined.Timer, Format.shortDuration(session.displayDuration), stringResource(R.string.en_cuisine))
             HeroStat(Icons.Outlined.TakeoutDining, "${content.meals.size}", stringResource(R.string.repas_prets))
-            lastDay?.let { HeroStat(Icons.Outlined.CalendarMonth, Format.capitalizedFirst(weekdayName(it)), stringResource(R.string.a_manger_d_ici_642f)) }
+            lastDay?.let { HeroStat(Icons.Outlined.CalendarMonth, Format.capitalizedFirst(weekdayName(it)), stringResource(R.string.a_manger_d_ici)) }
         }
         if (steps.isNotEmpty()) {
             app.shreddish.ui.FillingBar(done.size.toDouble() / steps.size, Theme.palette.success, Theme.palette.card.copy(alpha = 0.7f), 8)
@@ -148,7 +165,7 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
     // À préparer.
     if (ingredients.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("prepIngredients")) {
-            Title(stringResource(R.string.a_preparer), stringResource(R.string.ingredients_d28a, ingredients.size))
+            Title(stringResource(R.string.a_preparer), pluralStringResource(R.plurals.ingredients_d28a, ingredients.size, ingredients.size))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
                 for (line in ingredients) {
                     Row(Modifier.weight(1f).heightIn(min = 56.dp).background(Theme.palette.card, RoundedCornerShape(14.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

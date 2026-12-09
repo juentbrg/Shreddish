@@ -1,6 +1,7 @@
 package app.shreddish.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.shreddish.R
 import app.shreddish.core.ActivityLevel
@@ -44,7 +45,7 @@ object Labels {
         when (value) {
             IngredientAvailability.EVERYWHERE -> R.string.trouvables_partout
             IngredientAvailability.SUPERMARKET -> R.string.grand_supermarche
-            IngredientAvailability.SPECIALTY -> R.string.magasins_specialises_ok
+            IngredientAvailability.SPECIALTY -> R.string.magasins_specialises_acceptes
         },
     )
 
@@ -59,9 +60,22 @@ object Labels {
 
     @Composable
     fun unit(unit: SupplementUnit) = when (unit) {
-        SupplementUnit.GELULE -> stringResource(R.string.gelule_s)
-        SupplementUnit.COMPRIME -> stringResource(R.string.comprime_s)
-        SupplementUnit.SACHET -> "sachet(s)"
+        SupplementUnit.GELULE -> stringResource(R.string.gelules_b295)
+        SupplementUnit.COMPRIME -> stringResource(R.string.comprimes_0d7d)
+        SupplementUnit.SACHET -> stringResource(R.string.sachets_b707)
         else -> unit.raw
+    }
+
+    /** Quantité avec son unité, accordée au nombre (« 1 gélule », « 2 gélules », « 30 g »), comme iOS. */
+    @Composable
+    fun amount(unit: SupplementUnit, value: Double): String {
+        val count = value.toInt()
+        val plural = when (unit) {
+            SupplementUnit.GELULE -> R.plurals.gelules_ea96
+            SupplementUnit.COMPRIME -> R.plurals.comprimes_1fc8
+            SupplementUnit.SACHET -> R.plurals.sachets_e152
+            else -> null
+        }
+        return if (plural != null && count.toDouble() == value) pluralStringResource(plural, count, count) else "${Format.number(value)} ${unit(unit)}"
     }
 }

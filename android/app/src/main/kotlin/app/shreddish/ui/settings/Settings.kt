@@ -45,8 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
-import app.shreddish.core.FoodCatalog
-import app.shreddish.core.PriceCatalog
 import app.shreddish.data.DeviceSettings
 import app.shreddish.data.MemberEntity
 import app.shreddish.data.PreferencesEntity
@@ -100,7 +98,7 @@ fun SettingsScreen(
             RowDivider()
             val targets = profile?.targets(LocalDate.now())
             SettingRow(
-                stringResource(R.string.ajuster_les_macros), targets?.let { "P ${it.proteinG} g · G ${it.carbsG} g · L ${it.fatG} g" } ?: "",
+                stringResource(R.string.ajuster_les_macros), targets?.let { stringResource(R.string.p_g_g_g_l_g, it.proteinG, it.carbsG, it.fatG) } ?: "",
                 Icons.Filled.PieChart, Theme.palette.proteinInk, "macroSettings", actions.macros,
             )
             RowDivider()
@@ -154,7 +152,10 @@ fun SettingsScreen(
             Text(stringResource(R.string.supprimer_toutes_mes_donnees), color = Theme.palette.tomatoInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
         }
         Text(
-            stringResource(R.string.android_settings_footer) + " " + FoodCatalog.ATTRIBUTION + " " + PriceCatalog.ATTRIBUTION,
+            listOf(
+                stringResource(R.string.android_settings_footer), stringResource(R.string.valeurs_nutritionnelles_table_ciqual_2025_anses_licence),
+                stringResource(R.string.prix_releves_open_prices_open_food_facts), stringResource(R.string.produits_emballes_open_food_facts_odbl),
+            ).joinToString(" "),
             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
         )
     }

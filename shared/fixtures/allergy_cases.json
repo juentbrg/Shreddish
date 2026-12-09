@@ -261,6 +261,18 @@
         "kiwi"
       ],
       "expected": "Ajoute le kiwi."
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Sauce de soja"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": "Sauce de soja",
+      "note": "Signalé par le produit acheté (« Sauce soja » au catalogue de prix), pas par le nom de l'ingrédient."
     }
   ],
   "family_cases": [

@@ -32,7 +32,7 @@ struct ShoppingBudgetCard: View {
                 if summary.keptEur >= 0.5 {
                     let fill = BudgetBar.fill(summary: summary, preferences: preferences, days: days)
                     let eaten = legend(fill, String(localized: "\(Format.cost(cost)) mangés cette semaine"))
-                    let stock = legend(fill.opacity(0.45), String(localized: "\(Format.cost(summary.keptEur)) de stock pour la suite"))
+                    let stock = legend(fill.opacity(0.45), String(localized: "\(Format.cost(summary.keptEur)) en réserve pour la suite"))
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline, spacing: 12) { eaten; stock }
                         VStack(alignment: .leading, spacing: 4) { eaten; stock }
@@ -41,10 +41,11 @@ struct ShoppingBudgetCard: View {
                     .foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("budgetLegendStock")
                 }
+                // Repères de la barre : trait du budget, zone de tolérance close par le trait du plafond (au moins 3:1).
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    legend(Theme.line, String(localized: "Budget \(Format.money(preferences.budget(days: days), whole: true))"))
+                    markerLegend(zone: nil, tick: Theme.ink, String(localized: "Budget \(Format.money(preferences.budget(days: days), whole: true))"))
                     let ceiling = Format.money(preferences.budgetCeiling(days: days), whole: true)
-                    legend(Theme.wheat, String(localized: "Tolérance jusqu'à \(ceiling)"))
+                    markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Tolérance jusqu'à \(ceiling)"))
                 }
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
@@ -71,6 +72,17 @@ struct ShoppingBudgetCard: View {
         }
     }
 
+    /// Légende d'un repère : trait vertical comme sur la barre, précédé de sa zone s'il y en a une.
+    private func markerLegend(zone: Color?, tick: Color, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            HStack(spacing: 0) {
+                if let zone { Rectangle().fill(zone).frame(width: 10, height: 8) }
+                RoundedRectangle(cornerRadius: 1).fill(tick).frame(width: 2.5, height: 12)
+            }
+            Text(text)
+        }
+    }
+
     private func badge(cost: Double, stock: Double, preferences: Preferences) -> some View {
         let status = BudgetStatus(cost: cost, preferences: preferences, days: days, stock: stock)
         return Text(status.text)
@@ -78,10 +90,7 @@ struct ShoppingBudgetCard: View {
             .foregroundStyle(status.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(
-                status.inBudget ? Theme.successSoft : status.stockOverCeiling ? Theme.wheat.opacity(0.35) : Theme.tomatoSoft,
-                in: Capsule()
-            )
+            .background(status.soft, in: Capsule())
     }
 }
 
@@ -135,6 +144,8 @@ struct BudgetStatus {
     let inBudget: Bool
     /// Au-dessus du plafond seulement à cause du stock gardé pour la suite (spec 027, FR-2723).
     let stockOverCeiling: Bool
+    /// Au-dessus du plafond (hors cas du stock) : rouge ; entre budget et plafond : ambre (FR-2704).
+    let overCeiling: Bool
     let text: String
 
     /// `stock` : restes gardés pour la suite compris dans `cost` (euros France), 0 si le budget porte sur le mangé.
@@ -145,18 +156,22 @@ struct BudgetStatus {
         let ceiling = preferences.budgetCeiling(days: days)
         inBudget = gap <= 0.005
         stockOverCeiling = cost > ceiling + 0.005 && level.local(franceCost - stock) <= ceiling + 0.005
+        overCeiling = cost > ceiling + 0.005 && !stockOverCeiling
+        // Dépassement compté depuis le plafond, comme l'avertissement de la semaine : une seule référence.
         text = if inBudget {
             String(localized: "Dans le budget")
         } else if stockOverCeiling {
-            String(localized: "Hors stock, dans le plafond")
-        } else if cost > ceiling + 0.005 {
-            String(localized: "\(Format.money(gap)) au-dessus du budget")
+            String(localized: "Hors réserve, dans le plafond")
+        } else if overCeiling {
+            String(localized: "\(Format.money(cost - ceiling)) au-dessus du plafond")
         } else {
             String(localized: "Dans la tolérance")
         }
     }
 
-    var ink: Color { inBudget ? Theme.success : stockOverCeiling ? Theme.wheatInk : Theme.tomatoInk }
+    var ink: Color { inBudget ? Theme.success : overCeiling ? Theme.tomatoInk : Theme.wheatInk }
+    /// Fond de la pastille : vert, ambre (tolérance, stock) ou rouge (au-delà du plafond).
+    var soft: Color { inBudget ? Theme.successSoft : overCeiling ? Theme.tomatoSoft : Theme.wheat.opacity(0.35) }
 }
 
 /// Coût de la semaine face au budget : zone du budget, zone de tolérance colorée jusqu'au plafond, deux repères :

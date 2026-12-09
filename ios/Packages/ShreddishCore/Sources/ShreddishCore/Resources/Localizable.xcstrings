@@ -21,6 +21,12 @@
             "value": " en %lld min"
           }
         },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " dans %lld min"
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -189,6 +195,12 @@
             "value": "Restricciones imposibles de cumplir: %@"
           }
         },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraintes impossibles à respecter : %@"
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -253,34 +265,6 @@
         }
       }
     },
-    "Erreur inattendue : %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unerwarteter Fehler: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unexpected error: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Error inesperado: %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Errore imprevisto: %@"
-          }
-        }
-      }
-    },
     "Génération annulée.": {
       "localizations": {
         "de": {
@@ -309,86 +293,30 @@
         }
       }
     },
-    "L'IA a renvoyé un planning invalide. Réessaie.": {
+    "L'IA a renvoyé une réponse inutilisable. Réessaie.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die KI hat einen ungültigen Plan geliefert. Versuch es erneut."
+            "value": "Die KI hat eine unbrauchbare Antwort geliefert. Versuch es erneut."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The AI returned an invalid plan. Try again."
+            "value": "The AI returned an unusable answer. Try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La IA devolvió un plan no válido. Inténtalo de nuevo."
+            "value": "La IA devolvió una respuesta inutilizable. Inténtalo de nuevo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'IA ha restituito un piano non valido. Riprova."
-          }
-        }
-      }
-    },
-    "OpenAI est indisponible (erreur %lld). Réessaie dans un instant.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI ist nicht erreichbar (Fehler %lld). Versuch es gleich noch mal."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI is unavailable (error %lld). Try again in a moment."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI no está disponible (error %lld). Inténtalo en un momento."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI non è disponibile (errore %lld). Riprova tra un attimo."
-          }
-        }
-      }
-    },
-    "OpenAI met trop de temps à répondre. Réessaie dans un instant.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI braucht zu lange. Versuch es gleich noch mal."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI is taking too long to respond. Try again in a moment."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI tarda demasiado en responder. Inténtalo en un momento."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI impiega troppo a rispondere. Riprova tra un attimo."
+            "value": "L'IA ha restituito una risposta inutilizzabile. Riprova."
           }
         }
       }
@@ -505,6 +433,40 @@
         }
       }
     },
+    "Prix : relevés Open Prices (Open Food Facts), licence ODbL.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preise: Erhebungen von Open Prices (Open Food Facts), Lizenz ODbL."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prices: Open Prices records (Open Food Facts), ODbL licence."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precios: registros de Open Prices (Open Food Facts), licencia ODbL."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prix : relevés Open Prices (Open Food Facts), licence ODbL."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi: rilevazioni Open Prices (Open Food Facts), licenza ODbL."
+          }
+        }
+      }
+    },
     "Repas suivis, poids, budget : vois comment s'est passée ta semaine.": {
       "localizations": {
         "de": {
@@ -523,6 +485,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comidas registradas, peso, presupuesto: mira cómo fue tu semana."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas suivis, poids, budget : vois comment s'est passée ta semaine."
           }
         },
         "it": {
@@ -609,6 +577,12 @@
             "value": "Se necesita acceso a la IA: activa un código de invitación o una suscripción."
           }
         },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès à l'IA requis : active un code d'invitation ou un abonnement."
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -635,6 +609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Límite diario alcanzado para esta acción: inténtalo mañana."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite du jour atteinte pour cette action : réessaie demain."
           }
         },
         "it": {
@@ -697,6 +677,130 @@
           "stringUnit": {
             "state": "translated",
             "value": "Troppe richieste in questo momento. Riprova tra qualche minuto."
+          }
+        }
+      }
+    },
+    "Le service IA met trop de temps à répondre. Réessaie dans un instant.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der KI-Dienst braucht zu lange für eine Antwort. Versuche es gleich noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI service is taking too long to respond. Try again in a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de IA tarda demasiado en responder. Inténtalo en un instante."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il servizio IA ci mette troppo a rispondere. Riprova tra un istante."
+          }
+        }
+      }
+    },
+    "Une erreur est survenue. Réessaie.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Fehler ist aufgetreten. Versuch es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha producido un error. Inténtalo de nuevo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si è verificato un errore. Riprova."
+          }
+        }
+      }
+    },
+    "Limite du jour atteinte : réessaie à partir de %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tageslimit erreicht: Versuche es ab %@ erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily limit reached: try again from %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite diario alcanzado: inténtalo de nuevo a partir de las %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite du jour atteinte : réessaie à partir de %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite giornaliero raggiunto: riprova dalle %@."
+          }
+        }
+      }
+    },
+    "Valeurs nutritionnelles : table Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte: Ciqual-Tabelle 2025, ANSES (Licence Ouverte Etalab 2.0)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrition values: Ciqual 2025 table, ANSES (Etalab Open Licence 2.0)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores nutricionales: tabla Ciqual 2025, ANSES (Licencia Abierta Etalab 2.0)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs nutritionnelles : table Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valori nutrizionali: tabella Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0)."
           }
         }
       }

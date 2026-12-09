@@ -11,6 +11,12 @@ struct RegenerateDaySheet: View {
     let start: ([IngredientDTO]) -> Void
     @State private var hasPantry = false
     @State private var rows: [PantryRow] = []
+    /// Feuille ajustée au contenu (pas de vide sous la question) ; grandit quand « Oui » ajoute des lignes.
+    @State private var fittedHeight = Self.fitted(contentHeight: 160)
+    @State private var detent = PresentationDetent.height(Self.fitted(contentHeight: 160))
+
+    /// Hauteur de la feuille : contenu, plus la barre de titre et le bas de l'écran.
+    private static func fitted(contentHeight: CGFloat) -> CGFloat { contentHeight + 90 }
 
     /// Repas non mangés des 3 derniers jours, planning de ce jour et précédent.
     private var suggestions: [IngredientDTO] {
@@ -32,19 +38,26 @@ struct RegenerateDaySheet: View {
                     )
                 }
                 .padding(20)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    // Agrandie à la main : reste en grand ; sinon suit le contenu.
+                    let stays = detent == .large
+                    fittedHeight = Self.fitted(contentHeight: height)
+                    if !stays { detent = .height(fittedHeight) }
+                }
             }
             .paperBackground()
             .navigationTitle("Régénérer la journée")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    SheetCancelButton { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Régénérer") { start(hasPantry ? rows.compactMap(\.ingredient) : []) }
+                    Button { start(hasPantry ? rows.compactMap(\.ingredient) : []) } label: { SheetConfirmLabel(title: "Régénérer") }
                         .accessibilityIdentifier("confirmRegenerateDay")
                 }
             }
         }
+        .presentationDetents([.height(fittedHeight), .large], selection: $detent)
     }
 }

@@ -8,6 +8,7 @@ Une seule source par règle. L'app Android lit ces fichiers au build ; l'app iOS
 | `rules/diets.json` | `Diet.swift` | idem |
 | `fixtures/allergy_cases.json` | écrit à la main | joué par les tests iOS et Android |
 | `fixtures/diet_cases.json` | écrit à la main | idem (régimes, normalisation du texte) |
+| `fixtures/meal_order.json` | écrit à la main | idem (ordre des repas du jour) |
 
 Données de référence lues telles quelles, hors de ce dossier :
 - `ios/Packages/ShreddishCore/Sources/ShreddishCore/Resources/ciqual.json` : table Ciqual 2025 (ANSES).

@@ -93,7 +93,7 @@ extension OnboardingUITests {
         waist.tap()
         waist.typeText("88")
         app.buttons["saveMeasurement"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Taille 88 cm'")).firstMatch
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tour de taille 88 cm'")).firstMatch
             .waitForExistence(timeout: 3))
     }
 
@@ -331,7 +331,7 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "member-weights")
     }
 
-    /// Allergie d'un membre du foyer ajoutée après la génération : plats concernés signalés ; journal du membre.
+    /// Allergie d'un membre du foyer ajoutée après la génération : repas concernés signalés ; journal du membre.
     func testMemberAllergyAndJournal() {
         let app = launch()
         onboard(app)
@@ -540,18 +540,19 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "plan-range")
         revealUp(app.buttons["startGeneration"], in: app)
         app.buttons["startGeneration"].tap()
+        // Semaine simulée au-dessus du plafond : la semaine générée est montrée avec son alerte.
         let status = app.staticTexts["weekStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
-        XCTAssertEqual(status.label, "Semaine en cours")
+        XCTAssertEqual(status.label, "Semaine à venir")
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         // Planning en cours réduit à aujourd'hui.
+        app.buttons["previousWeek"].tap()
+        XCTAssertTrue(app.staticTexts["Semaine en cours"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["day-1"].exists)
-        app.buttons["nextWeek"].tap()
-        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["day-0"].exists)
     }
 
-    /// « Autre idée de repas » demande confirmation, puis l'ancien repas peut être remis.
+    /// « Remplacer ce repas » demande confirmation, puis l'ancien repas peut être remis.
     func testReplaceMealAsksThenUndo() {
         let app = launch()
         onboard(app)
@@ -559,7 +560,8 @@ extension OnboardingUITests {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'J1'")).firstMatch
+        // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
+        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         let originalLabel = original.label
         original.tap()
@@ -581,7 +583,7 @@ extension OnboardingUITests {
         confirm.tap()
         let undo = app.buttons["undoReplacement"]
         XCTAssertTrue(undo.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'remplacé'")).firstMatch.exists)
+        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.exists)
         Self.saveScreenshot(app, name: "replace-undo")
         undo.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
@@ -596,7 +598,8 @@ extension OnboardingUITests {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'J1'")).firstMatch
+        // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
+        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         let originalLabel = original.label
         original.tap()

@@ -8,10 +8,14 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import app.shreddish.core.AllergenFamily
+import app.shreddish.core.Allergens
 import app.shreddish.core.MacroTotals
 import app.shreddish.core.TextNormalizer
 import app.shreddish.core.roundedSwift
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import java.util.UUID
 
 /** Extra du journal : ce qui n'était pas prévu (`ExtraEntry` iOS, FR-018). */
@@ -49,9 +53,26 @@ data class QuickFoodEntity(
     val isFavorite: Boolean = false,
     val lastUsedAtMillis: Long,
     val useCount: Int = 0,
+    /** Produit emballé (version 2 de la base) : allergènes et traces déclarés, identifiants en JSON ; null : aucun. */
+    val allergenIdsJson: String? = null,
+    val traceIdsJson: String? = null,
 ) {
     val per100g get() = MacroTotals(kcalPer100, proteinPer100, carbsPer100, fatPer100)
     fun macros(grams: Double) = per100g * (grams / 100)
+    val allergens get() = families(allergenIdsJson)
+    val traces get() = families(traceIdsJson)
+
+    /** Allergènes et traces gardés avec l'aliment (code-barres connu, favoris, récents). */
+    fun withAllergens(allergens: Set<AllergenFamily>, traces: Set<AllergenFamily>) = copy(allergenIdsJson = ids(allergens), traceIdsJson = ids(traces))
+
+    private companion object {
+        fun ids(families: Set<AllergenFamily>) = families.map { it.id }.sorted().takeIf { it.isNotEmpty() }
+            ?.let { storeJson.encodeToString(ListSerializer(String.serializer()), it) }
+
+        fun families(json: String?): Set<AllergenFamily> = json?.let {
+            runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull()
+        }.orEmpty().mapNotNull { id -> Allergens.all.firstOrNull { it.id == id } }.toSet()
+    }
 }
 
 @Dao
@@ -75,13 +96,15 @@ interface JournalDao {
 object QuickLog {
     suspend fun log(
         dao: JournalDao, name: String, per100g: MacroTotals, grams: Double, barcode: String?, foodCode: Int?, dayId: Long, favorite: Boolean,
-        nowMillis: Long = System.currentTimeMillis(),
+        nowMillis: Long = System.currentTimeMillis(), allergens: Set<AllergenFamily> = emptySet(), traces: Set<AllergenFamily> = emptySet(),
     ) {
         val existing = find(dao, name, barcode, foodCode)
-        val food = (existing ?: QuickFoodEntity(
+        var food = (existing ?: QuickFoodEntity(
             name = name, kcalPer100 = per100g.kcal, proteinPer100 = per100g.proteinG, carbsPer100 = per100g.carbsG,
             fatPer100 = per100g.fatG, barcode = barcode, foodCode = foodCode, lastUsedAtMillis = nowMillis,
         )).let { it.copy(lastGrams = grams, lastUsedAtMillis = nowMillis, useCount = it.useCount + 1, isFavorite = favorite) }
+        // Allergènes lus sur l'emballage : gardés avec l'aliment (comme `QuickLog.log` iOS).
+        if (allergens.isNotEmpty() || traces.isNotEmpty()) food = food.withAllergens(allergens, traces)
         dao.save(food)
         val m = food.macros(grams)
         dao.insert(

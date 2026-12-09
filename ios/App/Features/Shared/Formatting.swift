@@ -8,7 +8,13 @@ enum Format {
     static var locale: Locale { .autoupdatingCurrent }
 
     static func kcal(_ value: Double) -> String {
-        "\(Int(value.rounded()).formatted(.number.locale(locale))) kcal"
+        "\(printable(Int(value.rounded()).formatted(.number.locale(locale)))) kcal"
+    }
+
+    /// Espace fine insécable (milliers en français, « 36 % ») absente de DM Sans : sans glyphe, elle disparaissait
+    /// (« 1842 kcal »). Remplacée par l'espace insécable, présente dans les deux polices.
+    static func printable(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: "\u{00A0}")
     }
 
     static func grams(_ value: Double) -> String {
@@ -27,7 +33,7 @@ enum Format {
     @MainActor
     static func money(_ localAmount: Double, whole: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Currency(code: Prices.shared.level.region.currency).locale(locale)
-        return whole ? localAmount.formatted(style.precision(.fractionLength(0))) : localAmount.formatted(style)
+        return printable(whole ? localAmount.formatted(style.precision(.fractionLength(0))) : localAmount.formatted(style))
     }
 
     /// Symbole de la devise de l'utilisateur (€, CHF).
@@ -35,6 +41,13 @@ enum Format {
     static var currencySymbol: String {
         let code = Prices.shared.level.region.currency
         return code == "EUR" ? "€" : code
+    }
+
+    /// Symbole avant le montant dans la langue de l'appareil (« €60 » en anglais, « 60 € » en français) : champs de
+    /// saisie alignés sur `money`.
+    @MainActor
+    static var currencyLeads: Bool {
+        !(money(1, whole: true).first?.isNumber ?? true)
     }
 
     /// Prix France pas encore recalés hors de France : mention « estimation France » (spec 017, FR-1712).
@@ -46,11 +59,24 @@ enum Format {
 
     static func percent(_ value: Double, signed: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Percent.percent.locale(locale).precision(.fractionLength(0))
-        return signed ? value.formatted(style.sign(strategy: .always())) : value.formatted(style)
+        return printable(signed ? value.formatted(style.sign(strategy: .always())) : value.formatted(style))
+    }
+
+    /// Parts entières qui totalisent 100 % (plus grand reste) : jamais « 36 + 30 + 33 = 99 % ». Toutes nulles si rien.
+    static func percentShares(_ values: [Double]) -> [Int] {
+        let total = values.reduce(0, +)
+        guard total > 0 else { return values.map { _ in 0 } }
+        let exact = values.map { $0 / total * 100 }
+        var shares = exact.map { Int($0.rounded(.down)) }
+        let missing = 100 - shares.reduce(0, +)
+        // Point manquant donné aux plus grands restes (à égalité, au premier).
+        let order = exact.indices.sorted { exact[$0] - Double(shares[$0]) > exact[$1] - Double(shares[$1]) }
+        for index in order.prefix(missing) { shares[index] += 1 }
+        return shares
     }
 
     static func number(_ value: Double, digits: Int = 1) -> String {
-        value.formatted(.number.locale(locale).precision(.fractionLength(0...digits)))
+        printable(value.formatted(.number.locale(locale).precision(.fractionLength(0...digits))))
     }
 
     static func quantity(_ value: Double, unit: MeasureUnit) -> String {
@@ -85,10 +111,13 @@ enum Format {
         }.joined(separator: " + ")
     }
 
-    static func day(_ day: LocalDay, calendar: Calendar, style: Date.FormatStyle? = nil) -> String {
+    /// `inSentence` : casse de la langue (« mardi » en français, « Tuesday » en anglais, « Dienstag » en allemand),
+    /// sans majuscule forcée.
+    static func day(_ day: LocalDay, calendar: Calendar, style: Date.FormatStyle? = nil, inSentence: Bool = false) -> String {
         let date = day.startDate(calendar: calendar)
         let format = style ?? Date.FormatStyle(date: .omitted, time: .omitted).weekday(.wide).day().month(.abbreviated)
-        return date.formatted(format.locale(locale)).capitalizedFirst
+        let text = date.formatted(format.locale(locale))
+        return inSentence ? text : text.capitalizedFirst
     }
 
     /// « JEU. » pour le sélecteur de jours.
@@ -126,8 +155,9 @@ enum Format {
 
     /// « Du mercredi 11 nov. au mardi 17 nov. »
     static func range(_ plan: WeeklyPlan, calendar: Calendar) -> String {
-        let start = day(plan.startDay, calendar: calendar).lowercased()
-        let end = day(plan.endDay, calendar: calendar).lowercased()
+        // Casse de la langue : « mardi » en français, « Tuesday » en anglais (jamais tout en minuscules).
+        let start = day(plan.startDay, calendar: calendar, inSentence: true)
+        let end = day(plan.endDay, calendar: calendar, inSentence: true)
         return String(localized: "Du \(start) au \(end)")
     }
 
@@ -180,7 +210,7 @@ extension String {
 // MARK: - Libellés
 
 extension Sex {
-    var label: String { self == .male ? String(localized: "Homme") : "Femme" }
+    var label: String { self == .male ? String(localized: "Homme") : String(localized: "Femme") }
 }
 
 extension ActivityLevel {
@@ -388,8 +418,18 @@ struct TargetGauge: View {
 
 /// Bouton de suppression visible sur une ligne (en plus du balayage).
 struct DeleteRowButton: View {
-    let label: String
+    /// Libellé lu par VoiceOver, phrase entière (« Supprimer la pesée »).
+    let accessibility: String
     let action: () -> Void
+
+    init(label: String, action: @escaping () -> Void) {
+        self.init(accessibility: String(localized: "Supprimer \(label)"), action: action)
+    }
+
+    init(accessibility: String, action: @escaping () -> Void) {
+        self.accessibility = accessibility
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
@@ -398,7 +438,7 @@ struct DeleteRowButton: View {
                 .foregroundStyle(Theme.tomato)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Supprimer \(label)")
+        .accessibilityLabel(accessibility)
     }
 }
 

@@ -36,6 +36,21 @@ object Format {
         if (whole) { maximumFractionDigits = 0; minimumFractionDigits = 0 }
     }.format(amount)
 
+    /** Parts entières qui totalisent 100 % (plus grand reste, comme iOS) : jamais « 36 + 30 + 33 = 99 % ». */
+    fun percentShares(values: List<Double>): List<Int> {
+        val total = values.sum()
+        if (total <= 0) return values.map { 0 }
+        val exact = values.map { it / total * 100 }
+        val shares = exact.map { kotlin.math.floor(it).toInt() }.toMutableList()
+        val missing = 100 - shares.sum()
+        // Point manquant donné aux plus grands restes (à égalité, au premier).
+        exact.indices.sortedByDescending { exact[it] - shares[it] }.take(missing).forEach { shares[it] += 1 }
+        return shares
+    }
+
+    /** Symbole avant le montant dans la langue de l'appareil (« €60 » en anglais, « 60 € » en français), comme iOS. */
+    val currencyLeads get() = !money(1.0, whole = true).trimStart().first().isDigit()
+
     fun number(value: Double, digits: Int = 1): String = NumberFormat.getNumberInstance(locale).apply {
         maximumFractionDigits = digits
         minimumFractionDigits = 0
@@ -46,6 +61,29 @@ object Format {
     fun percent(value: Double, signed: Boolean = false): String {
         val text = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }.format(kotlin.math.abs(value))
         return if (!signed || value == 0.0) text else (if (value > 0) "+" else "−") + text
+    }
+
+    /** Nombre prérempli dans un champ de saisie : sans séparateur de milliers, relu par [parseInput]. */
+    fun input(value: Double, digits: Int = 1, locale: Locale = this.locale): String = NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        maximumFractionDigits = digits
+        minimumFractionDigits = 0
+    }.format(value)
+
+    /**
+     * Nombre saisi selon la langue : espaces et milliers groupés ignorés (« 1,500 » en anglais, « 1.500 » en allemand),
+     * séparateur décimal de la langue ; un seul point ou une seule virgule hors milliers : décimal (« 1.5 » tapé en
+     * allemand). Null si invalide.
+     */
+    fun parseInput(text: String, locale: Locale = this.locale): Double? {
+        val symbols = java.text.DecimalFormatSymbols.getInstance(locale)
+        val grouping = Regex.escape(symbols.groupingSeparator.toString())
+        val decimal = Regex.escape(symbols.decimalSeparator.toString())
+        var digits = text.filterNot { it.isWhitespace() || it == ' ' || it == ' ' }
+        if (Regex("^\\d{1,3}($grouping\\d{3})+($decimal\\d*)?$").matches(digits)) digits = digits.replace(symbols.groupingSeparator.toString(), "")
+        digits = digits.replace(symbols.decimalSeparator, '.')
+        if (digits.count { it == ',' || it == '.' } == 1) digits = digits.replace(',', '.')
+        return digits.toDoubleOrNull()
     }
 
     /** Nombre saisi (virgule ou point), null si invalide. */
@@ -59,8 +97,8 @@ object Format {
     /** Coût calculé par l'app (euros France), converti dans la devise de l'utilisateur. */
     fun cost(euros: Double): String = money(level.local(euros))
 
-    /** Prix affichés en euros France hors des régions gérées : « estimation France ». */
-    val pricesAreForeign get() = !level.region.isSupported
+    /** Prix France pas encore recalés hors de France (ni tickets) : « estimation France » (FR-1712, mêmes conditions qu'iOS). */
+    val pricesAreForeign get() = level.region.code != "FR" && level.region.code != "MC" && !level.isCalibrated
 
     /** « LUN ». */
     fun weekdayShort(day: LocalDate) = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replace(".", "").uppercase(locale)
@@ -72,10 +110,10 @@ object Format {
     /** « lundi 30 nov. » (`Format.day` iOS). */
     fun day(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
 
-    /** « Du lundi 30 nov. au dimanche 6 déc. » (`Format.range` iOS). */
+    /** « Du lundi 30 nov. au dimanche 6 déc. » (`Format.range` iOS) : casse de la langue (« Tuesday » en anglais). */
     @androidx.compose.runtime.Composable
     fun range(start: LocalDate, end: LocalDate): String =
-        androidx.compose.ui.res.stringResource(app.shreddish.R.string.du_au_c90b, day(start).lowercase(locale), day(end).lowercase(locale))
+        androidx.compose.ui.res.stringResource(app.shreddish.R.string.du_au, day(start), day(end))
 
     fun shortDate(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMM", locale))
 

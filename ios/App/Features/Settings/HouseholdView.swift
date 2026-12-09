@@ -19,7 +19,7 @@ struct HouseholdView: View {
                 PageHero(
                     symbol: "person.2.fill", tint: Theme.carbs.ink,
                     title: members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes"),
-                    message: String(localized: "Mêmes plats pour tout le monde : quantités, courses et budget pour tout le foyer.")
+                    message: String(localized: "Mêmes repas pour tout le monde : quantités, courses et budget pour tout le foyer.")
                 )
             }
             Section {
@@ -51,7 +51,7 @@ struct HouseholdView: View {
             } footer: {
                 ListFooter {
                     Text("""
-                        Mêmes plats pour tout le monde. Courses et budget pour \
+                        Mêmes repas pour tout le monde. Courses et budget pour \
                         \(Format.portion(Household.portions(members))) au total ; tes macros restent calculées pour ta \
                         portion.
                         """)
@@ -130,8 +130,8 @@ private struct MemberEditView: View {
                 }
                 EditableListSection(
                     title: "Ses allergies", placeholder: "ex. arachide", items: $allergies,
-                    footer: "Mêmes plats pour tout le foyer : ses allergies sont vérifiées sur chaque repas, comme les tiennes.",
-                    suggestions: Suggestions.allergens
+                    footer: "Mêmes repas pour tout le foyer : ses allergies sont vérifiées sur chacun, comme les tiennes.",
+                    suggestions: Suggestions.allergens, label: Suggestions.label
                 )
                 if useProfile {
                     profileSection
@@ -154,9 +154,9 @@ private struct MemberEditView: View {
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer", action: save)
+                    Button(action: save) { SheetConfirmLabel(title: "Enregistrer") }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (useProfile && draft == nil))
                         .accessibilityIdentifier("saveMember")
                 }

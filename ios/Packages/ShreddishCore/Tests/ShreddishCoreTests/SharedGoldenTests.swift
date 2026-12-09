@@ -33,6 +33,8 @@ struct SharedGoldenTests {
             "Œufs brouillés", "Bœuf haché 5 %", "Crème fraîche épaisse", "Pâtes — complètes", "2–3 tranches",
             "Choux-fleurs", "Ail", "Volaille", "  Beurre   d’arachides,  ", "Straße", "Ñoquis", "Çà et là", "Ærø",
             "Kiwi 🥝", "naïve", "Noël", "Häagen-Dazs", "BRIOCHÉS", "jus", "pois", "riz", "maïs", "ananas",
+            // Espaces insécables (texte français) autour des tirets.
+            "Pâtes\u{00A0}— complètes", "Riz —\u{202F}basmati", "2\u{202F}–\u{202F}3 tranches", "Poulet\u{00A0}–\u{00A0}riz",
         ])
         return inputs.sorted()
     }
@@ -299,6 +301,99 @@ struct SharedValidatorGoldenTests {
         }]
     }
 
+    /// Un cas du jeu « validation » : semaine, premier jour (`strict` : liens de session inconnus refusés), premier repas.
+    static func validationCase(week: WeekPlanDTO, constraints: GenerationConstraints, strict: Bool) -> [String: Any] {
+        let days = week.days
+        let sessions = week.prepSessions
+        let weekResult = AIOutputValidator.validate(week: week, constraints: constraints)
+        let first = days[0]
+        let dayResult = AIOutputValidator.validate(day: first, constraints: constraints, expectedOffset: first.dayOffset,
+                                                   prepSessionIndexes: Set(sessions.map(\.index)), strictPrepRefs: strict)
+        let mealResult = AIOutputValidator.validate(meal: first.meals[0], constraints: constraints, expectedType: .dinner)
+        var constraintJSON: [String: Any] = [
+            "targets": ["kcal": constraints.targets.kcal, "protein_g": constraints.targets.proteinG, "carbs_g": constraints.targets.carbsG,
+                        "fat_g": constraints.targets.fatG],
+            "meals_per_day": constraints.mealsPerDay, "max_prep_minutes": constraints.maxPrepMinutes,
+            "weekly_budget_eur": constraints.weeklyBudgetEur, "budget_tolerance": constraints.budgetTolerance,
+            "batch_cooking": constraints.batchCooking, "allergies": constraints.allergies, "excluded_foods": constraints.excludedFoods,
+            "owned_supplements": constraints.ownedSupplements, "enforce_variety": constraints.enforceVariety,
+            "diets": constraints.diets.map(\.rawValue), "day_count": constraints.dayCount,
+        ]
+        if let v = constraints.costLimitEur { constraintJSON["cost_limit_eur"] = v }
+        if let w = constraints.eatingWindow { constraintJSON["eating_window"] = [w.startMinutes, w.endMinutes] }
+        if let s = constraints.dayStructure { constraintJSON["day_structure"] = s.map { [$0.type.rawValue, $0.minutes] as [Any] } }
+        return [
+            "constraints": constraintJSON,
+            "week": ["prep_sessions": sessions.map { ["index": $0.index, "day_offset": $0.dayOffset, "title": $0.title,
+                                                      "duration_minutes": $0.durationMinutes] as [String: Any] },
+                     "days": days.map(Self.dayJSON)] as [String: Any],
+            "strict_prep_refs": strict,
+            "week_result": Self.resultJSON(weekResult, sanitized: weekResult.sanitized.map { week in
+                ["prep_sessions": week.prepSessions.map(\.index), "days": week.days.map(Self.dayJSON)] as [String: Any]
+            }),
+            "day_result": Self.resultJSON(dayResult, sanitized: dayResult.sanitized.map(Self.dayJSON)),
+            "meal_result": Self.resultJSON(mealResult, sanitized: mealResult.sanitized.map(SharedPipelineGoldenTests.mealJSON)),
+        ]
+    }
+
+    /// Cas que le tirage aléatoire ne produit pas : coût absurde, complément possédé.
+    static func targetedValidationCases() -> [[String: Any]] {
+        func meal(_ type: MealType, _ name: String, cost: Double, ingredients: [IngredientDTO]) -> MealDTO {
+            MealDTO(
+                type: type, name: name, ingredients: ingredients, steps: [], prepMinutes: 15, costEur: cost,
+                kcal: 4 * 40 + 4 * 60 + 9 * 15, proteinG: 40, carbsG: 60, fatG: 15, prepSessionRef: nil, time: nil
+            )
+        }
+        let rice = IngredientDTO(name: "Riz basmati", quantity: 80, unit: "g", aisle: .epicerie, costEur: 0.3)
+        let chicken = IngredientDTO(name: "Blanc de poulet", quantity: 150, unit: "g", aisle: .viandePoisson, costEur: 1.8)
+        let whey = IngredientDTO(name: "Whey protéine vanille", quantity: 30, unit: "g", aisle: .epicerie, costEur: 1.2)
+        let types: [MealType] = [.breakfast, .lunch, .snack, .dinner]
+        func week(days: Int, cost: Double, snack: [IngredientDTO] = []) -> WeekPlanDTO {
+            WeekPlanDTO(prepSessions: [], days: (0..<days).map { offset in
+                DayPlanDTO(dayOffset: offset, meals: types.enumerated().map { index, type in
+                    meal(type, "Plat ciblé \(offset)-\(index)", cost: cost,
+                         ingredients: type == .snack && !snack.isEmpty ? snack : [rice, chicken])
+                })
+            })
+        }
+        func constraints(budget: Double, owned: [String] = []) -> GenerationConstraints {
+            var c = GenerationConstraints(
+                targets: MacroTotals(kcal: 2200, proteinG: 160, carbsG: 240, fatG: 60), mealsPerDay: 4, maxPrepMinutes: 45,
+                weeklyBudgetEur: budget, budgetTolerance: 0.1, batchCooking: false, allergies: [], excludedFoods: [],
+                costLimitEur: nil, ownedSupplements: owned
+            )
+            c.dayCount = 2
+            c.enforceVariety = false
+            return c
+        }
+        return [
+            // Coût de la semaine plus de 3 fois au-dessus du plafond : réponse rejetée.
+            validationCase(week: week(days: 2, cost: 40), constraints: constraints(budget: 30), strict: true),
+            // Complément possédé dans un repas : son coût retiré.
+            validationCase(week: week(days: 2, cost: 3, snack: [whey]), constraints: constraints(budget: 60, owned: ["whey"]), strict: false),
+        ]
+    }
+
+    /// Avertissements de budget avec stock gardé (FR-2723) : la validation ne les produit pas seule.
+    static func budgetWarningCases() -> [[String: Any]] {
+        // swiftlint:disable:next large_tuple
+        let inputs: [(cost: Double, budget: Double, tolerance: Double, stock: Double)] = [
+            (70, 60, 0.1, 5), (70, 60, 0.1, 2), (64, 60, 0.1, 3), (55, 60, 0.1, 10), (66.01, 60, 0.1, 0.01), (80.4, 50, 0.2, 21.37),
+        ]
+        return inputs.map { input in
+            let constraints = GenerationConstraints(
+                targets: MacroTotals(kcal: 2200, proteinG: 160, carbsG: 240, fatG: 60), mealsPerDay: 4, maxPrepMinutes: 45,
+                weeklyBudgetEur: input.budget, budgetTolerance: input.tolerance, batchCooking: false, allergies: [], excludedFoods: [],
+                costLimitEur: nil, ownedSupplements: []
+            )
+            return [
+                "cost_eur": input.cost, "weekly_budget_eur": input.budget, "budget_tolerance": input.tolerance, "stock_eur": input.stock,
+                "warnings": AIOutputValidator.budgetWarnings(cost: input.cost, constraints: constraints, stockEur: input.stock)
+                    .map(Self.issueJSON),
+            ] as [String: Any]
+        }
+    }
+
     @Test func validation() throws {
         var random = SharedPipelineGoldenTests.Seeded(state: 7)
         let names = SharedPipelineGoldenTests.corpus
@@ -365,37 +460,13 @@ struct SharedValidatorGoldenTests {
             if random.next() % 4 == 0 { constraints.dayStructure = DayStructure.suggested(count: mealsPerDay, window: constraints.eatingWindow) }
             if random.next() % 5 == 0 { constraints.enforceVariety = false }
             let week = WeekPlanDTO(prepSessions: sessions, days: days)
-            let weekResult = AIOutputValidator.validate(week: week, constraints: constraints)
-            let first = days[0]
-            let dayResult = AIOutputValidator.validate(day: first, constraints: constraints, expectedOffset: first.dayOffset,
-                                                       prepSessionIndexes: Set(sessions.map(\.index)), strictPrepRefs: caseIndex % 2 == 0)
-            let mealResult = AIOutputValidator.validate(meal: first.meals[0], constraints: constraints, expectedType: .dinner)
-            var constraintJSON: [String: Any] = [
-                "targets": ["kcal": constraints.targets.kcal, "protein_g": constraints.targets.proteinG, "carbs_g": constraints.targets.carbsG,
-                            "fat_g": constraints.targets.fatG],
-                "meals_per_day": constraints.mealsPerDay, "max_prep_minutes": constraints.maxPrepMinutes,
-                "weekly_budget_eur": constraints.weeklyBudgetEur, "budget_tolerance": constraints.budgetTolerance,
-                "batch_cooking": constraints.batchCooking, "allergies": constraints.allergies, "excluded_foods": constraints.excludedFoods,
-                "owned_supplements": constraints.ownedSupplements, "enforce_variety": constraints.enforceVariety,
-                "diets": constraints.diets.map(\.rawValue), "day_count": constraints.dayCount,
-            ]
-            if let v = constraints.costLimitEur { constraintJSON["cost_limit_eur"] = v }
-            if let w = constraints.eatingWindow { constraintJSON["eating_window"] = [w.startMinutes, w.endMinutes] }
-            if let s = constraints.dayStructure { constraintJSON["day_structure"] = s.map { [$0.type.rawValue, $0.minutes] as [Any] } }
-            cases.append([
-                "constraints": constraintJSON,
-                "week": ["prep_sessions": sessions.map { ["index": $0.index, "day_offset": $0.dayOffset, "title": $0.title,
-                                                          "duration_minutes": $0.durationMinutes] as [String: Any] },
-                         "days": days.map(Self.dayJSON)] as [String: Any],
-                "strict_prep_refs": caseIndex % 2 == 0,
-                "week_result": Self.resultJSON(weekResult, sanitized: weekResult.sanitized.map { week in
-                    ["prep_sessions": week.prepSessions.map(\.index), "days": week.days.map(Self.dayJSON)] as [String: Any]
-                }),
-                "day_result": Self.resultJSON(dayResult, sanitized: dayResult.sanitized.map(Self.dayJSON)),
-                "meal_result": Self.resultJSON(mealResult, sanitized: mealResult.sanitized.map(SharedPipelineGoldenTests.mealJSON)),
-            ])
+            cases.append(Self.validationCase(week: week, constraints: constraints, strict: caseIndex % 2 == 0))
         }
-        try SharedGoldenTests.check("validation", ["about": "AIOutputValidator (Swift) : semaine, premier jour, premier repas.", "cases": cases])
+        cases += Self.targetedValidationCases()
+        try SharedGoldenTests.check("validation", [
+            "about": "AIOutputValidator (Swift) : semaine, premier jour, premier repas ; avertissements de budget avec stock.",
+            "cases": cases, "budget_warning_cases": Self.budgetWarningCases(),
+        ])
     }
 }
 

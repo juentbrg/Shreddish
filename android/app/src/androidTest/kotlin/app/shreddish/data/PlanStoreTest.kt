@@ -44,7 +44,7 @@ class PlanStoreTest {
         (0 until days).map { offset ->
             // Dîner avant déjeuner : rangés par moment de la journée à l'enregistrement.
             DayPlanDTO(offset, listOf(MealType.DINNER, MealType.LUNCH).map {
-                StubAI.meal(it, 0.5, MacroTotals(2000.0, 150.0, 200.0, 60.0), "$variant$offset")
+                StubAI.meal(it, 0.5, MacroTotals(2000.0, 150.0, 200.0, 60.0), "Repas $variant$offset")
             })
         },
     )

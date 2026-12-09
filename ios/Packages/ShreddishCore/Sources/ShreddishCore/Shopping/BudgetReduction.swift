@@ -13,6 +13,12 @@ public enum BudgetReduction {
     /// Protéines perdues au plus sur un jour changé (g), sous la cible ou sous l'ancien jour.
     public static let proteinSlackG = 5.0
 
+    /// Repas que « Réduire le coût » peut remplacer : encore prévu, aujourd'hui ou après. Jours passés figés (journal),
+    /// statut relu juste avant chaque remplacement (coché pendant l'appel : gardé).
+    public static func isReplaceable(status: MealStatus, day: LocalDay, today: LocalDay) -> Bool {
+        status == .planned && day >= today
+    }
+
     /// Repas à remplacer et lignes de courses à ne plus utiliser.
     public struct Target: Sendable, Equatable, Hashable, Codable {
         public var offset: Int

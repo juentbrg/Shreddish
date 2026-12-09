@@ -31,4 +31,8 @@ data class StockItem(
  * Article du stock montré dans les courses : ce qui reste et le dernier jour où il est bon (FR-2723), numéro de jour.
  * `manualId` : article ajouté à la main (FR-2725).
  */
-data class StockEntry(val ingredient: IngredientDTO, val lastDay: Int, val manualId: String? = null)
+data class StockEntry(
+    val ingredient: IngredientDTO, val lastDay: Int, val manualId: String? = null,
+    /** Quantité (mangeable) déjà prise par les repas mangés du planning montré (FR-2728), retirée de `ingredient`. */
+    val eaten: Double = 0.0,
+)

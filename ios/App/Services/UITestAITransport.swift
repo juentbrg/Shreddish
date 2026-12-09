@@ -33,12 +33,21 @@ struct UITestAITransport: AITransport {
         let types = mealTypes(count: mealsPerDay)
         let encoder = AIResponseDecoder.encoder
 
-        func day(_ offset: Int, variant: String) -> DayPlanDTO {
+        // Plats déjà au planning (jour régénéré, repas remplacé) : jamais redonnés.
+        let avoid = Set(input["avoid_meal_names"] as? [String] ?? [])
+
+        /// `regenerated` : autre plat que ceux à éviter, sinon le plat du jour dans la semaine.
+        func day(_ offset: Int, regenerated: Bool) -> DayPlanDTO {
             let share = 1 / Double(types.count)
+            var used = avoid
             return DayPlanDTO(
                 dayOffset: offset,
                 meals: types.enumerated().map { index, type in
-                    meal(type: type, share: share, target: target, variant: variant, draft: true, combo: offset * types.count + index)
+                    let occurrence = types.prefix(index).filter { $0 == type }.count
+                    let name = regenerated
+                        ? otherDish(type, offset: offset + occurrence, avoid: used) : weekDish(type, offset: offset, occurrence: occurrence)
+                    used.insert(name)
+                    return meal(type: type, share: share, target: target, name: name, draft: true, combo: offset * types.count + index)
                 }
             )
         }
@@ -57,10 +66,11 @@ struct UITestAITransport: AITransport {
             })
         case "day":
             let offset = input["day_offset"] as? Int ?? 0
-            object = DayEnvelope(day: day(offset, variant: "bis"))
+            object = DayEnvelope(day: day(offset, regenerated: true))
         case "replace_meal":
             let type = MealType(rawValue: input["meal_type_to_replace"] as? String ?? "lunch") ?? .lunch
-            object = MealEnvelope(meal: meal(type: type, share: 1 / Double(types.count), target: target, variant: "remplacé"))
+            let name = otherDish(type, offset: input["day_offset"] as? Int ?? 0, avoid: avoid)
+            object = MealEnvelope(meal: meal(type: type, share: 1 / Double(types.count), target: target, name: name))
         case "prep_session":
             let meals = input["meals"] as? [[String: Any]] ?? []
             object = PrepSessionEnvelope(
@@ -71,7 +81,7 @@ struct UITestAITransport: AITransport {
             )
         default:
             let count = input["day_count"] as? Int ?? 7
-            var envelope = WeekEnvelope(days: (0..<count).map { day($0, variant: "J\($0 + 1)") })
+            var envelope = WeekEnvelope(days: (0..<count).map { day($0, regenerated: false) })
             // Batch cooking (spec 025) : déjeuners et dîners des jours 0 à 2 préparés en une session, jours 3 à 5
             // en une seconde (au plus 3 jours après chaque session).
             if preferences["batch_cooking"] as? Bool == true {
@@ -123,10 +133,54 @@ struct UITestAITransport: AITransport {
         StubFood(name: "Semoule de blé dur, crue", protein: 11.8, carbs: 69.8, fat: 1.3, price: 1.8, aisle: .epicerie),
     ]
 
+    /// Plats simulés, réalistes et sans suffixe : les 7 premiers pour la semaine (un par jour), les 7 suivants pour
+    /// les jours régénérés, les remplacements et la seconde collation du jour. Même liste sur Android (`StubAI`).
+    static let dishes: [MealType: [String]] = [
+        .breakfast: [
+            "Porridge au fromage blanc", "Tartines complètes et œufs brouillés", "Bol de skyr, flocons d'avoine et banane",
+            "Pancakes à la banane", "Pain complet, jambon et kiwi", "Fromage blanc, muesli et pomme",
+            "Omelette aux herbes et pain grillé", "Overnight oats à la pomme", "Crêpes de sarrasin et compote",
+            "Yaourt grec, granola et poire", "Pain perdu à la cannelle", "Galettes de riz et fromage frais",
+            "Smoothie banane et flocons d'avoine", "Tartine de ricotta et figues",
+        ],
+        .lunch: [
+            "Poulet, riz et brocolis", "Bœuf sauté aux poivrons et nouilles", "Dinde à la provençale et semoule",
+            "Pâtes bolognaise maison", "Chili con carne et riz", "Wok de poulet aux légumes", "Salade de pâtes à la dinde",
+            "Couscous de poulet aux légumes", "Riz cantonais à la dinde", "Taboulé au poulet grillé", "Hachis parmentier",
+            "Bœuf aux carottes et pâtes", "Poulet basquaise et riz", "Gratin de pâtes à la dinde",
+        ],
+        .snack: [
+            "Skyr et amandes", "Yaourt grec et miel", "Fromage blanc aux fruits rouges", "Banane et noix",
+            "Compote et biscuits secs", "Pomme et fromage frais", "Barre de céréales maison", "Cottage cheese et ananas",
+            "Smoothie banane et lait", "Galettes de riz et chocolat noir", "Mélange de fruits secs",
+            "Yaourt nature et granola", "Œuf dur et clémentine", "Riz au lait léger",
+        ],
+        .dinner: [
+            "Omelette aux pommes de terre", "Steak haché, purée et haricots verts", "Soupe de légumes et tartine au fromage",
+            "Poulet rôti et semoule aux herbes", "Curry de dinde et riz basmati", "Gratin de courgettes au bœuf",
+            "Pâtes au pesto et poulet", "Quiche sans pâte aux légumes", "Boulettes de bœuf à la tomate", "Fajitas au poulet",
+            "Risotto aux champignons", "Dinde aux champignons et riz", "Ratatouille et œufs au plat",
+            "Poêlée de légumes et poulet",
+        ],
+    ]
+
+    /// Plat de la semaine : un par jour ; second repas du même type dans la journée (collation) pris plus loin.
+    static func weekDish(_ type: MealType, offset: Int, occurrence: Int = 0) -> String {
+        let pool = dishes[type] ?? ["Assiette complète"]
+        return pool[(offset % 7 + occurrence * 7) % pool.count]
+    }
+
+    /// Autre plat (jour régénéré, repas remplacé) : premier de la seconde moitié absent des plats à éviter.
+    static func otherDish(_ type: MealType, offset: Int, avoid: Set<String>) -> String {
+        let pool = dishes[type] ?? ["Assiette complète"]
+        let order = (0..<pool.count).map { pool[(7 + offset + $0) % pool.count] }
+        return order.first { !avoid.contains($0) } ?? order[0]
+    }
+
     /// Repas simulé : protéine, féculent et huile dosés avec les valeurs Ciqual pour tomber sur la part de cible ;
     /// `combo` varie protéine et féculent d'un repas à l'autre (au plus 2 fois la même association).
     static func meal(
-        type: MealType, share: Double, target: MacroTotals, variant: String, draft: Bool = false, combo: Int = 0
+        type: MealType, share: Double, target: MacroTotals, name: String, draft: Bool = false, combo: Int = 0
     ) -> MealDTO {
         let protein = (target.proteinG * share).rounded()
         let carbs = (target.carbsG * share).rounded()
@@ -136,13 +190,9 @@ struct UITestAITransport: AITransport {
         let starchG = (carbs / (starch.carbs / 100)).rounded()
         let meatG = max(0, ((protein - starchG * starch.protein / 100) / (meat.protein / 100)).rounded())
         let oil = max(0, (fat - meatG * meat.fat / 100 - starchG * starch.fat / 100).rounded())
-        let names: [MealType: String] = [
-            .breakfast: "Porridge fromage blanc", .lunch: "Poulet riz brocolis",
-            .snack: "Skyr et amandes", .dinner: "Omelette pommes de terre",
-        ]
         let times: [MealType: String] = [.breakfast: "08:00", .lunch: "12:30", .snack: "17:00", .dinner: "20:00"]
         return MealDTO(
-            type: type, name: "\(names[type] ?? "Repas") \(variant)",
+            type: type, name: name,
             ingredients: [
                 IngredientDTO(
                     name: starch.name, quantity: starchG, unit: "g", aisle: starch.aisle, costEur: 0, unitPriceEur: starch.price

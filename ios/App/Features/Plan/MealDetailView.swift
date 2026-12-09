@@ -15,7 +15,7 @@ struct MealDetailView: View {
     /// Quantités pour tout le foyer plutôt que pour ta portion (spec 017).
     @State private var forHousehold = false
     @State private var editing = false
-    /// « Autre idée de repas » : feuille « Une envie particulière ? » avant de remplacer (repas déjà cuisiné, appui
+    /// « Remplacer ce repas » : feuille « Une envie particulière ? » avant de remplacer (repas déjà cuisiné, appui
     /// involontaire).
     @State private var confirmReplace = false
     /// Aliment tout juste banni : propose de remplacer ce repas.
@@ -44,11 +44,12 @@ struct MealDetailView: View {
         } pending: {
             pendingRecipe
         } bottom: {
-            if meal.day?.plan?.isCurrent == true {
+            // Même règle que « Remplacer ce repas » : planning en cours, jour d'aujourd'hui ou à venir.
+            if meal.day?.plan?.isCurrent == true, let day = meal.day?.day, day >= model.today {
                 Button {
                     confirmReplace = true
                 } label: {
-                    Label("Autre idée de repas", systemImage: "arrow.triangle.2.circlepath")
+                    Label("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .accessibilityIdentifier("replaceMeal")
                 .buttonStyle(PillButtonStyle(prominent: false))
@@ -177,7 +178,7 @@ struct MealDetailView: View {
                 Button("OK", role: .cancel) {}
             }
         } message: {
-            Text("Plus jamais proposé dans tes plannings. Liste dans Réglages → Préférences.")
+            Text("Plus jamais proposé dans tes plannings. Tu le retrouves dans Préférences repas.")
         }
     }
 
@@ -225,6 +226,7 @@ struct MacroSplit: View {
             Part(name: String(localized: "Lipides"), grams: fatG, kcal: fatG * 9, palette: Theme.fat),
         ]
         let total = max(parts.reduce(0) { $0 + $1.kcal }, 1)
+        let shares = Format.percentShares(parts.map(\.kcal))
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { proxy in
                 HStack(spacing: 3) {
@@ -242,7 +244,7 @@ struct MacroSplit: View {
                         Text(Format.grams(parts[index].grams))
                             .font(Theme.text(.subheadline, .bold).monospacedDigit())
                             .foregroundStyle(parts[index].palette.ink)
-                        Text("\(parts[index].name) · \(Format.percent(parts[index].kcal / total))")
+                        Text("\(parts[index].name) · \(Format.percent(Double(shares[index]) / 100))")
                             .font(Theme.text(.caption2, .semibold))
                             .foregroundStyle(Theme.muted)
                             .lineLimit(1)

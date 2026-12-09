@@ -50,6 +50,14 @@ object ManualStock {
     }
 
     /**
+     * Jour d'entrée d'un article saisi dans la page du stock d'un planning commençant `planStart` (null : semaine qui
+     * commence aujourd'hui). Ajout : aujourd'hui. Correction : la quantité saisie est celle montrée, au début de ce planning ;
+     * l'article y entre (au plus tôt aujourd'hui), sans repasser par les repas d'avant, qui retireraient une seconde fois ce
+     * qui a déjà été mangé.
+     */
+    fun entryDay(today: Int, planStart: Int?, correcting: Boolean): Int = if (correcting) maxOf(today, planStart ?: today) else today
+
+    /**
      * Planning où entre un article ajouté le jour `addedDay` : `chainEndDays` = derniers jours des plannings suivis, du
      * planning visé (0) au plus ancien. Au plus ancien qui finit ce jour-là ou après ; null s'il est ajouté après le visé.
      */

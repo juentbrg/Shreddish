@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.TrackChanges
@@ -58,6 +59,19 @@ class ProfileActions(
     val settings: () -> Unit = {}, val edit: () -> Unit = {}, val progress: () -> Unit = {}, val macros: () -> Unit = {},
     val calibration: () -> Unit = {}, val weighIn: () -> Unit = {}, val dismissCalibration: () -> Unit = {},
 )
+
+/** Profil sans cibles calculables (`ContentUnavailableView` iOS) : message, réglages toujours accessibles. */
+@Composable
+fun IncompleteProfileScreen(openSettings: () -> Unit) {
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.mon_profil), actions = {
+        app.shreddish.ui.CircleButton(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), Modifier.testTag("settings"), onClick = openSettings)
+    }) { scroll ->
+        Column(scroll.fillMaxSize().padding(32.dp).testTag("incompleteProfile"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(androidx.compose.material.icons.Icons.Outlined.PersonOff, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
+            Text(stringResource(R.string.profil_incomplet_8a8f), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+        }
+    }
+}
 
 /** Profil (portage de `TargetsView`) : cibles, pesée, réglages, détail du calcul (US1, US6, FR-002 à FR-005). */
 @Composable
@@ -168,7 +182,7 @@ private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Tuiles d'une rangée à la même hauteur, même si un texte passe à la ligne.
         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.modifier_mon_profil), stringResource(R.string.android_height_age, Format.number(profile.heightCm, 0), age),
+            Tile(stringResource(R.string.modifier_mon_profil), stringResource(R.string.cm_ans, Format.number(profile.heightCm, 0), age),
                 androidx.compose.material.icons.Icons.Outlined.Person, Theme.palette.line, Theme.palette.ink, "editProfile", actions.edit)
             Tile(stringResource(R.string.mes_progres), stringResource(R.string.pesees_photos_mesures),
                 androidx.compose.material.icons.Icons.Outlined.ShowChart, Theme.palette.successSoft, Theme.palette.success, "bodyProgress", actions.progress)
@@ -243,14 +257,14 @@ private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
         val daily = b.dailyActivityFactor
         if (daily != null) {
             Step(stringResource(R.string.activite_au_quotidien), "× ${Format.number(daily, 2)}", signed(b.bmr * daily - b.bmr))
-            Step(stringResource(R.string.sport_1855), stringResource(R.string.moyenne_par_jour_a3ac), signed(b.exerciseKcalPerDay ?: 0.0))
+            Step(stringResource(R.string.sport), stringResource(R.string.moyenne_par_jour_a3ac), signed(b.exerciseKcalPerDay ?: 0.0))
         } else {
             Step(stringResource(R.string.activite), "× ${Format.number(b.activityFactor, 3)}", signed(b.bmr * b.activityFactor - b.bmr))
         }
         b.calibrationKcal?.let { Step(stringResource(R.string.ajuste_par_tes_pesees), null, signed(it)) }
         Step(stringResource(R.string.depense_estimee), null, Format.number(b.tdee, 0), strong = true)
         Step(goalLabel(profile.goal), Format.percent(b.calorieAdjustment, signed = true), signed(b.tdee * b.calorieAdjustment))
-        if (targets.floorApplied) Step(stringResource(R.string.plancher_de_securite_e7ff), null, signed(b.floorKcal - b.tdee * (1 + b.calorieAdjustment)))
+        if (targets.floorApplied) Step(stringResource(R.string.plancher_de_securite), null, signed(b.floorKcal - b.tdee * (1 + b.calorieAdjustment)))
         // « Ta cible » en bandeau sombre, comme iOS.
         Row(
             Modifier.fillMaxWidth().background(Theme.palette.ink, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),

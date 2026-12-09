@@ -40,6 +40,16 @@ struct PrepSessionView: View {
             .frame(maxWidth: Theme.readableWidth)
             .frame(maxWidth: .infinity)
         }
+        .overlay {
+            // Planning sans session (repas liés remplacés ou régénérés) : jamais de page vide.
+            if !sessions.contains(where: { $0.index == index }) {
+                EmptyState(
+                    title: "Plus de session de batch cooking", systemImage: "frying.pan",
+                    message: String(localized: "Les repas liés ont été remplacés ou régénérés.")
+                )
+                .accessibilityIdentifier("noPrepSession")
+            }
+        }
         .paperBackground()
         .navigationTitle("Batch cooking")
         .navigationBarTitleDisplayMode(.inline)

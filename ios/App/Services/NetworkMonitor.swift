@@ -5,7 +5,8 @@ import Observation
 @MainActor
 @Observable
 final class NetworkMonitor {
-    private(set) var isOnline = true
+    /// Réglable en test (moniteur coupé) : coupure simulée.
+    var isOnline = true
     private let monitor = NWPathMonitor()
 
     init(enabled: Bool) {

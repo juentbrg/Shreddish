@@ -5,6 +5,7 @@ import SwiftUI
 /// Période à planifier : premier jour (aujourd'hui ou jusqu'à 13 jours plus tard, spec 006) et dernier jour (1 à 7 jours).
 /// Seuls les jours prévus de la période sont remplacés.
 struct NewWeekSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let today: LocalDay
     let activePlans: [WeeklyPlan]
     /// Premier jour, nombre de jours, ingrédients à écouler, recettes à replacer.
@@ -166,12 +167,18 @@ struct NewWeekSheet: View {
             .navigationTitle("Planifier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Comme Android : « Annuler », et « Générer » en couleur de l'app.
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Générer") {
+                    Button {
                         let picked = pickedRecipes ?? Set(savedRecipes.filter(\.isQueued).map(\.id))
                         start(chosen, dayCount, [], savedRecipes.filter { picked.contains($0.id) })
+                    } label: {
+                        Text("Générer").fontWeight(.bold).foregroundStyle(Theme.accent)
                     }
-                        .accessibilityIdentifier("startGeneration")
+                    .accessibilityIdentifier("startGeneration")
                 }
             }
         }

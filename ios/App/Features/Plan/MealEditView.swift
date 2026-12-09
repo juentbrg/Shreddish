@@ -40,7 +40,7 @@ struct MealEditView: View {
                     Section { AllergyWarning(conflict: conflict) }
                 }
                 Section {
-                    TextField("Nom du plat", text: $draft.name)
+                    TextField("Nom du repas", text: $draft.name)
                         .accessibilityIdentifier("editMealName")
                     Picker("Type", selection: $draft.type) {
                         ForEach(MealType.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -56,15 +56,15 @@ struct MealEditView: View {
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") {
+                    Button {
                         if AllergyGuard.conflict(in: draft, preferences: allPreferences.first) != nil {
                             confirmAllergy = true
                         } else {
                             save()
                         }
-                    }
+                    } label: { SheetConfirmLabel(title: "Enregistrer") }
                     .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty || draft.ingredients.isEmpty)
                     .accessibilityIdentifier("saveMealEdit")
                 }
@@ -73,7 +73,7 @@ struct MealEditView: View {
                 FoodSearchView { food in pick(food) }
             }
             .confirmationDialog(
-                "Ce plat contient peut-être un allergène du foyer.", isPresented: $confirmAllergy, titleVisibility: .visible
+                "Ce repas contient peut-être un allergène du foyer.", isPresented: $confirmAllergy, titleVisibility: .visible
             ) {
                 Button("Enregistrer quand même", role: .destructive) { save() }
                 Button("Annuler", role: .cancel) {}
@@ -234,8 +234,11 @@ struct FoodSearchView: View {
             .themedList()
             .overlay {
                 if query.count < 2 {
-                    ContentUnavailableView("Cherche un aliment", systemImage: "magnifyingglass",
-                                           description: Text("Table Ciqual : plus de 3 000 aliments."))
+                    ContentUnavailableView {
+                        EmptyLabel(title: "Cherche un aliment", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("Table Ciqual : plus de 3 000 aliments.")
+                    }
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "ex. riz basmati")

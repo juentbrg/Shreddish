@@ -92,6 +92,8 @@ fun AllergyWarningCard(conflict: AllergyConflict) {
 fun MealDetailScreen(
     meal: MealEntity, editable: Boolean, busy: Boolean, preparing: Boolean, saved: List<SavedRecipeEntity>, members: List<MemberEntity>,
     allergies: List<String>, owned: List<String>, sessionTitle: String?, actions: MealActions, back: () -> Unit,
+    /** « Autre idée de repas » : même règle que « Remplacer ce repas » (jour d'aujourd'hui ou à venir). */
+    replaceable: Boolean = editable,
 ) {
     val dto = meal.dto
     var confirmReplace by remember { mutableStateOf(false) }
@@ -164,9 +166,9 @@ fun MealDetailScreen(
             }
         },
         bottom = {
-            if (editable) {
+            if (replaceable) {
                 app.shreddish.ui.PillButton(
-                    stringResource(R.string.autre_idee_de_repas), Modifier.padding(horizontal = 20.dp).testTag("replaceMeal"), enabled = !busy,
+                    stringResource(R.string.remplacer_ce_repas), Modifier.padding(horizontal = 20.dp).testTag("replaceMeal"), enabled = !busy,
                     prominent = false, icon = Icons.Outlined.Autorenew,
                 ) { confirmReplace = true }
             }
@@ -182,7 +184,7 @@ fun MealDetailScreen(
         AlertDialog(
             onDismissRequest = { banned = null },
             title = { Text(stringResource(R.string.banni, food)) },
-            text = { Text(stringResource(R.string.plus_jamais_propose_dans_tes_plannings_liste)) },
+            text = { Text(stringResource(R.string.plus_jamais_propose_dans_tes_plannings_tu)) },
             confirmButton = {
                 if (bannedMeals.isNotEmpty()) {
                     TextButton(enabled = !busy, onClick = {

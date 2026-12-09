@@ -107,6 +107,14 @@ public enum ManualStock {
         return StockItem(ingredient: ingredient, boughtDay: item.addedDay, manualID: item.id, frozen: frozen && product.weighed)
     }
 
+    /// Jour d'entrée d'un article saisi dans la page du stock d'un planning commençant `planStart` (`nil` : semaine
+    /// qui commence aujourd'hui). Ajout : aujourd'hui. Correction : la quantité saisie est celle montrée, au début de ce
+    /// planning ; l'article y entre (au plus tôt aujourd'hui), sans repasser par les repas d'avant, qui retireraient une
+    /// seconde fois ce qui a déjà été mangé.
+    public static func entryDay(today: Int, planStart: Int?, correcting: Bool) -> Int {
+        correcting ? max(today, planStart ?? today) : today
+    }
+
     /// Planning où entre un article ajouté le jour `addedDay` (FR-2725) : `chainEndDays` = derniers jours des
     /// plannings suivis, du planning visé (0) au plus ancien. L'article entre une seule fois, au plus ancien planning qui
     /// finit ce jour-là ou après (au plus ancien suivi s'il a été ajouté avant) ; `nil` s'il est ajouté après le

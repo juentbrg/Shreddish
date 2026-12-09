@@ -48,7 +48,7 @@ struct PlanHistoryView: View {
         .overlay {
             if plans.isEmpty {
                 EmptyState(
-                    title: "Aucun planning", systemImage: "clock",
+                    title: "Pas de planning", systemImage: "clock",
                     message: String(localized: "Tes semaines passées apparaîtront ici.")
                 )
             }

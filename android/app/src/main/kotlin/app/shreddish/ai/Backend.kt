@@ -38,9 +38,22 @@ interface AccessStore {
     fun write(end: Instant?)
 }
 
+/** Dernière preuve d'achat acceptée par le serveur (empreinte du couple installation, achat). */
+interface ProofStore {
+    fun read(): String?
+    fun write(key: String)
+}
+
+/** En mémoire (tests) : preuve renvoyée à chaque lancement. */
+class MemoryProofStore(private var key: String? = null) : ProofStore {
+    override fun read() = key
+    override fun write(key: String) { this.key = key }
+}
+
 /**
  * Serveur Shreddish (specs 022, 023, 031) : installation enregistrée une fois par appareil, quota consommé par
- * action contre un ticket, appels IA par le proxy du serveur, codes d'invitation. Aucun journal de requête.
+ * action contre un ticket, appels IA par le proxy du serveur, codes d'invitation, preuves d'achat Google Play
+ * (spec 030). Aucun journal de requête.
  */
 class Backend(
     baseURL: String,
@@ -48,9 +61,11 @@ class Backend(
     private val access: AccessStore,
     private val connectTimeoutMs: Int = 15_000,
     private val readTimeoutMs: Int = 90_000,
+    private val proofs: ProofStore = MemoryProofStore(),
 ) {
     private val base = baseURL.trim().trimEnd('/')
     private val registration = Mutex()
+    private val proofSending = Mutex()
     private val _accessEnd = MutableStateFlow(access.read())
     /** Fin de l'accès à l'IA connue du serveur ; null sans accès. */
     val accessEnd: StateFlow<Instant?> = _accessEnd
@@ -100,6 +115,27 @@ class Backend(
         val end = BackendProtocol.accessEnd(body) ?: return RedeemFailure.UNREACHABLE
         setAccess(end)
         return null
+    }
+
+    /**
+     * Achat Google Play envoyé au serveur (`POST /v1/entitlements/verify`, spec 030, comme `EntitlementSync` iOS) :
+     * l'installation y devient abonnée. Une fois par couple (installation, jeton d'achat). Silencieux : réseau
+     * absent ou serveur en panne, la preuve repart au prochain `refresh` des achats. Vrai si le serveur l'a.
+     */
+    suspend fun sendPurchase(purchaseToken: String): Boolean = proofSending.withLock {
+        tokens.read()?.let { if (proofs.read() == BackendProtocol.proofKey(it, purchaseToken)) return true }
+        val (token, status, body) = try {
+            authorized("POST", "v1/entitlements/verify", BackendProtocol.verifyBody(purchaseToken))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return false
+        }
+        if (status !in 200..299) return false
+        proofs.write(BackendProtocol.proofKey(token, purchaseToken))
+        // Fin d'abonnement vue par le serveur : gardée si plus tardive que l'accès connu (code d'invitation).
+        BackendProtocol.accessEnd(body)?.let { end -> if (_accessEnd.value?.isAfter(end) != true) setAccess(end) }
+        true
     }
 
     /** Accès relu au lancement (`GET /v1/quota`) ; sans installation enregistrée, rien à relire. Silencieux. */
@@ -171,7 +207,11 @@ class Backend(
                 override fun read() = prefs.getLong("accessEnd", 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
                 override fun write(end: Instant?) { prefs.edit().apply { if (end == null) remove("accessEnd") else putLong("accessEnd", end.toEpochMilli()) }.apply() }
             }
-            return Backend(trimmed, KeystoreTokenStore(context), access)
+            val proofs = object : ProofStore {
+                override fun read() = prefs.getString("lastSentPurchase", null)
+                override fun write(key: String) { prefs.edit().putString("lastSentPurchase", key).apply() }
+            }
+            return Backend(trimmed, KeystoreTokenStore(context), access, proofs = proofs)
         }
     }
 }

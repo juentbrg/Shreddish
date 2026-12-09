@@ -84,6 +84,8 @@ android {
     }
     sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/strings"))
     sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/fonts"))
+    // Schémas exportés lus par les tests de migration (SC-3004).
+    sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
 }
 
 ksp {
@@ -94,6 +96,7 @@ ksp {
 /**
  * Textes de l'app iOS (`Localizable.xcstrings`, source en français) convertis en ressources Android, 5 langues :
  * une seule source de traduction. Nom de ressource : texte français normalisé (`ajouter_un_ecart`).
+ * Français : valeur `fr` si elle existe (espaces insécables), sinon la clé. Variations plurielles : `<plurals>`.
  */
 val iosStrings by tasks.registering {
     // Textes de l'app et de ShreddishCore (erreurs de l'IA, validation…) : l'app l'emporte sur un même texte.
@@ -138,31 +141,62 @@ val iosStrings by tasks.registering {
             }
             converted = converted.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n")
+                // Insécable écrite en échappement : jamais confondue avec une espace ordinaire.
+                .replace("\u00A0", "\\u00A0")
             if (converted.startsWith("@") || converted.startsWith("?")) converted = "\\" + converted
             return converted to (count == 0 && text.contains('%'))
         }
         val names = strings.keys.sorted().associateWith(::slug)
-        val languages = mapOf("values" to null, "values-en" to "en", "values-es" to "es", "values-de" to "de", "values-it" to "it")
+        val args = Regex("%(\\d+\\$)?(@|lld|ld|d)")
+        @Suppress("UNCHECKED_CAST")
+        fun localization(key: String, language: String) =
+            (strings[key]?.get("localizations") as? Map<String, Map<String, Any>>)?.get(language)
+        @Suppress("UNCHECKED_CAST")
+        fun pluralForms(key: String, language: String) =
+            ((localization(key, language)?.get("variations") as? Map<String, Any>)?.get("plural") as? Map<String, Map<String, Map<String, Any>>>)
+                ?.mapValues { it.value["stringUnit"]?.get("value") as String }
+        // Texte converti et vérifié : formatable sans erreur avec des arguments du bon type.
+        fun checked(folder: String, value: String): Pair<String, Boolean> {
+            val (text, literal) = android(value)
+            if (!literal) {
+                val sample = Regex("%(\\d+\\$)?([sd])").findAll(text).map { if (it.groupValues[2] == "d") 1 else "x" }.toList()
+                val raw = text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
+                runCatching { String.format(raw, *sample.toTypedArray()) }
+                    .onFailure { throw GradleException("Texte non formatable ($folder) : $value → $text : ${it.message}") }
+            }
+            return text to literal
+        }
+        val languages = mapOf("values" to "fr", "values-en" to "en", "values-es" to "es", "values-de" to "de", "values-it" to "it")
         for ((folder, language) in languages) {
             val lines = mutableListOf("<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<!-- Généré depuis ios/App/Resources/Localizable.xcstrings : ne pas modifier. -->", "<resources>")
             for ((key, name) in names) {
-                @Suppress("UNCHECKED_CAST")
-                val locs = strings[key]?.get("localizations") as? Map<String, Map<String, Map<String, Any>>>
-                val value = if (language == null) key else locs?.get(language)?.get("stringUnit")?.get("value") as? String ?: continue
-                // Traduction aux arguments différents du français : écartée (repli sur le français), jamais de plantage.
-                val args = Regex("%(\\d+\\$)?(@|lld|ld|d)")
-                if (language != null && args.findAll(value).count() != args.findAll(key).count()) {
-                    logger.warn("Traduction $language ignorée (arguments) : $key")
+                val expected = args.findAll(key).count()
+                if (pluralForms(key, "fr") != null) {
+                    // Pluriel : forme « one » sans le nombre admise (« once a day »).
+                    val forms = pluralForms(key, language)?.filter { (form, value) ->
+                        val count = args.findAll(value).count()
+                        (count == expected || (form == "one" && count == expected - 1)).also {
+                            if (!it) logger.warn("Pluriel $language ignoré (arguments) : $key")
+                        }
+                    }?.takeIf { it.containsKey("other") } ?: continue
+                    lines += "    <plurals name=\"$name\">"
+                    for (form in listOf("zero", "one", "two", "few", "many", "other")) {
+                        val value = forms[form] ?: continue
+                        lines += "        <item quantity=\"$form\">${checked(folder, value).first}</item>"
+                    }
+                    lines += "    </plurals>"
                     continue
                 }
-                val (text, literal) = android(value)
-                if (!literal) {
-                    // Chaque texte doit se formater sans erreur avec des arguments du bon type.
-                    val sample = Regex("%(\\d+\\$)?([sd])").findAll(text).map { if (it.groupValues[2] == "d") 1 else "x" }.toList()
-                    val raw = text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
-                    runCatching { String.format(raw, *sample.toTypedArray()) }
-                        .onFailure { throw GradleException("Texte non formatable ($folder) : $value → $text : ${it.message}") }
+                @Suppress("UNCHECKED_CAST")
+                val translated = (localization(key, language)?.get("stringUnit") as? Map<String, Any>)?.get("value") as? String
+                val value = when {
+                    translated != null && args.findAll(translated).count() == expected -> translated
+                    // Traduction aux arguments différents du français : écartée (repli sur le français), jamais de plantage.
+                    translated != null -> { logger.warn("Traduction $language ignorée (arguments) : $key"); if (language == "fr") key else continue }
+                    language == "fr" -> key
+                    else -> continue
                 }
+                val (text, literal) = checked(folder, value)
                 lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}>$text</string>"
             }
             lines += "</resources>"
@@ -219,4 +253,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.room.testing)
 }

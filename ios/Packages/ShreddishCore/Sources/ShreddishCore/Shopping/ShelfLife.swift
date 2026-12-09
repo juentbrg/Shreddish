@@ -43,6 +43,8 @@ public struct StockEntry: Sendable, Equatable {
     public var lastDay: LocalDay
     /// Article ajouté à la main (FR-2725) ; `nil` : reste des courses cochées.
     public var manualID: UUID?
+    /// Quantité (mangeable) déjà prise par les repas mangés du planning montré (FR-2728), retirée de `ingredient`.
+    public var eaten: Double = 0
 
     public init(ingredient: IngredientDTO, lastDay: LocalDay, manualID: UUID? = nil) {
         self.ingredient = ingredient

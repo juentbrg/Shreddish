@@ -51,7 +51,7 @@ struct WeekGenerationView: View {
                 if meals.isEmpty {
                     Text("L'IA compose tes repas, ça prend jusqu'à une minute.")
                 } else {
-                    Text(meals.count > 1 ? "\(meals.count) plats au menu" : "\(meals.count) plat au menu")
+                    Text("\(meals.count) repas au menu")
                         .contentTransition(.numericText(value: Double(meals.count)))
                 }
             }

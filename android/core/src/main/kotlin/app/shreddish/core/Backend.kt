@@ -54,6 +54,20 @@ object BackendProtocol {
 
     fun redeemBody(code: String) = buildJsonObject { put("code", code) }.toString()
 
+    /** Preuve d'achat Google Play (`POST /v1/entitlements/verify`, spec 030) : le jeton d'achat seul. */
+    fun verifyBody(purchaseToken: String) = buildJsonObject {
+        put("store", "google_play")
+        put("purchase_token", purchaseToken)
+    }.toString()
+
+    /**
+     * Empreinte du couple (installation, achat) déjà envoyé : la preuve part une fois par couple, et repart pour
+     * une nouvelle installation (jeton renouvelé) ou un nouvel achat. Hachée : le jeton porteur n'est pas gardé en clair.
+     */
+    fun proofKey(installToken: String, purchaseToken: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest("$installToken\n$purchaseToken".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
     /**
      * Corps du proxy `/v1/ai/responses` : entrée et schéma de sortie, flux facultatif. Modèle et consignes : ceux
      * du serveur, jamais envoyés.
@@ -99,7 +113,10 @@ object BackendProtocol {
 
     fun errorCode(body: String?): String? = body?.let(::root)?.get("error")?.let { it as? JsonObject }?.string("code")
 
-    /** Statut du serveur traduit en erreur ; 401 (jeton refusé) traité avant par l'appelant. */
+    /**
+     * Statut du serveur traduit en erreur ; 401 (jeton refusé) traité avant par l'appelant. Même table qu'iOS
+     * (`ServerAccess.error`) : le code l'emporte, le statut seul sinon (proxy en panne, corps illisible).
+     */
     fun check(status: Int, body: String?) {
         if (status in 200..299) return
         val code = errorCode(body)
@@ -110,10 +127,13 @@ object BackendProtocol {
             status == 504 || code == "upstream_timeout" -> AIError.Timeout
             // Ticket refusé, périmé ou épuisé : l'action s'arrête, la suivante en reçoit un neuf.
             code == "ticket_invalid" || code == "ticket_expired" || code == "ticket_exhausted" -> AIError.Unavailable(status)
-            status == 502 || status == 503 -> AIError.Unavailable(status)
+            // 502 : OpenAI en erreur, nouvel essai utile ; service coupé, jeton refusé : aucun.
+            status == 502 || status == 503 || status == 401 || status == 403 || status == 410 -> AIError.Unavailable(status)
+            // 429 sans code connu (limiteur devant le serveur) : trop de demandes.
             status == 429 -> AIError.RateLimited
             status >= 500 -> AIError.Server(status)
-            else -> AIError.Unexpected(body?.let(OpenAIProtocol::apiErrorMessage) ?: "HTTP $status")
+            // Détail pour les journaux seulement (jamais affiché).
+            else -> AIError.Unexpected(code ?: "HTTP $status")
         }
     }
 

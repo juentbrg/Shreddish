@@ -137,9 +137,15 @@ public enum NotificationPlanner {
         let calendar: Calendar
         var today: LocalDay { LocalDay(date: now, calendar: calendar) }
 
-        /// Date du rappel si elle est à venir et avant l'horizon.
+        /// Date du rappel si elle est à venir et avant l'horizon. Heure murale (calcul calendaire) : pas de
+        /// décalage d'une heure les jours de changement d'heure ; minutes hors de 0..<1440 : jour voisin.
         func upcoming(_ day: LocalDay, _ minutes: Int) -> Date? {
-            let date = day.startDate(calendar: calendar).addingTimeInterval(TimeInterval(minutes * 60))
+            let offset = Int((Double(minutes) / 1440).rounded(.down))
+            let rest = minutes - offset * 1440
+            guard let date = calendar.date(
+                bySettingHour: rest / 60, minute: rest % 60, second: 0,
+                of: day.adding(days: offset).startDate(calendar: calendar)
+            ) else { return nil }
             return date > now && day < today.adding(days: horizonDays) ? date : nil
         }
     }

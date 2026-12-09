@@ -11,6 +11,8 @@ struct PaywallView: View {
     @State private var selected: String = SubscriptionStore.productIDs[0]
     @State private var buying = false
     @State private var redeemingStoreCode = false
+    /// « Restaurer mes achats » sans abonnement trouvé : message sous les actions.
+    @State private var restoreMessage: String?
 
     private struct Benefit {
         let symbol: String
@@ -271,13 +273,26 @@ struct PaywallView: View {
                 .padding(.leading, 4)
             VStack(spacing: 0) {
                 actionRow("Restaurer mes achats", symbol: "arrow.clockwise", id: "restorePurchases") {
-                    Task { await model.subscriptions.restore() }
+                    Task {
+                        await model.subscriptions.restore()
+                        // Abonnement retrouvé : feuille fermée ; sinon, un retour visible.
+                        if model.subscriptions.isSubscribed { dismiss() } else {
+                            restoreMessage = String(localized: "Aucun abonnement à restaurer.")
+                        }
+                    }
                 }
                 Divider().padding(.leading, 50)
                 // Code promo App Store (spec 028), saisi dans la feuille d'Apple.
                 actionRow("J'ai un code", symbol: "ticket", id: "paywallCode") { redeemingStoreCode = true }
             }
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if let restoreMessage {
+                Text(restoreMessage)
+                    .font(Theme.text(.footnote))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.leading, 4)
+                    .accessibilityIdentifier("restoreMessage")
+            }
         }
     }
 

@@ -2,6 +2,14 @@ package app.shreddish.ui
 
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -165,6 +173,8 @@ fun LargeTitleLayout(
     inline: Boolean = false,
     /** Libellé du bouton de fermeture dans une feuille (« Annuler » par défaut). */
     closeLabel: String? = null,
+    /** Feuille de saisie à deux boutons : croix à la place d'« Annuler », la place reste au titre (comme iOS). */
+    closeIcon: Boolean = false,
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -179,7 +189,8 @@ fun LargeTitleLayout(
         // Feuille sans titre (abonnement) : pas de barre, le contenu commence en haut.
         Box(Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp)) {
             if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
-                ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
+                if (closeIcon) CircleButton(Icons.Outlined.Close, closeLabel ?: stringResource(R.string.annuler), Modifier.align(Alignment.CenterStart).testTag("back"), onClick = sheetClose ?: cancel)
+                else ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
                     Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
                 }
             } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
@@ -208,11 +219,15 @@ fun LargeTitleLayout(
 @Composable
 fun LargeTitleColumn(
     title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
-    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null, content: @Composable ColumnScope.() -> Unit,
+    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null, closeIcon: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { scroll ->
+    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon) { scroll ->
         Column(
-            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
+            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()
+                // Feuille ajustée au contenu : hauteur naturelle (marges comprises) remontée à la feuille.
+                .then(LocalSheetContentHeight.current?.let { report -> Modifier.onSizeChanged { report(it.height) } } ?: Modifier)
+                .padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content,
         )
     }
@@ -228,6 +243,41 @@ fun IOSSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier 
             .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(!checked) },
     ) {
         Box(Modifier.offset(x = x, y = 2.dp).size(27.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape))
+    }
+}
+
+/** Curseur iOS (`Slider`) : piste fine grise, remplie de la couleur de l'app jusqu'à la pastille blanche ronde. */
+@Composable
+fun IOSSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    BoxWithConstraints(
+        modifier.height(32.dp).semantics {
+            progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(value, range)
+            setProgress { change(it.coerceIn(range)); true }
+        },
+    ) {
+        val thumb = 28.dp
+        val thumbPx = with(density) { thumb.toPx() }
+        val usable = (constraints.maxWidth - thumbPx).coerceAtLeast(1f)
+        val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
+        val fraction = ((value - range.start) / span).coerceIn(0f, 1f)
+        fun valueAt(x: Float) = range.start + ((x - thumbPx / 2) / usable).coerceIn(0f, 1f) * span
+        // Toucher ou glisser n'importe où sur la piste : la pastille suit le doigt.
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(range, usable) { detectTapGestures { change(valueAt(it.x)) } }
+                .pointerInput(range, usable) { detectHorizontalDragGestures { input, _ -> input.consume(); change(valueAt(input.position.x)) } },
+        ) {
+            val filled = with(density) { (usable * fraction).toDp() }
+            Box(Modifier.align(Alignment.CenterStart).padding(horizontal = thumb / 2).fillMaxWidth().height(4.dp).background(controlTrack(), CircleShape))
+            Box(Modifier.align(Alignment.CenterStart).padding(start = thumb / 2).width(filled).height(4.dp).background(Theme.palette.accent, CircleShape))
+            Box(
+                Modifier.align(Alignment.CenterStart).offset(x = filled).size(thumb)
+                    .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+                    .background(Color.White, CircleShape).border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape),
+            )
+        }
     }
 }
 
@@ -286,13 +336,19 @@ private fun StepHalf(symbol: String, enabled: Boolean, modifier: Modifier, onCli
 /** Onglet de la barre flottante. */
 class TabItem(val label: String, val icon: ImageVector, val tag: String, val selected: Boolean, val onClick: () -> Unit)
 
-/** Barre d'onglets flottante (iOS 26) : capsule claire au-dessus du contenu, onglet choisi sur une pastille. */
+/** Hauteur de la barre d'onglets flottante, marge du bas comprise : marge basse du contenu des onglets. */
+val TabBarHeight = 70.dp
+
+/**
+ * Barre d'onglets flottante (iOS 26) : capsule au-dessus du contenu, onglet choisi sur une pastille. Fond opaque
+ * (pas de flou sous Android) : le texte qui défile dessous ne se lit jamais au travers des libellés.
+ */
 @Composable
 fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp).fillMaxWidth().height(64.dp)
+        modifier.padding(horizontal = 20.dp).padding(bottom = TabBarHeight - 64.dp).fillMaxWidth().height(64.dp)
             .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-            .background(Theme.palette.card.copy(alpha = 0.96f), CircleShape).border(BorderStroke(0.5.dp, Theme.palette.line), CircleShape).padding(4.dp),
+            .background(Theme.palette.card, CircleShape).border(BorderStroke(0.5.dp, Theme.palette.line), CircleShape).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { item ->
@@ -315,20 +371,24 @@ fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
 @Composable
 fun PillButton(
     text: String, modifier: Modifier = Modifier, enabled: Boolean = true, prominent: Boolean = true, icon: ImageVector? = null,
-    subtitle: String? = null, onClick: () -> Unit,
+    subtitle: String? = null, loading: Boolean = false, onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduce = reduceMotion()
     val scale by animateFloatAsState(if (pressed && !reduce) 0.96f else 1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "pill")
-    val content = if (prominent) Theme.palette.onAccent else Theme.palette.ink
+    // Désactivé (génération en cours, formulaire incomplet) : gris lisible, texte secondaire sur fond neutre (comme iOS).
+    val content = if (!enabled) Theme.palette.muted else if (prominent) Theme.palette.onAccent else Theme.palette.ink
+    val fill = if (!enabled) (if (prominent) Theme.palette.ink.copy(alpha = 0.08f) else Theme.palette.card) else if (prominent) Theme.palette.accent else Theme.palette.card
     Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (!enabled) 0.4f else if (pressed) 0.85f else 1f }
-            .background(if (prominent) Theme.palette.accent else Theme.palette.card, RoundedCornerShape(50))
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (pressed) 0.85f else 1f }
+            .background(fill, RoundedCornerShape(50))
+            .clickable(enabled = enabled && !loading, interactionSource = interaction, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // En cours (achat…) : indicateur à la place du texte, comme `ProgressView` iOS.
+        if (loading) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = content, strokeWidth = 2.dp)
+        else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 icon?.let { Icon(it, null, tint = content, modifier = Modifier.size(20.dp)) }
                 Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, maxLines = 1)
@@ -364,14 +424,31 @@ fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
     )
 }
 
+/**
+ * Validation d'une feuille de saisie : coche blanche sur rond plein couleur de l'app, grise une fois désactivée (bouton
+ * de confirmation iOS 26) ; `label` pour TalkBack.
+ */
+@Composable
+fun ToolbarConfirmButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .background(if (enabled) Theme.palette.accent else Theme.palette.card, CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Outlined.Check, label, tint = if (enabled) Theme.palette.onAccent else Theme.palette.muted.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+}
+
 /** Toucher d'une carte : enfoncement léger (`PressableStyle` iOS) et action. */
 fun Modifier.pressScaleClick(onClick: () -> Unit): Modifier = this.then(Modifier.composed {
     val interaction = remember { MutableInteractionSource() }
     Modifier.pressScale(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)
 })
 
-/** Hauteur d'une feuille (`presentationDetents` iOS). */
-enum class SheetDetent(val fraction: Float) { MEDIUM(0.56f), LARGE(0.94f) }
+/** Hauteur d'une feuille (`presentationDetents` iOS) ; `FIT` : ajustée au contenu, plafonnée comme `LARGE`. */
+enum class SheetDetent(val fraction: Float) { MEDIUM(0.56f), LARGE(0.94f), FIT(0.94f) }
+
+/** Hauteur naturelle du contenu d'une feuille `FIT` (px), remontée par la colonne défilante de l'écran. */
+val LocalSheetContentHeight = androidx.compose.runtime.staticCompositionLocalOf<((Int) -> Unit)?> { null }
 
 /** Contenu affiché dans une feuille : titre en ligne, « Annuler » en capsule à la place du retour. */
 val LocalInSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -396,15 +473,28 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.attributes = window.attributes.apply {
                 if (android.os.Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                // Fenêtre posée sur tout l'écran, barre d'état comprise : sinon centrée entre les barres système, elle
+                // laisse une bande claire en haut que le voile ne couvre pas.
+                if (android.os.Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
             }
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         }
     }
     // Fenêtre à part : identifiants de test exposés ici aussi (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    // Feuille ajustée : hauteur du contenu mesurée, plus poignée, barre d'outils et barre de navigation.
+    var contentPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val navigation = navigationInset()
+    // Clavier ouvert : la feuille ajustée grandit d'autant, la saisie et ses résultats restent visibles.
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     BoxWithConstraints(Modifier.fillMaxSize().androidx_semantics()) {
         val full = with(LocalDensity.current) { maxHeight.toPx() }
-        val height = full * current.fraction
+        val chrome = with(LocalDensity.current) { (22.dp + 56.dp + navigation).toPx() }
+        val keyboardExtra = (keyboard - with(LocalDensity.current) { navigation.toPx() }).coerceAtLeast(0f)
+        val height = if (current == SheetDetent.FIT) {
+            if (contentPx > 0) minOf(contentPx + chrome + keyboardExtra, full * current.fraction) else full * SheetDetent.MEDIUM.fraction
+        } else full * current.fraction
         val offset = remember { androidx.compose.animation.core.Animatable(full) }
         val shown = 1f - (offset.value / full).coerceIn(0f, 1f)
         androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -445,9 +535,13 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
                     },
                 ),
                 contentAlignment = Alignment.Center,
-            ) { if (detent == SheetDetent.MEDIUM) Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
-            androidx.compose.runtime.CompositionLocalProvider(LocalInSheet provides true, LocalSheetClose provides { close() }) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigationInset()).imePadding()) { content() }
+            ) { if (detent != SheetDetent.LARGE) Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
+            androidx.compose.runtime.CompositionLocalProvider(
+                // Barre d'onglets sous la fenêtre de la feuille : pas de marge pour elle ici.
+                LocalInSheet provides true, LocalSheetClose provides { close() }, LocalBottomInset provides 0.dp,
+                LocalSheetContentHeight provides if (detent == SheetDetent.FIT) ({ contentPx = it }) else null,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigation).imePadding()) { content() }
             }
         }
     }
@@ -496,8 +590,15 @@ private fun Modifier.androidx_semantics() = this.then(Modifier.semantics { testT
 private fun navigationInset(): Dp {
     val context = androidx.compose.ui.platform.LocalContext.current
     val density = LocalDensity.current
-    val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is android.app.Activity } as? android.app.Activity
+    val activity = context.findActivity()
     val insets = activity?.window?.decorView?.let { androidx.core.view.ViewCompat.getRootWindowInsets(it) }
     val bottom = insets?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
     return with(density) { bottom.toDp() }
 }
+
+/**
+ * Activité hôte : dans une feuille (`dialog()`) ou un `Dialog`, `LocalContext` est un `ContextWrapper` de la fenêtre,
+ * pas l'activité ; les enveloppes sont remontées jusqu'à elle.
+ */
+fun android.content.Context.findActivity(): android.app.Activity? =
+    generateSequence(this) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is android.app.Activity } as? android.app.Activity

@@ -30,6 +30,11 @@ Sans rappel, repas, pesées, courses et planification de la suite sont oubliés.
   courses → onglet Courses.
 - FR-1613 : rappels affichés aussi app ouverte (bannière, son) ; regroupés par nature.
 - FR-1614 : aucune demande ni rappel en tests d'interface.
+- 2026-12-08 : sans profil (accueil, après « Tout supprimer »), tous les rappels sont annulés et aucun n'est
+  programmé, pesée comprise (iOS et Android). Heure des rappels calculée sur le calendrier (heure murale) :
+  plus de décalage d'une heure les jours de changement d'heure (iOS ; Android l'était déjà). Courses
+  (FR-1607) : les lignes « Déjà chez toi » (quantité 0) ne comptent plus comme articles à acheter (iOS,
+  Android l'était déjà).
 
 ## Hors champ
 - Rappels distants (push).

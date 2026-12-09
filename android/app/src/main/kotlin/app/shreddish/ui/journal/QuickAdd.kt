@@ -85,7 +85,7 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
     fun lookUp(code: String) = scope.launch {
         scanError = null
         QuickLog.find(dao, "", code, null)?.let {
-            portion = PortionChoice(it.name, it.per100g, it.lastGrams, it.barcode, it.foodCode, it.isFavorite)
+            portion = PortionChoice(it.name, it.per100g, it.lastGrams, it.barcode, it.foodCode, it.isFavorite, it.allergens, it.traces)
             return@launch
         }
         lookingUp = true
@@ -114,7 +114,10 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
             FormSection {
                 Option(Icons.Outlined.QrCodeScanner, stringResource(R.string.scanner_un_code_barres), "scanBarcode") {
                     val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_E, Barcode.FORMAT_UPC_A).build()
+                    scanError = null
+                    // Lecteur Google Play services absent ou en échec : message, recherche et saisie libre restent.
                     GmsBarcodeScanning.getClient(context, options).startScan().addOnSuccessListener { barcode -> barcode.rawValue?.let { lookUp(it) } }
+                        .addOnFailureListener { scanError = context.getString(R.string.android_scanner_unavailable) }
                 }
                 RowDivider()
                 Option(Icons.Outlined.EditNote, stringResource(R.string.saisie_libre), "manualExtra", manual)
@@ -124,13 +127,18 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
                 }
                 scanError?.let { Text(it, Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato) }
             }
+            // Rien encore ajouté : ce que la recherche couvre et ce qui reviendra ici (comme iOS).
+            if (suggestions.isEmpty()) Text(
+                stringResource(R.string.cherche_parmi_plus_de_3_000_aliments), Modifier.padding(horizontal = 4.dp).testTag("quickAddHint"),
+                style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+            )
             if (suggestions.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.favoris_et_recents))
                 FormSection {
                     suggestions.forEachIndexed { index, food ->
                         if (index > 0) RowDivider()
                         FoodRow(food.name, food.per100g, food.isFavorite, "quick-${food.name}") {
-                            portion = PortionChoice(food.name, food.per100g, food.lastGrams, food.barcode, food.foodCode, food.isFavorite)
+                            portion = PortionChoice(food.name, food.per100g, food.lastGrams, food.barcode, food.foodCode, food.isFavorite, food.allergens, food.traces)
                         }
                     }
                 }
@@ -149,7 +157,7 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
         PortionDialog(choice, allergies, dismiss = { portion = null }) { grams, favorite ->
             portion = null
             scope.launch {
-                QuickLog.log(dao, choice.name, choice.per100g, grams, choice.barcode, choice.foodCode, dayId, favorite)
+                QuickLog.log(dao, choice.name, choice.per100g, grams, choice.barcode, choice.foodCode, dayId, favorite, allergens = choice.allergens, traces = choice.traces)
                 back()
             }
         }
@@ -197,7 +205,7 @@ private fun PortionDialog(choice: PortionChoice, allergies: List<String>, dismis
                     Text("g", color = Theme.palette.muted)
                 }
                 FormRow(stringResource(R.string.calories)) { Text(Format.kcal(macros.kcal), color = Theme.palette.ink, fontWeight = FontWeight.SemiBold) }
-                Text("${Format.kcal(macros.kcal)} · P ${Format.grams(macros.proteinG)} · G ${Format.grams(macros.carbsG)} · L ${Format.grams(macros.fatG)}", style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                Text(stringResource(R.string.p_g_l_7a15, Format.kcal(macros.kcal), Format.grams(macros.proteinG), Format.grams(macros.carbsG), Format.grams(macros.fatG)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                 ToggleRow(stringResource(R.string.favori), favorite) { favorite = it }
             }
         },
@@ -220,10 +228,8 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.extra), back, inline = true, actions = {
-        app.shreddish.ui.ToolbarTextButton(enabled = valid, modifier = Modifier.testTag("saveExtra"), onClick = { save(name.trim(), quantity.ifEmpty { null }, macros) }) {
-            Text(stringResource(R.string.ajouter), color = if (valid) Theme.palette.accent else Theme.palette.muted)
-        }
+    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, closeIcon = true, actions = {
+        app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
     }) {
         FormSection {
             InlineField(name, { name = it }, stringResource(R.string.nom_ex_carre_de_chocolat), Modifier.fillMaxWidth().testTag("extraName"))

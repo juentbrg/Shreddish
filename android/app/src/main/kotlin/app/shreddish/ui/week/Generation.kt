@@ -16,6 +16,8 @@ import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.Haptics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +75,7 @@ fun WeekGenerationScreen(week: LiveWeek, meals: List<LiveMeal>, isReady: Boolean
     androidx.compose.runtime.LaunchedEffect(meals.size) { if (meals.isNotEmpty() && !isReady) Haptics.tick(view) }
     androidx.compose.runtime.LaunchedEffect(isReady) { if (isReady) Haptics.confirm(view) }
     val reduce = app.shreddish.ui.reduceMotion()
-    Box(Modifier.fillMaxSize().testTag("weekGeneration")) {
+    Box(Modifier.fillMaxSize().blockTouches().testTag("weekGeneration")) {
         GenerationBackdrop(animated = !reduce)
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
@@ -91,7 +94,7 @@ fun WeekGenerationScreen(week: LiveWeek, meals: List<LiveMeal>, isReady: Boolean
                 }
                 if (meals.isEmpty()) Text(stringResource(R.string.l_ia_compose_tes_repas_ca_prend), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted, textAlign = TextAlign.Center)
                 else app.shreddish.ui.RollingText(
-                    if (meals.size > 1) stringResource(R.string.plats_au_menu, meals.size) else stringResource(R.string.plat_au_menu, meals.size),
+                    pluralStringResource(R.plurals.repas_au_menu, meals.size, meals.size),
                     MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, color = Theme.palette.accent), Modifier.testTag("liveCount"),
                 )
             }
@@ -247,10 +250,18 @@ private fun GenerationBackdrop(animated: Boolean) {
     }
 }
 
+/**
+ * Écran d'attente opaque aux touchers : rien ne passe aux écrans dessous pendant l'action (seconde génération,
+ * suppression…). Le défilement du contenu de l'écran reste possible.
+ */
+private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Final).changes.forEach { it.consume() } }
+}
+
 /** Action IA hors semaine : message et indicateur. */
 @Composable
 fun BusyOverlay(message: String, liveMeals: List<String> = emptyList()) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)).testTag("busy"), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().blockTouches().background(Color.Black.copy(alpha = 0.25f)).testTag("busy"), contentAlignment = Alignment.Center) {
         Column(
             Modifier.padding(32.dp).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -261,7 +272,7 @@ fun BusyOverlay(message: String, liveMeals: List<String> = emptyList()) {
                 Text(stringResource(R.string.ca_peut_prendre_jusqu_a_une_minute), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             } else {
                 Text(
-                    if (liveMeals.size > 1) stringResource(R.string.plats_au_menu, liveMeals.size) else stringResource(R.string.plat_au_menu, liveMeals.size),
+                    pluralStringResource(R.plurals.repas_au_menu, liveMeals.size, liveMeals.size),
                     style = MaterialTheme.typography.titleSmall, color = Theme.palette.accent,
                 )
                 // Plats de batch cooking au même nom : identifiés par leur rang.

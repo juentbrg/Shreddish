@@ -296,13 +296,29 @@ struct PlanGeneratorTests {
         let eaten = try #require(plan.sortedDays.first?.sortedMeals.first)
         eaten.status = .eaten
         let eatenName = eaten.name
+        let names = Set(plan.sortedDays.flatMap(\.meals).map(\.name))
         preferences.weeklyBudgetEUR = 20
         let meals = (0..<Self.maxReductionCalls).map { _ in Step.inputOutput(Self.cheapMealText) }
         let transport = ScriptedTransport(meals)
         try await generator(transport).reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
         #expect(transport.requestCount > 0)
         #expect(plan.sortedDays.first?.sortedMeals.first?.name == eatenName)
-        #expect(plan.sortedDays.flatMap(\.meals).contains { $0.name.contains("remplacé") })
+        #expect(plan.sortedDays.flatMap(\.meals).contains { !names.contains($0.name) })
+    }
+
+    /// « Réduire le coût » deux jours plus tard : repas des jours passés jamais remplacés, même encore « prévus ».
+    @Test func reduceCostKeepsPastDays() async throws {
+        try await generator(ScriptedTransport([.output(try weekText())]))
+            .generateWeek(profile: profile, preferences: preferences, in: context)
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        let past = plan.sortedDays.prefix(2).map { $0.sortedMeals.map(\.name) }
+        clock.set(clock.now.addingTimeInterval(2 * 24 * 3600))
+        defer { clock.set(clock.now.addingTimeInterval(-2 * 24 * 3600)) }
+        preferences.weeklyBudgetEUR = 20
+        let meals = (0..<Self.maxReductionCalls).map { _ in Step.inputOutput(Self.cheapMealText) }
+        let transport = ScriptedTransport(meals)
+        try await generator(transport).reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
+        #expect(plan.sortedDays.prefix(2).map { $0.sortedMeals.map(\.name) } == past)
     }
 
     @Test func upcomingWeekStartsOnChosenDayAndKeepsCurrentWeek() async throws {
@@ -467,6 +483,7 @@ struct PlanGeneratorTests {
         let plan = try #require(PlanStore.currentPlan(in: context))
         let day = plan.sortedDays[2]
         let before = day.sortedMeals.map(\.name)
+        let otherDay = plan.sortedDays[3].sortedMeals.map(\.name)
         let lunch = try #require(day.sortedMeals.first { $0.type == .lunch })
         let targets = try #require(profile.targets(clock: clock))
         let mealText = try UITestAITransport.response(for: [
@@ -483,7 +500,7 @@ struct PlanGeneratorTests {
         #expect(after.count == 4)
         #expect(after[1] != before[1])
         #expect(after[0] == before[0] && after[2] == before[2] && after[3] == before[3])
-        #expect(plan.sortedDays[3].sortedMeals.map(\.name).allSatisfy { !$0.contains("remplacé") })
+        #expect(plan.sortedDays[3].sortedMeals.map(\.name) == otherDay)
     }
 
     /// « Une envie particulière ? » (spec 014, FR-1410) : recette sauvegardée placée sans IA ni clé, case gardée.
@@ -522,5 +539,28 @@ struct PlanGeneratorTests {
         }
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
     }
+
 }
 
+/// Stock et jour régénéré, hors du corps de la suite (déjà long).
+extension PlanGeneratorTests {
+    /// Jour régénéré : stock envoyé à l'IA comme à la génération (FR-2725), comme sur Android.
+    @Test func stockReachesTheRegeneratedDayPrompt() async throws {
+        let suite = "stock-day-\(UUID().uuidString)"
+        let label = try #require(PriceCatalog.shared.product(id: "riz blanc")?.label)
+        try await ManualStock.$suiteName.withValue(suite) {
+            try await generator(ScriptedTransport([.output(try weekText())]))
+                .generateWeek(profile: profile, preferences: preferences, in: context)
+            ManualStock.save([
+                ManualStockItem(productId: "riz blanc", quantity: 1000, addedDay: clock.today.julianDayNumber, estimated: true),
+            ])
+            let day = try #require(PlanStore.currentPlan(in: context)?.sortedDays.last)
+            let transport = ScriptedTransport([.output(try dayText(day.offset))])
+            try await generator(transport).regenerateDay(day, profile: profile, preferences: preferences, in: context)
+            let input = try #require(transport.requests.first.map(ScriptedTransport.input(of:)))
+            let names = (input["ingredients_to_use"] as? [[String: Any]])?.compactMap { $0["name"] as? String } ?? []
+            #expect(names.contains(label))
+        }
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+    }
+}

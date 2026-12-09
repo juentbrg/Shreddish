@@ -89,9 +89,9 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         Column(scroll.fillMaxSize()) {
         if (plan == null) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+                Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
                 Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
-                Text(stringResource(R.string.genere_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.planifie_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
             }
             return@Column
         }
@@ -191,7 +191,7 @@ private fun NextMealCard(meal: MealEntity, select: (MealStatus, Double?) -> Unit
             Column {
                 Text(stringResource(R.string.a_venir_f584, listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · ")), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
                 Text(meal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-                Text("${Format.kcal(meal.kcal)} · P ${Format.grams(meal.proteinG)} · G ${Format.grams(meal.carbsG)} · L ${Format.grams(meal.fatG)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                Text(stringResource(R.string.p_g_l_7a15, Format.kcal(meal.kcal), Format.grams(meal.proteinG), Format.grams(meal.carbsG), Format.grams(meal.fatG)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +265,7 @@ private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (Me
 private fun Extras(extras: List<ExtraEntity>, add: () -> Unit, delete: (Long) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.extras), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            Text(stringResource(R.string.ecarts), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
             app.shreddish.ui.CompactButton(stringResource(R.string.ajouter), Modifier.testTag("addExtra"), icon = Icons.Outlined.Add, onClick = add)
         }
         if (extras.isEmpty()) Text(stringResource(R.string.tout_ce_qui_n_etait_pas_prevu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)

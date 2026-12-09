@@ -83,10 +83,11 @@ struct RootView: View {
             Group {
                 if let week = model.liveWeek, model.busyMessage != nil {
                     WeekGenerationView(week: week, meals: model.liveMeals, isReady: model.weekReady)
-                        // Entrée : fondu et léger zoom avant ; sortie : fondu et léger zoom, la semaine apparaît dessous.
+                        // Écran opaque : fondu léger sans zoom ; sortie brève, les textes de la génération ne restent
+                        // pas superposés à la semaine.
                         .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 0.96)),
-                            removal: .opacity.combined(with: .scale(scale: 1.04))
+                            insertion: .opacity,
+                            removal: .opacity.animation(.easeOut(duration: 0.2))
                         ))
                 } else if let message = model.busyMessage {
                     BusyOverlay(message: message, liveMeals: model.liveMeals.map(\.name))
@@ -155,7 +156,7 @@ struct BusyOverlay: View {
                         .font(Theme.text(.footnote))
                         .foregroundStyle(Theme.muted)
                 } else {
-                    Text(liveMeals.count > 1 ? "\(liveMeals.count) plats au menu" : "\(liveMeals.count) plat au menu")
+                    Text("\(liveMeals.count) repas au menu")
                         .font(Theme.text(.subheadline, .semibold))
                         .foregroundStyle(Theme.accent)
                         .contentTransition(.numericText())

@@ -26,9 +26,34 @@ import java.util.UUID
 /** Formule proposée : produit Google Play, offre choisie (essai gratuit si le compte y a droit). */
 data class Plan(val id: String, val name: String, val price: String, val isYearly: Boolean, val hasTrial: Boolean, val details: ProductDetails, val offerToken: String)
 
-/** Abonnement en cours (réglages → Abonnement). Google ne donne pas la date de fin à l'app sans serveur. */
-data class ActiveSubscription(val productId: String, val willRenew: Boolean) {
+/**
+ * Abonnement en cours (réglages → Abonnement). Google Play donne à l'app la date d'achat et le renouvellement
+ * automatique, ni la date de fin ni la phase d'essai : essai déduit de l'offre d'essai lancée depuis cet appareil,
+ * durée lue dans l'offre (`trialEndsAtMillis`, null sinon) ; aucune date de renouvellement calculée (spec 030).
+ */
+data class ActiveSubscription(
+    val productId: String, val willRenew: Boolean, val purchasedAtMillis: Long? = null, val trialEndsAtMillis: Long? = null,
+) {
     val isYearly get() = productId == YEARLY
+    /** Pendant l'essai gratuit (achat de l'offre d'essai depuis cet appareil). */
+    fun isTrial(nowMillis: Long = System.currentTimeMillis()) = trialEndsAtMillis?.let { nowMillis < it } ?: false
+
+    companion object {
+        /**
+         * Fin de l'essai : achat trouvé dans l'heure qui suit le lancement de l'offre d'essai sur cet appareil
+         * (`trialLaunchedAt`), durée de la phase gratuite de l'offre (`trialDays`) ; null sinon.
+         */
+        fun trialEnd(purchasedAtMillis: Long, trialLaunchedAtMillis: Long?, trialDays: Int?): Long? {
+            val launched = trialLaunchedAtMillis ?: return null
+            val days = trialDays?.takeIf { it > 0 } ?: return null
+            if (purchasedAtMillis < launched - 60_000 || purchasedAtMillis > launched + 3_600_000) return null
+            return purchasedAtMillis + days * 86_400_000L
+        }
+
+        /** Jours de la phase gratuite (« P7D », « P1W ») ; null si elle se compte en mois ou années. */
+        fun trialDays(billingPeriod: String?): Int? = billingPeriod?.let { runCatching { java.time.Period.parse(it) }.getOrNull() }
+            ?.takeIf { it.months == 0 && it.years == 0 }?.days?.takeIf { it > 0 }
+    }
 }
 
 const val YEARLY = "app.shreddish.yearly"
@@ -36,10 +61,16 @@ const val MONTHLY = "app.shreddish.monthly"
 
 /**
  * Abonnement (spec 017, FR-1715 ; portage de `SubscriptionStore` iOS sur Google Play Billing) : mensuel, annuel, essai
- * de 7 jours offert par Google une fois par compte. `enforced` faux (debug) : accès complet sans abonnement. Vérification
- * serveur des achats : plus tard, avec le backend (pas branché avant la mise en production).
+ * de 7 jours offert par Google une fois par compte. `enforced` faux (debug) : accès complet sans abonnement. `sync` :
+ * achat en cours envoyé au serveur à chaque relecture (spec 030, une fois par couple installation / achat) ; null sans
+ * serveur.
  */
-class SubscriptionStore(private val context: Context, private val scope: CoroutineScope, val enforced: Boolean) {
+class SubscriptionStore(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    val enforced: Boolean,
+    private val sync: (suspend (purchaseToken: String) -> Boolean)? = null,
+) {
     private val _plans = MutableStateFlow<List<Plan>?>(null)
     /** null : pas encore chargées ; vide : Google Play indisponible ou produits absents. */
     val plans: StateFlow<List<Plan>?> = _plans
@@ -47,6 +78,9 @@ class SubscriptionStore(private val context: Context, private val scope: Corouti
     val active: StateFlow<ActiveSubscription?> = _active
     private val _error = MutableStateFlow<String?>(null)
     val purchaseError: StateFlow<String?> = _error
+    /** Achat lancé, en attente de Google Play : bouton d'achat « en cours ». */
+    private val _purchasing = MutableStateFlow(false)
+    val purchasing: StateFlow<Boolean> = _purchasing
 
     private val client = BillingClient.newBuilder(context)
         .setListener { result, purchases -> scope.launch { onPurchases(result, purchases) } }
@@ -59,12 +93,11 @@ class SubscriptionStore(private val context: Context, private val scope: Corouti
     /** Essai encore possible : Google ne renvoie l'offre d'essai qu'aux comptes qui y ont droit. */
     val isEligibleForTrial get() = _plans.value?.takeIf { it.isNotEmpty() }?.any { it.hasTrial } ?: true
 
+    private val prefs get() = context.getSharedPreferences("subscription", Context.MODE_PRIVATE)
+
     /** Identifiant pseudonyme de l'installation joint aux achats : relie l'achat à l'installation côté serveur. */
     private val accountToken: String
-        get() {
-            val prefs = context.getSharedPreferences("subscription", Context.MODE_PRIVATE)
-            return prefs.getString("accountToken", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("accountToken", it).apply() }
-        }
+        get() = prefs.getString("accountToken", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("accountToken", it).apply() }
 
     private suspend fun connected(): Boolean {
         if (client.isReady) return true
@@ -103,7 +136,15 @@ class SubscriptionStore(private val context: Context, private val scope: Corouti
         val purchases = client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()).purchasesList
         acknowledge(purchases)
         val current = purchases.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.any { p -> p == YEARLY || p == MONTHLY } }
-        _active.value = current?.let { ActiveSubscription(it.products.first(), it.isAutoRenewing) }
+        _active.value = current?.let {
+            val product = it.products.first()
+            val launched = prefs.getLong("trialLaunched-$product", 0L).takeIf { at -> at > 0 }
+            val days = prefs.getInt("trialDays-$product", 0).takeIf { d -> d > 0 }
+            ActiveSubscription(product, it.isAutoRenewing, it.purchaseTime, ActiveSubscription.trialEnd(it.purchaseTime, launched, days))
+        }
+        // Serveur prévenu de l'achat (sinon 402 et écran d'abonnement en boucle) ; attendu : après un achat, l'action
+        // suivante trouve l'installation déjà abonnée.
+        current?.let { sync?.invoke(it.purchaseToken) }
     }
 
     private suspend fun acknowledge(purchases: List<Purchase>) {
@@ -114,15 +155,33 @@ class SubscriptionStore(private val context: Context, private val scope: Corouti
 
     fun purchase(activity: Activity, plan: Plan) {
         _error.value = null
+        _purchasing.value = true
+        // Offre d'essai lancée : l'achat qui suit est un essai (Google ne le dit pas à l'app), durée lue dans l'offre.
+        if (plan.hasTrial) {
+            val free = plan.details.subscriptionOfferDetails?.firstOrNull { it.offerToken == plan.offerToken }?.pricingPhases?.pricingPhaseList?.firstOrNull()
+            prefs.edit().putLong("trialLaunched-${plan.id}", System.currentTimeMillis())
+                .putInt("trialDays-${plan.id}", ActiveSubscription.trialDays(free?.billingPeriod) ?: 0).apply()
+        }
         val params = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(plan.details).setOfferToken(plan.offerToken).build()))
             .setObfuscatedAccountId(accountToken)
             .build()
         val result = client.launchBillingFlow(activity, params)
-        if (result.responseCode != BillingClient.BillingResponseCode.OK) _error.value = context.getString(app.shreddish.R.string.achat_impossible_reessaie_plus_tard)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            _purchasing.value = false
+            _error.value = context.getString(app.shreddish.R.string.achat_impossible_reessaie_plus_tard)
+        }
+    }
+
+    /** « Restaurer mes achats » : droits relus ; vrai si un abonnement est actif. */
+    suspend fun restore(): Boolean {
+        refresh()
+        return _active.value != null
     }
 
     private suspend fun onPurchases(result: BillingResult, purchases: List<Purchase>?) {
+        // Réponse de Google Play (achat, annulation, erreur) : bouton d'achat rendu.
+        _purchasing.value = false
         when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> { acknowledge(purchases ?: emptyList()); refresh() }
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit

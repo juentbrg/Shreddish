@@ -18,8 +18,8 @@ public enum AIError: Error, Equatable, Sendable {
     case unexpected(String)
     /// Serveur (spec 031) : ni abonnement ni code d'invitation actif.
     case accessRequired
-    /// Serveur : quota du jour atteint pour ce type d'action.
-    case quotaExceeded
+    /// Serveur : quota du jour atteint pour ce type d'action ; `resetsAt` : remise à zéro (FR-3110).
+    case quotaExceeded(resetsAt: Date? = nil)
     /// Serveur : service IA coupé ou OpenAI en erreur.
     case serviceUnavailable
 
@@ -51,17 +51,25 @@ public enum AIError: Error, Equatable, Sendable {
             String(localized: "Service IA momentanément indisponible. Réessaie dans un instant.", bundle: .module)
         case .rateLimited: String(localized: "Trop de demandes en ce moment. Réessaie dans quelques minutes.", bundle: .module)
         case .offline: String(localized: "Pas de connexion internet. Ton planning actuel reste disponible.", bundle: .module)
-        case .timeout: String(localized: "OpenAI met trop de temps à répondre. Réessaie dans un instant.", bundle: .module)
-        case let .server(status): String(localized: "OpenAI est indisponible (erreur \(status)). Réessaie dans un instant.",
-            bundle: .module)
+        case .timeout:
+            String(localized: "Le service IA met trop de temps à répondre. Réessaie dans un instant.", bundle: .module)
+        // Statut technique jamais affiché.
+        case .server: String(localized: "Service IA momentanément indisponible. Réessaie dans un instant.", bundle: .module)
         case .incomplete: String(localized: "Réponse incomplète de l'IA. Réessaie.", bundle: .module)
-        case .invalidOutput: String(localized: "L'IA a renvoyé un planning invalide. Réessaie.", bundle: .module)
+        case .invalidOutput: String(localized: "L'IA a renvoyé une réponse inutilisable. Réessaie.", bundle: .module)
         case let .infeasible(reason): String(localized: "Contraintes impossibles à respecter : \(reason)", bundle: .module)
         case .cancelled: String(localized: "Génération annulée.", bundle: .module)
-        case let .unexpected(detail): String(localized: "Erreur inattendue : \(detail)", bundle: .module)
+        // Détail technique (statut, réponse illisible, message brut) gardé pour les journaux, jamais affiché.
+        case .unexpected: String(localized: "Une erreur est survenue. Réessaie.", bundle: .module)
         case .accessRequired:
             String(localized: "Accès à l'IA requis : active un code d'invitation ou un abonnement.", bundle: .module)
-        case .quotaExceeded: String(localized: "Limite du jour atteinte pour cette action : réessaie demain.", bundle: .module)
+        case let .quotaExceeded(resetsAt):
+            if let resetsAt {
+                String(localized: "Limite du jour atteinte : réessaie à partir de \(resetsAt.formatted(date: .omitted, time: .shortened)).",
+                       bundle: .module)
+            } else {
+                String(localized: "Limite du jour atteinte pour cette action : réessaie demain.", bundle: .module)
+            }
         }
     }
 }
