@@ -1,7 +1,8 @@
 # Spec 023 : backend, lot 2 (proxy OpenAI)
 
 Créée le 2026-11-27. Suite de la spec 022. Côté serveur seulement : l'app iOS garde sa clé de build (spec 009)
-et n'appelle pas encore le serveur ; branchement de l'app au lot suivant.
+et n'appelle pas encore le serveur ; branchement de l'app au lot suivant. Mis à jour le 2026-12-11 : apps iOS
+et Android branchées le 2026-12-04 (spec 031).
 
 ## Problème
 La clé OpenAI doit quitter l'app (constitution, principe III). Le quota de la spec 022 compte des actions

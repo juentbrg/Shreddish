@@ -102,6 +102,8 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 - Demande de note : Play In-App Review, mêmes conditions (5 jours suivis, 4 mois entre deux demandes).
 - Partage : image générée de la carte, feuille de partage Android.
 - Clé OpenAI de développement : fournie au build comme sur iOS (spec 009), jusqu'au branchement du serveur.
+  Mis à jour le 2026-12-11 : serveur branché le 2026-12-04 (spec 031) ; release refusée sans `backend.url`, clé
+  jamais embarquée en release.
 
 ## Hors champ (propre à Apple)
 - Apple Watch et complication ; Apple Santé. Health Connect (équivalent Android : poids, dépense active,
