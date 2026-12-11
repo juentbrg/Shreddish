@@ -37,18 +37,40 @@ val openAIKey: String = if (backendURL.isNotEmpty()) "" else explicitOpenAIKey
         ?.firstNotNullOfOrNull { Regex("""^\s*OPENAI_API_KEY\s*=\s*(\S+)\s*$""").find(it)?.groupValues?.get(1) }
     ?: ""
 
+/**
+ * Clé d'envoi Google Play (jamais commitée) : `release.storeFile`, `release.storePassword`, `release.keyAlias`,
+ * `release.keyPassword` dans local.properties, sinon `SHREDDISH_UPLOAD_STORE_FILE`, `…_STORE_PASSWORD`, `…_KEY_ALIAS`,
+ * `…_KEY_PASSWORD`. Absente : release non signée (à signer avant l'envoi).
+ */
+fun uploadKey(property: String, env: String): String? =
+    (localProps.getProperty("release.$property") ?: System.getenv("SHREDDISH_UPLOAD_$env"))?.trim()?.takeIf { it.isNotEmpty() }
+val uploadStoreFile = uploadKey("storeFile", "STORE_FILE")
+val uploadStorePassword = uploadKey("storePassword", "STORE_PASSWORD")
+val uploadKeyAlias = uploadKey("keyAlias", "KEY_ALIAS")
+val uploadKeyPassword = uploadKey("keyPassword", "KEY_PASSWORD")
+val hasUploadKey = listOf(uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword).all { it != null }
+
 android {
     namespace = "app.shreddish"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.shreddish"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BACKEND_URL", "\"$backendURL\"")
+    }
+
+    signingConfigs {
+        if (hasUploadKey) create("release") {
+            storeFile = rootDir.resolve(uploadStoreFile!!)
+            storePassword = uploadStorePassword
+            keyAlias = uploadKeyAlias
+            keyPassword = uploadKeyPassword
+        }
     }
 
     buildTypes {
@@ -62,6 +84,7 @@ android {
             buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "true")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasUploadKey) signingConfig = signingConfigs.getByName("release")
         }
         // Build de test à la vitesse de l'app publiée (R8, non débogable, profils de compilation appliqués) : clé de
         // développement, abonnement non exigé, signée avec la clé debug (s'installe par-dessus la debug, données gardées).
@@ -77,7 +100,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -87,6 +109,8 @@ android {
     // Schémas exportés lus par les tests de migration (SC-3004).
     sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 ksp {
     // Schéma Room exporté à chaque version : migrations testées depuis la première publiée (SC-3004).
@@ -220,6 +244,13 @@ tasks.named("preBuild") { dependsOn(iosStrings, iosFonts) }
 tasks.matching { it.name == "preReleaseBuild" || it.name == "prePerfBuild" }.configureEach {
     doFirst {
         if (backendURL.isNotEmpty() && !backendURL.startsWith("https://")) throw GradleException("backend.url doit être en HTTPS hors debug.")
+    }
+}
+// Release sans serveur : app publiée sans IA (aucune clé OpenAI en release). Refusée à l'exécution seulement : debug et
+// perf se compilent sans backend.url.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (backendURL.isEmpty()) throw GradleException("backend.url vide : release refusée (IA indisponible sans serveur). Renseigner backend.url dans local.properties ou -Pbackend.url=https://….")
     }
 }
 

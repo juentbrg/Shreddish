@@ -12,7 +12,15 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
   thème clair et sombre.
 - Base locale Room (équivalent de SwiftData), migrations versionnées et testées dès la première version.
 - Coroutines et Flow ; architecture par écran (ViewModel) ; injection manuelle.
-- Android 8.0 (API 26) au minimum, cible API 35 ; téléphones seulement en V1.
+- Android 8.0 (API 26) au minimum, cible API 36 ; téléphones seulement en V1.
+  - 2026-12-10 : cible et compilation API 36 (exigence Google Play) : AGP 8.13.2, Gradle 8.14.9 (JDK 17 à 24),
+    Kotlin 2.3.21, KSP 2.3.15 (KSP2), Room 2.8.4 (Room 2.6.1 ne passe pas KSP2 ; schémas inchangés). Bord à bord
+    déjà en place (`enableEdgeToEdge`) ; retour prédictif actif par défaut en API 36, retours gérés par
+    `BackHandler` (aucun `onBackPressed`). Google Play Billing 8.3.0 : reconnexion automatique du service,
+    seuls les produits trouvés sont proposés. Release : signée par la clé d'envoi de `local.properties`
+    (`release.*`) ou des variables `SHREDDISH_UPLOAD_*` si présente, sinon non signée ; refusée sans
+    `backend.url` (debug et perf inchangés). Non vérifié sur appareil : retour prédictif, achat réel et reconnexion, release R8,
+    Room 2.8.4 (tests de migration compilés, non lancés).
 - Dossier `android/` à la racine du dépôt ; Gradle Kotlin DSL.
 - Données et règles partagées lues dans le dépôt (voir « Règles partagées »), jamais recopiées à la main.
 

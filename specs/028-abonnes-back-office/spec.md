@@ -150,6 +150,10 @@ Implémenté sur `feat/abonnes` (backend) : vérificateur `appstore`, notificati
 `hash-password`. Tests sur vrai Postgres avec une chaîne de certificats de test. Rien n'est vérifié contre
 Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 
+## Statut au 2026-12-10
+Dossier `/certs` monté dans le conteneur de l'API (`compose.prod.yaml`, lecture seule), créé par le déploiement ;
+droits des fichiers : mise en service, étape 3. Pas encore déployé.
+
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.
@@ -162,6 +166,12 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
    `APP_ENV=production`, `TRUST_PROXY=true` et l'API joignable par Caddy seulement : fixés par le fichier compose.
 3. Serveur : `ENTITLEMENT_VERIFIER=appstore`, `APPSTORE_BUNDLE_ID`, `APPSTORE_ENVIRONMENT`,
    `APPSTORE_APP_APPLE_ID` (production), `APPSTORE_ROOT_CERTS=/certs/AppleRootCA-G3.cer`.
+   Certificats et clés (2026-12-10) : `~/shreddish/certs` monté en lecture seule sur `/certs` (`./certs:/certs:ro`),
+   créé vide par le déploiement (`mkdir -p certs`), jamais copié par git ni mis dans l'image (`.dockerignore`).
+   L'API tourne en utilisateur 10001, système de fichiers en lecture seule : dossier `chmod 755` ; certificat
+   Apple (public) `chmod 644` ; clé Google (secrète) `sudo chown 10001:10001 <clé>.json && sudo chmod 400 <clé>.json`
+   (sans sudo : `chmod 644`, lisible par tous les comptes du VPS). Dossier vide : démarrage normal tant que
+   `ENTITLEMENT_VERIFIER` et `PLAY_VERIFIER` valent `dev` ou `none`.
    `ADMIN_PASSWORD_HASH` et `ADMIN_TOTP_SECRET` : `docker run --rm -i shreddish-api hash-password`, puis
    `docker run --rm shreddish-api totp-secret` (lien à scanner dans l'appli d'authentification) ;
    `ADMIN_ALLOWED_IPS` si l'adresse de connexion est fixe.
@@ -173,7 +183,7 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 5. Vérifié en local (certificat interne pour `localhost`) : HTTPS, redirection HTTP, en-tête d'adresse,
    journaux. À contrôler à la mise en ligne : certificat réel, cookie `__Host-`, limites par adresse.
 6. Google Play (spec 030) : compte de service Google Cloud avec l'API Android Publisher activée, invité dans la
-   Play Console (droit « Gérer les commandes et les abonnements ») ; clé JSON dans `backend/certs/`,
+   Play Console (droit « Gérer les commandes et les abonnements ») ; clé JSON dans `~/shreddish/certs/` (droits : étape 3),
    `PLAY_VERIFIER=google`, `GOOGLE_PLAY_PACKAGE`, `GOOGLE_PLAY_SERVICE_ACCOUNT=/certs/<clé>.json`. Sujet Pub/Sub
    relié dans la Play Console (Monétisation → Notifications temps réel), abonnement push vers
    `https://<domaine>/v1/googleplay/notifications?token=<GOOGLE_PLAY_PUSH_TOKEN>`. Vérifié contre une API

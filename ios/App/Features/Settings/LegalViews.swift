@@ -166,12 +166,22 @@ enum LegalTexts {
 
     Abonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes \
     coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de \
-    transaction (identifiants, formule, dates, prix, pays de la boutique), rattachées à un identifiant \
+    transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et \
+    devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant \
     d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la \
     comptabilité et le suivi des remboursements.
 
-    Notre serveur : les échanges sont chiffrés. Ton adresse IP sert uniquement à limiter les abus ; elle est \
-    gardée en mémoire une heure au plus et jamais enregistrée.
+    Notre serveur : les échanges sont chiffrés. Il enregistre ton identifiant d'installation aléatoire, la \
+    plateforme (iOS ou Android) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, \
+    jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter \
+    les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée.
+
+    Code d'invitation : si tu en actives un, notre serveur le rattache à ton identifiant d'installation. Il \
+    garde le nom que l'éditeur a donné à l'invitation, une empreinte du code et ses 4 derniers caractères, la \
+    durée d'accès et les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce \
+    nom, la plateforme et le nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom \
+    figure aussi au journal du back-office, effacé après 25 mois. Les invitations ne sont pas effacées \
+    automatiquement : écris-nous à l'adresse indiquée sur le site de Shreddish pour qu'elles le soient.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
@@ -203,13 +213,21 @@ enum LegalTexts {
     remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
     géré dans l'app ; le partage familial d'Apple est accepté.
 
+    Droit de rétractation : l'abonnement est conclu à distance ; tu disposes en principe de 14 jours à compter \
+    de l'achat pour te rétracter (article L221-18 du Code de la consommation). Si tu as donné ton accord exprès \
+    pour que la fourniture de ce contenu numérique commence avant la fin de ce délai et reconnu perdre ainsi ton \
+    droit de rétractation, ce droit ne peut plus être exercé une fois la fourniture commencée (article L221-28, \
+    13°). L'essai gratuit n'est pas facturé. Les achats sont facturés par Apple : les demandes de rétractation \
+    et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com).
+
     Usage : l'app est destinée à un usage personnel. Il est interdit d'en contourner les limites, d'accéder sans \
     autorisation à nos serveurs ou d'en perturber le fonctionnement. Des limites d'usage raisonnables s'appliquent \
     à l'intelligence artificielle pour garantir le service à tous.
 
     Responsabilité et droit applicable : nous faisons notre possible pour que le service soit disponible et \
     fiable, sans pouvoir le garantir en permanence. Ces conditions sont soumises au droit français. En cas de \
-    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement à un \
-    médiateur de la consommation ou saisir les tribunaux compétents.
+    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au \
+    médiateur de la consommation indiqué dans les mentions légales du site de Shreddish, ou saisir les tribunaux \
+    compétents.
     """)
 }

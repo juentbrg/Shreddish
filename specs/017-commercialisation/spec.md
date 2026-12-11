@@ -58,6 +58,10 @@ mention « option » ou « à décider ».
   - 2026-12-08 : « Tout supprimer » efface aussi les actions IA en attente (file hors ligne, action
     interrompue, action qui attend l'accord), les étapes cochées du batch cooking et, sur Android, les fichiers
     partagés en cache, la demande d'avis et l'astuce d'économie masquée ; rappels tous annulés (spec 016).
+  - 2026-12-10 : textes juridiques des apps (iOS `LegalTexts`, Android `android_*_text`, 5 langues) alignés sur
+    le site (spec 029) : données reçues de la boutique telles que stockées (plus de « pays de la boutique »),
+    compteurs d'IA 90 jours, codes d'invitation (spec 031) ; conditions : projet de clause de rétractation,
+    médiateur renvoyé aux mentions légales du site. À faire relire par un juriste.
 
 ### Abonnement
 - FR-1715 Abonnement StoreKit 2 : essai gratuit, mensuel et annuel, restauration des achats, gestion
@@ -156,7 +160,11 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     indisponibles : message, ni promesse d'essai ni bouton d'achat ;
   - demande de note après 5 jours de repas suivis, au plus tous les 4 mois ;
   - rappel « Bilan de ta semaine » le soir du dernier jour planifié ;
-  - confidentialité : OpenAI sous-traitant (États-Unis, clauses contractuelles types), conservation 30 jours.
+  - confidentialité : OpenAI sous-traitant (États-Unis, clauses contractuelles types), conservation 30 jours ;
+  - bloquants App Store levés (2026-12-10, iOS) : icône de l'app Watch (catalogue `Watch/Assets.xcassets`, taille
+    unique 1024 tirée de l'icône iPhone) ; manifeste de l'app à jour du serveur : identifiant d'appareil et
+    historique d'achats (liés), santé, forme et contenu utilisateur envoyés à OpenAI (non liés), date de fichier
+    (exécutable de l'app, nouveau build repéré, C617.1) ; Watch : déclarations inchangées (UserDefaults seul).
 - Numérotation : pas de FR-1707.
 
 ## Avant la sortie

@@ -1,11 +1,12 @@
 {% extends "site/base.html" %}
 {% block content %}
+    {#- Texte à faire relire par un juriste avant publication (spec 029). Décrire seulement ce que fait le code. #}
     <article class="doc wrap-narrow">
-      <p class="eyebrow">Mise à jour : 29 novembre 2026</p>
+      <p class="eyebrow">Mise à jour : 10 décembre 2026</p>
       <h1>Politique de confidentialité</h1>
-      <p class="lead">Shreddish garde tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur, ni dans l'application ni sur ce site.</p>
+      <p class="lead">Shreddish garde tes données sur ton téléphone, iPhone ou Android. Aucun compte, aucune publicité, aucun traceur, ni dans l'application ni sur ce site.</p>
 
-      <h2>Sur ton iPhone</h2>
+      <h2>Sur ton téléphone</h2>
       <p>Ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés uniquement sur ton appareil. Nous n'y avons pas accès.</p>
 
       <h2>Composition des menus et des recettes</h2>
@@ -17,15 +18,23 @@
       <p>OpenAI (États-Unis) agit comme sous-traitant. Le transfert est encadré par les clauses contractuelles types de la Commission européenne. Les requêtes ne servent jamais à entraîner ses modèles ; elles sont conservées 30 jours au plus pour la détection des abus, puis effacées.</p>
 
       <h2>Abonnement</h2>
-      <p>Le paiement est traité par Apple : nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants de transaction, formule, dates, prix, pays de la boutique), rattachées à un identifiant d'installation aléatoire qui ne permet pas de t'identifier directement. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.</p>
+      <p>Le paiement est traité par Apple (App Store, sur iPhone) ou par Google (Google Play, sur Android) : nous ne recevons ni ton nom, ni ton adresse e-mail, ni ton compte Apple ou Google, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit de la boutique les informations suivantes, rattachées à l'identifiant d'installation aléatoire de ton appareil, qui ne permet pas de t'identifier directement (sauf code d'invitation, voir plus bas) :</p>
+      <ul>
+        <li><b>App Store</b> : la transaction signée par Apple (identifiants de transaction, formule, dates d'achat et d'expiration, renouvellement automatique, offre utilisée, prix et devise), puis les notifications d'Apple (renouvellement, résiliation, échec de paiement, remboursement).</li>
+        <li><b>Google Play</b> : le jeton d'achat transmis par l'application, avec lequel notre serveur interroge Google (numéro de commande, formule, dates de début et d'expiration, état de l'abonnement, renouvellement automatique, offre utilisée, prix et devise), puis les notifications de Google (renouvellement, résiliation, suspension, remboursement).</li>
+      </ul>
+      <p>Le pays de la boutique n'est pas enregistré. Ces informations sont conservées tant que l'abonnement existe, puis 25 mois après sa fin pour la comptabilité et le suivi des remboursements, puis effacées automatiquement.</p>
 
       <h2>Notre serveur</h2>
-      <p>Les échanges avec notre serveur sont chiffrés. Ton adresse IP sert uniquement à limiter les abus (nombre de requêtes) : elle est gardée en mémoire une heure au plus, jamais enregistrée dans une base de données. Les journaux techniques ne contiennent ni ton adresse IP ni le contenu de tes demandes.</p>
+      <p>Les échanges avec notre serveur sont chiffrés. Pour l'intelligence artificielle, il enregistre l'identifiant d'installation aléatoire de ton appareil (tiré au hasard par notre serveur à la première utilisation, sans lien avec ton identité, sauf code d'invitation : voir plus bas), la plateforme (iOS ou Android) et, pour les limites d'usage, le nombre d'actions par jour et par type (semaine, journée, repas, recette), jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus (nombre de requêtes) : elle est gardée en mémoire une heure au plus, jamais enregistrée dans une base de données. Les journaux techniques ne contiennent ni ton adresse IP ni le contenu de tes demandes.</p>
+
+      <h2>Codes d'invitation</h2>
+      <p>Avant la sortie publique, l'éditeur peut donner un code d'invitation à une personne qu'il connaît, pour un accès gratuit de durée limitée. Notre serveur garde, pour chaque code : le nom que l'éditeur a donné à l'invitation (en général le prénom de la personne), une empreinte du code et ses 4 derniers caractères, le code chiffré tant qu'il n'est pas activé, la durée d'accès et les dates de création, d'activation, de fin d'accès et de révocation. À l'activation, le code est rattaché à l'identifiant d'installation de ton appareil : dans son back-office, l'éditeur voit alors, à côté de ce nom, la plateforme et le nombre d'actions d'intelligence artificielle par jour de cette installation, jamais leur contenu. La création, l'affichage et la révocation d'un code sont inscrits, avec ce nom, au journal du back-office, effacé après 25 mois. Les invitations elles-mêmes ne sont pas effacées automatiquement : écris-nous pour qu'elles le soient.</p>
 
       <h2>Code-barres</h2>
-      <p>Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts pour retrouver ses valeurs nutritionnelles.</p>
+      <p>Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts pour retrouver ses valeurs nutritionnelles. Sur Android, le code est lu sur ton téléphone par le lecteur de Google Play services, sans accès de l'application à l'appareil photo.</p>
 
-      <h2>Apple Santé</h2>
+      <h2>Apple Santé (iPhone)</h2>
       <p>Désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone. Ces données ne sont jamais envoyées à OpenAI ni à notre serveur.</p>
 
       <h2>Ce site</h2>
@@ -37,7 +46,7 @@
         <li>exporter tes données dans Réglages → Confidentialité → Exporter mes données ;</li>
         <li>les supprimer dans Réglages → Supprimer toutes mes données ;</li>
         <li>retirer ton accord à l'envoi vers OpenAI à tout moment ;</li>
-        <li>demander l'accès, la rectification ou l'effacement des informations d'abonnement détenues par notre serveur, en écrivant à {% include "site/contact.html" %}.</li>
+        <li>demander l'accès, la rectification ou l'effacement des informations d'abonnement ou d'invitation détenues par notre serveur, en écrivant à {% include "site/contact.html" %}.</li>
       </ul>
       <p>Responsable du traitement : l'éditeur indiqué dans les <a href="/mentions-legales">mentions légales</a>. Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</p>
     </article>

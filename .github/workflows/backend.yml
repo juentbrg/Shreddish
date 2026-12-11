@@ -102,6 +102,9 @@ jobs:
             cd ~/shreddish
             curl -fsSL "https://raw.githubusercontent.com/$REPO/$SHA/backend/compose.prod.yaml" -o docker-compose.yml.new
             mv docker-compose.yml.new docker-compose.yml
+            # Dossier monté en /certs (lecture seule) : créé par l'utilisateur du déploiement, sinon Docker le crée
+            # au nom de root. Contenu (clés) déposé à la main, jamais par git.
+            mkdir -p certs
             previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
             # Image du commit ; IMAGE_REPO (image construite sur le VPS au premier déploiement) abandonné.
             sed -i -e "s/^IMAGE_TAG=.*/IMAGE_TAG=$SHA/" -e '/^IMAGE_REPO=/d' .env

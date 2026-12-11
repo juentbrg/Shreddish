@@ -22,6 +22,8 @@ d'accueil lisible par les moteurs, sans JavaScript.
 - FR-2904 Mentions légales en configuration (`SITE_PUBLISHER`, `SITE_DIRECTOR`, `SITE_HOST`,
   `SITE_CONTACT_EMAIL`), jamais dans le dépôt ; absentes : signalées « à compléter » sur la page et alerte au
   démarrage.
+  Médiateur de la consommation (2026-12-10) : `SITE_MEDIATOR_NAME`, `SITE_MEDIATOR_URL`, affiché dans les
+  conditions et les mentions légales, même règle ; les apps renvoient aux mentions légales du site.
 - FR-2905 Boutons App Store et Google Play : liens `SITE_APP_STORE_URL` et `SITE_PLAY_STORE_URL`, sinon « Bientôt sur
   l'App Store » et « Bientôt sur Google Play ». Textes valables sur iPhone et Android (téléphone, App Store ou Google Play).
 - FR-2906 Accueil animé (2026-12-06) : écrans de l'app (Journal, Profil, Semaine, Liste) recréés en HTML et CSS
@@ -39,12 +41,24 @@ d'accueil lisible par les moteurs, sans JavaScript.
   zones intérieures défilantes et mouvement réduit : natifs. Sans script : défilement natif, `scroll-behavior: smooth`
   sur les ancres.
 
+## Statut au 2026-12-10
+- Confidentialité, conditions et aide valables pour iPhone et Android : paiement Apple ou Google, données reçues
+  de chaque boutique (telles que stockées : pas de pays de la boutique), résiliation, remboursement,
+  restauration par boutique. Compteurs d'IA (90 jours) et codes d'invitation (spec 031) décrits : nom donné par
+  l'éditeur, empreinte, 4 derniers caractères, dates, installation liée, aucune purge automatique.
+- Conditions : projet de clause de rétractation (L221-18, L221-28 13°), remboursements par Apple ou Google ;
+  médiateur en configuration. Textes des apps (iOS `LegalTexts`, Android `android_*_text`, 5 langues) alignés.
+
 ## Hors champ
 Autres langues (en, es, de, it) ; badge officiel App Store (fichier Apple à télécharger) ; captures d'écran
 réelles (données de démo des tests UI pas présentables : noms « J1 », alerte budget).
 
 ## À vérifier avant publication
 - Textes de confidentialité et conditions relus par un juriste.
+- Rétractation : contenu ou service numérique (L221-28 13° ou L221-25) ; consentement exprès et renonciation
+  à recueillir à l'achat, puis confirmation (absents des apps). Médiateur à choisir (adhésion payante).
+- Codes d'invitation et installations (identifiant, plateforme) : durée de conservation à fixer (aucune purge
+  aujourd'hui).
 - Conservation des transactions (25 mois après la fin) : purge quotidienne (spec 028 FR-2815) ; journaux du
   proxy (Caddy) sans adresse IP.
 - Politique de l'app (`LegalTexts`) alignée sur le site (serveur, abonnement, adresse IP, réclamation CNIL).

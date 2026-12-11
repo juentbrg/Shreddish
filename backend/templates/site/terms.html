@@ -1,7 +1,8 @@
 {% extends "site/base.html" %}
 {% block content %}
+    {#- Texte à faire relire par un juriste avant publication (spec 029). #}
     <article class="doc wrap-narrow">
-      <p class="eyebrow">Mise à jour : 29 novembre 2026</p>
+      <p class="eyebrow">Mise à jour : 10 décembre 2026</p>
       <h1>Conditions d'utilisation</h1>
 
       <h2>Objet</h2>
@@ -16,11 +17,18 @@
       <h2>Abonnement et essai gratuit</h2>
       <ul>
         <li>Les fonctionnalités de composition des menus et des recettes nécessitent un abonnement : mensuel ou annuel, au prix affiché dans l'application avant tout achat.</li>
-        <li>Un essai gratuit de 7 jours est proposé une seule fois par identifiant Apple. Sauf résiliation au moins 24 heures avant sa fin, il se convertit en abonnement payant.</li>
-        <li>L'abonnement se renouvelle automatiquement pour la même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours.</li>
-        <li>Paiement, renouvellement, résiliation et remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple, selon les conditions de l'App Store.</li>
-        <li>Un abonnement couvre les membres du foyer gérés dans l'application ; le partage familial d'Apple est accepté.</li>
+        <li>Un essai gratuit de 7 jours est proposé une seule fois par identifiant Apple (App Store) ou par compte Google (Google Play). Sauf résiliation avant sa fin, au moins 24 heures avant sur l'App Store, il se convertit en abonnement payant.</li>
+        <li>L'abonnement se renouvelle automatiquement pour la même durée, sauf résiliation avant la fin de la période en cours, au moins 24 heures avant sur l'App Store.</li>
+        <li>Paiement, renouvellement, résiliation et remboursements sont gérés par la boutique où tu as acheté, selon ses conditions : Apple, dans les réglages de ton identifiant Apple (App Store) ; Google, dans Play Store → Paiements et abonnements (Google Play).</li>
+        <li>Un abonnement couvre les membres du foyer gérés dans l'application ; le partage familial d'Apple est accepté sur l'App Store. Il vaut sur la plateforme où il a été acheté : un abonnement App Store ne s'active pas sur Android, ni un abonnement Google Play sur iPhone.</li>
       </ul>
+
+      {#- Projet de clause, à valider par un juriste : abonnement « contenu numérique » (L221-28 13°) ou « service numérique » (L221-25, L221-28 1°) ; recueil du consentement exprès et de la renonciation au moment de l'achat, puis confirmation (L221-13), absents des apps aujourd'hui. #}
+      <h2>Droit de rétractation</h2>
+      <p>L'abonnement est conclu à distance : tu disposes en principe d'un délai de 14 jours à compter de l'achat pour te rétracter, sans avoir à te justifier (article L221-18 du Code de la consommation).</p>
+      <p>Shreddish fournit un contenu numérique sans support matériel, accessible dès l'achat. Si tu as donné ton accord exprès pour que cette fourniture commence avant la fin du délai de 14 jours et reconnu perdre ainsi ton droit de rétractation, ce droit ne peut plus être exercé une fois la fourniture commencée (article L221-28, 13°, du Code de la consommation).</p>
+      <p>L'essai gratuit n'est pas facturé : le résilier avant sa fin ne coûte rien.</p>
+      <p>Les achats sont facturés par Apple ou par Google, qui traitent les demandes de rétractation et de remboursement selon leurs propres conditions : sur reportaproblem.apple.com pour l'App Store, depuis l'historique des commandes de ton compte Google Play pour Google Play. Tu peux aussi nous écrire à {% include "site/contact.html" %}.</p>
 
       <h2>Usage</h2>
       <p>L'application est destinée à un usage personnel. Il est interdit de tenter d'en contourner les limites, d'accéder sans autorisation à nos serveurs ou d'en perturber le fonctionnement. Des limites d'usage raisonnables s'appliquent aux fonctionnalités d'intelligence artificielle pour garantir le service à tous.</p>
@@ -32,7 +40,7 @@
       <p>L'application, son nom, son logo et ses contenus sont protégés. Les menus et recettes générés pour toi peuvent être utilisés librement pour ton usage personnel.</p>
 
       <h2>Modification et droit applicable</h2>
-      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page et toute modification importante est signalée dans l'application. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement à un médiateur de la consommation ou saisir les tribunaux compétents.</p>
+      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page et toute modification importante est signalée dans l'application. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au médiateur de la consommation, {% include "site/mediator.html" %}, ou saisir les tribunaux compétents.</p>
 
       <h2>Contact</h2>
       <p>{% include "site/contact.html" %}</p>
