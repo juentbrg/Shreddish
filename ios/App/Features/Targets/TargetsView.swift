@@ -79,6 +79,7 @@ struct TargetsView: View {
                     .buttonStyle(.plain)
                 }
                 CalculationLadder(breakdown: targets.breakdown, targets: targets, profile: profile)
+                CalculationSources()
                 if profile.sex == .female {
                     // Grossesse non détectable : rappel à chaque consultation des cibles (spec 017, FR-1714).
                     Label(

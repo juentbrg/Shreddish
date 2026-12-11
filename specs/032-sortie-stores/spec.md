@@ -36,11 +36,26 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 ## P1 : avant soumission, recommandé fort
 - S-10 « Supprimer toutes mes données » complet : jeton d'installation et transaction envoyée effacés (iOS
   Keychain, Android préférences `backend` et `subscription`), route serveur de suppression de l'installation.
+  Fait le 2026-12-11 : `DELETE /v1/installs/me` (jeton d'installation, seau `app`), 204 même si déjà supprimée ;
+  appelée au mieux par les deux apps (hors réseau : effacement local seul, purge à 24 mois côté serveur). iOS :
+  jeton retiré du trousseau, `backendLastSentTransaction`, `appAccountToken`, `serverAccessUntil` effacés.
+  Android : préférences `backend` et `subscription` vidées. Effacement local avant l'appel ; abonnement en cours
+  renvoyé ensuite (nouvelle installation abonnée, pas de 402). Conservation : spec 028, note du 2026-12-11 (S-10).
 - S-11 Drapeaux `-uitest` (iOS) et `-demo` (Watch) sous `#if DEBUG`, transport IA simulé hors du binaire Release.
+  Fait le 2026-12-11 : `-uitest` (`AppModel.live`), `-demo` et la journée de démo (`WatchStore`),
+  `UITestAITransport` sous `#if DEBUG` ; symbole absent du binaire Release (vérifié `nm`). UI tests en Debug.
 - S-12 Android : icône adaptative (`mipmap-anydpi-v26`) et icône 512 px ; `dataExtractionRules` excluant
   `backend` et `subscription` ; alarmes exactes : renvoi vers le réglage ou permission retirée.
+  Fait le 2026-12-11 : icône adaptative (avant, fond, monochrome) et petite icône des notifications tirées de
+  l'icône iOS (`tools/icon/draw_android.py`), `android/store/icon-512.png` ; règles de sauvegarde et de
+  transfert excluant `backend` et `subscription` ; réglage « Alarmes et rappels » proposé dans Réglages →
+  Notifications, rappels reprogrammés à l'autorisation (spec 030). Non vérifié sur appareil.
 - S-13 iOS : `NSPhotoLibraryAddUsageDescription` (5 langues) ; plus de `fatalError` si la base ne s'ouvre pas
   (écran d'erreur, export possible) ; sources des formules visibles (règle 1.4.1).
+  Fait le 2026-12-11 : texte Photos (cartes de partage, 5 langues) ; `StoreErrorView` si la base ne s'ouvre pas
+  (réessayer, export du fichier brut, réinitialiser après confirmation) ; carte « Sources » sous le calcul des
+  cibles : Mifflin-St Jeor 1990, Compendium 2011 (MET), ISSN 2017 (protéines), Ciqual 2025 ; facteurs
+  d'activité, lipides et planchers présentés comme choix de l'app.
 - S-14 Quotas de production arrêtés (spec 022, 023 ; spec 017 « À décider »).
 - S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
   Room 1 → 2, parcours d'achat avec le fichier StoreKit.
@@ -54,6 +69,9 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 - S-23 Accessibilité : libellés des icônes, tailles de police fixes réduites.
 - S-24 iOS : `Shreddish.storekit` hors du bundle Release, `NSAllowsLocalNetworking` en Debug seulement, écran de
   lancement coloré, version marketing.
+  Fait le 2026-12-11 (en partie) : `Shreddish.storekit` exclu en Release (`EXCLUDED_SOURCE_FILE_NAMES`),
+  `NSAppTransportSecurity` retiré de l'Info.plist Release (script « ATS Release »). Restent écran de lancement
+  et version marketing.
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
 

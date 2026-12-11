@@ -17,4 +17,6 @@
     <string name="android_subscribed_since">Suscrito desde el</string>
     <string name="android_auto_renewal">Renovación automática</string>
     <string name="android_scanner_unavailable">Lector de códigos de barras no disponible: busca el alimento en la tabla o introdúcelo.</string>
+    <string name="android_exact_alarms_title">Recordatorios a la hora exacta</string>
+    <string name="android_exact_alarms_footer">Sin el permiso «Alarmas y recordatorios», Android puede retrasar tus recordatorios unos minutos.</string>
 </resources>

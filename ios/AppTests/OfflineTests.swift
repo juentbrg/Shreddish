@@ -6,7 +6,7 @@ import Testing
 /// Hors ligne (spec 017, FR-1702) : action IA mise en attente puis relancée.
 @MainActor
 struct OfflineTests {
-    @Test func offlineActionIsKeptAndResumed() async {
+    @Test func offlineActionIsKeptAndResumed() async throws {
         AIConsent.grant()
         let model = AppModel(clock: SystemClock(), keyStore: InMemoryKeyStore(key: "sk"), transport: UITestAITransport(), isUITest: true)
         var calls = 0
@@ -21,14 +21,14 @@ struct OfflineTests {
         #expect(model.pending != nil)
         #expect(model.warningMessage?.contains("Hors ligne") == true)
         model.network.isOnline = true
-        let container = ModelContainerFactory.make(inMemory: true)
+        let container = try ModelContainerFactory.make(inMemory: true)
         await model.resumePending(in: container.mainContext)
         #expect(calls == 2)
         #expect(model.pending == nil)
     }
 
     /// Action décrite : gardée dans la file persistante, rejouée au retour, abandonnée si sa cible a disparu.
-    @Test func describedOfflineActionSurvivesAndIsDroppedWhenItsTargetIsGone() async {
+    @Test func describedOfflineActionSurvivesAndIsDroppedWhenItsTargetIsGone() async throws {
         AIConsent.grant()
         let model = AppModel(clock: SystemClock(), keyStore: InMemoryKeyStore(key: "sk"), transport: UITestAITransport(), isUITest: true)
         model.pendingQueue.removeAll()
@@ -40,7 +40,7 @@ struct OfflineTests {
         #expect(model.pending == nil)
         #expect(PendingAIQueue(suite: "uitest-pending").requests.map(\.action) == [queued])
         model.network.isOnline = true
-        let container = ModelContainerFactory.make(inMemory: true)
+        let container = try ModelContainerFactory.make(inMemory: true)
         await model.resumePending(in: container.mainContext)
         #expect(model.pendingQueue.isEmpty)
         #expect(model.errorMessage == nil)

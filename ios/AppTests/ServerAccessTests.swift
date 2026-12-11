@@ -56,6 +56,23 @@ struct ServerAccessTests {
         #expect(stub.paths == ["/v1/installs", "/v1/quota/consume", "/v1/ai/responses"])
     }
 
+    /// « Supprimer toutes mes données » (spec 032 S-10) : jeton effacé même hors réseau, aucun nouvel enregistrement.
+    @Test func erasingDeletesTheInstallAndForgetsTheToken() async {
+        let stub = ServerStub(["/v1/installs/me": [(204, "")]])
+        let tokens = InMemoryInstallTokenStore(token: "tok")
+        await ServerAccess(baseURL: url, transport: stub, tokens: tokens).eraseInstall()
+        #expect(stub.requests.first?.httpMethod == "DELETE")
+        #expect(stub.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(tokens.read() == nil)
+
+        let offline = ServerStub([:])
+        let stale = InMemoryInstallTokenStore(token: "tok")
+        await ServerAccess(baseURL: url, transport: offline, tokens: stale).eraseInstall()
+        #expect(stale.read() == nil)
+        await ServerAccess(baseURL: url, transport: offline, tokens: stale).eraseInstall()
+        #expect(offline.paths == ["/v1/installs/me"])
+    }
+
     @Test func serverRefusalsAreReadable() async {
         let cases: [((Int, String), AIError)] = [
             ((402, Self.failure("subscription_required")), .accessRequired),

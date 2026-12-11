@@ -15,8 +15,10 @@ final class WatchStore: NSObject {
         if let data = UserDefaults.standard.data(forKey: Self.cacheKey) {
             day = try? JSONDecoder().decode(WatchDay.self, from: data)
         }
-        // Journée de démonstration (captures, simulateur sans iPhone).
+        // Journée de démonstration (captures, simulateur sans iPhone) ; Debug seulement (spec 032 S-11).
+        #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demo") { day = Self.demo }
+        #endif
         session?.delegate = self
         session?.activate()
     }
@@ -28,6 +30,7 @@ final class WatchStore: NSObject {
         return day.dayKey == (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
     }
 
+    #if DEBUG
     static var demo: WatchDay {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: .now)
         let key = (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
@@ -45,6 +48,7 @@ final class WatchStore: NSObject {
             weighedToday: false, updatedAt: .now
         )
     }
+    #endif
 
     func setStatus(_ meal: WatchDay.Meal, _ status: String) {
         let newStatus = meal.status == status ? "planned" : status

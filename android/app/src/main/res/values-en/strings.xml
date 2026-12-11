@@ -17,4 +17,6 @@
     <string name="android_subscribed_since">Subscribed since</string>
     <string name="android_auto_renewal">Auto-renewal</string>
     <string name="android_scanner_unavailable">Barcode scanner unavailable: search the table or enter the food yourself.</string>
+    <string name="android_exact_alarms_title">Reminders on time</string>
+    <string name="android_exact_alarms_footer">Without the “Alarms &amp; reminders” permission, Android may deliver your reminders a few minutes late.</string>
 </resources>

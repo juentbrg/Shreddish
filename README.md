@@ -68,9 +68,9 @@ cd backend && cargo run                          # http://127.0.0.1:8080, migrat
 cargo test                                       # intégration sur vrai Postgres (TEST_DATABASE_URL)
 ```
 
-Routes : `GET /health`, `POST /v1/installs`, `GET /v1/quota`, `POST /v1/quota/consume` (`{"kind": "week" |
-"meal" | "day" | "recipe"}`, renvoie un ticket), `POST /v1/entitlements/verify` (dev : `{"proof":
-"dev-subscription:7"}`), `POST /v1/ai/responses` (en-tête `X-Shreddish-Ticket`, corps Responses API : seuls
+Routes : `GET /health`, `POST /v1/installs`, `DELETE /v1/installs/me` (« Supprimer toutes mes données »),
+`GET /v1/quota`, `POST /v1/quota/consume` (`{"kind": "week" | "meal" | "day" | "recipe"}`, renvoie un ticket),
+`POST /v1/entitlements/verify` (dev : `{"proof": "dev-subscription:7"}`), `POST /v1/ai/responses` (en-tête `X-Shreddish-Ticket`, corps Responses API : seuls
 `input`, `text.format`, `stream` sont repris ; consignes système du serveur, `backend/prompts/` ; entrée limitée
 aux clés que l'app envoie, `backend/prompts/input_keys.json`).
 Prompts ou entrées modifiés dans l'app : `SHREDDISH_WRITE_PROMPTS=1 swift test --package-path

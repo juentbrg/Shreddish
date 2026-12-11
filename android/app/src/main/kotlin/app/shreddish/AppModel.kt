@@ -391,6 +391,14 @@ class AppModel(private val context: Context, private val database: ShreddishData
             app.shreddish.data.PlanHackStore.clear()
             app.shreddish.data.ManualStockStore.clear()
             _state.value = AIState()
+            // Serveur (spec 032 S-10) : jeton, fin d'accès, preuve envoyée et identifiant d'achat oubliés d'abord ;
+            // abonnement en cours renvoyé (nouvelle installation abonnée) ; ancienne installation supprimée au mieux,
+            // jamais bloquant hors réseau.
+            val oldToken = backend?.forgetInstall()
+            context.getSharedPreferences("backend", Context.MODE_PRIVATE).edit().clear().apply()
+            context.getSharedPreferences("subscription", Context.MODE_PRIVATE).edit().clear().apply()
+            launch { subscriptions.refresh() }
+            if (oldToken != null) backend?.deleteInstall(oldToken)
         }
     }
 

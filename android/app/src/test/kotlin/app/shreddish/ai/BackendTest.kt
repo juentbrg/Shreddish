@@ -192,4 +192,28 @@ class BackendTest {
         assertNull(access.end)
         server.socket.close()
     }
+
+    /** « Supprimer toutes mes données » (spec 032 S-10) : jeton et accès oubliés même hors réseau, jamais réenregistré. */
+    @Test
+    fun erasingDeletesTheInstallAndForgetsTokenAndAccess() = runBlocking {
+        val server = FakeServer { 204 to "" }
+        val tokens = MemoryTokens("tok")
+        val access = MemoryAccess(Instant.now().plusSeconds(3600))
+        val backend = Backend(server.url, tokens, access)
+        backend.forgetInstall()?.let { backend.deleteInstall(it) }
+        val request = server.requests.single()
+        assertEquals("DELETE" to "/v1/installs/me", request.method to request.path)
+        assertEquals("Bearer tok", request.headers["authorization"])
+        assertNull(tokens.token)
+        assertNull(access.end)
+        assertTrue(!backend.hasAccess())
+        assertNull(backend.forgetInstall())
+        assertEquals(1, server.requests.size)
+        server.socket.close()
+
+        val offline = MemoryTokens("tok")
+        val unreachable = Backend("http://127.0.0.1:1/", offline, MemoryAccess(), connectTimeoutMs = 500)
+        unreachable.forgetInstall()?.let { unreachable.deleteInstall(it) }
+        assertNull(offline.token)
+    }
 }

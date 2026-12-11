@@ -1,17 +1,26 @@
 package app.shreddish.ui.settings
 
+import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.shreddish.R
 import app.shreddish.notifications.NotificationSettings
 import app.shreddish.ui.FormSection
@@ -28,6 +37,12 @@ import app.shreddish.ui.theme.Theme
 fun NotificationsScreen(settings: NotificationSettings, allowed: Boolean, save: (NotificationSettings) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val s = settings
+    // « Alarmes et rappels » (Android 12+) relu au retour des réglages ; refusé : rappels possiblement décalés.
+    var exactAllowed by remember { mutableStateOf(canScheduleExact(context)) }
+    LifecycleResumeEffect(Unit) {
+        exactAllowed = canScheduleExact(context)
+        onPauseOrDispose { }
+    }
     PushedScreen(stringResource(R.string.notifications), back) {
         PageHero(
             Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk,
@@ -39,6 +54,15 @@ fun NotificationsScreen(settings: NotificationSettings, allowed: Boolean, save: 
                 TextButton(onClick = {
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
+            }
+        }
+        if (allowed && !exactAllowed && s.anyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            FormSection(stringResource(R.string.android_exact_alarms_title), stringResource(R.string.android_exact_alarms_footer)) {
+                TextButton(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }, Modifier.testTag("exactAlarms")) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
             }
         }
         FormSection(stringResource(R.string.repas_12ab)) {
@@ -72,3 +96,6 @@ private fun Reminder(title: String, toggle: String, enabled: Boolean, minutes: I
         }
     }
 }
+
+private fun canScheduleExact(context: Context) =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()

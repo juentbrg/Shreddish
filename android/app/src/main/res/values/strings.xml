@@ -17,4 +17,6 @@
     <string name="android_subscribed_since">Abonné depuis le</string>
     <string name="android_auto_renewal">Renouvellement automatique</string>
     <string name="android_scanner_unavailable">Lecteur de code-barres indisponible\u00A0: cherche l\'aliment dans la table ou saisis-le.</string>
+    <string name="android_exact_alarms_title">Rappels à l\'heure exacte</string>
+    <string name="android_exact_alarms_footer">Sans l\'autorisation «\u00A0Alarmes et rappels\u00A0», Android peut décaler tes rappels de quelques minutes.</string>
 </resources>

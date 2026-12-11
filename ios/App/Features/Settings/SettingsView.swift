@@ -277,6 +277,18 @@ extension SettingsView {
         model.warningMessage = nil
         model.undoableReplacement = nil
         model.selectedTab = .week
+        // Serveur (spec 032 S-10) : accès par code oublié, transaction à renvoyer, identifiant d'achat renouvelé ;
+        // installation supprimée au mieux (jamais bloquant hors réseau), jeton effacé du trousseau. Abonnement en
+        // cours renvoyé ensuite : nouvelle installation abonnée, pas de refus à la prochaine action IA.
+        model.subscriptions.setServerAccess(until: nil)
+        UserDefaults.standard.removeObject(forKey: EntitlementSync.lastSentKey)
+        UserDefaults.standard.removeObject(forKey: SubscriptionStore.accountTokenKey)
+        let server = model.server
+        let subscriptions = model.subscriptions
+        Task {
+            if let server { await server.eraseInstall() } else { KeychainInstallTokenStore().delete() }
+            await subscriptions.refresh()
+        }
         // Rappels des repas supprimés retirés.
         Task { await model.notifications.reschedule() }
     }

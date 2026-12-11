@@ -9,8 +9,10 @@
     <application
         android:name=".ShreddishApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Shreddish"
         android:supportsRtl="true"
         android:theme="@style/Theme.Shreddish">
@@ -32,6 +34,8 @@
                 <!-- Fuseau ou heure changés : rappels recalés sur l'heure locale (exemptés des limites de diffusion). -->
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <!-- « Alarmes et rappels » autorisé (Android 12+) : rappels repassés à l'heure exacte. -->
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
         <provider

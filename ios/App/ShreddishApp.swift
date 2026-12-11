@@ -5,15 +5,14 @@ import SwiftUI
 @main
 struct ShreddishApp: App {
     @State private var model: AppModel
-    private let container: ModelContainer
+    /// `nil` : base illisible, écran de reprise (spec 032 S-13).
+    @State private var container: ModelContainer?
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     init() {
         let model = AppModel.live()
         _model = State(initialValue: model)
-        container = ModelContainerFactory.make(inMemory: model.isUITest)
-        model.notifications.attach(model: model, container: container)
-        model.watch.attach(model: model, container: container)
+        _container = State(initialValue: Self.openStore(for: model))
         Theme.applyAppearance()
         // Catalogues Ciqual et prix chargés hors du fil principal (≈ 0,1 s), avant le premier calcul.
         Task.detached(priority: .utility) {
@@ -22,9 +21,24 @@ struct ShreddishApp: App {
         }
     }
 
+    /// Ouvre la base et y branche notifications et montre ; `nil` si elle ne s'ouvre pas.
+    @MainActor
+    private static func openStore(for model: AppModel) -> ModelContainer? {
+        guard let container = try? ModelContainerFactory.make(inMemory: model.isUITest) else { return nil }
+        model.notifications.attach(model: model, container: container)
+        model.watch.attach(model: model, container: container)
+        return container
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                if let container {
+                    RootView().modelContainer(container)
+                } else {
+                    StoreErrorView { container = Self.openStore(for: model) }
+                }
+            }
                 .environment(model)
                 .tint(Theme.accent)
                 .font(Theme.text())
@@ -38,6 +52,5 @@ struct ShreddishApp: App {
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { _, new in new.apply() }
         }
-        .modelContainer(container)
     }
 }

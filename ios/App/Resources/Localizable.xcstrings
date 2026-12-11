@@ -30490,6 +30490,398 @@
           }
         }
       }
+    },
+    "Impossible d'ouvrir tes données": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten konnten nicht geöffnet werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open your data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron abrir tus datos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aprire i tuoi dati"
+          }
+        }
+      }
+    },
+    "Tes repas, pesées et réglages n'ont pas pu être chargés. Réessaie ; si le problème persiste, exporte le fichier brut avant de réinitialiser.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Mahlzeiten, Wiegungen und Einstellungen konnten nicht geladen werden. Versuch es erneut; wenn das Problem bleibt, exportiere die Rohdatei, bevor du zurücksetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meals, weigh-ins and settings couldn't be loaded. Try again; if the problem persists, export the raw file before resetting."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cargar tus comidas, pesajes y ajustes. Vuelve a intentarlo; si el problema persiste, exporta el archivo sin procesar antes de restablecer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile caricare i tuoi pasti, pesate e impostazioni. Riprova; se il problema persiste, esporta il file grezzo prima di reimpostare."
+          }
+        }
+      }
+    },
+    "La réinitialisation a échoué.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen fehlgeschlagen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset failed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo restablecer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reimpostazione non riuscita."
+          }
+        }
+      }
+    },
+    "Exporter le fichier brut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohdatei exportieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export raw file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar el archivo sin procesar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta il file grezzo"
+          }
+        }
+      }
+    },
+    "Réinitialiser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reimposta"
+          }
+        }
+      }
+    },
+    "Réinitialiser les données ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten zurücksetzen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset your data?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restablecer los datos?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reimpostare i dati?"
+          }
+        }
+      }
+    },
+    "Repas, journal, pesées et réglages seront supprimés. Irréversible.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeiten, Tagebuch, Wiegungen und Einstellungen werden gelöscht. Nicht umkehrbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals, log, weigh-ins and settings will be deleted. This can't be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se borrarán comidas, diario, pesajes y ajustes. Irreversible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti, diario, pesate e impostazioni verranno eliminati. Irreversibile."
+          }
+        }
+      }
+    },
+    "Sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonti"
+          }
+        }
+      }
+    },
+    "Métabolisme de base : équation de Mifflin-St Jeor.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grundumsatz: Mifflin-St-Jeor-Formel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basal metabolic rate: Mifflin-St Jeor equation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metabolismo basal: ecuación de Mifflin-St Jeor."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metabolismo basale: equazione di Mifflin-St Jeor."
+          }
+        }
+      }
+    },
+    "Facteurs d'activité : multiplicateurs usuels du métabolisme de base, retenus par convention.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivitätsfaktoren: übliche Multiplikatoren des Grundumsatzes, nach Konvention gewählt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity factors: standard multipliers of basal metabolic rate, used by convention."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Factores de actividad: multiplicadores habituales del metabolismo basal, adoptados por convención."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fattori di attività: moltiplicatori abituali del metabolismo basale, adottati per convenzione."
+          }
+        }
+      }
+    },
+    "Sport : dépense nette (MET − 1) × poids × durée, d'après le Compendium des activités physiques.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sport: Nettoverbrauch (MET − 1) × Gewicht × Dauer, nach dem Compendium of Physical Activities."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercise: net expenditure (MET − 1) × weight × duration, based on the Compendium of Physical Activities."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deporte: gasto neto (MET − 1) × peso × duración, según el Compendio de actividades físicas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sport: dispendio netto (MET − 1) × peso × durata, secondo il Compendio delle attività fisiche."
+          }
+        }
+      }
+    },
+    "Protéines : 1,8 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein: standardmäßig 1,8 bis 2 g/kg, im für Sportler empfohlenen Bereich (1,4 bis 2 g/kg)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein: 1.8 to 2 g/kg by default, within the range recommended for athletes (1.4 to 2 g/kg)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteínas: de 1,8 a 2 g/kg por defecto, dentro del rango recomendado para deportistas (de 1,4 a 2 g/kg)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteine: da 1,8 a 2 g/kg di default, nell'intervallo consigliato agli sportivi (da 1,4 a 2 g/kg)."
+          }
+        }
+      }
+    },
+    "Lipides, plancher calorique et écart selon l'objectif : choix de l'app, pas une norme publiée.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett, Kalorienuntergrenze und Anpassung je nach Ziel: Entscheidungen der App, keine veröffentlichte Norm."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat, calorie floor and goal adjustment: the app's own choices, not a published standard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grasas, mínimo calórico y ajuste según el objetivo: decisiones de la app, no una norma publicada."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grassi, soglia calorica minima e scarto in base all'obiettivo: scelte dell'app, non una norma pubblicata."
+          }
+        }
+      }
+    },
+    "Valeurs des aliments : table Ciqual 2025 de l'ANSES.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensmittelwerte: Ciqual-Tabelle 2025 der ANSES."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food values: ANSES Ciqual 2025 table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores de los alimentos: tabla Ciqual 2025 de la ANSES."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valori degli alimenti: tabella Ciqual 2025 dell'ANSES."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

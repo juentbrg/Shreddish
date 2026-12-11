@@ -98,9 +98,24 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
     automatique ne revient pas au retour dans l'app, mais 7 jours plus tard (FR-108). Saisies gardées :
     profil de l'accueil au « Retour » depuis les courses et à la rotation ; « Modifier mon profil » reprend le
     poids de « Recalculer mes cibles » au lieu de le remettre à l'ancien à l'enregistrement.
-- Stockage du jeton d'installation : Keystore (EncryptedSharedPreferences), jamais sauvegardé dans le cloud.
+  - 2026-12-11 (spec 032 S-12) : sans « Alarmes et rappels » (Android 12+), Réglages → Notifications montre
+    « Rappels à l'heure exacte » (décalage de quelques minutes possible) et ouvre le réglage de l'app ; état relu
+    au retour dans l'écran. Autorisation accordée : rappels reprogrammés (diffusion
+    `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, app fermée comprise). Jamais `USE_EXACT_ALARM`. Petite icône
+    des notifications : silhouette blanche dédiée (plus l'icône de l'app).
+  - 2026-12-11 : `lintDebug` vert : notification affichée seulement si `POST_NOTIFICATIONS` est accordée
+    (Android 13+) ; textes sans mot à traduire (« %@ · %@ », « € », « 0 ») générés `translatable="false"`.
+- Stockage du jeton d'installation : Keystore, jamais sauvegardé dans le cloud.
+  - 2026-12-11 (spec 032 S-12) : jeton chiffré (AES-GCM, clé Keystore non exportable) dans les préférences
+    `backend`, pas EncryptedSharedPreferences. Sauvegarde cloud désactivée (`allowBackup="false"`) ;
+    `dataExtractionRules` (Android 12+) et `fullBackupContent` (avant) excluent `backend` et `subscription` de la
+    sauvegarde et du transfert d'appareil à appareil, qui ignore `allowBackup` sur Android 12+. Le transfert
+    emporte encore la base Room, les photos et les autres préférences (choix : données de l'utilisateur).
 - Demande de note : Play In-App Review, mêmes conditions (5 jours suivis, 4 mois entre deux demandes).
 - Partage : image générée de la carte, feuille de partage Android.
+- Icône : adaptative (`mipmap-anydpi-v26`, avant, fond en dégradé, monochrome pour les icônes à thème),
+  tirée de l'icône iOS par `tools/icon/draw_android.py` (2026-12-11) ; icône Play 512 px dans `android/store/`.
+  `tools/icon/draw_icon.py` trace encore l'ancienne icône verte.
 - Clé OpenAI de développement : fournie au build comme sur iOS (spec 009), jusqu'au branchement du serveur.
   Mis à jour le 2026-12-11 : serveur branché le 2026-12-04 (spec 031) ; release refusée sans `backend.url`, clé
   jamais embarquée en release.

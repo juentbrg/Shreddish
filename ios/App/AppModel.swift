@@ -155,6 +155,8 @@ final class AppModel {
     }
 
     static func live(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppModel {
+        // Spec 032 S-11 : `-uitest` sans effet en Release (transport simulé absent du binaire).
+        #if DEBUG
         if arguments.contains("-uitest") {
             AIConsent.defaults = UserDefaults(suiteName: "uitest") ?? .standard
             if !arguments.contains("-uitest-no-consent") { AIConsent.grant() } else { AIConsent.revoke() }
@@ -167,6 +169,7 @@ final class AppModel {
                 clock: SystemClock(), keyStore: InMemoryKeyStore(key: key), transport: UITestAITransport(), isUITest: true
             )
         }
+        #endif
         LegacyKeychain.deleteStoredKey()
         return AppModel(
             clock: SystemClock(), keyStore: BundledKeyStore(), transport: URLSessionTransport(),

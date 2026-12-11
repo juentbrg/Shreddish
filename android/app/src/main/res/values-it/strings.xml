@@ -17,4 +17,6 @@
     <string name="android_subscribed_since">Abbonato dal</string>
     <string name="android_auto_renewal">Rinnovo automatico</string>
     <string name="android_scanner_unavailable">Lettore di codici a barre non disponibile: cerca l\'alimento nella tabella o inseriscilo.</string>
+    <string name="android_exact_alarms_title">Promemoria all\'ora esatta</string>
+    <string name="android_exact_alarms_footer">Senza l\'autorizzazione «Sveglie e promemoria», Android può ritardare i tuoi promemoria di qualche minuto.</string>
 </resources>

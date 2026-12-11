@@ -17,4 +17,6 @@
     <string name="android_subscribed_since">Abonniert seit</string>
     <string name="android_auto_renewal">Automatische Verlängerung</string>
     <string name="android_scanner_unavailable">Barcode-Scanner nicht verfügbar: Such das Lebensmittel in der Tabelle oder gib es selbst ein.</string>
+    <string name="android_exact_alarms_title">Erinnerungen pünktlich</string>
+    <string name="android_exact_alarms_footer">Ohne die Berechtigung „Wecker und Erinnerungen“ kann Android deine Erinnerungen um einige Minuten verschieben.</string>
 </resources>

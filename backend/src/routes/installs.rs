@@ -1,12 +1,13 @@
-//! Enregistrement d'une installation (spec 022 FR-2201).
+//! Enregistrement d'une installation (spec 022 FR-2201) et suppression à la demande de l'app (spec 032 S-10).
 
 use axum::body::Bytes;
 use axum::extract::State;
-use axum::http::StatusCode;
-use axum::routing::post;
+use axum::http::header::AUTHORIZATION;
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::{delete, post};
 use axum::{Json, Router};
 use chrono::Utc;
-use sea_orm::{ActiveModelTrait, Set};
+use sea_orm::{ActiveModelTrait, ConnectionTrait, Set, Statement, TransactionTrait};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -29,7 +30,9 @@ struct RegisterRequest {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/v1/installs", post(register))
+    Router::new()
+        .route("/v1/installs", post(register))
+        .route("/v1/installs/me", delete(erase))
 }
 
 async fn register(
@@ -68,4 +71,44 @@ async fn register(
             token,
         }),
     ))
+}
+
+/// « Supprimer toutes mes données » (spec 032 S-10) : l'installation part avec ses compteurs, tickets, liaison
+/// d'abonnement et accès offerts (cascade). Gardés, sans elle : l'abonnement et ses événements (25 mois après
+/// sa fin, comptabilité, spec 028 FR-2815) ; un code d'invitation activé, dont l'accès prend fin maintenant
+/// (effacé 25 mois après, comme tout code échu). Jeton inconnu (déjà supprimée) : 204, rejouable sans erreur.
+/// Installation révoquée : supprimée aussi. Aucune ligne au journal du back-office (il ne garderait que
+/// l'identifiant effacé).
+async fn erase(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<StatusCode> {
+    let token = headers
+        .get(AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .filter(|token| !token.is_empty())
+        .ok_or(AppError::Unauthenticated)?;
+    let sql = |sql: &str, values: Vec<sea_orm::Value>| {
+        Statement::from_sql_and_values(state.db.get_database_backend(), sql, values)
+    };
+    let txn = state.db.begin().await?;
+    let Some(row) = txn
+        .query_one(sql(
+            "SELECT id FROM installs WHERE token_hash = $1 FOR UPDATE",
+            vec![token_hash(token).into()],
+        ))
+        .await?
+    else {
+        txn.rollback().await?;
+        return Ok(StatusCode::NO_CONTENT);
+    };
+    let id: Uuid = row.try_get("", "id")?;
+    txn.execute(sql(
+        "UPDATE invites SET access_until = now() WHERE install_id = $1 AND access_until > now()",
+        vec![id.into()],
+    ))
+    .await?;
+    txn.execute(sql("DELETE FROM installs WHERE id = $1", vec![id.into()]))
+        .await?;
+    txn.commit().await?;
+    tracing::info!("installation supprimée à la demande de l'app");
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -221,7 +221,11 @@ val iosStrings by tasks.registering {
                     else -> continue
                 }
                 val (text, literal) = checked(folder, value)
-                lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}>$text</string>"
+                // Texte sans mot à traduire (« %@ · %@ », « 0 », « € », « %lld kcal ») et jamais traduit : non traduisible
+                // pour lint (MissingTranslation), affiché tel quel dans toutes les langues.
+                val neutral = language == "fr" && languages.values.none { it != "fr" && localization(key, it) != null } &&
+                    args.replace(key, "").replace("kcal", "").none { it.isLetter() }
+                lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}${if (neutral) " translatable=\"false\"" else ""}>$text</string>"
             }
             lines += "</resources>"
             val dir = out.get().asFile.resolve(folder).apply { mkdirs() }

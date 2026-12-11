@@ -182,3 +182,61 @@ struct CalculationLadder: View {
         return "\(rounded < 0 ? "−" : "+") \(Format.number(abs(rounded), digits: 0))"
     }
 }
+
+/// Sources des formules utilisées par le calcul (règle App Store 1.4.1, spec 032 S-13). Ne citer que ce que fait
+/// `NutritionCalculator` : Mifflin-St Jeor, MET nets, protéines par défaut ; le reste est un choix de l'app.
+struct CalculationSources: View {
+    @State private var expanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 12) {
+                source(
+                    "Métabolisme de base : équation de Mifflin-St Jeor.",
+                    citation: "Mifflin MD, St Jeor ST et al. Am J Clin Nutr 1990;51(2):241-247.",
+                    url: "https://doi.org/10.1093/ajcn/51.2.241"
+                )
+                source("Facteurs d'activité : multiplicateurs usuels du métabolisme de base, retenus par convention.")
+                source(
+                    "Sport : dépense nette (MET − 1) × poids × durée, d'après le Compendium des activités physiques.",
+                    citation: "Ainsworth BE et al. Med Sci Sports Exerc 2011;43(8):1575-1581.",
+                    url: "https://doi.org/10.1249/MSS.0b013e31821ece12"
+                )
+                source(
+                    "Protéines : 1,8 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).",
+                    citation: "Jäger R et al. ISSN position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.",
+                    url: "https://doi.org/10.1186/s12970-017-0177-8"
+                )
+                source("Lipides, plancher calorique et écart selon l'objectif : choix de l'app, pas une norme publiée.")
+                source(
+                    "Valeurs des aliments : table Ciqual 2025 de l'ANSES.",
+                    citation: "ciqual.anses.fr",
+                    url: "https://ciqual.anses.fr"
+                )
+            }
+            .padding(.top, 10)
+        } label: {
+            Text("Sources").font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
+        }
+        .tint(Theme.ink)
+        .accessibilityIdentifier("calculationSources")
+        .card(padding: 16, radius: 22)
+    }
+
+    private func source(_ text: LocalizedStringKey, citation: String? = nil, url: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(text)
+                .font(Theme.text(.footnote))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let citation, let url, let link = URL(string: url) {
+                Link(destination: link) {
+                    Text(verbatim: citation)
+                        .font(Theme.text(.caption))
+                        .multilineTextAlignment(.leading)
+                }
+                .foregroundStyle(Theme.accent)
+            }
+        }
+    }
+}

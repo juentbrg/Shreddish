@@ -93,12 +93,14 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         # Serveur de dev sur le réseau local (BACKEND_URL en HTTP, Debug) ; Internet reste en HTTPS.
+        # Retiré du build Release par le script « ATS Release » (spec 032 S-24).
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSRemindersFullAccessUsageDescription: "Ajouter ta liste de courses dans Rappels, quand tu le demandes."
         NSCameraUsageDescription: "Scanner le code-barres d'un aliment pour l'ajouter au journal."
         NSHealthShareUsageDescription: "Lire ton poids et ta dépense active pour affiner tes cibles, si tu actives Apple Santé."
         NSHealthUpdateUsageDescription: "Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives."
+        NSPhotoLibraryAddUsageDescription: "Enregistrer tes cartes de partage dans Photos, quand tu le demandes."
         # Vide sauf si Config/Secrets.xcconfig la définit (spec 009).
         ShreddishOpenAIKey: $(OPENAI_API_KEY)
         # Backend (spec 028, 031) : vide = mode clé, preuves d'achat non envoyées (Config/Secrets.example.xcconfig).
@@ -109,6 +111,21 @@ targets:
         PRODUCT_NAME: Shreddish
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        # Spec 032 S-24 : fichier StoreKit local (schéma Run et AppTests, en Debug) hors du bundle Release.
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: Shreddish.storekit
+    postBuildScripts:
+      # Spec 032 S-24 : NSAllowsLocalNetworking (serveur de dev en HTTP) réservé au Debug.
+      - name: ATS Release
+        basedOnDependencyAnalysis: false
+        # Entrée : force le passage après la copie de l'Info.plist dans l'app.
+        inputFiles:
+          - "$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)"
+        script: |
+          if [ "${CONFIGURATION}" = "Release" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "${TARGET_BUILD_DIR}/${INFOPLIST_PATH}" 2>/dev/null || true
+          fi
     preBuildScripts:
       # Spec 031 FR-3109 : un build branché sur le serveur n'embarque jamais de clé OpenAI.
       - name: Clé ou serveur
