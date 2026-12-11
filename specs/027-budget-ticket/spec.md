@@ -27,6 +27,13 @@ dans le prompt.
   iOS / Android (`BudgetReduction`, `shared/golden/budget.json`).
 - FR-2703b Encore au-dessus du plafond : l'avertissement (pleine largeur) propose « Réduire le coût », même
   reprise sur le planning enregistré, repas mangés ou sautés gardés.
+  - 2026-12-08 : avertissement et « Réduire le coût » rattachés au planning qui les a déclenchés (plus au planning
+    affiché), ce planning affiché à la fin de la génération. Jours avant aujourd'hui figés comme les repas cochés
+    (`BudgetReduction.isReplaceable`, iOS et Android) ; statut et nom de chaque repas relus juste avant son
+    remplacement (coché ou modifié pendant les appels : gardé).
+  - 2026-12-08 : le planning généré est affiché pour toute alerte qui le concerne (budget, allergène, jour hors
+    cible, macros estimées), pas seulement le budget, sinon l'alerte n'était visible nulle part ; sans alerte, la
+    semaine affichée ne bouge pas (`alertPlanID` iOS, `alertPlanId` Android).
 - FR-2707 Repères de prix (`BudgetGuide`) tirés du catalogue : sources de protéines (au moins 7 g pour 100 g et
   un quart des kcal ; boissons et aides culinaires écartées) avec leur prix pour 100 g de protéines mangées,
   hors produits exclus, allergies et régimes ; coût minimum d'un jour pour les cibles (protéines par les 4
@@ -147,8 +154,11 @@ dans le prompt.
   dans le plafond » (ambre), avertissement « courses estimées à X, dont Y de stock pour les semaines suivantes : ce qui
   est mangé reste sous le plafond de Z », pas d'alerte rouge ni de « Réduire le coût ». Hors champ : viande fraîche
   prévue loin du jour des courses (contrôle du planning, pas du stock).
-  Suivi du stock (2026-12-01) : carte « Ton stock, déduit de la liste » dans l'onglet Courses, article, quantité et
-  « Bon jusqu'au … » (« Se garde encore longtemps » au-delà de 60 jours). Seuls les articles cochés passent au stock.
+  Suivi du stock (2026-12-01) : article, quantité et « Bon jusqu'au … » (« Se garde encore longtemps » au-delà de
+  60 jours), sur la page « Gérer mon stock » (FR-2725). Seuls les articles cochés passent au stock.
+  Onglet Courses (2026-12-07) : la carte « Ton stock, déduit de la liste » (doublon de la page) et l'icône en haut à
+  droite sont remplacées par un bouton « Mon stock » bien visible sous le budget (« N produits déduits de la liste »,
+  sinon « Ajoute ce que tu as déjà : il sort de la liste. »), aussi sur la liste vide.
 - FR-2724 Vrac (2026-12-01) : produit vendu aussi en vrac (`loose` dans `tools/prices/foods.json` : poids d'une pièce,
   baisse du prix au kg en filet ; `prices.json`, 8e colonne). Pièces entières (marge de 0,15 pièce) au prix du
   catalogue, sauf si le filet ou le sachet coûte moins ; reste d'une pièce entamée ni stock ni perte. Ligne :
@@ -169,11 +179,51 @@ dans le prompt.
   prise dans le stock : un reste était redéduit chaque semaine). Stock envoyé à l'IA dans `ingredients_to_use`
   (à utiliser en priorité) avec les ingrédients déclarés, déduit des courses une seule fois ; il remplace la question
   « Des ingrédients à écouler ? » de « Planifier » (carte « Ton stock » et lien vers la page ; la régénération d'un
-  jour garde sa saisie). Repas sautés : leurs ingrédients restent en stock. Page redessinée comme les courses : carte
+  jour garde sa saisie). 2026-12-08 : jour régénéré, stock envoyé aussi, en plus de la saisie du jour (iOS ne
+  l'envoyait pas, Android si) ; repas remplacé : ni stock ni saisie, sur les deux apps. Repas sautés : leurs ingrédients restent en stock. Page redessinée comme les courses : carte
   de tête (valeur, articles), cartes par rayon, menu « … » (Modifier, Je n'en ai plus), saisie en pastilles.
   Frais ou surgelé (2026-12-03) : produit frais au poids (ni pièce, ni déjà surgelé) ajouté « Surgelé » : nommé
   « … · surgelé », rangé sur la ligne surgelée (rayon surgelés, 8 mois, sachets 750 g ou 1 kg) ; frais par défaut.
   Sous la carte Surgelés de la page, le mot « surgelé » est omis (déjà dit par le rayon).
+  Corrections (2026-12-08) : un article corrigé (ajouté ou reste calculé) entre au début du planning affiché (au plus
+  tôt aujourd'hui), plus à son jour d'ajout d'origine : la quantité saisie est celle montrée, déjà diminuée des repas
+  d'avant, qui la consommaient une seconde fois. Un ajout entre toujours aujourd'hui. Quantité préremplie sans
+  séparateur de milliers et relue selon la langue (Android : « 1 500 g » bloquait l'enregistrement en français,
+  devenait 1,5 g en anglais). Article estimé corrigé sans changer la quantité : reste « ~ ». « Ne tient pas jusqu'à
+  la fin du planning » : seulement les articles ajoutés encore là et bons au début de la période (repas d'avant
+  déduits) qui ne tiennent pas jusqu'à sa fin, plus ceux déjà mangés ni ceux qui tiennent. iOS : valeur du stock
+  convertie une seule fois dans la devise de l'utilisateur.
+- FR-2727 Lignes cochées = achats (2026-12-08) : une ligne cochée est un achat réel. Elle survit à la reconstruction
+  de la liste (repas mangés ou sautés, repas remplacé, foyer, prix, rouverture), avec sa quantité, ses paquets et son
+  prix d'origine, même si ses repas ont disparu ; seules les lignes non cochées sont recalculées. Une ligne recalculée
+  de même clé ne garde que ce que les paquets cochés ne couvrent pas (repas ajouté ou agrandi après l'achat) : ligne
+  complémentaire non cochée, quantité et prix de ce complément ; sinon elle disparaît. « Déjà chez toi » coché (0)
+  ne couvre qu'une ligne à 0. Article coché sous une ancienne clé (spec 020) : rattaché à sa clé actuelle. Décocher
+  (ou « Tout décocher ») rend la ligne au calcul. Avant, les coches étaient gardées par clé sur les seules lignes
+  recalculées depuis les repas prévus : au fil de la semaine, les lignes cochées sortaient de la liste, et la
+  validation automatique de fin de semaine figeait une liste presque vide (5 restes reportés avant, 0 après dans la
+  semaine type). Pas de champ de schéma : `isChecked`, `totalQuantity` et `costEUR` portent l'achat, les paquets se
+  déduisent de la quantité. « Valider les courses » dès que toutes les lignes à acheter sont cochées (« Déjà chez
+  toi » non exigé) ; liste validée non modifiable (coches figées). « Rouvrir » demande confirmation et garde les
+  coches. Limite connue : la couverture d'un achat est comparée aux seuls repas encore prévus, la part déjà mangée
+  depuis l'achat n'est pas retranchée.
+- FR-2728 Le stock baisse quand on mange (2026-12-08) : la page « Gérer mon stock » et le compteur du bouton « Mon
+  stock » montrent le stock entrant du planning moins ce qu'ont pris ses repas marqués mangés (part mangée d'un repas
+  mangé en partie), produit par produit, même clé d'achat et même part comestible que le report ; produit épuisé
+  retiré. Ni à la génération, ni pour un repas prévu ou sauté. Calcul dérivé, rien d'enregistré : un repas décoché
+  rend sa part. Report au planning suivant inchangé (tous les repas non sautés y comptent déjà), sans double compte.
+  Corriger un article repart de la quantité montrée : la part déjà prise par les repas mangés y est rajoutée à
+  l'enregistrement, pour ne pas la retirer deux fois. Avant, la page montrait le stock entrant, qui ne descendait
+  jamais en cours de semaine. Limite : un article ajouté en cours de semaine compte aussi les repas mangés avant son
+  ajout (comme au report). La liste de courses déduit toujours le stock entrant des repas restants.
+- FR-2726 Viande à la coupe (2026-12-07) : filet et cuisses de poulet, escalopes de dinde, steak de bœuf, filet
+  mignon, rôti ou côtes de porc (`weighed` dans `tools/prices/foods.json`, 9e colonne de `prices.json`). Achetés au
+  poids, sans barquette ni reste (formats du catalogue gardés pour estimer le stock), jamais sur la ligne surgelée,
+  même si un repas dit « surgelé » ou « congelé ». Dans « Gérer mon stock », l'option devient « Congelé » (congelé à
+  la maison) : article nommé « … · congelé » (l'IA sait qu'il faut le décongeler), sur la ligne du frais, déduit des
+  courses, 8 mois de conservation ; le reste s'achète frais. Achat malin vers un produit à la coupe (filet mignon vers
+  rôti) : au poids aussi ; poulet entier, haché, jambon, poisson inchangés. Article déjà enregistré « Surgelé » sur
+  ces viandes : relu comme congelé ; liste non validée recalculée à l'affichage (clés changées).
 - FR-2704 Barre du budget : zone de tolérance du budget au plafond, repère entre les deux ; plein = mangé
   cette semaine, clair jusqu'au ticket = stock pour la suite ; couleur selon le montant comparé (vert dans
   le budget, ambre dans la tolérance, rouge au-delà).

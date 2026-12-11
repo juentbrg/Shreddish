@@ -40,6 +40,17 @@ fun clockMinutes(time: String?): Int? {
     return hours * 60 + minutes
 }
 
+/**
+ * Ordre des repas dans la journée (portage de `MealOrder`, `shared/fixtures/meal_order.json`) : heure prévue, sinon
+ * heure habituelle du moment ; rang d'origine à égalité.
+ */
+object MealOrder {
+    fun minutes(time: String?, type: MealType) = clockMinutes(time) ?: type.typicalMinutes
+
+    fun <T> sorted(meals: List<T>, time: (T) -> String?, type: (T) -> MealType, order: (T) -> Int): List<T> =
+        meals.sortedWith(compareBy<T>({ minutes(time(it), type(it)) }, { order(it) }))
+}
+
 fun clockText(minutes: Int) = String.format(Locale.ROOT, "%02d:%02d", minutes / 60 % 24, minutes % 60)
 
 /** Rayon déduit du nom quand un mot-clé ne laisse pas de doute (portage de `AisleClassifier`). */

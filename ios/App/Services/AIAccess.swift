@@ -161,21 +161,32 @@ actor ServerAccess: AIAccessProvider {
         }
     }
 
-    /// Refus du serveur traduit (FR-3110) : code d'erreur du corps `{"error": {"code"}}`.
+    /// Refus du serveur traduit (FR-3110) : code d'erreur du corps `{"error": {"code"}}`. Même table qu'Android
+    /// (`BackendProtocol.check`) : le code l'emporte, le statut seul sinon (proxy en panne, corps illisible).
     static func error(status: Int, body: Data?) -> AIError {
-        let code = body.flatMap { try? JSONDecoder().decode(ErrorBody.self, from: $0) }?.error.code
-        switch (status, code) {
-        case (402, _): return .accessRequired
-        case (429, "quota_exceeded"): return .quotaExceeded
-        case (429, "rate_limited"): return .rateLimited
-        case (504, _): return .timeout
+        let detail = body.flatMap { try? JSONDecoder().decode(ErrorBody.self, from: $0) }?.error
+        switch (status, detail?.code) {
+        case (402, _), (_, "subscription_required"): return .accessRequired
+        case (_, "quota_exceeded"): return .quotaExceeded(resetsAt: detail?.details?.resetsAt.flatMap(date))
+        case (_, "rate_limited"): return .rateLimited
+        case (504, _), (_, "upstream_timeout"): return .timeout
+        // Ticket refusé, périmé ou épuisé : l'action s'arrête, la suivante en reçoit un neuf.
+        case (_, "ticket_invalid"), (_, "ticket_expired"), (_, "ticket_exhausted"): return .serviceUnavailable
         // OpenAI en erreur : nouvel essai utile (Android : `Unavailable(502)`).
         case (502, _): return .server(status: status)
-        // Service coupé, ticket refusé, expiré ou épuisé, jeton refusé : aucun nouvel essai utile.
-        case (503, _), (401, _), (403, _), (410, _), (429, _): return .serviceUnavailable
+        // Service coupé, jeton refusé : aucun nouvel essai utile.
+        case (503, _), (401, _), (403, _), (410, _): return .serviceUnavailable
+        // 429 sans code connu (limiteur devant le serveur) : trop de demandes.
+        case (429, _): return .rateLimited
         case (500..., _): return .server(status: status)
-        default: return .unexpected(code ?? "HTTP \(status)")
+        // Détail pour les journaux seulement (`AIError.userMessage` ne l'affiche pas).
+        default: return .unexpected(detail?.code ?? "HTTP \(status)")
         }
+    }
+
+    /// Date du serveur, fractions de seconde ignorées.
+    private static func date(_ text: String) -> Date? {
+        ISO8601DateFormatter().date(from: text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression))
     }
 
     private static let decoder: JSONDecoder = {
@@ -205,7 +216,15 @@ actor ServerAccess: AIAccessProvider {
         enum CodingKeys: String, CodingKey { case entitlement, expiresAt = "expires_at" }
     }
     private struct ErrorBody: Decodable {
-        struct Detail: Decodable { let code: String }
+        struct Detail: Decodable {
+            let code: String
+            let details: Details?
+        }
+        /// Quota atteint : remise à zéro (FR-3110).
+        struct Details: Decodable {
+            let resetsAt: String?
+            enum CodingKeys: String, CodingKey { case resetsAt = "resets_at" }
+        }
         let error: Detail
     }
 }
@@ -219,8 +238,8 @@ enum InviteError: Error, Equatable {
     var message: String {
         switch self {
         case .invalid: String(localized: "Code invalide ou déjà utilisé.")
-        case .tooManyAttempts: String(localized: "Trop d'essais : réessaie dans une heure.")
-        case .unreachable: String(localized: "Serveur injoignable : réessaie plus tard.")
+        case .tooManyAttempts: String(localized: "Trop de tentatives : réessaie dans une heure.")
+        case .unreachable: String(localized: "Connexion impossible : réessaie plus tard.")
         }
     }
 }

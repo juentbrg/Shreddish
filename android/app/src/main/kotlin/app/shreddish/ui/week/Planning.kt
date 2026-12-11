@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -133,10 +134,8 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
 fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<IngredientDTO>) -> Unit, back: () -> Unit) {
     var hasPantry by rememberSaveable { mutableStateOf(false) }
     var rows by remember { mutableStateOf(emptyList<PantryRow>()) }
-    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, actions = {
-        app.shreddish.ui.ToolbarTextButton(onClick = { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }, modifier = Modifier.testTag("confirmRegenerateDay")) {
-            Text(stringResource(R.string.regenerer), color = Theme.palette.accent)
-        }
+    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, closeIcon = true, actions = {
+        app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.regenerer), Modifier.testTag("confirmRegenerateDay")) { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }
     }) {
         Text(stringResource(R.string.seule_cette_journee_change), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         PantryQuestion(hasPantry, rows, suggestions, stringResource(R.string.pas_manges_ces_derniers_jours)) { on, list -> hasPantry = on; rows = list }
@@ -150,7 +149,7 @@ fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<Ingredien
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NewWeekScreen(
-    today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>, leftovers: List<IngredientDTO>,
+    today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
     budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null }, floorNote: suspend (Int) -> Double? = { null },
     offers: suspend (Int) -> Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? = { null },
@@ -295,7 +294,7 @@ fun RecipePicker(recipes: List<SavedRecipeEntity>, picked: Set<String>, onChange
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(stringResource(R.string.recettes_a_replacer), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
-            if (picked.isNotEmpty()) Text(stringResource(R.string.choisie_s_c4a0, picked.size), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            if (picked.isNotEmpty()) Text(pluralStringResource(R.plurals.choisies, picked.size, picked.size), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
         Text(stringResource(R.string.l_ia_les_place_dans_la_semaine), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         for (recipe in recipes) {

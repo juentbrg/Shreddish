@@ -15,7 +15,7 @@ struct PackagedFood: Equatable, Sendable {
 
 /// Recherche d'un produit par code-barres. Seul le code-barres est envoyé (spec 017, FR-1716).
 struct OpenFoodFactsClient: Sendable {
-    static let attribution = "Produits emballés : Open Food Facts (ODbL)."
+    static var attribution: String { String(localized: "Produits emballés : Open Food Facts (ODbL).") }
     let transport: any AITransport
 
     enum Failure: Error, Equatable {

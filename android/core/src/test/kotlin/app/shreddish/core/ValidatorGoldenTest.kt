@@ -75,8 +75,10 @@ class ValidatorGoldenTest {
 
     private fun sameMeal(a: MealDTO, b: MealDTO): Boolean {
         fun c(x: Double?, y: Double?) = if (x == null || y == null) x == y else abs(x - y) < 1e-9
+        // Étapes non comparées : jamais dans les réponses du jeu (vides), ni dans le fichier.
         return a.name == b.name && a.type == b.type && a.time == b.time && a.prepSessionRef == b.prepSessionRef &&
-            c(a.kcal, b.kcal) && c(a.costEur, b.costEur) && a.ingredients.size == b.ingredients.size &&
+            a.prepMinutes == b.prepMinutes && c(a.kcal, b.kcal) && c(a.proteinG, b.proteinG) && c(a.carbsG, b.carbsG) &&
+            c(a.fatG, b.fatG) && c(a.costEur, b.costEur) && a.ingredients.size == b.ingredients.size &&
             a.ingredients.zip(b.ingredients).all { (x, y) ->
                 x.name == y.name && x.unit == y.unit && x.aisle == y.aisle && c(x.quantity, y.quantity) && c(x.costEur, y.costEur) &&
                     c(x.unitPriceEur, y.unitPriceEur) && c(x.pieceG, y.pieceG)
@@ -125,5 +127,20 @@ class ValidatorGoldenTest {
             failures += check("cas $index repas", mealResult, c["meal_result"]!!.jsonObject) { have, want -> sameMeal(have, meal(want.jsonObject)) }
         }
         assertEquals(emptyList(), failures.take(8), "${failures.size} écarts")
+    }
+
+    /** Avertissements de budget avec stock gardé (FR-2723), absents de la validation seule. */
+    @Test
+    fun budgetWarnings() {
+        val failures = mutableListOf<String>()
+        Shared.json("golden/validation.json")["budget_warning_cases"]!!.jsonArray.forEachIndexed { index, item ->
+            val c = item.jsonObject
+            val constraints = GenerationConstraints(
+                MacroTotals(2200.0, 160.0, 240.0, 60.0), 4, 45, c.d("weekly_budget_eur")!!, c.d("budget_tolerance")!!, false, emptyList(), emptyList(),
+            )
+            val warnings = AIOutputValidator.budgetWarnings(c.d("cost_eur")!!, constraints, c.d("stock_eur")!!)
+            issues(warnings, c["warnings"]!!.jsonArray)?.let { failures += "budget $index : $it" }
+        }
+        assertEquals(emptyList(), failures)
     }
 }

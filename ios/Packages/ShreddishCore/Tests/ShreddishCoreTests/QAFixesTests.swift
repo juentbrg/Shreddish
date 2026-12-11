@@ -137,8 +137,10 @@ struct QAFixesTests {
         #expect(total() == remaining)
         #expect(plan.shoppingItems.allSatisfy { $0.isChecked })
 
+        // Rouverte : coches gardées, achats figés (FR-2727).
         ShoppingValidation.reopen(plan, in: context)
-        #expect(total() < remaining)
+        #expect(total() == remaining)
+        #expect(plan.shoppingItems.allSatisfy { $0.isChecked })
         #expect(!PlanStore.isShoppingValidated(plan, in: context))
     }
 

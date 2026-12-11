@@ -303,11 +303,32 @@ struct ShoppingListBuilderTests {
         filet.foodCode = 28204
         let plain = try #require(ShoppingListBuilder.build(from: [filet], accepted: []).first)
         #expect(plain.name == "Filet mignon de porc")
-        #expect(plain.costEur == 9.5) // 500 g à 19 €/kg
+        #expect(plain.costEur == 8.55) // à la coupe (FR-2726) : 450 g à 19 €/kg
         let line = try #require(ShoppingListBuilder.build(from: [filet], accepted: ["porc filet mignon"]).first)
         #expect(line.key == plain.key)
         #expect(line.name == "Rôti ou côtes de porc")
         #expect(line.totalQuantity == 500) // 450 g ÷ 0,9
         #expect(line.costEur == 3.49) // 500 g à 6,97 €/kg
+    }
+
+    /// FR-2727 : ligne cochée gardée ; complément seulement pour ce que les paquets achetés ne couvrent pas.
+    @Test func remainingKeepsOnlyWhatBoughtPacksDoNotCover() {
+        func pasta(_ quantity: Double) -> ShoppingLine {
+            ShoppingLine(key: "pates|g", name: "Pâtes", totalQuantity: quantity, unit: .g, aisle: .epicerie, costEur: 0)
+        }
+        let rice = ShoppingLine(key: "riz blanc|g", name: "Riz", totalQuantity: 300, unit: .g, aisle: .epicerie, costEur: 1.89)
+        // 450 g cochés : un paquet de 500 g, qui couvre encore 480 g.
+        #expect(ShoppingListBuilder.remaining([pasta(480), rice], bought: [pasta(450)]) == [rice])
+        // Besoin passé à 700 g : 200 g de plus, un paquet de 500 g à acheter.
+        let rest = ShoppingListBuilder.remaining([pasta(700)], bought: [pasta(450)])
+        #expect(rest.map(\.totalQuantity) == [200])
+        #expect(rest.first?.costEur == BudgetMath.cents(2.58 * 0.5))
+        // Repas mangés : plus rien à acheter, sans toucher aux achats.
+        #expect(ShoppingListBuilder.remaining([], bought: [pasta(450)]).isEmpty)
+        // Rien de coché : lignes telles quelles.
+        #expect(ShoppingListBuilder.remaining([pasta(700), rice], bought: []) == [pasta(700), rice])
+        // « Déjà chez toi » coché : couvre la ligne à 0, pas un besoin apparu ensuite.
+        #expect(ShoppingListBuilder.remaining([pasta(0)], bought: [pasta(0)]).isEmpty)
+        #expect(ShoppingListBuilder.remaining([pasta(200)], bought: [pasta(0)]).map(\.totalQuantity) == [200])
     }
 }

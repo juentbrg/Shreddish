@@ -1,5 +1,94 @@
 {
-  "about" : "AIOutputValidator (Swift) : semaine, premier jour, premier repas.",
+  "about" : "AIOutputValidator (Swift) : semaine, premier jour, premier repas ; avertissements de budget avec stock.",
+  "budget_warning_cases" : [
+    {
+      "budget_tolerance" : 0.10000000000000001,
+      "cost_eur" : 70,
+      "stock_eur" : 5,
+      "warnings" : [
+        {
+          "args" : [
+            70,
+            5,
+            66
+          ],
+          "case" : "weekStockOverCeiling"
+        }
+      ],
+      "weekly_budget_eur" : 60
+    },
+    {
+      "budget_tolerance" : 0.10000000000000001,
+      "cost_eur" : 70,
+      "stock_eur" : 2,
+      "warnings" : [
+        {
+          "args" : [
+            70,
+            66
+          ],
+          "case" : "weekOverBudget"
+        }
+      ],
+      "weekly_budget_eur" : 60
+    },
+    {
+      "budget_tolerance" : 0.10000000000000001,
+      "cost_eur" : 64,
+      "stock_eur" : 3,
+      "warnings" : [
+        {
+          "args" : [
+            64,
+            60
+          ],
+          "case" : "weekOverBudgetWithinTolerance"
+        }
+      ],
+      "weekly_budget_eur" : 60
+    },
+    {
+      "budget_tolerance" : 0.10000000000000001,
+      "cost_eur" : 55,
+      "stock_eur" : 10,
+      "warnings" : [
+
+      ],
+      "weekly_budget_eur" : 60
+    },
+    {
+      "budget_tolerance" : 0.10000000000000001,
+      "cost_eur" : 66.010000000000005,
+      "stock_eur" : 0.01,
+      "warnings" : [
+        {
+          "args" : [
+            66.010000000000005,
+            0.01,
+            66
+          ],
+          "case" : "weekStockOverCeiling"
+        }
+      ],
+      "weekly_budget_eur" : 60
+    },
+    {
+      "budget_tolerance" : 0.20000000000000001,
+      "cost_eur" : 80.400000000000006,
+      "stock_eur" : 21.370000000000001,
+      "warnings" : [
+        {
+          "args" : [
+            80.400000000000006,
+            21.370000000000001,
+            60
+          ],
+          "case" : "weekStockOverCeiling"
+        }
+      ],
+      "weekly_budget_eur" : 50
+    }
+  ],
   "cases" : [
     {
       "constraints" : {
@@ -175394,6 +175483,1073 @@
             "case" : "implausiblePrice"
           }
         ],
+        "warnings" : [
+
+        ]
+      }
+    },
+    {
+      "constraints" : {
+        "allergies" : [
+
+        ],
+        "batch_cooking" : false,
+        "budget_tolerance" : 0.10000000000000001,
+        "day_count" : 2,
+        "diets" : [
+
+        ],
+        "enforce_variety" : false,
+        "excluded_foods" : [
+
+        ],
+        "max_prep_minutes" : 45,
+        "meals_per_day" : 4,
+        "owned_supplements" : [
+
+        ],
+        "targets" : {
+          "carbs_g" : 240,
+          "fat_g" : 60,
+          "kcal" : 2200,
+          "protein_g" : 160
+        },
+        "weekly_budget_eur" : 30
+      },
+      "day_result" : {
+        "corrected" : [
+
+        ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "day_offset" : 0,
+          "meals" : [
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 40,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-0",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "breakfast"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 40,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-1",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 40,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-2",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "snack"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 40,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-3",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "dinner"
+            }
+          ]
+        },
+        "warnings" : [
+
+        ]
+      },
+      "meal_result" : {
+        "corrected" : [
+          {
+            "args" : [
+              "Plat ciblé 0-0"
+            ],
+            "case" : "mealTypeCorrected"
+          }
+        ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "carbs_g" : 60,
+          "cost_eur" : 40,
+          "fat_g" : 15,
+          "ingredients" : [
+            {
+              "aisle" : "epicerie",
+              "cost_eur" : 0.29999999999999999,
+              "name" : "Riz basmati",
+              "quantity" : 80,
+              "unit" : "g"
+            },
+            {
+              "aisle" : "viande_poisson",
+              "cost_eur" : 1.8,
+              "name" : "Blanc de poulet",
+              "quantity" : 150,
+              "unit" : "g"
+            }
+          ],
+          "kcal" : 535,
+          "name" : "Plat ciblé 0-0",
+          "prep_minutes" : 15,
+          "protein_g" : 40,
+          "type" : "dinner"
+        },
+        "warnings" : [
+
+        ]
+      },
+      "strict_prep_refs" : true,
+      "week" : {
+        "days" : [
+          {
+            "day_offset" : 0,
+            "meals" : [
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-0",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "breakfast"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-1",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "lunch"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-2",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "snack"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-3",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "dinner"
+              }
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "meals" : [
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-0",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "breakfast"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-1",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "lunch"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-2",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "snack"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 40,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-3",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "dinner"
+              }
+            ]
+          }
+        ],
+        "prep_sessions" : [
+
+        ]
+      },
+      "week_result" : {
+        "corrected" : [
+
+        ],
+        "fatal" : [
+          {
+            "args" : [
+              320
+            ],
+            "case" : "absurdCost"
+          }
+        ],
+        "warnings" : [
+
+        ]
+      }
+    },
+    {
+      "constraints" : {
+        "allergies" : [
+
+        ],
+        "batch_cooking" : false,
+        "budget_tolerance" : 0.10000000000000001,
+        "day_count" : 2,
+        "diets" : [
+
+        ],
+        "enforce_variety" : false,
+        "excluded_foods" : [
+
+        ],
+        "max_prep_minutes" : 45,
+        "meals_per_day" : 4,
+        "owned_supplements" : [
+          "whey"
+        ],
+        "targets" : {
+          "carbs_g" : 240,
+          "fat_g" : 60,
+          "kcal" : 2200,
+          "protein_g" : 160
+        },
+        "weekly_budget_eur" : 60
+      },
+      "day_result" : {
+        "corrected" : [
+          {
+            "args" : [
+              "Plat ciblé 0-2"
+            ],
+            "case" : "supplementCostCleared"
+          }
+        ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "day_offset" : 0,
+          "meals" : [
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 3,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-0",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "breakfast"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 3,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-1",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "lunch"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 1.8,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0,
+                  "name" : "Whey protéine vanille",
+                  "quantity" : 30,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-2",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "snack"
+            },
+            {
+              "carbs_g" : 60,
+              "cost_eur" : 3,
+              "fat_g" : 15,
+              "ingredients" : [
+                {
+                  "aisle" : "epicerie",
+                  "cost_eur" : 0.29999999999999999,
+                  "name" : "Riz basmati",
+                  "quantity" : 80,
+                  "unit" : "g"
+                },
+                {
+                  "aisle" : "viande_poisson",
+                  "cost_eur" : 1.8,
+                  "name" : "Blanc de poulet",
+                  "quantity" : 150,
+                  "unit" : "g"
+                }
+              ],
+              "kcal" : 535,
+              "name" : "Plat ciblé 0-3",
+              "prep_minutes" : 15,
+              "protein_g" : 40,
+              "type" : "dinner"
+            }
+          ]
+        },
+        "warnings" : [
+
+        ]
+      },
+      "meal_result" : {
+        "corrected" : [
+          {
+            "args" : [
+              "Plat ciblé 0-0"
+            ],
+            "case" : "mealTypeCorrected"
+          }
+        ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "carbs_g" : 60,
+          "cost_eur" : 3,
+          "fat_g" : 15,
+          "ingredients" : [
+            {
+              "aisle" : "epicerie",
+              "cost_eur" : 0.29999999999999999,
+              "name" : "Riz basmati",
+              "quantity" : 80,
+              "unit" : "g"
+            },
+            {
+              "aisle" : "viande_poisson",
+              "cost_eur" : 1.8,
+              "name" : "Blanc de poulet",
+              "quantity" : 150,
+              "unit" : "g"
+            }
+          ],
+          "kcal" : 535,
+          "name" : "Plat ciblé 0-0",
+          "prep_minutes" : 15,
+          "protein_g" : 40,
+          "type" : "dinner"
+        },
+        "warnings" : [
+
+        ]
+      },
+      "strict_prep_refs" : false,
+      "week" : {
+        "days" : [
+          {
+            "day_offset" : 0,
+            "meals" : [
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-0",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "breakfast"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-1",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "lunch"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 1.2,
+                    "name" : "Whey protéine vanille",
+                    "quantity" : 30,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-2",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "snack"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 0-3",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "dinner"
+              }
+            ]
+          },
+          {
+            "day_offset" : 1,
+            "meals" : [
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-0",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "breakfast"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-1",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "lunch"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 1.2,
+                    "name" : "Whey protéine vanille",
+                    "quantity" : 30,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-2",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "snack"
+              },
+              {
+                "carbs_g" : 60,
+                "cost_eur" : 3,
+                "fat_g" : 15,
+                "ingredients" : [
+                  {
+                    "aisle" : "epicerie",
+                    "cost_eur" : 0.29999999999999999,
+                    "name" : "Riz basmati",
+                    "quantity" : 80,
+                    "unit" : "g"
+                  },
+                  {
+                    "aisle" : "viande_poisson",
+                    "cost_eur" : 1.8,
+                    "name" : "Blanc de poulet",
+                    "quantity" : 150,
+                    "unit" : "g"
+                  }
+                ],
+                "kcal" : 535,
+                "name" : "Plat ciblé 1-3",
+                "prep_minutes" : 15,
+                "protein_g" : 40,
+                "type" : "dinner"
+              }
+            ]
+          }
+        ],
+        "prep_sessions" : [
+
+        ]
+      },
+      "week_result" : {
+        "corrected" : [
+          {
+            "args" : [
+              "Plat ciblé 0-2"
+            ],
+            "case" : "supplementCostCleared"
+          },
+          {
+            "args" : [
+              "Plat ciblé 1-2"
+            ],
+            "case" : "supplementCostCleared"
+          }
+        ],
+        "fatal" : [
+
+        ],
+        "sanitized" : {
+          "days" : [
+            {
+              "day_offset" : 0,
+              "meals" : [
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 0-0",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 0-1",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 1.8,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Whey protéine vanille",
+                      "quantity" : 30,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 0-2",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "snack"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 0-3",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "dinner"
+                }
+              ]
+            },
+            {
+              "day_offset" : 1,
+              "meals" : [
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 1-0",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "breakfast"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 1-1",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "lunch"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 1.8,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0,
+                      "name" : "Whey protéine vanille",
+                      "quantity" : 30,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 1-2",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "snack"
+                },
+                {
+                  "carbs_g" : 60,
+                  "cost_eur" : 3,
+                  "fat_g" : 15,
+                  "ingredients" : [
+                    {
+                      "aisle" : "epicerie",
+                      "cost_eur" : 0.29999999999999999,
+                      "name" : "Riz basmati",
+                      "quantity" : 80,
+                      "unit" : "g"
+                    },
+                    {
+                      "aisle" : "viande_poisson",
+                      "cost_eur" : 1.8,
+                      "name" : "Blanc de poulet",
+                      "quantity" : 150,
+                      "unit" : "g"
+                    }
+                  ],
+                  "kcal" : 535,
+                  "name" : "Plat ciblé 1-3",
+                  "prep_minutes" : 15,
+                  "protein_g" : 40,
+                  "type" : "dinner"
+                }
+              ]
+            }
+          ],
+          "prep_sessions" : [
+
+          ]
+        },
         "warnings" : [
 
         ]

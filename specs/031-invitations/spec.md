@@ -52,6 +52,10 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
   abonnement), quota du jour atteint (heure de remise à zéro), service IA indisponible.
   Écran d'achat : plus de lien vers le code d'invitation (2026-12-07), Réglages seulement ; codes d'invitation
   retirés avant la sortie publique (règle App Store 3.1.1).
+  - 2026-12-08 : Android, un code accepté affichait « Serveur injoignable » et les recettes en attente ne
+    repartaient pas : seul un build sans serveur répond « injoignable » sans appel.
+  - 2026-12-08 : quota du jour atteint : « Limite du jour atteinte : réessaie à partir de HH:MM. », heure locale
+    tirée de `details.resets_at` (iOS et Android) ; sans cette heure, « réessaie demain ».
 
 ## Critères de succès
 - SC-3101 Deux activations concurrentes du même code depuis deux installations : une seule réussit (test sur

@@ -53,6 +53,13 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
   `upstream_timeout` (504) ; clé serveur absente : `ai_unavailable` (503), service IA coupé. Ticket inconnu
   ou d'une autre installation : `ticket_invalid` (403) ; expiré : `ticket_expired` (410) ; épuisé :
   `ticket_exhausted` (429). Appel en échec (502, 504) : décompté du ticket (US3).
+  - 2026-12-08 : même lecture sur iOS (`ServerAccess.error`) et Android (`BackendProtocol.check`) : le code
+    l'emporte, le statut seul sinon. 402 : accès requis ; `quota_exceeded` : quota (heure de remise à zéro) ;
+    `rate_limited` et 429 sans code connu : trop de demandes ; 504 : délai ; 502 : indisponible, un nouvel essai ;
+    401, 403, 410, 503 et codes de ticket : indisponible, sans nouvel essai ; autre 5xx : indisponible. Messages
+    fixes et traduits (« Service IA momentanément indisponible », « Le service IA met trop de temps à
+    répondre », « Une erreur est survenue. Réessaie. ») : ni statut, ni nom du fournisseur, ni message brut à
+    l'écran ; le détail va aux journaux de l'appareil.
 - FR-2309 : ni requête ni réponse d'OpenAI dans les traces ; statut et durée seulement.
 - FR-2311 : consignes système imposées par le serveur selon le schéma (planning, recette, choix Ciqual) ;
   celles envoyées par l'app sont ignorées. Copies des consignes de l'app (`backend/prompts/`), gardées en phase

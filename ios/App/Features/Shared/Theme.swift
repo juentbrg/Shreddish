@@ -217,12 +217,12 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.text(.body, prominent ? .bold : .semibold))
-            .foregroundStyle(prominent ? Theme.onAccent : Theme.ink)
+            // Désactivé (génération en cours, formulaire incomplet) : gris lisible, texte secondaire sur fond neutre.
+            .foregroundStyle(!isEnabled ? Theme.muted : prominent ? Theme.onAccent : Theme.ink)
             .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 16)
-            .background(prominent ? Theme.accent : Theme.card, in: Capsule())
-            // Désactivé (génération en cours, première étape) : grisé.
-            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
+            .background(!isEnabled ? (prominent ? Theme.ink.opacity(0.08) : Theme.card) : prominent ? Theme.accent : Theme.card, in: Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.96 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.35), value: configuration.isPressed)
     }
@@ -360,6 +360,46 @@ struct ThemedSection<Content: View>: View {
             content
         } header: {
             ListHeader { Text(LocalizedStringKey(title)) }
+        }
+    }
+}
+
+/// Fermeture d'une feuille de saisie à deux boutons : croix (iOS 26), la place reste au titre même long (« Régénérer la
+/// journée », « Nouvelle personne »). Libellé « Annuler » gardé pour VoiceOver et les tests.
+struct SheetCancelButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: .cancel, action: action) {
+            Label("Annuler", systemImage: "xmark")
+                .labelStyle(.iconOnly)
+        }
+    }
+}
+
+/// Validation d'une feuille de saisie : coche couleur de l'app (grise si désactivée) ; libellé lu par VoiceOver.
+struct SheetConfirmLabel: View {
+    let title: LocalizedStringKey
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Label(title, systemImage: "checkmark")
+            .labelStyle(.iconOnly)
+            .fontWeight(.bold)
+            .foregroundStyle(isEnabled ? Theme.accent : Theme.muted)
+    }
+}
+
+/// Titre d'un `ContentUnavailableView` : pictogramme couleur de l'app, comme `EmptyState` (une seule couleur partout).
+struct EmptyLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(Theme.accent)
         }
     }
 }

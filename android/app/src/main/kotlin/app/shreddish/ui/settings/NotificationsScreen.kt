@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.shreddish.R
 import app.shreddish.notifications.NotificationSettings
@@ -30,7 +31,7 @@ fun NotificationsScreen(settings: NotificationSettings, allowed: Boolean, save: 
     PushedScreen(stringResource(R.string.notifications), back) {
         PageHero(
             Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk,
-            if (s.active == 0) stringResource(R.string.aucun_rappel) else stringResource(R.string.rappels_sur_6_actifs, s.active),
+            if (s.active == 0) stringResource(R.string.aucun_rappel) else pluralStringResource(R.plurals.rappels_sur_6_actifs, s.active, s.active),
             stringResource(R.string.repas_pesee_suite_du_planning_batch_cooking),
         )
         if (!allowed) {
@@ -48,7 +49,7 @@ fun NotificationsScreen(settings: NotificationSettings, allowed: Boolean, save: 
                     { if (it == 0) stringResource(R.string.a_l_heure) else stringResource(R.string.min_avant, it) }) { save(s.copy(mealLeadMinutes = it)) }
             }
         }
-        Reminder(stringResource(R.string.pesee), stringResource(R.string.rappel_de_pesee), s.weighInEnabled, s.weighInMinutes, stringResource(R.string.chaque_jour_sauf_si_tu_t_es),
+        Reminder(stringResource(R.string.pesee), stringResource(R.string.rappel_de_pesee), s.weighInEnabled, s.weighInMinutes, stringResource(R.string.chaque_jour_sauf_si_ta_pesee_du),
             { save(s.copy(weighInEnabled = it)) }) { save(s.copy(weighInMinutes = it)) }
         Reminder(stringResource(R.string.suite_du_planning), stringResource(R.string.planifier_la_semaine_suivante), s.planNextEnabled, s.planNextMinutes, stringResource(R.string.la_veille_du_dernier_jour_planifie),
             { save(s.copy(planNextEnabled = it)) }) { save(s.copy(planNextMinutes = it)) }

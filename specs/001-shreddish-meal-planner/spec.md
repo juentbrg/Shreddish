@@ -169,6 +169,9 @@ propose de recalculer les cibles avec le nouveau poids.
   s'applique.
 - **FR-005**: Le système MUST afficher le détail du calcul et la mention « outil personnel, pas
   un avis médical ».
+  - 2026-12-08 : « D'où vient ta cible » avec plancher de sécurité : ligne de l'objectif = dépense × écart
+    choisi, ligne du plancher = plancher − (dépense + objectif). iOS affichait l'écart au plancher sur la ligne
+    de l'objectif et « +0 » sur celle du plancher ; Android était juste.
 - **FR-006**: Le système MUST valider les bornes des saisies (âge 16–90, taille 120–230 cm,
   poids 35–250 kg). — *Limitée par FR-1714 (spec 017) : âge 18–90, mineurs exclus.*
 

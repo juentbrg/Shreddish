@@ -215,7 +215,9 @@ def main(parquet, ciqual_path, foods_path, out_path):
                                e["keeps"],
                                # Vendu aussi en vrac (FR-2724) : poids d'une pièce, baisse du prix au kg en filet
                                # (hypothèse par produit, les relevés ne séparent pas vrac et filet).
-                               [e["loose"]["piece"], e["loose"]["pack_discount"]] if e.get("loose") else []]
+                               [e["loose"]["piece"], e["loose"]["pack_discount"]] if e.get("loose") else [],
+                               # Viande à la coupe (FR-2726) : achetée au poids ; "packs" sert à estimer le stock.
+                               1 if e.get("weighed") else 0]
                      for e in entries},
         # Morceau (spec 027, achats malins calculés par l'app) : animal, forme (morceau, haché), part gardée après
         # préparation (os, peau, gras), préparation, protéines et lipides pour 100 g paré (aliment Ciqual "ref").

@@ -85,4 +85,18 @@ class TrackingTest {
         val single = MonthlyReport.make(day, listOf(WeightPoint(day, 80.0)), emptyList(), emptyList())
         assertNull(single.weightChange); assertNull(single.adherence); assertNotNull(single)
     }
+
+    /** « Repas suivis sur 30 jours » : jour gardé dans l'historique puis recopié, compté une fois (comme iOS). */
+    @Test
+    fun trackedMealsKeepOneCopyPerDay() {
+        val day = LocalDate.of(2026, 11, 20)
+        val meals = MonthlyReport.trackedMeals(listOf(
+            PlannedDayMeals(day, listOf(MealStatus.PLANNED, MealStatus.PLANNED), isCurrent = false, createdAtMillis = 2_000),
+            PlannedDayMeals(day, listOf(MealStatus.EATEN), isCurrent = true, createdAtMillis = 1_000),
+            PlannedDayMeals(day.minusDays(1), listOf(MealStatus.PLANNED), isCurrent = false, createdAtMillis = 1_000),
+            PlannedDayMeals(day.minusDays(1), listOf(MealStatus.SKIPPED, MealStatus.EATEN), isCurrent = false, createdAtMillis = 3_000),
+            PlannedDayMeals(day.plusDays(1), listOf(MealStatus.PLANNED), isCurrent = true, createdAtMillis = 1_000),
+        ), day)
+        assertEquals(listOf(day.minusDays(1) to MealStatus.SKIPPED, day.minusDays(1) to MealStatus.EATEN, day to MealStatus.EATEN), meals)
+    }
 }

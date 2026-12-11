@@ -55,6 +55,9 @@ mention « option » ou « à décider ».
   l'accord sans la relancer. Export et
   suppression des données. Avertissement « pas un avis médical » conservé ; blocage ou alerte pour profils
   à risque (mineurs, IMC bas, grossesse). Conformité aux règles santé de l'App Store (5.1.1, 5.1.3, 1.4.1).
+  - 2026-12-08 : « Tout supprimer » efface aussi les actions IA en attente (file hors ligne, action
+    interrompue, action qui attend l'accord), les étapes cochées du batch cooking et, sur Android, les fichiers
+    partagés en cache, la demande d'avis et l'astuce d'économie masquée ; rappels tous annulés (spec 016).
 
 ### Abonnement
 - FR-1715 Abonnement StoreKit 2 : essai gratuit, mensuel et annuel, restauration des achats, gestion
@@ -89,6 +92,12 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     avec les préférences du moment, retirés de la file seulement une fois exécutés (gardés si accord,
     abonnement ou réseau manquent), abandonnés si leur cible a disparu. Une réponse en flux interrompue n'est
     pas reprise en cours : la génération repart de zéro. Remplacement de plusieurs repas bannis : en mémoire.
+    - 2026-12-08 : semaine rejouée bornée à sa fin d'origine (`PendingAIAction.replayPeriod`) : « mercredi →
+      dimanche » repris jeudi couvre jeudi → dimanche, jamais le lundi suivant. Serveur injoignable alors que le
+      réseau est en ligne : « Service IA momentanément indisponible », rien en file ; seule une vraie coupure
+      (réseau hors ligne) met l'action en attente. Une seule action IA à la fois : verrou posé avant la relecture
+      des droits (deux appuis rapprochés ne lancent plus deux générations). Android : écrans d'attente opaques
+      aux touchers.
   - FR-1704 : journal par membre (repas du planning à sa portion, entier ou moitié, écarts libres ; SchemaV15),
     hors calibration ; cibles des membres réduites à une portion au prorata des kcal.
   - FR-1706 : report = restes non périssables des paquets entamés de la semaine d'avant (pas les articles cochés).
@@ -104,9 +113,20 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     testable en local avec le fichier de configuration StoreKit, offre réelle à créer dans App Store Connect
     (compte payant). « J'ai un code » : feuille de saisie d'Apple (codes d'offre, spec 028). Transaction
     jointe à l'installation (`appAccountToken`) et envoyée au backend si `BACKEND_URL` défini au build.
-  - FR-1717 : seuls noms et nombre de plats en direct.
+  - FR-1717 : plats en direct, jour par jour (moment, heure), et total des kcal qui monte ; le budget n'est
+    affiché qu'une fois la semaine reçue (coûts calculés par l'app après la réponse). Statut corrigé le
+    2026-12-08 (le texte disait « seuls noms et nombre de plats »).
   - FR-1718 : carte progrès avec courbe de poids sans kilos par défaut ; kilos et tour de taille seulement
     sur « Partager avec mes chiffres ».
+    - 2026-12-08 : titre selon l'objectif (« 30 jours de sèche », « de prise de masse », « de recomposition ») ;
+      « Repas suivis » lus sur tous les plannings (historique compris), un seul exemplaire par jour : jour
+      régénéré gardé dans l'historique puis recopié, compté une fois (`MonthlyReport.trackedMeals`, iOS et
+      Android ; Android ne lisait que les plannings actifs).
+  - FR-1716, 2026-12-08 : allergènes et traces d'un produit scanné gardés avec l'aliment rapide (SchemaV16,
+    migration légère ; Room version 2, migration explicite) : code-barres déjà connu, favori ou récent gardent
+    l'alerte d'allergie. Exportés avec les aliments rapides.
+  - FR-1715, 2026-12-08 : « Restaurer mes achats » donne un retour (écran d'achat fermé si un abonnement est
+    retrouvé, sinon « Aucun abonnement à restaurer. »), iOS et Android.
 - FR-1703 fait (2026-11-29) : casher vérifié localement, viande et laitage jamais dans le même repas (poisson
   permis avec le laitage, laits végétaux exceptés).
 - Garde-fous allergies (2026-11-29), en complément de FR-1703 :

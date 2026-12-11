@@ -29,6 +29,32 @@ struct ShoppingCarryOverTests {
         #expect(after.allSatisfy { key, quantity in quantity <= (before[key] ?? .infinity) })
     }
 
+    /// FR-2727 : liste cochée mais pas validée, repas mangés au fil de la semaine. Les lignes cochées (achats réels)
+    /// survivent à la reconstruction à l'affichage ; la validation de fin de semaine reporte toujours leurs restes.
+    @Test func checkedLinesSurviveEatenMealsUntilAutoValidation() throws {
+        let (container, context, targets) = try PlanStoreTests.setup()
+        _ = container
+        let first = try PlanStore.saveWeek(
+            try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+        )
+        let second = try PlanStore.saveWeek(
+            try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+        )
+        for item in first.shoppingItems { item.isChecked = true }
+        let bought = Dictionary(uniqueKeysWithValues: first.shoppingItems.map { ($0.key, $0.totalQuantity) })
+        let before = PlanStore.carriedStock(for: second, in: context).count
+        try #require(before >= 5, "la semaine type doit laisser au moins 5 restes")
+        // Tous les repas mangés, liste rouverte à l'écran : reconstruction à l'affichage.
+        for meal in first.days.flatMap(\.meals) { meal.status = .eaten }
+        PlanStore.rebuildStaleShoppingList(for: first, in: context)
+        let kept = first.shoppingItems.filter(\.isChecked).map { ($0.key, $0.totalQuantity) }
+        #expect(kept.count == bought.count)
+        #expect(kept.allSatisfy { bought[$0.0] == $0.1 })
+        // Fin de semaine : validation automatique, restes toujours reportés.
+        PlanStore.validatePastShopping(today: first.endDay.adding(days: 1), in: context)
+        #expect(PlanStore.carriedStock(for: second, in: context).count == before)
+    }
+
     /// Spec 018 : article coché (déjà chez soi ou dans le panier) retiré du reste à acheter.
     @Test func checkedItemsLeaveTheRemainingCost() throws {
         let (container, context, targets) = try PlanStoreTests.setup()

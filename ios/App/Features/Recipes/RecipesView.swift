@@ -10,6 +10,8 @@ struct RecipesView: View {
     @State private var creating = false
     @State private var search = ""
     @State private var filter = RecipeFilter.all
+    /// Recette à retirer, en attente de confirmation (appui long).
+    @State private var recipeToDelete: SavedRecipe?
 
     /// Recette perso vide (spec 017, FR-1705).
     static let blank = MealDTO(
@@ -77,10 +79,7 @@ struct RecipesView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Retirer des recettes", systemImage: "trash", role: .destructive) {
-                                context.delete(recipe)
-                                try? context.save()
-                            }
+                            Button("Retirer des recettes", systemImage: "trash", role: .destructive) { recipeToDelete = recipe }
                         }
                         .accessibilityIdentifier("savedRecipe")
                     }
@@ -107,6 +106,16 @@ struct RecipesView: View {
             .padding(.bottom, 24)
         }
         .paperBackground()
+        // Confirmation, comme depuis la fiche de la recette.
+        .confirmationDialog(
+            "Retirer cette recette ?", isPresented: Binding(get: { recipeToDelete != nil }, set: { if !$0 { recipeToDelete = nil } }),
+            titleVisibility: .visible, presenting: recipeToDelete
+        ) { recipe in
+            Button("Retirer", role: .destructive) {
+                context.delete(recipe)
+                try? context.save()
+            }
+        }
     }
 
     private var searchField: some View {
@@ -177,7 +186,7 @@ struct RecipeCard: View {
                     .background(colors.background)
                     .accessibilityHidden(true)
                 if recipe.isQueued {
-                    Text("Semaine pro.")
+                    Text("Sem. prochaine")
                         .font(Theme.text(.caption2, .bold))
                         .foregroundStyle(Theme.paper)
                         .padding(.horizontal, 8)
@@ -279,7 +288,7 @@ struct RecipePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Recettes à replacer", trailing: picked.isEmpty ? nil : String(localized: "\(picked.count) choisie(s)"))
+            SectionTitle(title: "Recettes à replacer", trailing: picked.isEmpty ? nil : String(localized: "\(picked.count) choisies"))
             Text("L'IA les place dans la semaine, quantités ajustées à tes cibles.")
                 .font(Theme.text(.footnote))
                 .foregroundStyle(Theme.muted)

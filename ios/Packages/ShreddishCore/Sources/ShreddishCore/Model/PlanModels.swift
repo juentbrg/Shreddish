@@ -100,9 +100,9 @@ public final class DayPlan {
     }
 
     public var day: LocalDay { LocalDay(key: dayKey) }
-    /// Repas dans l'ordre de la journée : heure prévue, sinon heure habituelle du type ; ordre d'origine à égalité.
+    /// Repas dans l'ordre de la journée (`MealOrder`).
     public var sortedMeals: [Meal] {
-        meals.sorted { ($0.clockMinutes, $0.order) < ($1.clockMinutes, $1.order) }
+        MealOrder.sorted(meals, time: \.time, type: \.type, order: \.order)
     }
     public var sortedExtras: [ExtraEntry] { extras.sorted { $0.loggedAt < $1.loggedAt } }
 

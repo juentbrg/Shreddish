@@ -1,6 +1,7 @@
 import Foundation
 import ShreddishCore
 import Observation
+import os
 import SwiftData
 
 /// Longueur déjà relue du texte reçu en flux.
@@ -102,6 +103,12 @@ final class AppModel {
     var warningMessage: String?
     /// Courses au-dessus du plafond après la dernière action : « Réduire le coût » proposé (spec 027).
     var canReduceCost = false
+    /// Planning de la dernière action : avertissement et « Réduire le coût » affichés sur lui seul, montré à la fin
+    /// d'une génération ; `nil` : action sans planning (avertissement montré partout).
+    var warningPlanID: UUID?
+    /// Planning visé par une alerte (budget, allergène, jour hors cible…) à la fin de la dernière action : montré
+    /// dans l'onglet Semaine avec son avertissement ; sans alerte, la semaine affichée ne change pas.
+    var alertPlanID: UUID?
     /// Dernier repas remplacé à la main : on peut le remettre (appui involontaire, objet tombé sur l'écran).
     var undoableReplacement: ReplacedMeal?
     /// Dernier ajustement de calibration appliqué (spec 002).
@@ -188,7 +195,10 @@ final class AppModel {
         }
     }
 
-    var isBusy: Bool { busyMessage != nil }
+    var isBusy: Bool { busyMessage != nil || isStarting }
+    /// Action en train de partir (accord, droits relus) : posé avant toute attente, une seconde action ne part pas.
+    private var isStarting = false
+    private static let log = Logger(subsystem: "app.shreddish", category: "ai")
 
     /// Lance une action IA avec indicateur de chargement et message d'erreur lisible ; ensuite, recettes
     /// manquantes rédigées en arrière-plan (spec 010).
@@ -204,6 +214,9 @@ final class AppModel {
         queued: PendingAIAction? = nil, _ action: @escaping () async throws(AIError) -> [ValidationIssue]
     ) async -> RunOutcome {
         guard !isBusy else { return .deferred }
+        // Verrou pris avant les attentes qui suivent (accord, droits) : deux appuis ne lancent jamais deux actions.
+        isStarting = true
+        defer { isStarting = false }
         guard AIConsent.isGranted else {
             // Relancée telle quelle si l'accord est donné dans la feuille (`resumeAfterConsent`).
             awaitingConsent = PendingRun(message: message, context: context, liveWeek: liveWeek, queued: queued, action: action)
@@ -227,6 +240,9 @@ final class AppModel {
         errorMessage = nil
         warningMessage = nil
         canReduceCost = false
+        alertPlanID = nil
+        // Semaine : planning connu une fois enregistré (posé par l'action).
+        warningPlanID = queued?.planID
         defer {
             busyMessage = nil
             liveMeals = []
@@ -242,11 +258,12 @@ final class AppModel {
             }
             warningMessage = Self.describe(warnings)
             canReduceCost = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
+            alertPlanID = Self.alertPlanID(for: warnings, planID: warningPlanID)
             if let context { recipes.fillMissing(in: context) }
             await notifications.reschedule()
             return .done
         } catch {
-            if error == .offline || (error == .timeout && !network.isOnline) {
+            if (error == .offline || error == .timeout) && !network.isOnline {
                 // Hors ligne : rien n'est perdu, l'action repart au retour du réseau (spec 017, FR-1702), même
                 // après la fermeture de l'app quand elle est décrite.
                 if let queued {
@@ -255,6 +272,8 @@ final class AppModel {
                     pending = PendingRun(message: message, context: context, action: action)
                 }
                 let action = message.replacingOccurrences(of: "…", with: "")
+                // Bandeau hors ligne montré quel que soit le planning affiché (comme Android).
+                warningPlanID = nil
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
                 return .deferred
             } else if error == .accessRequired, server != nil {
@@ -262,7 +281,15 @@ final class AppModel {
                 subscriptions.setServerAccess(until: nil)
                 needsPaywall = true
                 return .deferred
+            } else if error == .offline {
+                // Réseau en ligne mais serveur injoignable : panne du service, pas une coupure ; rien en file.
+                errorMessage = AIError.serviceUnavailable.userMessage
+                return .failed
             } else {
+                if case let .unexpected(detail) = error {
+                    // Détail technique dans les journaux seulement ; message fixe à l'écran.
+                    Self.log.error("Action IA en échec : \(detail, privacy: .public)")
+                }
                 errorMessage = error.userMessage
                 return .failed
             }
@@ -291,6 +318,13 @@ final class AppModel {
     }
 
     func cancelAwaitingConsent() { awaitingConsent = nil }
+
+    /// « Tout supprimer » : actions IA en attente oubliées (file, coupure en cours, accord attendu).
+    func forgetPendingWork() {
+        pending = nil
+        awaitingConsent = nil
+        pendingQueue.removeAll()
+    }
 
     /// Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre.
     func resumePending(in context: ModelContext) async {
@@ -323,6 +357,12 @@ final class AppModel {
         }
     }
 
+    /// Planning à afficher à la fin d'une action : le sien dès qu'une alerte le concerne (budget, allergène, jour
+    /// hors cible…), sinon `nil` et la semaine affichée ne bouge pas (2026-12-08).
+    static func alertPlanID(for warnings: [ValidationIssue], planID: UUID?) -> UUID? {
+        describe(warnings) == nil ? nil : planID
+    }
+
     static func describe(_ warnings: [ValidationIssue]) -> String? {
         var offTarget = 0
         var unverified = 0
@@ -344,20 +384,26 @@ final class AppModel {
         }
         var parts: [String] = []
         if allergyFlagged > 0 { parts.append(String(localized: "\(allergyFlagged) repas à vérifier : allergène possible")) }
-        if offTarget > 0 { parts.append(String(localized: "\(offTarget) jour(s) à plus de 10 % de ta cible")) }
+        if offTarget > 0 { parts.append(String(localized: "\(offTarget) jours à plus de 10 % de ta cible")) }
         if unverified > 0 { parts.append(String(localized: "\(unverified) repas aux macros estimées par l'IA")) }
         if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) {
             parts.append(budget)
         } else if case let .weekStockOverCeiling(costEur, stockEur, ceilingEur) = stockOver {
             let cost = Format.cost(costEur), stock = Format.cost(stockEur), limit = Format.cost(ceilingEur)
             parts.append(String(localized: """
-                courses estimées à \(cost), dont \(stock) de stock pour les semaines suivantes : ce qui est mangé reste \
+                courses estimées à \(cost), dont \(stock) de réserve pour les semaines suivantes : ce qui est mangé reste \
                 sous le plafond de \(limit)
                 """))
         }
         parts += warnings.contains(.batchCookingSkipped)
             ? [String(localized: "pas de batch cooking cette semaine (planning fait jour par jour)")] : []
-        return parts.isEmpty ? nil : String(localized: "\(parts.joined(separator: " · ")). Signalé(s) dans le planning.")
+        guard !parts.isEmpty else { return nil }
+        // Phrase : majuscule en tête, accord selon le nombre de points signalés.
+        let joined = parts.joined(separator: " · ")
+        let sentence = joined.prefix(1).uppercased(with: .current) + joined.dropFirst()
+        return parts.count == 1
+            ? String(localized: "\(sentence). Signalé dans le planning.")
+            : String(localized: "\(sentence). Signalés dans le planning.")
     }
 
     private static func budgetText(

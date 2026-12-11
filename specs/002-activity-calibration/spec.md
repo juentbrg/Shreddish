@@ -86,6 +86,8 @@ vraie réponse au bout de quelques semaines.
   limité à ±600 kcal ; au plus une fois tous les 7 jours en automatique.
 - **FR-109**: Réglages : ajustement automatique (actif par défaut), recalibrer maintenant,
   réinitialiser l'ajustement.
+  2026-12-08 : « Réinitialiser l'ajustement » date le dernier ajustement du jour (iOS et Android) : il n'est plus
+  aussitôt refait au retour dans l'app ; le suivant vient 7 jours plus tard au plus tôt.
 - **FR-110**: Détail du calcul : facteur quotidien, dépense sport / jour, ajustement de calibration.
 - **FR-111**: Migration des données existantes sans perte (nouveau schéma).
 

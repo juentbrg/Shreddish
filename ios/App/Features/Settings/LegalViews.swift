@@ -79,7 +79,7 @@ struct PrivacySettingsView: View {
                     symbol: "lock.shield.fill", tint: Theme.success,
                     title: String(localized: "Tes données restent sur ton iPhone"),
                     message: String(localized: """
-                        Seules tes cibles et préférences partent à OpenAI, \
+                        Seules tes cibles et tes préférences partent à OpenAI, \
                         avec ton accord. Aucun compte, aucun traceur.
                         """)
                 )
@@ -109,7 +109,7 @@ struct PrivacySettingsView: View {
             } footer: {
                 ListFooter {
                     Text("""
-                        Fichier JSON lisible : profil, préférences, plannings (repas, ingrédients, macros), journal, \
+                        Fichier lisible par d'autres apps : profil, préférences, plannings (repas, ingrédients, macros), journal, \
                         pesées, mensurations, recettes, foyer. Les photos restent sur ton iPhone.
                         """)
                 }
@@ -189,8 +189,8 @@ enum LegalTexts {
     de ces conditions et de la politique de confidentialité.
 
     Pas un avis médical : Shreddish n'est ni un dispositif médical ni un avis médical ; les cibles, les menus et \
-    les valeurs affichées sont des estimations. Ne l'utilise pas sans l'accord de ton médecin si tu es mineur, \
-    enceinte ou allaitante, ou en cas de trouble du comportement alimentaire, de diabète, de maladie rénale ou de \
+    les valeurs affichées sont des estimations. L'app est réservée aux adultes. Ne l'utilise pas sans l'accord de \
+    ton médecin si tu es enceinte ou allaitante, ou en cas de trouble du comportement alimentaire, de diabète, de maladie rénale ou de \
     tout traitement qui dépend de ton alimentation.
 
     Contenus générés : les menus et les recettes sont composés par une intelligence artificielle, puis contrôlés \

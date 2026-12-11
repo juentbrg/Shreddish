@@ -203,6 +203,13 @@ object BudgetReduction {
     /** Protéines perdues au plus sur un jour changé (g), sous la cible ou sous l'ancien jour. */
     const val PROTEIN_SLACK_G = 5.0
 
+    /**
+     * Repas que « Réduire le coût » peut remplacer : encore prévu, aujourd'hui ou après. Jours passés figés (journal),
+     * statut relu juste avant chaque remplacement (coché pendant l'appel : gardé).
+     */
+    fun isReplaceable(status: MealStatus, day: java.time.LocalDate, today: java.time.LocalDate) =
+        status == MealStatus.PLANNED && !day.isBefore(today)
+
     /** Repas à remplacer, ligne qui l'a fait choisir et produits à retirer (noms des lignes de courses). */
     data class Target(val offset: Int, val index: Int, val cost: Double, val line: String, val drop: List<String>)
 

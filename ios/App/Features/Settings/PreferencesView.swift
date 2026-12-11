@@ -106,12 +106,12 @@ struct VarietySection: View {
 
     private static func description(_ variety: Variety, auto: Bool) -> LocalizedStringKey {
         switch (variety, auto) {
-        case (.routine, true): "Selon ton budget, serré pour l'instant : mêmes petits-déjeuners, plats qui reviennent, le moins cher."
-        case (.balanced, true): "Selon ton budget : quelques plats qui reviennent, des protéines qui changent au fil de la semaine."
+        case (.routine, true): "Selon ton budget, serré pour l'instant : mêmes petits-déjeuners, repas qui reviennent, le moins cher."
+        case (.balanced, true): "Selon ton budget : quelques repas qui reviennent, des protéines qui changent au fil de la semaine."
         case (.varied, true): "Selon ton budget, confortable : des repas toujours différents et des protéines variées."
         case (.routine, false):
-            "Manger souvent la même chose ne te dérange pas : mêmes petits-déjeuners, plats qui reviennent, le moins cher."
-        case (.balanced, false): "Quelques plats qui reviennent, des protéines qui changent au fil de la semaine."
+            "Manger souvent la même chose ne te dérange pas : mêmes petits-déjeuners, repas qui reviennent, le moins cher."
+        case (.balanced, false): "Quelques repas qui reviennent, des protéines qui changent au fil de la semaine."
         case (.varied, false): "Des repas toujours différents et plus de protéines variées."
         }
     }
@@ -179,7 +179,7 @@ private struct FastingSection: View {
                         \(Format.duration(window.fastingMinutes)) de jeûne. S'applique aux prochains plannings.
                         """)
                 } else {
-                    Text("Tous les repas dans une fenêtre horaire, par exemple de 12:00 à 19:30.")
+                    Text("Tous les repas dans une fenêtre horaire, par exemple de 12 h à 19 h 30.")
                 }
             }
         }
@@ -215,13 +215,15 @@ struct BudgetSection: View {
             HStack {
                 Text("Par semaine")
                 Spacer()
+                // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »).
+                if Format.currencyLeads { Text(Format.currencySymbol) }
                 TextField("60", value: budget, format: .number.precision(.fractionLength(0...2)).locale(Format.locale))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 90)
                     .font(Theme.display(20, .bold, relativeTo: .title3).monospacedDigit())
                     .accessibilityIdentifier("weeklyBudget")
-                Text(Format.currencySymbol)
+                if !Format.currencyLeads { Text(Format.currencySymbol) }
             }
             Slider(value: budget, in: range, step: 1) {
                 Text("Budget")
@@ -269,7 +271,7 @@ struct BudgetSection: View {
                             .foregroundStyle(Theme.tomato)
                             .accessibilityIdentifier("budgetFloorNote")
                     }
-                    Text("Paquets entiers : une semaine peut dépasser, le stock allège les suivantes.")
+                    Text("Paquets entiers : une semaine peut dépasser, la réserve allège les suivantes.")
                     Text(Self.priceNote(Prices.shared.level))
                     if Prices.shared.level.isCalibrated {
                         Button("Revenir aux prix moyens") {
@@ -330,8 +332,8 @@ private struct FoodsSections: View {
         EditableListSection(
             title: "Allergies", placeholder: "ex. arachide",
             items: Binding(get: { preferences.allergyList }, set: { preferences.allergyList = $0 }),
-            footer: "Vérifiées sur chaque plat : ingrédients, recette, produits scannés. Vérifie toujours les étiquettes.",
-            suggestions: Suggestions.allergens
+            footer: "Vérifiées sur chaque repas : ingrédients, recette, produits scannés. Vérifie toujours les étiquettes.",
+            suggestions: Suggestions.allergens, label: Suggestions.label
         )
         EditableListSection(
             title: "Aliments bannis", placeholder: "ex. baguette", items: $preferences.excludedFoods,
@@ -344,7 +346,7 @@ private struct FoodsSections: View {
         EditableListSection(
             title: "Équipement", placeholder: "ex. airfryer", items: $preferences.equipment,
             footer: "Plaques, casserole, poêle et four inclus.",
-            suggestions: Suggestions.equipment
+            suggestions: Suggestions.equipment, label: Suggestions.label
         )
         SupplementsSection(preferences: preferences)
     }
@@ -363,33 +365,48 @@ extension SupplementsSection {
         switch info.resolvedKind(for: name) {
         case .macro:
             guard let serving = info.servingG else {
-                return info.proteinPerServingG.map { "\(Format.number($0)) g de protéines par dose" }
+                return info.proteinPerServingG.map { String(localized: "\(Format.number($0)) g de protéines par dose") }
                     ?? String(localized: "Préciser les valeurs par dose")
             }
-            var parts = ["Dose de \(Format.number(serving)) g"]
+            // Abréviations traduites (P · G · L en français, P · C · F en anglais).
+            var parts = [String(localized: "Dose de \(Format.number(serving)) g")]
             if let kcal = info.kcalPerServing { parts.append("\(Format.number(kcal, digits: 0)) kcal") }
-            if let protein = info.proteinPerServingG { parts.append("P \(Format.number(protein)) g") }
-            if let carbs = info.carbsPerServingG { parts.append("G \(Format.number(carbs)) g") }
-            if let fat = info.fatPerServingG { parts.append("L \(Format.number(fat)) g") }
+            let grams = { (value: Double) in "\(Format.number(value)) g" }
+            if let protein = info.proteinPerServingG { parts.append(String(localized: "P \(grams(protein))")) }
+            if let carbs = info.carbsPerServingG { parts.append(String(localized: "G \(grams(carbs))")) }
+            if let fat = info.fatPerServingG { parts.append(String(localized: "L \(grams(fat))")) }
             return parts.joined(separator: " · ")
         case .dose:
             guard let amount = info.doseAmount else { return String(localized: "Préciser la dose") }
             let perDay = info.dosesPerDay ?? 1
-            return String(localized: "\(Format.number(amount)) \((info.doseUnit ?? .g).label) par prise, \(perDay) fois par jour")
+            let dose = (info.doseUnit ?? .g).amount(amount)
+            return String(localized: "\(dose) par prise") + ", " + String(localized: "\(perDay) fois par jour")
         }
     }
 }
 
 extension SupplementUnit {
+    /// Quantité avec son unité, accordée au nombre (« 1 gélule », « 2 gélules », « 30 g »).
+    func amount(_ value: Double) -> String {
+        let count = Int(value)
+        guard Double(count) == value else { return "\(Format.number(value)) \(label)" }
+        switch self {
+        case .gelule: return String(localized: "\(count) gélules")
+        case .comprime: return String(localized: "\(count) comprimés")
+        case .sachet: return String(localized: "\(count) sachets")
+        default: return "\(Format.number(value)) \(label)"
+        }
+    }
+
     var label: String {
         switch self {
         case .g: "g"
         case .mg: "mg"
         case .µg: "µg"
         case .ml: "ml"
-        case .gelule: String(localized: "gélule(s)")
-        case .comprime: String(localized: "comprimé(s)")
-        case .sachet: "sachet(s)"
+        case .gelule: String(localized: "gélules")
+        case .comprime: String(localized: "comprimés")
+        case .sachet: String(localized: "sachets")
         }
     }
 }
@@ -454,7 +471,7 @@ private struct SupplementInfoView: View {
                         .fixedSize()
                     }
                     Stepper(
-                        String(localized: "\(info.dosesPerDay ?? 1) prise(s) par jour"),
+                        String(localized: "\(info.dosesPerDay ?? 1) prises par jour"),
                         value: Binding(get: { info.dosesPerDay ?? 1 }, set: { info.dosesPerDay = $0 }),
                         in: 1...4
                     )
@@ -532,7 +549,7 @@ extension IngredientAvailability {
         switch self {
         case .everywhere: String(localized: "Trouvables partout")
         case .supermarket: String(localized: "Grand supermarché")
-        case .specialty: String(localized: "Magasins spécialisés OK")
+        case .specialty: String(localized: "Magasins spécialisés acceptés")
         }
     }
 

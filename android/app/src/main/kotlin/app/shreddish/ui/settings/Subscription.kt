@@ -70,6 +70,7 @@ import app.shreddish.ui.PageHero
 import app.shreddish.ui.PillButton
 import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.RowDivider
+import app.shreddish.ui.findActivity
 import app.shreddish.ui.theme.Theme
 import kotlinx.coroutines.launch
 
@@ -86,6 +87,8 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
     val plans by store.plans.collectAsState()
     val active by store.active.collectAsState()
     val error by store.purchaseError.collectAsState()
+    val purchasing by store.purchasing.collectAsState()
+    var restoreMessage by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf(app.shreddish.billing.YEARLY) }
     LaunchedEffect(Unit) { store.load() }
     LaunchedEffect(active) { if (active != null) close() }
@@ -121,7 +124,11 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
                 }
                 if (trial && plan != null) TrialSteps(plan)
                 FormSection(header = stringResource(R.string.deja_abonne_ou_un_code)) {
-                    ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh, Modifier.testTag("restorePurchases")) { scope.launch { store.refresh() } }
+                    // Retour visible : abonnement retrouvé (écran fermé par `active`), sinon message.
+                    ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh, Modifier.testTag("restorePurchases")) {
+                        scope.launch { if (!store.restore()) restoreMessage = context.getString(R.string.aucun_abonnement_a_restaurer) }
+                    }
+                    restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
                     RowDivider()
                     // Code promo Google Play, saisi dans le Play Store.
                     ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) {
@@ -131,7 +138,8 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
                 LegalFooter(store.isEligibleForTrial, openLegal)
             }
         }
-        if (plan != null) PurchaseBar(plan, trial, error) { (context as? android.app.Activity)?.let { store.purchase(it, plan) } }
+        // Feuille `dialog()` : `LocalContext` enveloppe l'activité, remontée pour lancer l'achat.
+        if (plan != null) PurchaseBar(plan, trial, error, purchasing) { context.findActivity()?.let { store.purchase(it, plan) } }
     }
 }
 
@@ -244,11 +252,11 @@ private fun ColumnScope.LegalFooter(trial: Boolean, openLegal: (Boolean) -> Unit
 
 /** Bas fixe : bouton d'achat et prix facturé, sur fond papier. */
 @Composable
-private fun PurchaseBar(plan: Plan, trial: Boolean, error: String?, buy: () -> Unit) {
+private fun PurchaseBar(plan: Plan, trial: Boolean, error: String?, purchasing: Boolean, buy: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Theme.palette.paper)) {
         HorizontalDivider(color = Theme.palette.line)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(if (trial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Modifier.testTag("startTrial"), onClick = buy)
+            PillButton(stringResource(if (trial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Modifier.testTag("startTrial"), loading = purchasing, onClick = buy)
             val line = when {
                 plan.isYearly && trial -> R.string.t_7_jours_gratuits_puis_par_an_resiliable
                 trial -> R.string.t_7_jours_gratuits_puis_par_mois_resiliable
@@ -286,18 +294,38 @@ fun SubscriptionScreen(store: SubscriptionStore, openPaywall: () -> Unit, back: 
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val active by store.active.collectAsState()
+    var restoreMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { store.load() }
     PushedScreen(stringResource(R.string.abonnement), back) {
+        val current = active
+        val trial = current?.isTrial() == true
         PageHero(
             Icons.Outlined.AutoAwesome, Theme.palette.wheatInk,
-            stringResource(if (active != null) R.string.abonnement_actif else R.string.shreddish_complet),
+            stringResource(if (trial) R.string.essai_en_cours else if (current != null) R.string.abonnement_actif else R.string.shreddish_complet),
             stringResource(R.string.menus_de_la_semaine_recettes_courses_au),
         )
-        val current = active
         if (current != null) {
-            FormSection(stringResource(R.string.abonnement_actif), if (!current.willRenew) stringResource(R.string.resilie_acces_complet_jusqu_a_la_date) else null) {
+            // Google Play : date d'achat et renouvellement ; fin d'essai seulement (date de renouvellement inconnue, spec 030).
+            val date = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+            fun day(millis: Long) = date.format(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate())
+            FormSection(
+                stringResource(if (trial) R.string.essai_gratuit_en_cours else R.string.abonnement_actif),
+                if (!current.willRenew) stringResource(R.string.resilie_acces_complet_jusqu_a_la_date) else null,
+            ) {
                 FormRow(stringResource(R.string.formule), Modifier.testTag("activeSubscription")) {
                     Text(stringResource(if (current.isYearly) R.string.annuelle else R.string.mensuelle), color = Theme.palette.muted)
+                }
+                current.trialEndsAtMillis?.takeIf { trial }?.let { end ->
+                    RowDivider()
+                    FormRow(stringResource(if (current.willRenew) R.string.premier_paiement else R.string.fin_de_l_acces)) { Text(day(end), color = Theme.palette.muted) }
+                }
+                current.purchasedAtMillis?.takeIf { !trial }?.let { since ->
+                    RowDivider()
+                    FormRow(stringResource(R.string.android_subscribed_since)) { Text(day(since), color = Theme.palette.muted) }
+                }
+                RowDivider()
+                FormRow(stringResource(R.string.android_auto_renewal), Modifier.testTag("autoRenewal")) {
+                    Text(stringResource(if (current.willRenew) R.string.active else R.string.desactive), color = Theme.palette.muted)
                 }
             }
             FormSection {
@@ -306,14 +334,23 @@ fun SubscriptionScreen(store: SubscriptionStore, openPaywall: () -> Unit, back: 
                 }
             }
         } else {
-            FormSection(footer = stringResource(R.string.un_abonnement_couvre_tout_le_foyer)) {
-                app.shreddish.ui.ActionRow(stringResource(if (store.isEligibleForTrial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Icons.Outlined.AutoAwesome, Modifier.testTag("openPaywall"), onClick = openPaywall)
+            // Action principale de l'écran : bouton plein, couleur de l'app (pas une ligne de liste), comme iOS.
+            Column {
+                PillButton(
+                    stringResource(if (store.isEligibleForTrial) R.string.essayer_7_jours_gratuitement else R.string.s_abonner), Modifier.testTag("openPaywall"),
+                    icon = Icons.Outlined.AutoAwesome, onClick = openPaywall,
+                )
+                Text(stringResource(R.string.un_abonnement_couvre_tout_le_foyer), Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             }
         }
+        // Même ordre que l'écran d'achat (paywall) : « Restaurer mes achats », puis « J'ai un code ».
         FormSection {
-            app.shreddish.ui.ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
+            app.shreddish.ui.ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh, Modifier.testTag("restoreSubscription")) {
+                scope.launch { restoreMessage = if (store.restore()) null else context.getString(R.string.aucun_abonnement_a_restaurer) }
+            }
             RowDivider()
-            app.shreddish.ui.ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh) { scope.launch { store.refresh() } }
+            app.shreddish.ui.ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
+            restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
         }
     }
 }

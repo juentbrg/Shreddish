@@ -88,13 +88,23 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
         Column(scroll.fillMaxSize()) {
         if (recipes.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Outlined.BookmarkBorder, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+                Icon(Icons.Outlined.BookmarkBorder, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
                 Text(stringResource(R.string.aucune_recette_sauvegardee), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, textAlign = TextAlign.Center)
                 Text(stringResource(R.string.un_repas_t_a_plu_ouvre_le), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
             }
             return@Column
         }
         val queued = recipes.count { it.isQueued }
+        var toDelete by remember { mutableStateOf<String?>(null) }
+        // Confirmation, comme depuis la fiche de la recette.
+        toDelete?.let { id ->
+            AlertDialog(
+                onDismissRequest = { toDelete = null },
+                title = { Text(stringResource(R.string.retirer_cette_recette)) },
+                confirmButton = { TextButton(onClick = { toDelete = null; delete(id) }) { Text(stringResource(R.string.retirer), color = Theme.palette.tomatoInk) } },
+                dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.annuler)) } },
+            )
+        }
         val query = TextNormalizer.basic(search.trim())
         val filtered = recipes.filter { filter.matches(it.type) && (query.isEmpty() || TextNormalizer.basic(it.name).contains(query)) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -111,7 +121,7 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
                     Box(Modifier.weight(1f)) {
                         RecipeCard(recipe, Modifier.combinedClickable(onClick = { open(recipe.id) }, onLongClick = { menu = true }).testTag("savedRecipe"))
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.retirer_des_recettes), color = Theme.palette.tomatoInk) }, onClick = { menu = false; delete(recipe.id) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.retirer_des_recettes), color = Theme.palette.tomatoInk) }, onClick = { menu = false; toDelete = recipe.id })
                         }
                     }
                 }
@@ -122,7 +132,8 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
                     Icon(Icons.Outlined.Add, null, tint = Theme.palette.tomatoInk)
                     Text(stringResource(R.string.creer_une_recette), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.tomatoInk)
                 }
-                if (filtered.size % 2 == 1) Box(Modifier.weight(1f))
+                // Recettes + case « Créer » : nombre impair → case vide pour compléter la ligne.
+                if ((filtered.size + 1) % 2 == 1) Box(Modifier.weight(1f))
             }
             Text(stringResource(R.string.dans_une_recette_pour_la_semaine_prochaine), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
@@ -138,7 +149,7 @@ private fun RecipeCard(recipe: SavedRecipeEntity, modifier: Modifier) {
             MealTile(recipe.type, 56)
             if (recipe.isQueued) {
                 Text(
-                    stringResource(R.string.semaine_pro), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Theme.palette.paper,
+                    stringResource(R.string.sem_prochaine), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Theme.palette.paper,
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Theme.palette.ink, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }

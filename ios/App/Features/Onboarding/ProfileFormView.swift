@@ -44,7 +44,7 @@ struct ProfileDraft: Equatable {
     /// Message d'erreur de saisie, `nil` si le profil est valide.
     func validationMessage(clock: any AppClock) -> String? {
         guard let input = input(clock: clock) else {
-            return height.isEmpty || weight.isEmpty ? nil : "Taille et poids doivent être des nombres."
+            return height.isEmpty || weight.isEmpty ? nil : String(localized: "Taille et poids doivent être des nombres.")
         }
         do {
             try NutritionCalculator.validate(input)
@@ -72,7 +72,7 @@ struct ProfileDraft: Equatable {
 extension ProfileValidationError {
     var message: String {
         switch self {
-        case .ageOutOfRange: String(localized: "Âge accepté : de 18 à 90 ans. Shreddish ne convient pas aux mineurs.")
+        case .ageOutOfRange: String(localized: "Âge accepté : de 18 à 90 ans. L'app est réservée aux adultes.")
         case .heightOutOfRange: String(localized: "Taille acceptée : de 120 à 230 cm.")
         case .weightOutOfRange: String(localized: "Poids accepté : de 35 à 250 kg.")
         case .overrideOutOfRange(.proteinPerKg): String(localized: "Protéines : de 1,2 à 3 g par kg.")

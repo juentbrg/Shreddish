@@ -17,8 +17,11 @@ object TextNormalizer {
         return compute(key).also { put(key, it) }
     }
 
-    private val emDash = Regex("""\s*[—–]\s+""")
-    private val dashEm = Regex("""\s+[—–]\s*""")
+    // Espaces Unicode, insécables compris, comme `\s` ICU côté Swift (`[\t\n\f\r\p{Z}]`). Pas de `(?U)` : refusé
+    // par les expressions régulières d'Android (ICU), qui ne lèvent l'erreur qu'à l'exécution sur l'appareil.
+    private const val SPACE = """[\s\p{Z}]"""
+    private val emDash = Regex("""$SPACE*[—–]$SPACE+""")
+    private val dashEm = Regex("""$SPACE+[—–]$SPACE*""")
 
     /** Sans tiret cadratin ni demi-cadratin : incise « a — b » → « a, b », plage « 2–3 » → « 2-3 ». */
     fun withoutDashes(text: String): String {

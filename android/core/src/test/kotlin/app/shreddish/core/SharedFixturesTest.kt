@@ -77,4 +77,18 @@ class SharedFixturesTest {
         }
         assertEquals(emptyList(), failures)
     }
+
+    @Test
+    fun mealOrderCases() {
+        val failures = mutableListOf<String>()
+        for (item in Shared.json("fixtures/meal_order.json")["cases"]!!.jsonArray) {
+            val c = item.jsonObject
+            val meals = c["meals"]!!.jsonArray.map { it.jsonObject }
+            val sorted = MealOrder.sorted(
+                meals, { expected(it["time"]) }, { MealType.of(it["type"]!!.jsonPrimitive.content)!! }, { it["order"]!!.jsonPrimitive.content.toInt() },
+            ).map { it["order"]!!.jsonPrimitive.content.toInt() }
+            if (sorted != c["expected"]!!.jsonArray.map { it.jsonPrimitive.content.toInt() }) failures += "${c["label"]} → $sorted"
+        }
+        assertEquals(emptyList(), failures)
+    }
 }

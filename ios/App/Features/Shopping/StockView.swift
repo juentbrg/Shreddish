@@ -16,11 +16,13 @@ struct StockView: View {
     @State private var editing: StockRow?
 
     var body: some View {
-        let rows = self.rows
-        let short = tooShort(excluding: Set(rows.compactMap(\.entry.manualID)))
+        let incoming = self.incoming
+        let rows = rows(incoming)
+        // Articles du stock entrant, épuisés par les repas mangés compris : jamais « trop courts ».
+        let short = tooShort(excluding: Set(incoming.compactMap(\.manualID)))
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                StockSummaryCard(rows: rows, hasPlan: plan != nil)
+                StockSummaryCard(rows: rows)
                 Button {
                     adding = true
                 } label: {
@@ -72,10 +74,16 @@ struct StockView: View {
     /// Fin de la période dont le stock est montré.
     private var endDay: LocalDay { plan?.endDay ?? today.adding(days: 6) }
 
-    private var rows: [StockRow] {
+    /// Stock entrant de la période.
+    private var incoming: [StockEntry] {
         _ = revision
-        let entries = plan.map { PlanStore.stockEntries(for: $0, in: context) }
+        return plan.map { PlanStore.stockEntries(for: $0, in: context) }
             ?? PlanStore.stockEntries(before: today, through: endDay, declared: [], in: context)
+    }
+
+    /// Stock montré : entrant moins ce qu'ont pris les repas mangés du planning (FR-2728).
+    private func rows(_ incoming: [StockEntry]) -> [StockRow] {
+        let entries = plan.map { PlanStore.shownStock(incoming, for: $0, in: context) } ?? incoming
         let manual = Dictionary(uniqueKeysWithValues: ManualStock.items().map { ($0.id, $0) })
         return entries.enumerated().map { index, entry in
             StockRow(entry: entry, manual: entry.manualID.flatMap { manual[$0] }, index: index)
@@ -93,16 +101,16 @@ struct StockView: View {
             .sorted { $0.aisle.sortIndex < $1.aisle.sortIndex }
     }
 
-    /// Articles ajoutés qui ne tiennent pas jusqu'au dernier jour de la période.
+    /// Articles ajoutés encore là et bons au début de la période (repas d'avant déduits), mais pas jusqu'à sa fin :
+    /// ni ceux déjà mangés, ni ceux qui tiennent (montrés plus haut).
     private func tooShort(excluding shown: Set<UUID>) -> [StockRow] {
         _ = revision
-        return ManualStock.items().enumerated().compactMap { index, item in
-            guard !shown.contains(item.id), item.addedDay <= endDay.julianDayNumber,
-                  let stock = ManualStock.stockItem(item),
-                  let keeps = ShoppingListBuilder.keepsDays(of: stock) else { return nil }
-            let entry = StockEntry(
-                ingredient: stock.ingredient, lastDay: LocalDay(julianDayNumber: item.addedDay + keeps), manualID: item.id
-            )
+        let start = max(today, plan?.startDay ?? today)
+        let entries = plan.map { PlanStore.stockEntries(for: $0, goodOn: start, in: context) }
+            ?? PlanStore.stockEntries(before: today, through: endDay, declared: [], goodOn: start, in: context)
+        let manual = Dictionary(uniqueKeysWithValues: ManualStock.items().map { ($0.id, $0) })
+        return entries.enumerated().compactMap { index, entry in
+            guard let id = entry.manualID, !shown.contains(id), let item = manual[id] else { return nil }
             return StockRow(entry: entry, manual: item, index: 1000 + index)
         }
     }
@@ -126,7 +134,13 @@ struct StockView: View {
             ManualStock.remove(key: key, on: today.julianDayNumber)
         }
         var item = item
-        item.addedDay = row?.manual?.addedDay ?? today.julianDayNumber
+        // Quantité saisie = quantité montrée : la part déjà prise par les repas mangés, retirée à l'affichage, est
+        // rajoutée pour ne pas la retirer deux fois (FR-2728).
+        if let row { item.quantity += row.purchasedEaten }
+        // Correction : entre au début du planning montré, sans repasser par les repas d'avant (FR-2725).
+        item.addedDay = ManualStock.entryDay(
+            today: today.julianDayNumber, planStart: plan?.startDay.julianDayNumber, correcting: row != nil
+        )
         items.append(item)
         ManualStock.save(items)
         refresh()
@@ -150,8 +164,8 @@ struct StockRow: Identifiable {
     var id: String { entry.manualID?.uuidString ?? "\(index)-\(entry.ingredient.name)" }
     var key: String? { ShoppingListBuilder.lineKey(of: entry.ingredient) }
     var productId: String? { key.map { ShoppingListBuilder.product(ofKey: $0).id } }
-    /// Version surgelée d'un produit frais.
-    var frozen: Bool { key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
+    /// Version surgelée d'un produit frais, ou viande à la coupe congelée (même ligne que le frais, FR-2726).
+    var frozen: Bool { manual?.frozen ?? key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
     var unit: MeasureUnit { entry.ingredient.measureUnit ?? .g }
 
     /// Quantité telle qu'achetée (avant part comestible), comme on la pèse.
@@ -159,6 +173,14 @@ struct StockRow: Identifiable {
         guard unit != .piece, let id = productId, let food = PriceCatalog.shared.purchasedFood(productId: id),
               food.edibleYield > 0 else { return entry.ingredient.quantity }
         return (entry.ingredient.quantity / food.edibleYield).rounded()
+    }
+
+    /// Part prise par les repas mangés du planning montré (FR-2728), dans la même unité que `purchased`.
+    var purchasedEaten: Double {
+        guard entry.eaten > 0 else { return 0 }
+        guard unit != .piece, let id = productId, let food = PriceCatalog.shared.purchasedFood(productId: id),
+              food.edibleYield > 0 else { return entry.eaten }
+        return (entry.eaten / food.edibleYield).rounded()
     }
 
     /// Valeur au prix du catalogue (euros France) ; 0 si inconnue.
@@ -170,12 +192,12 @@ struct StockRow: Identifiable {
 /// Carte de tête : valeur et nombre d'articles déjà chez soi, comme le ticket des courses.
 private struct StockSummaryCard: View {
     let rows: [StockRow]
-    let hasPlan: Bool
 
     var body: some View {
-        let value = Prices.shared.level.local(rows.reduce(0) { $0 + $1.valueEur })
+        // Euros France : `Format.cost` convertit dans la devise de l'utilisateur.
+        let value = rows.reduce(0) { $0 + $1.valueEur }
         VStack(alignment: .leading, spacing: 8) {
-            Text(hasPlan ? "Au début de ce planning" : "Ton stock")
+            Text("Ton stock")
                 .font(Theme.text(.footnote, .medium))
                 .foregroundStyle(Theme.muted)
             Text(Format.cost(value))
@@ -300,6 +322,8 @@ struct StockEditSheet: View {
     @State private var estimated = true
     @State private var frozen = false
     @State private var exact: Double?
+    /// Correction d'un article estimé : quantité préremplie ; gardée telle quelle, l'article reste « ~ ».
+    @State private var prefilled: (exact: Double, estimated: Bool)?
     @State private var packSize: Double = 0
     @State private var fill = 1.0
     @State private var pieces = 1
@@ -322,16 +346,17 @@ struct StockEditSheet: View {
             .navigationTitle(row == nil ? "Ajouter au stock" : "Corriger la quantité")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") {
+                    Button {
                         guard let product, let quantity = quantity(product) else { return }
+                        let kept = prefilled.map { $0.estimated && exact == $0.exact } ?? false
                         save(ManualStockItem(
-                            productId: product.id, quantity: quantity, addedDay: 0, estimated: estimated,
+                            productId: product.id, quantity: quantity, addedDay: 0, estimated: estimated || kept,
                             frozen: frozen && ManualStock.canFreeze(product)
                         ))
                         dismiss()
-                    }
+                    } label: { SheetConfirmLabel(title: "Enregistrer") }
                     .disabled(product.flatMap(quantity) == nil)
                     .accessibilityIdentifier("saveStock")
                 }
@@ -388,7 +413,10 @@ struct StockEditSheet: View {
             if ManualStock.canFreeze(product) {
                 HStack(spacing: 6) {
                     ChoicePill(title: String(localized: "Frais"), selected: !frozen) { setFrozen(false, product) }
-                    ChoicePill(title: String(localized: "Surgelé"), selected: frozen) { setFrozen(true, product) }
+                    // Viande à la coupe : congelée à la maison, pas achetée surgelée (FR-2726).
+                    ChoicePill(
+                        title: product.weighed ? String(localized: "Congelé") : String(localized: "Surgelé"), selected: frozen
+                    ) { setFrozen(true, product) }
                         .accessibilityIdentifier("stockFrozen")
                 }
             }
@@ -466,6 +494,7 @@ struct StockEditSheet: View {
         frozen = row.frozen
         estimated = false
         exact = row.purchased
+        prefilled = (row.purchased, row.manual?.estimated ?? false)
     }
 
     /// Pièce entière : produit à la pièce ou vendu en vrac (FR-2724).
@@ -475,7 +504,7 @@ struct StockEditSheet: View {
 
     /// Formats du catalogue, sinon formats courants.
     private func packSizes(_ product: PurchaseProduct) -> [Double] {
-        if frozen { return ShoppingListBuilder.frozenPacks }
+        if frozen, !product.weighed { return ShoppingListBuilder.frozenPacks }
         return product.packs.isEmpty ? [250, 500, 1000] : product.packs
     }
 

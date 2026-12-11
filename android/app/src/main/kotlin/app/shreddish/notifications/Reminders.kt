@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.shreddish.MainActivity
@@ -56,6 +57,17 @@ data class NotificationSettings(
 enum class ReminderKind { MEAL, WEIGH_IN, PLAN_NEXT, PREP, SHOPPING, RECAP }
 
 data class PlannedReminder(val id: String, val kind: ReminderKind, val at: LocalDateTime, val title: String, val body: String, val dayKey: Int? = null, val order: Int? = null)
+
+/**
+ * Planning du rappel « Bilan » : celui qui se termine le jour du rappel (`endKey`), même archivé depuis ; à défaut
+ * (ancien rappel sans jour), le dernier terminé au plus tard aujourd'hui, sinon le plus récent.
+ */
+fun recapPlan(plans: List<app.shreddish.data.PlanWithDays>, endKey: Int, today: LocalDate): app.shreddish.data.PlanWithDays? {
+    val latest = compareBy<app.shreddish.data.PlanWithDays>({ it.plan.startDayKey }, { it.plan.createdAtMillis })
+    return plans.filter { it.endDay.key == endKey }.maxWithOrNull(latest)
+        ?: plans.filter { !it.endDay.isAfter(today) }.maxWithOrNull(compareBy<app.shreddish.data.PlanWithDays> { it.endDay }.then(latest))
+        ?: plans.maxWithOrNull(latest)
+}
 
 /** Données du planning utiles aux rappels. */
 data class ReminderInput(val meals: List<MealSlot>, val plans: List<PlanSlot>, val weighedDays: Set<LocalDate>) {
@@ -110,7 +122,8 @@ class NotificationPlanner(private val context: Context) {
         }
         if (settings.recapEnabled) for (plan in input.plans) {
             val at = upcoming(plan.endDay, settings.recapMinutes) ?: continue
-            list += PlannedReminder("recap-${plan.endDay.key}", ReminderKind.RECAP, at, text(R.string.bilan_de_ta_semaine), text(R.string.repas_suivis_poids_budget_vois_comment_s))
+            // Jour de fin joint : le toucher ouvre le bilan de ce planning (`recapPlan`).
+            list += PlannedReminder("recap-${plan.endDay.key}", ReminderKind.RECAP, at, text(R.string.bilan_de_ta_semaine), text(R.string.repas_suivis_poids_budget_vois_comment_s), plan.endDay.key)
         }
         return list.sortedBy { it.at }.take(MAX_REMINDERS)
     }
@@ -138,6 +151,8 @@ class Reminders(private val context: Context, private val database: ShreddishDat
     suspend fun reschedule() {
         val alarms = context.getSystemService(AlarmManager::class.java)
         for (id in store.getStringSet(SCHEDULED, emptySet())!!) alarms.cancel(pending(id, null))
+        // Sans profil (accueil, après « Tout supprimer ») : tout annulé, aucun rappel, pesée comprise.
+        if (database.profiles().read() == null) { store.edit().remove(SCHEDULED).apply(); return }
         val plans = PlanStore(database).active()
         val shopping = database.shopping()
         val input = ReminderInput(
@@ -146,9 +161,15 @@ class Reminders(private val context: Context, private val database: ShreddishDat
             weighedDays = database.profiles().allWeights().map { dayOf(it.dayKey) }.toSet(),
         )
         val reminders = NotificationPlanner(context).reminders(settings, input, LocalDateTime.now())
+        // Heure exacte quand le système le permet (Android 12+ : « Alarmes et rappels ») ; sinon alarme que le système
+        // peut décaler de quelques minutes.
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         for (reminder in reminders) {
             val millis = reminder.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending(reminder.id, reminder))
+            val intent = pending(reminder.id, reminder)
+            if (!exact || runCatching { alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent) }.isFailure) {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent)
+            }
         }
         store.edit().putStringSet(SCHEDULED, reminders.map { it.id }.toSet()).apply()
     }
@@ -165,13 +186,32 @@ class Reminders(private val context: Context, private val database: ShreddishDat
     companion object {
         private const val SETTINGS = "notificationSettings"
         private const val SCHEDULED = "scheduledReminders"
-        const val CHANNEL = "reminders"
+        /** Ancien canal unique, remplacé par un canal par type de rappel. */
+        private const val OLD_CHANNEL = "reminders"
+
+        /** Un canal par type de rappel : chacun se coupe ou se règle à part dans les réglages Android. */
+        fun channel(kind: ReminderKind) = "reminders-${kind.name.lowercase()}"
+
+        private fun channelName(kind: ReminderKind) = when (kind) {
+            ReminderKind.MEAL -> R.string.repas_12ab
+            ReminderKind.WEIGH_IN -> R.string.pesee
+            ReminderKind.PLAN_NEXT -> R.string.suite_du_planning
+            ReminderKind.PREP -> R.string.batch_cooking_31e9
+            ReminderKind.SHOPPING -> R.string.courses
+            ReminderKind.RECAP -> R.string.bilan
+        }
 
         fun ensureChannel(context: Context) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.android_reminders_channel), NotificationManager.IMPORTANCE_DEFAULT),
-            )
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.deleteNotificationChannel(OLD_CHANNEL)
+            manager.createNotificationChannels(ReminderKind.entries.map {
+                NotificationChannel(channel(it), context.getString(channelName(it)), NotificationManager.IMPORTANCE_DEFAULT)
+            })
         }
+
+        /** Repas visé par un rappel (jour, rang), dans les plannings actifs. */
+        fun meal(plans: List<app.shreddish.data.PlanWithDays>, dayKey: Int, order: Int) =
+            plans.flatMap { it.days }.firstOrNull { it.day.dayKey == dayKey }?.meals?.firstOrNull { it.order == order }
     }
 }
 
@@ -183,14 +223,52 @@ class ReminderReceiver : BroadcastReceiver() {
             .putExtra("reminderKind", intent.getStringExtra("kind")).putExtra("dayKey", intent.getIntExtra("dayKey", -1)).putExtra("order", intent.getIntExtra("order", -1))
         val id = intent.getStringExtra("id") ?: return
         val tap = PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, Reminders.CHANNEL)
+        val kind = intent.getStringExtra("kind")?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } } ?: ReminderKind.MEAL
+        val builder = NotificationCompat.Builder(context, Reminders.channel(kind))
             .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(intent.getStringExtra("title")).setContentText(intent.getStringExtra("body"))
-            .setAutoCancel(true).setContentIntent(tap).build()
-        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), notification) }
+            .setAutoCancel(true).setContentIntent(tap)
+        val dayKey = intent.getIntExtra("dayKey", -1)
+        val order = intent.getIntExtra("order", -1)
+        // Rappel de repas : « Mangé » et « Sauté » sans ouvrir l'app (FR-1611, comme iOS).
+        if (kind == ReminderKind.MEAL && dayKey >= 0 && order >= 0) {
+            for ((status, label) in listOf(MealStatus.EATEN to R.string.mange_8e1d, MealStatus.SKIPPED to R.string.saute)) {
+                builder.addAction(0, context.getString(label), MealActionReceiver.intent(context, id, dayKey, order, status))
+            }
+        }
+        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), builder.build()) }
     }
 }
 
-/** Redémarrage : rappels reprogrammés. */
+/** « Mangé » ou « Sauté » touché sur un rappel de repas : statut du repas, notification retirée, rappels reprogrammés. */
+class MealActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getStringExtra("status")?.let { s -> MealStatus.entries.firstOrNull { it.name == s } } ?: return
+        val id = intent.getStringExtra("id") ?: return
+        val dayKey = intent.getIntExtra("dayKey", -1)
+        val order = intent.getIntExtra("order", -1)
+        val app = context.applicationContext as ShreddishApplication
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                val store = PlanStore(app.database)
+                Reminders.meal(store.active(), dayKey, order)?.let { store.setStatus(it.id, status, null) }
+                NotificationManagerCompat.from(context).cancel(id.hashCode())
+                Reminders(context, app.database).reschedule()
+            }
+            pending.finish()
+        }
+    }
+
+    companion object {
+        fun intent(context: Context, id: String, dayKey: Int, order: Int, status: MealStatus): PendingIntent {
+            val intent = Intent(context, MealActionReceiver::class.java).setAction("meal:$id:${status.name}")
+                .putExtra("id", id).putExtra("dayKey", dayKey).putExtra("order", order).putExtra("status", status.name)
+            return PendingIntent.getBroadcast(context, "$id:${status.name}".hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+    }
+}
+
+/** Redémarrage, fuseau ou heure changés (app fermée) : rappels reprogrammés sur l'heure locale. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as ShreddishApplication

@@ -24,6 +24,17 @@
       ]
     },
     {
+      "basic" : "2 – 3 tranches",
+      "input" : "2 – 3 tranches",
+      "singular" : "2 – 3 tranche",
+      "without_dashes" : "2, 3 tranches",
+      "words" : [
+        "2",
+        "3",
+        "tranche"
+      ]
+    },
+    {
       "basic" : "abat, cuit (aliment moyen)",
       "input" : "Abat, cuit (aliment moyen)",
       "singular" : "abat, cuit (aliment moyen)",
@@ -37051,6 +37062,16 @@
       ]
     },
     {
+      "basic" : "poulet – riz",
+      "input" : "Poulet – riz",
+      "singular" : "poulet – riz",
+      "without_dashes" : "Poulet, riz",
+      "words" : [
+        "poulet",
+        "riz"
+      ]
+    },
+    {
       "basic" : "pouligny saint-pierre (fromage de chevre)",
       "input" : "Pouligny Saint-Pierre (fromage de chèvre)",
       "singular" : "pouligny saint-pierre (fromage de chevre)",
@@ -38411,6 +38432,16 @@
     {
       "basic" : "pates — completes",
       "input" : "Pâtes — complètes",
+      "singular" : "pate — complete",
+      "without_dashes" : "Pâtes, complètes",
+      "words" : [
+        "pate",
+        "complete"
+      ]
+    },
+    {
+      "basic" : "pates — completes",
+      "input" : "Pâtes — complètes",
       "singular" : "pate — complete",
       "without_dashes" : "Pâtes, complètes",
       "words" : [
@@ -40153,6 +40184,16 @@
         "san",
         "sel",
         "ajoute"
+      ]
+    },
+    {
+      "basic" : "riz — basmati",
+      "input" : "Riz — basmati",
+      "singular" : "riz — basmati",
+      "without_dashes" : "Riz, basmati",
+      "words" : [
+        "riz",
+        "basmati"
       ]
     },
     {

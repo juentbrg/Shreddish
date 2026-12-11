@@ -47,6 +47,7 @@ object DataExport {
             .put("quickFoods", JSONArray(database.journal().quickFoods().sortedBy { it.name }.map { food ->
                 JSONObject().put("name", food.name).put("per100g", macros(food.per100g)).put("lastGrams", food.lastGrams)
                     .put("barcode", opt(food.barcode)).put("favorite", food.isFavorite)
+                    .put("allergens", JSONArray(food.allergens.map { it.id }.sorted())).put("traces", JSONArray(food.traces.map { it.id }.sorted()))
             }))
         return root.toString(2)
     }
@@ -73,8 +74,8 @@ object DataExport {
             // Façon de manger : réglage de l'appareil (préférences « device », comme `DeviceSettings`).
             .put("variety", app.shreddish.core.Variety.choice(PlanHackStore.prefs?.getString("variety", null))?.raw ?: app.shreddish.core.Variety.AUTO_RAW)
             .put("smartBuyChoices", JSONObject().apply { choices.forEach { put(it.productId, it.accepted) } })
-            // Stock tenu à la main (spec 027, FR-2725).
-            .put("manualStock", ManualStockStore.export())
+            // Stock tenu à la main (spec 027, FR-2725), même forme qu'iOS.
+            .put("manualStock", ManualStockStore.exportItems()).put("stockRemovals", ManualStockStore.exportRemovals())
     }
 
     private fun plan(plan: PlanWithDays, extras: Map<Long, List<ExtraEntity>>) = JSONObject()

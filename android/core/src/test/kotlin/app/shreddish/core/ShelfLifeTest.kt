@@ -67,6 +67,32 @@ class ShelfLifeTest {
         assertFalse(legacy.first().frozen)
     }
 
+    /** Viande à la coupe congelée à la maison (FR-2726) : ligne du frais, stock déduit, reste acheté au poids, 8 mois. */
+    @Test fun homeFrozenMeatStaysOnTheFreshLineBoughtByWeight() {
+        val stock = ManualStock.stockItem(ManualStockItem("p", "poulet filet", 400.0, 0, false, frozen = true))!!
+        assertTrue(stock.frozen)
+        assertEquals("Filet de poulet · congelé", stock.ingredient.name)
+        assertEquals(Aisle.VIANDE_POISSON, stock.ingredient.aisle)
+        assertEquals(ShelfLife.FROZEN_DAYS, ShoppingListBuilder.keepsDays(stock))
+        fun chicken(name: String, grams: Double) = IngredientDTO(name, grams, "g", Aisle.VIANDE_POISSON, 0.0)
+        val lines = ShoppingListBuilder.build(
+            listOf(chicken("Filet de poulet · surgelé", 300.0), chicken("Filet de poulet · congelé", 200.0), chicken("Filet de poulet", 350.0)),
+            pantry = listOf(stock.ingredient),
+        )
+        val meat = lines.filter { it.key.startsWith("poulet filet") }
+        assertEquals(1, meat.size)
+        val line = meat.first()
+        assertEquals("poulet filet|g", line.key)
+        assertEquals(Aisle.VIANDE_POISSON, line.aisle)
+        assertTrue(line.fromPantry > 0)
+        val packing = ShoppingListBuilder.packing(line.key, line.totalQuantity, line.unit)
+        assertTrue(packing.packs.isEmpty())
+        assertEquals(line.totalQuantity, packing.bought)
+        assertTrue(lines.none { it.aisle == Aisle.SURGELES })
+        listOf("poulet entier", "boeuf hache 5").forEach { assertTrue(ShoppingListBuilder.packing("$it|g", 300.0, MeasureUnit.G).packs.isNotEmpty(), it) }
+        assertFalse(ManualStock.stockItem(ManualStockItem("h", "haricots verts", 750.0, 0, false, frozen = true))!!.frozen)
+    }
+
     @Test fun usableUntilLastDay() {
         assertTrue(ShelfLife.usable(13, 100, 113))
         assertFalse(ShelfLife.usable(12, 100, 113))

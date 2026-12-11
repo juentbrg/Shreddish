@@ -19,6 +19,24 @@ public enum PendingAIAction: Codable, Sendable, Equatable {
         case let .reduceCost(plan): "cost-\(plan)"
         }
     }
+
+    /// Planning visé (avertissement et « Réduire le coût » rattachés à lui) ; `nil` pour une semaine pas encore créée.
+    public var planID: UUID? {
+        switch self {
+        case .generateWeek: nil
+        case let .regenerateDay(plan, _, _), let .replaceMeal(plan, _, _, _, _), let .reduceCost(plan): plan
+        }
+    }
+
+    /// Semaine rejouée : d'aujourd'hui (au plus tôt) à la fin demandée à l'origine, jamais au-delà (un jour planifié
+    /// après elle serait écrasé) ; `nil` si la période est passée.
+    public static func replayPeriod(startDayKey: Int, dayCount: Int, today: LocalDay) -> (start: LocalDay, dayCount: Int)? {
+        let start = LocalDay(key: startDayKey)
+        let end = start.adding(days: min(max(dayCount, 1), 7) - 1)
+        let from = max(start, today)
+        guard from <= end else { return nil }
+        return (from, end.days(since: from) + 1)
+    }
 }
 
 /// Demande en attente : action et message affiché pendant son exécution.

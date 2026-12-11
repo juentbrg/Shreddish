@@ -55,7 +55,7 @@ fun InviteScreen(accessEnd: Instant?, redeem: suspend (String) -> RedeemFailure?
     var failure by remember { mutableStateOf<RedeemFailure?>(null) }
     val active = accessEnd?.takeIf { it.isAfter(Instant.now()) }
     fun activate() {
-        if (code.isBlank() || busy) return
+        if (code.trim().length < 12 || busy) return
         focus.clearFocus()
         busy = true
         failure = null
@@ -91,14 +91,15 @@ fun InviteScreen(accessEnd: Instant?, redeem: suspend (String) -> RedeemFailure?
                 },
             )
         }
-        PillButton(stringResource(R.string.activer), Modifier.testTag("redeemInvite"), enabled = code.isNotBlank() && !busy) { activate() }
+        // Code complet (12 caractères au moins) avant d'activer, comme iOS.
+        PillButton(stringResource(R.string.activer), Modifier.testTag("redeemInvite"), enabled = code.trim().length >= 12 && !busy) { activate() }
         failure?.let {
             Text(
                 stringResource(
                     when (it) {
                         RedeemFailure.INVALID -> R.string.code_invalide_ou_deja_utilise
-                        RedeemFailure.TOO_MANY_ATTEMPTS -> R.string.trop_d_essais_reessaie_dans_une_heure
-                        RedeemFailure.UNREACHABLE -> R.string.serveur_injoignable_reessaie_plus_tard
+                        RedeemFailure.TOO_MANY_ATTEMPTS -> R.string.trop_de_tentatives_reessaie_dans_une_heure
+                        RedeemFailure.UNREACHABLE -> R.string.connexion_impossible_reessaie_plus_tard
                     },
                 ),
                 style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato, modifier = Modifier.testTag("inviteError"),

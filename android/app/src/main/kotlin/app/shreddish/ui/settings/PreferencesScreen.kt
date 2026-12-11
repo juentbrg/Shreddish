@@ -10,12 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -108,7 +108,7 @@ fun PreferencesScreen(
         }
         EditableListSection(
             stringResource(R.string.allergies), stringResource(R.string.ex_arachide), p.allergies,
-            stringResource(R.string.verifiees_sur_chaque_plat_ingredients_recette_produits), Suggestions.allergens,
+            stringResource(R.string.verifiees_sur_chaque_repas_ingredients_recette_produits), Suggestions.allergens, label = { Suggestions.label(it) },
         ) { save(p.withList(ListField.ALLERGIES, it)) }
         EditableListSection(
             stringResource(R.string.aliments_bannis), stringResource(R.string.ex_baguette), p.excludedFoods,
@@ -119,7 +119,7 @@ fun PreferencesScreen(
         }
         EditableListSection(
             stringResource(R.string.equipement), stringResource(R.string.ex_airfryer), p.equipment,
-            stringResource(R.string.plaques_casserole_poele_et_four_inclus), Suggestions.equipment,
+            stringResource(R.string.plaques_casserole_poele_et_four_inclus), Suggestions.equipment, label = { Suggestions.label(it) },
         ) { save(p.withList(ListField.EQUIPMENT, it)) }
         val summaries = p.supplements.associateWith { supplementSummary(p.supplementInfo(it), it) }
         EditableListSection(
@@ -145,7 +145,7 @@ internal fun VarietySection(choice: app.shreddish.core.Variety?, adapted: app.sh
     val shown = choice ?: adapted ?: app.shreddish.core.Variety.BALANCED
     val description = when (shown) {
         app.shreddish.core.Variety.ROUTINE -> if (choice == null) R.string.selon_ton_budget_serre_pour_l_instant else R.string.manger_souvent_la_meme_chose_ne_te
-        app.shreddish.core.Variety.BALANCED -> if (choice == null) R.string.selon_ton_budget_quelques_plats_qui_reviennent else R.string.quelques_plats_qui_reviennent_des_proteines_qui
+        app.shreddish.core.Variety.BALANCED -> if (choice == null) R.string.selon_ton_budget_quelques_repas_qui_reviennent else R.string.quelques_repas_qui_reviennent_des_proteines_qui
         app.shreddish.core.Variety.VARIED -> if (choice == null) R.string.selon_ton_budget_confortable_des_repas_toujours else R.string.des_repas_toujours_differents_et_plus_de
     }
     // Choix plus varié que ce que permet le budget : prévenu, comme pour les protéines.
@@ -171,7 +171,8 @@ internal fun VarietySection(choice: app.shreddish.core.Variety?, adapted: app.sh
 /** Structure de la journée (spec 026) : automatique ou manuelle, un repas par ligne. */
 @Composable
 private fun DayStructureSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit) {
-    val slots = p.dayStructure
+    // Ordre d'édition : une ligne ne saute pas quand son heure change (structure lue triée ailleurs).
+    val slots = p.editedDayStructure?.takeIf { it.isNotEmpty() }
     FormSection(
         stringResource(R.string.structure_de_la_journee),
         stringResource(if (slots != null) R.string.calee_sur_ton_nombre_de_repas_et else R.string.l_ia_choisit_les_repas_et_leurs),
@@ -237,7 +238,7 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
         if (minimum != null && p.budgetCeiling < minimum) {
             Text(stringResource(R.string.minimum_estime_pour_tes_cibles_environ_par, Format.money(minimum, whole = true)), style = note, color = Theme.palette.tomato, modifier = Modifier.testTag("budgetFloorNote"))
         }
-        Text(stringResource(R.string.paquets_entiers_une_semaine_peut_depasser_le), style = note, color = Theme.palette.muted)
+        Text(stringResource(R.string.paquets_entiers_une_semaine_peut_depasser_la), style = note, color = Theme.palette.muted)
         Text(
             when {
                 level.isCalibrated -> stringResource(R.string.prix_ajustes_a_tes_derniers_tickets_de, level.receiptCount, Format.percent(level.adjustmentPercent / 100.0, signed = true))
@@ -252,16 +253,23 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
     }) {
         var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
         FormRow(stringResource(R.string.par_semaine)) {
-            InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "60",
-                Modifier.width(110.dp).testTag("weeklyBudget"), number = true, align = TextAlign.End)
-            Text(java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault()), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+            // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »), comme iOS.
+            val symbol = java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault())
+            val leads = Format.currencyLeads
+            // Symbole devant : champ à la largeur du montant, collé au symbole (« €60 »).
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (leads) 1.dp else 8.dp)) {
+                if (leads) Text(symbol, style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+                InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "60",
+                    (if (leads) Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 24.dp, max = 110.dp) else Modifier.width(110.dp)).testTag("weeklyBudget"),
+                    number = true, align = TextAlign.End)
+                if (!leads) Text(symbol, style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
+            }
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Format.money(BUDGET_RANGE.start, whole = true), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
-            Slider(
-                p.weeklyBudget.toFloat(), { budget(Math.rint(it.toDouble())) }, Modifier.weight(1f).padding(horizontal = 8.dp),
-                valueRange = BUDGET_RANGE.start.toFloat()..BUDGET_RANGE.endInclusive.toFloat(),
-                colors = SliderDefaults.colors(thumbColor = Theme.palette.accent, activeTrackColor = Theme.palette.accent, inactiveTrackColor = Theme.palette.line, inactiveTickColor = Theme.palette.line),
+            app.shreddish.ui.IOSSlider(
+                p.weeklyBudget.toFloat(), { budget(Math.rint(it.toDouble())) }, BUDGET_RANGE.start.toFloat()..BUDGET_RANGE.endInclusive.toFloat(),
+                Modifier.weight(1f).padding(horizontal = 8.dp).testTag("budgetSlider"),
             )
             Text(Format.money(BUDGET_RANGE.endInclusive, whole = true), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
@@ -290,15 +298,21 @@ private fun supplementSummary(info: SupplementInfo, name: String): String {
         SupplementKind.MACRO -> {
             val serving = info.servingG
             if (serving == null) {
-                info.proteinPerServingG?.let { "${Format.number(it)} g de protéines par dose" } ?: stringResource(R.string.preciser_les_valeurs_par_dose)
-            } else listOfNotNull(
-                "Dose de ${Format.number(serving)} g", info.kcalPerServing?.let { "${Format.number(it, 0)} kcal" },
-                info.proteinPerServingG?.let { "P ${Format.number(it)} g" }, info.carbsPerServingG?.let { "G ${Format.number(it)} g" },
-                info.fatPerServingG?.let { "L ${Format.number(it)} g" },
-            ).joinToString(" · ")
+                info.proteinPerServingG?.let { stringResource(R.string.g_de_proteines_par_dose, Format.number(it)) } ?: stringResource(R.string.preciser_les_valeurs_par_dose)
+            } else {
+                // Abréviations traduites (P · G · L en français, P · C · F en anglais).
+                val grams = { value: Double -> "${Format.number(value)} g" }
+                listOfNotNull(
+                    stringResource(R.string.dose_de_g, Format.number(serving)), info.kcalPerServing?.let { "${Format.number(it, 0)} kcal" },
+                    info.proteinPerServingG?.let { stringResource(R.string.p, grams(it)) }, info.carbsPerServingG?.let { stringResource(R.string.g_4c2d, grams(it)) },
+                    info.fatPerServingG?.let { stringResource(R.string.l_4a79, grams(it)) },
+                ).joinToString(" · ")
+            }
         }
         SupplementKind.DOSE -> info.doseAmount?.let {
-            stringResource(R.string.par_prise_fois_par_jour, Format.number(it), Labels.unit(info.doseUnit ?: SupplementUnit.G), info.dosesPerDay ?: 1)
+            val perDay = info.dosesPerDay ?: 1
+            stringResource(R.string.par_prise_a84c, Labels.amount(info.doseUnit ?: SupplementUnit.G, it)) + ", " +
+                pluralStringResource(R.plurals.fois_par_jour, perDay, perDay)
         } ?: stringResource(R.string.preciser_la_dose)
     }
     val flavor = info.flavor?.takeIf { it.isNotEmpty() } ?: return values
@@ -336,12 +350,12 @@ fun SupplementScreen(name: String, preferences: PreferencesEntity, save: (Prefer
             }
         } else {
             FormSection(stringResource(R.string.dose)) {
-                NumberRow(stringResource(R.string.par_prise), info.doseAmount, "", Modifier.testTag("doseAmount"), digits = 2) { update(info.copy(doseAmount = it)) }
+                NumberRow(stringResource(R.string.par_prise_804f), info.doseAmount, "", Modifier.testTag("doseAmount"), digits = 2) { update(info.copy(doseAmount = it)) }
                 RowDivider()
                 PickerRow(stringResource(R.string.unite), info.doseUnit ?: SupplementUnit.G, SupplementUnit.entries, { Labels.unit(it) }) { update(info.copy(doseUnit = it)) }
                 RowDivider()
                 val perDay = info.dosesPerDay ?: 1
-                StepperRow(stringResource(R.string.prise_s_par_jour, perDay), perDay, 1..4) { update(info.copy(dosesPerDay = it)) }
+                StepperRow(pluralStringResource(R.plurals.prises_par_jour, perDay, perDay), perDay, 1..4) { update(info.copy(dosesPerDay = it)) }
             }
         }
     }

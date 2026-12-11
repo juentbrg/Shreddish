@@ -18,6 +18,8 @@ struct QuickAddView: View {
     @State private var scanError: String?
     @State private var manual = false
     @State private var suggestions: [QuickFood] = []
+    /// Demi-hauteur à l'ouverture, pleine hauteur dès qu'on cherche (résultats et clavier).
+    @State private var detent = PresentationDetent.medium
 
     var body: some View {
         NavigationStack {
@@ -33,6 +35,14 @@ struct QuickAddView: View {
                         if lookingUp { ProgressView("Recherche du produit…") }
                         if let scanError {
                             Text(scanError).font(Theme.text(.footnote)).foregroundStyle(Theme.tomato)
+                        }
+                    } footer: {
+                        // Rien encore ajouté : ce que la recherche couvre et ce qui reviendra ici.
+                        if suggestions.isEmpty {
+                            ListFooter {
+                                Text("Cherche parmi plus de 3\u{00A0}000 aliments (table Ciqual). Ceux que tu ajoutes reviennent ici, en favoris et récents.")
+                            }
+                            .accessibilityIdentifier("quickAddHint")
                         }
                     }
                     if !suggestions.isEmpty {
@@ -68,11 +78,13 @@ struct QuickAddView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
             .onAppear { suggestions = QuickLog.suggestions(in: context) }
+            .onChange(of: query.isEmpty) { _, empty in if !empty { detent = .large } }
             .sheet(item: $portion) { choice in
                 PortionView(choice: choice) { grams, favorite in
                     let extra = QuickLog.log(
                         name: choice.name, per100g: choice.per100g, grams: grams, barcode: choice.barcode,
-                        foodCode: choice.foodCode, to: day, at: model.clock.now, in: context
+                        foodCode: choice.foodCode, allergens: choice.allergens, traces: choice.traces,
+                        to: day, at: model.clock.now, in: context
                     )
                     if let food = QuickLog.find(name: extra.name, barcode: choice.barcode, foodCode: choice.foodCode, in: context) {
                         food.isFavorite = favorite
@@ -93,6 +105,9 @@ struct QuickAddView: View {
                 AddExtraView(day: day)
             }
         }
+        // Feuille à la mesure du contenu : courte tant que rien n'est cherché ; fond papier à toutes les hauteurs.
+        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationBackground(Theme.paper)
     }
 
     private func lookUp(_ barcode: String) async {
@@ -136,6 +151,9 @@ struct PortionChoice: Identifiable {
         barcode = food.barcode
         foodCode = food.foodCode
         isFavorite = food.isFavorite
+        // Produit déjà scanné : allergènes et traces gardés avec l'aliment (SchemaV16).
+        allergens = food.allergens
+        traces = food.traces
     }
 
     init(food: Food) {

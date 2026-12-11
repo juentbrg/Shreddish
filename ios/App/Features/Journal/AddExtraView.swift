@@ -51,15 +51,15 @@ struct AddExtraView: View {
                 }
             }
             .themedList()
-            .navigationTitle("Extra")
+            .navigationTitle("Ajouter un écart")
             .keyboardDoneButton()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    SheetCancelButton { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Ajouter") { save() }
+                    Button { save() } label: { SheetConfirmLabel(title: "Ajouter") }
                         .disabled(!isValid)
                         .accessibilityIdentifier("saveExtra")
                 }

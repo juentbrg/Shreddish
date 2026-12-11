@@ -46,7 +46,7 @@ struct WeightView: View {
             ForEach(entries.reversed()) { entry in
                 HStack {
                     LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
-                    DeleteRowButton(label: "la pesée") {
+                    DeleteRowButton(accessibility: String(localized: "Supprimer la pesée")) {
                         context.delete(entry)
                         try? context.save()
                     }
@@ -103,7 +103,8 @@ struct WeightEntrySection: View {
         } footer: {
             ListFooter {
                 if let last = entries.last {
-                    let day = Format.day(last.day, calendar: model.clock.calendar)
+                    // Date en milieu de phrase, mois en toutes lettres : ni majuscule ni point d'abréviation avant le point.
+                    let day = Format.weekdayLong(last.day)
                     Text("Dernière pesée : \(Format.number(last.weightKg)) kg, \(day). Une par jour, le matin à jeun.")
                 } else {
                     Text("Une pesée par jour, le matin à jeun.")

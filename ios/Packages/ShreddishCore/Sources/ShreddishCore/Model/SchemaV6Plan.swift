@@ -203,7 +203,7 @@ public enum SchemaV11: VersionedSchema {
         [
             Profile.self, Preferences.self, WeeklyPlan.self, DayPlan.self, Meal.self,
             ExtraEntry.self, ShoppingItem.self, WeightEntry.self, SavedRecipe.self, SchemaV10.HouseholdMember.self,
-            QuickFood.self,
+            SchemaV11.QuickFood.self,
         ]
     }
 }
@@ -235,5 +235,14 @@ public enum SchemaV15: VersionedSchema {
 
     public static var models: [any PersistentModel.Type] {
         SchemaV14.models.filter { ObjectIdentifier($0) != ObjectIdentifier(SchemaV10.HouseholdMember.self) } + [HouseholdMember.self, MemberIntake.self]
+    }
+}
+
+/// Schéma V16 (spec 017, FR-1716) : allergènes et traces des aliments rapides (code-barres connu, favoris, récents).
+public enum SchemaV16: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(16, 0, 0)
+
+    public static var models: [any PersistentModel.Type] {
+        SchemaV15.models.filter { ObjectIdentifier($0) != ObjectIdentifier(SchemaV11.QuickFood.self) } + [QuickFood.self]
     }
 }

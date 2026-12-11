@@ -21,8 +21,8 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
   et réglage des macros (001, 002).
 - Calibration par pesées et journal (002) ; dépense active : voir « Équivalents Android ».
 - Préférences : budget, tolérance, magasin, région et devise, allergies, aliments bannis et aimés,
-  équipement, compléments et doses, régimes, jeûne intermittent, structure de la journée, base du budget
-  (003, 004, 007, 015, 024, 026, 027).
+  équipement, compléments et doses, régimes, jeûne intermittent, structure de la journée
+  (003, 004, 007, 015, 024, 026, 027). « Base du budget » retirée par la FR-2701 (texte corrigé le 2026-12-08).
 - Génération : semaine, période choisie, jour régénéré, repas remplacé, courses allégées, ingrédients à
   écouler, recettes sauvegardées replacées, batch cooking, flux en direct, écran « semaine prête »
   (001, 006, 010, 013, 014, 021, 025, 017 FR-1717).
@@ -43,6 +43,13 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 - Confidentialité : accord avant le premier envoi à l'IA, export RGPD, suppression totale, textes légaux
   identiques au site (017 FR-1714, 029).
 - Interface en 5 langues (fr, en, es, de, it), mêmes textes que l'app iOS.
+  - 2026-12-08 : règles de texte communes. Français : espace insécable U+00A0 avant « : ; ? ! », dans
+    « … » et entre un nombre et « h » ou « min » (jamais U+202F, absente de DM Sans), portée par une valeur `fr`
+    explicite des xcstrings, clé inchangée ; Android lit cette valeur pour `values/`. Pluriels : variations
+    `plural` des xcstrings, `<plurals>` générés côté Android, jamais de « (s) » à l'écran. Vocabulaire : « repas »
+    (pas « plat »), « écart » (pas « extra »), « réserve » pour le surplus des paquets entiers (« stock » = ce que
+    tu as chez toi), « Remplacer ce repas », « Régénérer la journée », un seul état vide « Pas de
+    planning ». Allergènes et équipements suggérés affichés traduits, valeur enregistrée en français.
 - Abonnement : mêmes formules et prix, essai de 7 jours une fois par compte, codes d'offre, écran d'achat à la
   première action IA (017 FR-1715) ; voir « Équivalents Android ».
 
@@ -50,9 +57,39 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 - Achats : Google Play Billing (abonnement mensuel et annuel, offre d'essai 7 jours, codes promo Play).
   Identifiant d'installation transmis à l'achat (`obfuscatedAccountId`), comme `appAccountToken` sur iOS.
   Jeton d'achat envoyé au serveur (spec 028, adaptée : voir « Serveur »).
+  - 2026-12-08 : envoi branché, comme `EntitlementSync` iOS : `POST /v1/entitlements/verify`
+    `{"store": "google_play", "purchase_token"}` après chaque achat et à chaque relecture des achats (lancement,
+    retour dans l'app, « Restaurer »), une fois par couple (installation, jeton d'achat), réessayé au prochain
+    retour en cas d'échec ; jeton révoqué (401) : installation réenregistrée une fois. Sans serveur au build :
+    rien n'est envoyé. Sans cet envoi, le serveur répondait 402 et l'écran d'abonnement revenait en boucle.
+  - 2026-12-08 : bouton d'achat de l'écran d'abonnement (feuille) : l'activité est retrouvée derrière le contexte
+    de la feuille ; avant, l'achat ne partait pas.
+  - 2026-12-08 : bouton d'achat « en cours » (indicateur) jusqu'à la réponse de Google Play ; « Restaurer mes
+    achats » ferme l'écran si un abonnement est retrouvé, sinon « Aucun abonnement à restaurer. ».
+  - Limite (2026-12-08) : Google Play Billing donne à l'app la date d'achat et le renouvellement automatique,
+    ni la date de fin ou de renouvellement, ni la phase d'essai (connues du serveur seulement). Réglages →
+    Abonnement montre : formule ; « Essai en cours » et « Premier paiement » (ou « Fin de l'accès » si résilié)
+    = achat + durée de la phase gratuite lue dans l'offre, seulement pour un achat trouvé dans l'heure qui suit
+    le lancement de l'offre d'essai sur cet appareil (horloge de l'appareil ; autre appareil ou réinstallation :
+    pas d'essai affiché) ; sinon « Abonné depuis le » (date d'achat) ; « Renouvellement automatique » activé ou désactivé (résilié : accès jusqu'à la
+    fin de la période). Aucune date de renouvellement calculée. Réglages : « Essai en cours » ou « Actif »,
+    comme iOS. À reprendre quand l'app lira l'état d'abonnement vérifié par le serveur.
 - Code-barres : CameraX + ML Kit (lecture sur l'appareil, rien d'envoyé hors Open Food Facts).
 - Rappels : notifications locales planifiées (AlarmManager exact si autorisé, sinon WorkManager), canal par
   type de rappel, actions « Mangé » comme sur iOS.
+  - 2026-12-08 (FR-1611) : rappel de repas avec « Mangé » et « Sauté » : repas mis à jour sans ouvrir l'app,
+    notification retirée, rappels reprogrammés. Alarme exacte quand Android le permet (« Alarmes et rappels »,
+    `canScheduleExactAlarms`), sinon alarme ordinaire (quelques minutes de décalage possibles). Un canal par
+    type de rappel (Repas, Pesée, Suite du planning, Batch cooking, Courses, Bilan) ; l'ancien canal unique
+    est supprimé. Autorisation des notifications demandée une fois, après la création du profil (plus au
+    premier lancement), comme iOS.
+  - 2026-12-08 : rappels reprogrammés aussi au changement de fuseau ou d'heure, app fermée (comme au
+    redémarrage). Un rappel touché n'est lu qu'une fois (plus rejoué à la rotation de l'écran). « Bilan » ouvre
+    le bilan du planning qui se termine ce jour-là, même archivé depuis, et plus le planning le plus récent.
+  - 2026-12-08 : « Réinitialiser l'ajustement » garde la date du jour comme dernier ajustement : l'ajustement
+    automatique ne revient pas au retour dans l'app, mais 7 jours plus tard (FR-108). Saisies gardées :
+    profil de l'accueil au « Retour » depuis les courses et à la rotation ; « Modifier mon profil » reprend le
+    poids de « Recalculer mes cibles » au lieu de le remettre à l'ancien à l'enregistrement.
 - Stockage du jeton d'installation : Keystore (EncryptedSharedPreferences), jamais sauvegardé dans le cloud.
 - Demande de note : Play In-App Review, mêmes conditions (5 jours suivis, 4 mois entre deux demandes).
 - Partage : image générée de la carte, feuille de partage Android.
@@ -62,6 +99,30 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 - Apple Watch et complication ; Apple Santé. Health Connect (équivalent Android : poids, dépense active,
   apports) : à décider, absent de la V1 sauf décision contraire.
 - iCloud (non implémenté sur iOS non plus).
+- « Envoyer vers Rappels » de la liste de courses (app Rappels d'Apple, 2026-12-08) : sur Android, « Partager la
+  liste » envoie la liste en texte par le menu de partage (Google Keep, Tasks, messagerie…), sans autre écran.
+
+## Parité corrigée (2026-12-08)
+- Ordre des repas du jour : heure prévue, sinon heure habituelle du moment, rang d'origine à égalité
+  (`MealOrder`, cas partagés `shared/fixtures/meal_order.json`) : affichage, planning envoyé à l'IA,
+  compléments, rangs de « Réduire le coût ». Android triait par rang.
+- Structure de la journée lue triée par heure (vide : automatique) ; enregistrée dans l'ordre d'édition pour
+  que les lignes ne sautent pas pendant la saisie, comme iOS.
+- Ingrédients non mangés arrondis comme `rounded()` Swift (0,5 au-dessus) ; batch cooking : planning
+  historique ouvert, retour si le planning a disparu, message si plus aucune session ; astuces acceptées
+  appliquées à « À préparer ».
+- Planning en cours ouvert depuis l'historique : modifiable comme dans l'onglet Semaine.
+- Export RGPD : stock en `manualStock` (liste : produit, quantité, jour d'ajout, estimé, surgelé) et
+  `stockRemovals`, jours comptés comme iOS (numéro de jour julien) ; allergènes et traces des aliments rapides.
+- Normalisation du texte : espaces insécables reconnus autour des tirets, classe `[\s\p{Z}]` (comme `\s` ICU côté
+  Swift) ; pas `(?U)`, refusé par les expressions régulières d'Android à l'exécution (les tests JVM l'acceptent).
+  Cas ajoutés au jeu partagé.
+- Base Room version 2 : allergènes et traces des aliments rapides, migration explicite 1 → 2 et test de
+  migration (`MigrationTest`, appareil ou émulateur).
+- Interface : « Plus tard » du recalcul des cibles gardé sur l'appareil ; « Activer » (code d'invitation) à
+  12 caractères ; échec du lecteur de code-barres signalé ; « Prix : estimation France » aux mêmes conditions
+  qu'iOS (hors France et Monaco, sans ticket enregistré), aussi sur la fiche du repas ; « Profil incomplet »
+  dans l'onglet Profil ; case vide de la grille des recettes ; budget de l'accueil gardé à la rotation.
 
 ## Règles partagées
 Une seule source par règle ; l'app Android lit les fichiers du dépôt au build (copiés dans ses ressources par
@@ -71,6 +132,9 @@ Gradle). Côté iOS, un test vérifie que chaque fichier exporté correspond au 
 - `shared/rules/diets.json` : régimes (mots interdits, mentions permises, qualificatifs, règle casher).
 - `shared/fixtures/allergy_cases.json`, `shared/fixtures/diet_cases.json` : cas attendus, joués par les tests
   des deux apps.
+  - 2026-12-08 : sur Android, le contrôle des allergies lit toujours le produit acheté (catalogue de prix),
+    comme sur iOS, et plus seulement dans le validateur : planning, fiche repas, édition, recettes, réduction de
+    coût. Cas partagé « Sauce de soja » (gluten signalé par le produit acheté « Sauce soja »).
 - Données de référence existantes, lues telles quelles : table Ciqual (`ciqual.json`), prix et formats
   (`prices.json`), consignes de l'IA et clés d'entrée (`backend/prompts/`).
 - Toute règle encore écrite seulement en Swift (validateur, calculs nutritionnels, budget, courses) est portée

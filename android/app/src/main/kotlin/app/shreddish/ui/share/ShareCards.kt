@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -205,14 +206,14 @@ fun WeekShareCard(plan: PlanWithDays, cost: Double, budget: Double, goal: Goal, 
         Column {
             Text(stringResource(R.string.ma_semaine), style = display(40, Story.paper), maxLines = 1)
             Text(
-                stringResource(when (goal) { Goal.CUT -> R.string.de_seche; Goal.BULK -> R.string.de_prise_de_masse; Goal.RECOMP -> R.string.de_recompo }),
+                stringResource(when (goal) { Goal.CUT -> R.string.de_seche; Goal.BULK -> R.string.de_prise_de_masse; Goal.RECOMP -> R.string.de_recomposition }),
                 style = display(40, Story.wheat).copy(brush = Brush.horizontalGradient(listOf(Story.wheat, Story.tomato))), maxLines = 1, softWrap = false,
             )
         }
         when (style) {
             WeekCardStyle.MENU -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassStat("${meals.size}", stringResource(R.string.plats))
+                    GlassStat("${meals.size}", stringResource(R.string.repas_e8a0))
                     if (targets != null) {
                         GlassStat(Format.number(targets.targetKcal.toDouble(), 0), stringResource(R.string.kcal_jour))
                         GlassStat("${targets.proteinG} g", stringResource(R.string.proteines_jour))
@@ -270,9 +271,9 @@ private fun CostFooter(cost: Double, budget: Double) {
     Row(Modifier.fillMaxWidth().background(Story.glass, RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(Format.cost(cost), style = display(22, Story.paper))
-            Text(stringResource(R.string.de_courses_pour_la_semaine_0356), style = text(11, Story.paper.copy(alpha = 0.65f)))
+            Text(stringResource(R.string.de_courses_pour_la_semaine), style = text(11, Story.paper.copy(alpha = 0.65f)))
         }
-        if (budget > 0 && local <= budget) Pill(stringResource(R.string.dans_le_budget_120e), Story.sage)
+        if (budget > 0 && local <= budget) Pill(stringResource(R.string.dans_le_budget), Story.sage)
     }
 }
 
@@ -339,7 +340,7 @@ private fun BudgetContent(days: List<DayWithMeals>, mealCount: Int, cost: Double
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column {
             Text(Format.money(total, whole = total >= 100), style = display(60, Story.paper), maxLines = 1)
-            Text(stringResource(R.string.de_courses_pour_plats, mealCount), style = text(13, Story.paper.copy(alpha = 0.65f)))
+            Text(pluralStringResource(R.plurals.de_courses_pour_repas, mealCount, mealCount), style = text(13, Story.paper.copy(alpha = 0.65f)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassStat(Format.money(if (mealCount == 0) 0.0 else total / mealCount), stringResource(R.string.par_repas))
@@ -357,7 +358,7 @@ private fun BudgetContent(days: List<DayWithMeals>, mealCount: Int, cost: Double
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.budget_655f, Format.money(budget, whole = true)), Modifier.weight(1f), style = text(12, Story.paper.copy(alpha = 0.7f)))
-                    if (total <= budget) Pill(stringResource(R.string.dans_le_budget_120e), Story.sage)
+                    if (total <= budget) Pill(stringResource(R.string.dans_le_budget), Story.sage)
                 }
             }
         }
@@ -387,10 +388,16 @@ private fun DayBars(values: List<Double>, reference: Double, days: List<DayWithM
 
 /** Progrès des 30 derniers jours ; photos avant / après et chiffres seulement si l'utilisateur les choisit. */
 @Composable
-fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, showNumbers: Boolean) {
+fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, showNumbers: Boolean, goal: app.shreddish.core.Goal? = null) {
     val p = LightPalette
     Column(Modifier.fillMaxSize().background(p.accent).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.t_30_jours_de_seche), style = display(30, p.onAccent))
+        // Titre selon l'objectif, comme iOS.
+        val title = when (goal) {
+            app.shreddish.core.Goal.BULK -> R.string.t_30_jours_de_prise_de_masse
+            app.shreddish.core.Goal.RECOMP -> R.string.t_30_jours_de_recomposition
+            else -> R.string.t_30_jours_de_seche
+        }
+        Text(stringResource(title), style = display(30, p.onAccent))
         if (before != null && after != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Photo(before, stringResource(R.string.avant))

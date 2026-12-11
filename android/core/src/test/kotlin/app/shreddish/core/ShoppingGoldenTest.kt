@@ -60,7 +60,9 @@ class ShoppingGoldenTest {
             val accepted = w["accepted"]!!.jsonArray.map { it.str() }.toSet()
             val built = ShoppingListBuilder.build(ingredients, owned, expectedPantry, accepted = accepted)
             failures += lines(built, w["lines"]!!.jsonArray, "semaine $index")
-            built.zip(w["packings"]!!.jsonArray).forEach { (line, e) ->
+            val packings = w["packings"]!!.jsonArray
+            if (built.size != packings.size) failures += "semaine $index : ${built.size} lignes ≠ ${packings.size} paquets attendus"
+            built.zip(packings).forEach { (line, e) ->
                 val o = e.jsonObject
                 val p = ShoppingListBuilder.packing(line.key, line.totalQuantity, line.unit, accepted = accepted)
                 val packs = o["packs"]!!.jsonArray.map { it.jsonArray[0].jsonPrimitive.double to it.jsonArray[1].jsonPrimitive.int }

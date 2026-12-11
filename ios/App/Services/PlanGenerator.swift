@@ -279,7 +279,9 @@ final class PlanGenerator {
             model: ctx.model,
             resolver: ctx.resolver, oil: ctx.oil,
             // Ingrédients à écouler choisis pour ce jour, sinon ceux de la semaine.
-            pantry: pantry.isEmpty ? plan.pantry : Self.resolvedPantry(pantry, resolver: ctx.resolver)
+            pantry: pantry.isEmpty ? plan.pantry : Self.resolvedPantry(pantry, resolver: ctx.resolver),
+            // Stock reporté envoyé à l'IA comme à la génération (FR-2725), comme sur Android.
+            carried: PlanStore.carriedStock(for: plan, in: store)
         )
         applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let avoid = plan.days.flatMap(\.meals).map(\.name)
@@ -391,15 +393,23 @@ final class PlanGenerator {
         )
         applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let days = plan.sortedDays
+        let today = clock.today
+        // Jours passés et repas cochés gardés (BudgetReduction.isReplaceable).
         let locked = Set(days.flatMap { day in
-            day.sortedMeals.enumerated().filter { $0.element.status != .planned }.map { "\(day.offset)-\($0.offset)" }
+            day.sortedMeals.enumerated()
+                .filter { !BudgetReduction.isReplaceable(status: $0.element.status, day: day.day, today: today) }
+                .map { "\(day.offset)-\($0.offset)" }
         })
         let before = days.map(\.dto)
         let after = await retryOverBudgetMeals(before, ctx: ctx, locked: locked)
         for (day, (old, new)) in zip(days, zip(before, after)) where old != new {
             let meals = day.sortedMeals
             for index in meals.indices where index < new.meals.count && old.meals[index] != new.meals[index] {
-                do { try PlanStore.replaceMeal(meals[index], with: new.meals[index], in: store) } catch {
+                // Relu après les appels : repas coché, modifié ou jour passé entre-temps, gardé tel quel.
+                let meal = meals[index]
+                guard meal.name == old.meals[index].name,
+                      BudgetReduction.isReplaceable(status: meal.status, day: day.day, today: clock.today) else { continue }
+                do { try PlanStore.replaceMeal(meal, with: new.meals[index], in: store) } catch {
                     throw .unexpected("Enregistrement impossible")
                 }
             }

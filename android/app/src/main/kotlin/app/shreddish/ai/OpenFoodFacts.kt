@@ -23,8 +23,6 @@ data class PackagedFood(
 
 /** Recherche d'un produit par code-barres (portage de `OpenFoodFactsClient`) : seul le code-barres est envoyé. */
 object OpenFoodFacts {
-    const val ATTRIBUTION = "Produits emballés : Open Food Facts (ODbL)."
-
     enum class Failure { NOT_FOUND, INCOMPLETE, NETWORK }
     class Error(val failure: Failure) : Exception(failure.name)
 

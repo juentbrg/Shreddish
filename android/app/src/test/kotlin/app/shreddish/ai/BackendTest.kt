@@ -146,6 +146,42 @@ class BackendTest {
     }
 
     @Test
+    fun purchaseIsSentOncePerInstallAndPurchase() = runBlocking {
+        var status = 200
+        val server = FakeServer { r ->
+            when {
+                r.path == "/v1/installs" -> 201 to """{"install_id":"i","token":"tok-2"}"""
+                r.headers["authorization"] == "Bearer old" -> 401 to """{"error":{"code":"unauthenticated","message":"m"}}"""
+                else -> status to """{"entitlement":"subscribed","expires_at":"2027-01-03T09:30:00Z"}"""
+            }
+        }
+        val tokens = MemoryTokens("tok")
+        val access = MemoryAccess()
+        val backend = Backend(server.url, tokens, access, proofs = MemoryProofStore())
+        // Serveur en panne : rien de gardé, la preuve repart au prochain essai.
+        status = 503
+        assertTrue(!backend.sendPurchase("pt-1"))
+        status = 200
+        assertTrue(backend.sendPurchase("pt-1"))
+        assertEquals("/v1/entitlements/verify", server.requests.last().path)
+        assertEquals("""{"store":"google_play","purchase_token":"pt-1"}""", server.requests.last().body)
+        assertEquals("Bearer tok", server.requests.last().headers["authorization"])
+        assertEquals(Instant.parse("2027-01-03T09:30:00Z"), access.end)
+        // Même couple : pas de nouvel envoi.
+        val sent = server.requests.size
+        assertTrue(backend.sendPurchase("pt-1"))
+        assertEquals(sent, server.requests.size)
+        // Nouvel achat, puis nouvelle installation (jeton révoqué) : envoyés à nouveau.
+        assertTrue(backend.sendPurchase("pt-2"))
+        assertEquals(sent + 1, server.requests.size)
+        tokens.token = "old"
+        assertTrue(backend.sendPurchase("pt-2"))
+        assertEquals(listOf("/v1/entitlements/verify", "/v1/installs", "/v1/entitlements/verify"), server.requests.drop(sent + 1).map { it.path })
+        assertEquals("tok-2", tokens.token)
+        server.socket.close()
+    }
+
+    @Test
     fun accessIsReadAtLaunchOnlyOnceRegistered() = runBlocking {
         val server = FakeServer { 200 to """{"day":"2026-12-04","entitlement":"none","expires_at":null,"kinds":{}}""" }
         val access = MemoryAccess(Instant.now().plusSeconds(3600))

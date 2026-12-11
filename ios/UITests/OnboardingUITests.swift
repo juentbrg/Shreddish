@@ -84,12 +84,12 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(next.isEnabled)
     }
 
-    /// Sans clé dans le build : génération indisponible, aucune saisie (spec 009).
-    func testWithoutKeyExplainsMissingBuildKey() {
+    /// Sans accès à l'IA dans le build : génération indisponible, jamais de clé à saisir ni de clé mentionnée (spec 009).
+    func testWithoutKeyShowsServiceUnavailable() {
         let app = launch(["-uitest-no-key"])
         onboard(app)
         app.tab("Semaine").tap()
-        XCTAssertTrue(app.staticTexts["missingAPIKey"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["aiUnavailable"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["generateWeek"].exists)
     }
 
@@ -107,6 +107,9 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         XCTAssertTrue(app.descendants(matching: .any)["weekCost"].waitForExistence(timeout: 5))
+        // Stock en bouton sous le budget, plus de carte ni d'icône en haut (spec 027, FR-2725).
+        XCTAssertTrue(app.buttons["manageStock"].exists)
+        Self.saveScreenshot(app, name: "shopping-top")
         // Spec 018 : article coché (déjà chez soi) retiré du reste à acheter.
         let remaining = app.descendants(matching: .any)["remainingCost"]
         XCTAssertTrue(remaining.waitForExistence(timeout: 5))
@@ -241,12 +244,18 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(creatineItem.label.contains("5 g par prise, 1 fois par jour"), creatineItem.label)
     }
 
-    /// Semaine en cours affichée, puis la semaine à venir avec la flèche du sélecteur de semaine.
-    func assertCurrentThenUpcomingWeek(_ app: XCUIApplication) {
+    /// Semaine générée avec une alerte de budget (courses simulées au-dessus du plafond) : affichée à la fin de la
+    /// génération avec son avertissement (spec 027, FR-2703b), la semaine en cours juste avant, inchangée.
+    func assertUpcomingWeekShownWithBudgetAlert(_ app: XCUIApplication) {
         let status = app.staticTexts["weekStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        XCTAssertEqual(status.label, "Semaine en cours")
+        XCTAssertEqual(status.label, "Semaine à venir")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Courses estimées'")).firstMatch
+            .waitForExistence(timeout: 3))
+        app.buttons["previousWeek"].tap()
+        XCTAssertTrue(app.staticTexts["Semaine en cours"].waitForExistence(timeout: 3))
+        // Aller-retour par les flèches du sélecteur ; fin sur la semaine en cours.
         let next = app.buttons["nextWeek"]
         XCTAssertTrue(next.waitForExistence(timeout: 5) && next.isEnabled)
         next.tap()
@@ -269,7 +278,8 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 3))
         tomorrow.tap()
         app.buttons["startGeneration"].tap()
-        assertCurrentThenUpcomingWeek(app)
+        // Semaine simulée au-dessus du plafond : montrée avec son alerte.
+        assertUpcomingWeekShownWithBudgetAlert(app)
     }
 
     /// La semaine suivante se planifie depuis le bouton sous le planning, sans toucher à la semaine en cours.
@@ -289,7 +299,8 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(following.waitForExistence(timeout: 3))
         XCTAssertTrue(following.isSelected)
         app.buttons["startGeneration"].tap()
-        assertCurrentThenUpcomingWeek(app)
+        // Semaine simulée au-dessus du plafond : montrée avec son alerte.
+        assertUpcomingWeekShownWithBudgetAlert(app)
         XCTAssertFalse(app.buttons["planNextWeek"].exists)
     }
 
@@ -333,7 +344,8 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(pick.isSelected)
         revealUp(app.buttons["startGeneration"], in: app)
         app.buttons["startGeneration"].tap()
-        assertCurrentThenUpcomingWeek(app)
+        // Recette replacée : semaine suivante au-dessus du plafond, montrée avec son alerte.
+        assertUpcomingWeekShownWithBudgetAlert(app)
     }
 
     /// Pesée depuis le profil, courbe et historique un écran plus loin.
@@ -408,10 +420,11 @@ final class OnboardingUITests: XCTestCase {
         let toggle = app.switches["fastingToggle"]
         reveal(toggle, in: app)
         toggle.switches.firstMatch.tap()
-        // Note de la fenêtre sous la section (carte d'en-tête au-dessus) : amenée à l'écran.
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '16 h 30 de jeûne'")).firstMatch
-            .waitForExistence(timeout: 3))
+        // Note de la fenêtre sous la section : amenée à l'écran seulement si besoin (un balayage fixe la faisait
+        // sortir par le haut selon la position du réglage).
+        let note = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '16 h 30 de jeûne'")).firstMatch
+        reveal(note, in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 3))
 
         app.tab("Semaine").tap()
         let generate = app.buttons["generateWeek"]

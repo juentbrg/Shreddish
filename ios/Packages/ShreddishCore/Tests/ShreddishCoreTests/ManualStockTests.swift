@@ -43,6 +43,52 @@ struct ManualStockTests {
         #expect(decoded.first?.frozen == false)
     }
 
+    /// Viande à la coupe congelée à la maison (FR-2726) : même ligne que le frais (« congelé » ou « surgelé » dans le
+    /// nom des repas compris), stock déduit, le reste acheté frais au poids ; 8 mois de conservation.
+    @Test func homeFrozenMeatStaysOnTheFreshLineBoughtByWeight() throws {
+        let stock = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "poulet filet", quantity: 400, addedDay: 0, estimated: false, frozen: true)
+        ))
+        #expect(stock.frozen)
+        #expect(stock.ingredient.name == "Filet de poulet · congelé")
+        #expect(stock.ingredient.aisle == .viandePoisson)
+        #expect(ShoppingListBuilder.keepsDays(of: stock) == ShelfLife.frozenDays)
+        func chicken(_ name: String, _ grams: Double) -> IngredientDTO {
+            IngredientDTO(name: name, quantity: grams, unit: "g", aisle: .viandePoisson, costEur: 0)
+        }
+        let lines = ShoppingListBuilder.build(
+            from: [chicken("Filet de poulet · surgelé", 300), chicken("Filet de poulet · congelé", 200), chicken("Filet de poulet", 350)],
+            pantry: [stock.ingredient]
+        )
+        let meat = lines.filter { $0.key.hasPrefix("poulet filet") }
+        #expect(meat.count == 1)
+        let line = try #require(meat.first)
+        #expect(line.key == "poulet filet|g")
+        #expect(line.aisle == .viandePoisson)
+        #expect(line.fromPantry > 0)
+        let packing = ShoppingListBuilder.packing(key: line.key, quantity: line.totalQuantity, unit: line.unit)
+        #expect(packing.packs.isEmpty)
+        #expect(packing.leftover == 0)
+        #expect(packing.bought == line.totalQuantity)
+        #expect(lines.allSatisfy { $0.aisle != .surgeles })
+    }
+
+    /// Surgelés achetés tels quels et formats gardés : haricots verts surgelés, poulet entier, steak haché.
+    @Test func otherProductsKeepTheirPacks() throws {
+        for id in ["poulet entier", "boeuf hache 5"] {
+            let packing = ShoppingListBuilder.packing(key: "\(id)|g", quantity: 300, unit: .g)
+            #expect(!packing.packs.isEmpty, "\(id)")
+        }
+        let beans = ShoppingListBuilder.build(from: [
+            IngredientDTO(name: "Haricots verts surgelés", quantity: 300, unit: "g", aisle: .surgeles, costEur: 0),
+        ])
+        #expect(beans.first?.aisle == .surgeles)
+        let item = try #require(ManualStock.stockItem(
+            ManualStockItem(productId: "haricots verts", quantity: 750, addedDay: 0, estimated: false, frozen: true)
+        ))
+        #expect(!item.frozen)
+    }
+
     /// Paquet sec entamé de la semaine type (gardé au moins 60 jours).
     func dryLine(_ context: ModelContext, _ targets: NutritionTargets) throws -> ShoppingLine {
         let probe = try PlanStore.saveWeek(
@@ -177,6 +223,111 @@ struct ManualStockTests {
             #expect(!PlanStore.stockEntries(for: second, in: context).contains {
                 ShoppingListBuilder.purchase(of: $0.ingredient, prices: .shared)?.key == key
             })
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// Correction depuis la page du planning suivant, quantité montrée gardée : l'article corrigé entre dans ce
+    /// planning, sans repasser par les repas du planning d'avant (ancien jour d'ajout : consommé deux fois).
+    @Test func correctedItemIsNotConsumedTwice() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            let productId = String(dry.key.split(separator: "|")[0])
+            let added = PlanStoreTests.start.julianDayNumber
+            ManualStock.save([ManualStockItem(productId: productId, quantity: dry.totalQuantity * 3, addedDay: added, estimated: false)])
+            _ = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let second = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            let shown = quantity(of: dry, in: PlanStore.stockEntries(for: second, in: context))
+            let food = try #require(PriceCatalog.shared.purchasedFood(productId: productId))
+            @MainActor func corrected(addedDay: Int) -> Double {
+                ManualStock.save([ManualStockItem(
+                    productId: productId, quantity: (shown / food.edibleYield).rounded(), addedDay: addedDay, estimated: false
+                )])
+                return quantity(of: dry, in: PlanStore.stockEntries(for: second, in: context))
+            }
+            #expect(corrected(addedDay: added) < shown)
+            // Corrigé pendant le premier planning (jour 3), depuis la page du second.
+            let day = ManualStock.entryDay(
+                today: added + 3, planStart: second.startDay.julianDayNumber, correcting: true
+            )
+            #expect(abs(corrected(addedDay: day) - shown) <= 1)
+            #expect(ManualStock.entryDay(today: added + 3, planStart: second.startDay.julianDayNumber, correcting: false) == added + 3)
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// « Ne tient pas jusqu'à la fin du planning » : article frais encore bon au début (montré à part), article sec
+    /// déjà mangé par le planning d'avant (absent), article qui tient (dans le stock, pas à part).
+    @Test func tooShortListsOnlyWhatIsStillThere() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            let start = PlanStoreTests.start.julianDayNumber
+            let eaten = ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: 10, addedDay: start, estimated: false
+            )
+            let fresh = ManualStockItem(productId: "tomate", quantity: 500, addedDay: start + 7, estimated: false)
+            ManualStock.save([eaten, fresh])
+            _ = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let second = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            let shown = Set(PlanStore.stockEntries(for: second, in: context).compactMap(\.manualID))
+            let atStart = Set(PlanStore.stockEntries(for: second, goodOn: second.startDay, in: context).compactMap(\.manualID))
+            #expect(!shown.contains(fresh.id))
+            #expect(atStart.subtracting(shown) == [fresh.id])
+        }
+        ManualStock.clear(in: UserDefaults(suiteName: suite)!)
+    }
+
+    /// FR-2728 : le stock montré baisse quand un repas est mangé (en partie : sa part), remonte s'il est décoché ;
+    /// repas sautés ou prévus : rien. Report au planning suivant inchangé.
+    @Test func shownStockDropsWithEatenMealsOnly() throws {
+        try ManualStock.$suiteName.withValue(suite) {
+            let (container, context, targets) = try PlanStoreTests.setup()
+            _ = container
+            let dry = try dryLine(context, targets)
+            ManualStock.save([ManualStockItem(
+                productId: String(dry.key.split(separator: "|")[0]), quantity: dry.totalQuantity * 3,
+                addedDay: PlanStoreTests.start.julianDayNumber, estimated: false
+            )])
+            let plan = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start, targets: targets, createdAt: .now, in: context
+            )
+            let next = try PlanStore.saveWeek(
+                try Fixture.week(), startDay: PlanStoreTests.start.adding(days: 7), targets: targets, createdAt: .now, in: context
+            )
+            @MainActor func shown() -> Double {
+                quantity(of: dry, in: PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context))
+            }
+            let incoming = shown()
+            let carried = quantity(of: dry, in: PlanStore.stockEntries(for: next, in: context))
+            let users = plan.days.flatMap(\.meals).filter { meal in
+                meal.ingredients.contains { ShoppingListBuilder.purchase(of: $0, prices: .shared)?.key == dry.key }
+            }
+            let meal = try #require(users.first)
+            meal.status = .skipped
+            #expect(shown() == incoming)
+            meal.status = .eaten
+            let eaten = shown()
+            #expect(eaten < incoming)
+            meal.eatenFraction = 0.5
+            #expect(shown() > eaten && shown() < incoming)
+            meal.eatenFraction = nil
+            meal.status = .planned
+            #expect(shown() == incoming)
+            // Report : inchangé (tous les repas non sautés comptent déjà).
+            meal.status = .eaten
+            #expect(quantity(of: dry, in: PlanStore.stockEntries(for: next, in: context)) == carried)
         }
         ManualStock.clear(in: UserDefaults(suiteName: suite)!)
     }

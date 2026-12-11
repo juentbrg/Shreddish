@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -175,8 +176,13 @@ fun FillingBar(value: Double, fill: Color, track: Color, height: Int, modifier: 
 @Composable
 fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     if (reduceMotion()) { Text(text, modifier, style = style); return }
+    // Roulement d'une ligne pleine (l'ancien texte sort en haut pendant que le nouveau entre par le bas, jamais
+    // superposés) ; coupé en haut et en bas seulement : un texte plus large n'est jamais rogné (« 4 690 kca »).
     AnimatedContent(
-        text, modifier, label = "rolling",
-        transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
+        text, modifier.drawWithContent { clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() } }, label = "rolling",
+        transitionSpec = {
+            (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) using
+                androidx.compose.animation.SizeTransform(clip = false)
+        },
     ) { Text(it, style = style) }
 }

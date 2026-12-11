@@ -49,7 +49,7 @@ struct HealthSettingsView: View {
                 ThemedSection("Activité mesurée") {
                     LabeledContent(
                         String(localized: "Dépense active"),
-                        value: health.averageActiveKcal.map { "\(Format.kcal($0)) / jour" } ?? String(localized: "Pas encore de données")
+                        value: health.averageActiveKcal.map { String(localized: "\(Format.kcal($0)) / jour") } ?? String(localized: "Pas encore de données")
                     )
                 }
             }

@@ -8,7 +8,7 @@ import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.Haptics
-import android.app.Activity
+import app.shreddish.ui.findActivity
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -223,7 +223,7 @@ fun aisleLabel(aisle: Aisle) = stringResource(
 @Composable
 fun quantityText(value: Double, unit: MeasureUnit): String = when (unit) {
     MeasureUnit.G -> if (value >= 1000) stringResource(R.string.kg, Format.number(value / 1000, 2)) else "${Math.round(value)} g"
-    MeasureUnit.ML -> if (value >= 1000) stringResource(R.string.l, Format.number(value / 1000, 2)) else "${Math.round(value)} ml"
+    MeasureUnit.ML -> if (value >= 1000) stringResource(R.string.l_f53d, Format.number(value / 1000, 2)) else "${Math.round(value)} ml"
     MeasureUnit.PIECE -> stringResource(R.string.texte_07a0, Format.number(value))
 }
 
@@ -342,9 +342,13 @@ fun RecipeNutrition(kcal: Double, proteinG: Double, carbsG: Double, fatG: Double
             }
             MacroSplitDetail(proteinG, carbsG, fatG)
         }
-        Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(16.dp)) {
-            Text(stringResource(R.string.cout_de_la_portion), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-            Text(Format.cost(costEur), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+        Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row {
+                Text(stringResource(R.string.cout_de_la_portion), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                Text(Format.cost(costEur), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            }
+            // « Prix : estimation France » comme `FrancePriceNote` iOS.
+            if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), Modifier.testTag("francePriceNote"), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
         Text(stringResource(R.string.valeurs_ciqual_anses_estimations_pas_un_avis), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
     }
@@ -360,13 +364,14 @@ fun MacroSplitDetail(proteinG: Double, carbsG: Double, fatG: Double) {
         Part(stringResource(R.string.lipides_ad09), fatG, fatG * 9, Theme.palette.fatBar, Theme.palette.fatInk),
     )
     val total = maxOf(parts.sumOf { it.kcal }, 1.0)
+    val shares = Format.percentShares(parts.map { it.kcal })
     Row(Modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (part in parts) Box(Modifier.weight(maxOf((part.kcal / total).toFloat(), 0.02f)).fillMaxHeight().background(part.bar, RoundedCornerShape(50)))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (part in parts) Column(Modifier.weight(1f)) {
+        for ((index, part) in parts.withIndex()) Column(Modifier.weight(1f)) {
             Text(Format.grams(part.grams), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = part.ink)
-            Text("${part.name} · ${Format.percent(part.kcal / total)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted, maxLines = 1)
+            Text("${part.name} · ${Format.percent(shares[index] / 100.0)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted, maxLines = 1)
         }
     }
 }
@@ -376,7 +381,7 @@ fun MacroSplitDetail(proteinG: Double, carbsG: Double, fatG: Double) {
 fun CookingMode(steps: List<String>, title: String, start: Int, onClose: (Set<Int>) -> Unit) {
     val pager = rememberPagerState(initialPage = start) { steps.size }
     val scope = rememberCoroutineScope()
-    val activity = LocalContext.current as? Activity
+    val activity = LocalContext.current.findActivity()
     DisposableEffect(Unit) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }

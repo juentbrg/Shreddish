@@ -21,6 +21,9 @@ object ManualStock {
     /** Nom d'un article surgelé : le mot « surgelé » le range sur la ligne surgelée des courses (`AisleClassifier`). */
     fun frozenName(label: String) = "$label · surgelé"
 
+    /** Viande à la coupe congelée à la maison (FR-2726) : « congelé » dit à l'IA de la décongeler, la ligne de courses reste celle du frais. */
+    fun homeFrozenName(label: String) = "$label · congelé"
+
     /** Nom montré dans « Gérer mon stock » : sous la carte Surgelés, sans le mot « surgelé » (déjà dit par le rayon). */
     fun shelfName(name: String, aisle: Aisle): String {
         if (aisle != Aisle.SURGELES) return name
@@ -38,12 +41,21 @@ object ManualStock {
         val (code, edibleYield) = prices.purchasedFood(product.id) ?: return null
         val quantity = if (product.unit == MeasureUnit.PIECE) item.quantity else (item.quantity * edibleYield).roundedSwift()
         val frozen = item.frozen && canFreeze(product)
+        val name = if (!frozen) product.label else if (product.weighed) homeFrozenName(product.label) else frozenName(product.label)
         val ingredient = IngredientDTO(
-            if (frozen) frozenName(product.label) else product.label, quantity, product.unit.raw,
-            if (frozen) Aisle.SURGELES else product.aisle, 0.0, pieceG = product.pieceG, foodCode = code,
+            name, quantity, product.unit.raw,
+            if (frozen && !product.weighed) Aisle.SURGELES else product.aisle, 0.0, pieceG = product.pieceG, foodCode = code,
         )
-        return StockItem(ingredient, item.addedDay, item.id)
+        return StockItem(ingredient, item.addedDay, item.id, frozen = frozen && product.weighed)
     }
+
+    /**
+     * Jour d'entrée d'un article saisi dans la page du stock d'un planning commençant `planStart` (null : semaine qui
+     * commence aujourd'hui). Ajout : aujourd'hui. Correction : la quantité saisie est celle montrée, au début de ce planning ;
+     * l'article y entre (au plus tôt aujourd'hui), sans repasser par les repas d'avant, qui retireraient une seconde fois ce
+     * qui a déjà été mangé.
+     */
+    fun entryDay(today: Int, planStart: Int?, correcting: Boolean): Int = if (correcting) maxOf(today, planStart ?: today) else today
 
     /**
      * Planning où entre un article ajouté le jour `addedDay` : `chainEndDays` = derniers jours des plannings suivis, du

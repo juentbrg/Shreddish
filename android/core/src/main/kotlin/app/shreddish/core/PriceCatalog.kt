@@ -36,6 +36,8 @@ data class PurchaseProduct(
     val keepsDays: Int = ShelfLife.PANTRY_DAYS,
     /** Vendu aussi en vrac, à la pièce (spec 027, FR-2724) : oignons, carottes, pommes de terre. */
     val loose: Loose? = null,
+    /** Viande à la coupe (FR-2726) : achetée au poids, jamais en barquette ni surgelée sur la liste ; `packs` sert seulement à estimer le stock. */
+    val weighed: Boolean = false,
 ) {
     /** Le reste d'un paquet entamé ne tient pas jusqu'à la semaine suivante : compté comme dépensé. */
     val perishable get() = keepsDays < ShelfLife.CARRY_DAYS
@@ -52,8 +54,8 @@ data class PurchaseProduct(
     data class Loose(val pieceG: Double, val packDiscount: Double)
 
     companion object {
-        fun of(id: String, label: String, unit: MeasureUnit, pieceG: Double?, aisle: Aisle, price: Double?, packs: List<Double>, keepsDays: Int, loose: Loose? = null) =
-            PurchaseProduct(id, label, unit, pieceG, aisle, price, packs.filter { it > 0 }.sorted(), keepsDays, loose)
+        fun of(id: String, label: String, unit: MeasureUnit, pieceG: Double?, aisle: Aisle, price: Double?, packs: List<Double>, keepsDays: Int, loose: Loose? = null, weighed: Boolean = false) =
+            PurchaseProduct(id, label, unit, pieceG, aisle, price, packs.filter { it > 0 }.sorted(), keepsDays, loose, weighed)
 
         /** Colonne vrac : `[poids d'une pièce, baisse du filet]`, vide sinon (FR-2724). */
         fun loose(cells: List<Double>) = cells.takeIf { it.size == 2 && it[0] > 0 && it[1] >= 0 && it[1] < 1 }?.let { Loose(it[0], it[1]) }
@@ -153,7 +155,7 @@ class PriceCatalog(
             result[id] = SmartBuy(
                 original = original,
                 product = PurchaseProduct(id, target.label, target.unit, target.pieceG, target.aisle, target.price, target.packs,
-                    if (target.perishable) ShelfLife.FROZEN_DAYS else target.keepsDays),
+                    if (target.perishable) ShelfLife.FROZEN_DAYS else target.keepsDays, weighed = target.weighed),
                 productId = best.first, yield = bestCut.yield / cut.yield, prep = bestCut.prep, freeze = target.perishable, freshDays = target.keepsDays,
                 originalPerKg = BudgetMath.cents(originalPerKg), perKg = BudgetMath.cents(best.second),
             )
@@ -211,8 +213,6 @@ class PriceCatalog(
     internal fun fallbackPerKg(group: Int?, aisle: Aisle) = group?.let { groupMedians[it] } ?: aisleMedians[aisle]
 
     companion object {
-        const val ATTRIBUTION = "Prix : relevés Open Prices (Open Food Facts), licence ODbL."
-
         val COOKED_WORDS = setOf("cuit", "cuite", "bouilli", "bouillie", "vapeur", "roti", "rotie", "grille", "grillee", "frit", "poche", "pochee")
 
         val shared: PriceCatalog by lazy {
@@ -236,7 +236,7 @@ class PriceCatalog(
                 val aisle = row[3].text()?.let(Aisle::of) ?: Aisle.AUTRE
                 fun cell(i: Int) = row.getOrNull(i) ?: JsonNull
                 products[id] = PurchaseProduct.of(id, label, unit, pieceG, aisle, cell(4).number(), cell(5).numbers(),
-                    cell(6).number()?.toInt() ?: ShelfLife.PANTRY_DAYS, PurchaseProduct.loose(cell(7).numbers()))
+                    cell(6).number()?.toInt() ?: ShelfLife.PANTRY_DAYS, PurchaseProduct.loose(cell(7).numbers()), cell(8).number() == 1.0)
             }
             val prices = HashMap<Int, FoodPrice>()
             val links = HashMap<Int, PurchaseLink>()

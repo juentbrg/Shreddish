@@ -147,15 +147,15 @@ private struct MemberExtraForm: View {
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Ajouter") {
+                    Button {
                         let macros = MacroTotals(
                             kcal: Format.parse(kcal) ?? 0, proteinG: Format.parse(protein) ?? 0, carbsG: 0, fatG: 0
                         )
                         onAdd(name.trimmingCharacters(in: .whitespaces), macros)
                         dismiss()
-                    }
+                    } label: { SheetConfirmLabel(title: "Ajouter") }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || Format.parse(kcal) == nil)
                     .accessibilityIdentifier("saveMemberExtra")
                 }

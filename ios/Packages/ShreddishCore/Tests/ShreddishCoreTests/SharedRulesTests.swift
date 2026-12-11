@@ -128,6 +128,19 @@ struct SharedRulesTests {
             #expect(TextNormalizer.words(item["input"] as? String ?? "") == item["words"] as? [String], "\(item)")
         }
     }
+
+    /// Ordre des repas du jour, joué aussi côté Android.
+    @Test func mealOrderCasesPass() throws {
+        let file = try Self.fixture("meal_order")
+        for case let item as [String: Any] in try #require(file["cases"] as? [Any]) {
+            let meals = try #require(item["meals"] as? [[String: Any]]).map { meal in
+                (time: meal["time"] as? String, type: MealType(rawValue: meal["type"] as? String ?? "") ?? .lunch,
+                 order: meal["order"] as? Int ?? 0)
+            }
+            let sorted = MealOrder.sorted(meals, time: \.time, type: \.type, order: \.order).map(\.order)
+            #expect(sorted == item["expected"] as? [Int], "\(item["label"] ?? "")")
+        }
+    }
 }
 
 /// Schémas JSON stricts des réponses de l'IA, partagés avec l'app Android (spec 030).

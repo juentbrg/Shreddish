@@ -50,8 +50,10 @@ struct SettingsView: View {
                 }
                 eraseButton
                     .cascadeIn(4)
-                Text("Pas un avis médical. Données sur cet iPhone ; seules cibles et préférences vont à OpenAI. "
-                    + FoodCatalog.attribution + " " + PriceCatalog.attribution)
+                Text([
+                    String(localized: "Estimations, pas un avis médical. Tes données restent sur cet iPhone. Seules tes cibles et tes préférences partent à OpenAI."),
+                    FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
+                ].joined(separator: " "))
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)
                     .padding(.horizontal, 4)
@@ -207,7 +209,7 @@ struct SettingsView: View {
 
     private var macrosDetail: String {
         guard let targets = profiles.first?.targets(clock: model.clock) else { return "" }
-        return "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g"
+        return String(localized: "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g")
     }
 
     private var householdDetail: String {
@@ -263,6 +265,11 @@ extension SettingsView {
         UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
         UserDefaults.standard.removeObject(forKey: Variety.storageKey)
         UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)
+        // Actions IA en attente et étapes cochées des séances de batch cooking.
+        model.forgetPendingWork()
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("prepProgress-") {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         try? context.delete(model: Profile.self)
         try? context.save()
         Prices.shared.refresh(in: context)

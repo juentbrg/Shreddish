@@ -35,6 +35,18 @@ class BackendProtocolTest {
         assertEquals("""{"platform":"android"}""", BackendProtocol.installBody())
         assertEquals("""{"kind":"recipe"}""", BackendProtocol.consumeBody(QuotaKind.RECIPE))
         assertEquals("""{"code":"ABCD-EFGH-JKMN"}""", BackendProtocol.redeemBody("ABCD-EFGH-JKMN"))
+        // Contrat de `v1/entitlements/verify` pour Google Play (backend/src/routes/entitlements.rs).
+        assertEquals("""{"store":"google_play","purchase_token":"pt-1"}""", BackendProtocol.verifyBody("pt-1"))
+    }
+
+    @Test
+    fun proofKeyIdentifiesTheInstallAndPurchasePair() {
+        val key = BackendProtocol.proofKey("tok", "pt")
+        assertEquals(key, BackendProtocol.proofKey("tok", "pt"))
+        assertEquals(64, key.length)
+        assertTrue("tok" !in key)
+        assertTrue(key != BackendProtocol.proofKey("tok-2", "pt"))
+        assertTrue(key != BackendProtocol.proofKey("tok", "pt-2"))
     }
 
     @Test
@@ -75,9 +87,23 @@ class BackendProtocolTest {
         assertEquals(AIError.Unavailable(410), assertFailsWith<AIError> { BackendProtocol.check(410, error("ticket_expired")) })
         assertEquals(AIError.Unavailable(429), assertFailsWith<AIError> { BackendProtocol.check(429, error("ticket_exhausted")) })
         assertEquals(AIError.Server(500), assertFailsWith<AIError> { BackendProtocol.check(500, error("internal")) })
-        assertEquals(AIError.Unexpected("m"), assertFailsWith<AIError> { BackendProtocol.check(400, error("invalid_request")) })
+        assertEquals(AIError.Unexpected("invalid_request"), assertFailsWith<AIError> { BackendProtocol.check(400, error("invalid_request")) })
         // Corps illisible (proxy en panne) : statut seul.
         assertEquals(AIError.Unavailable(502), assertFailsWith<AIError> { BackendProtocol.check(502, "<html>") })
+    }
+
+    /** Même table qu'iOS (`ServerAccessTests.statusMappingMatchesAndroid`) : statut seul, sans code. */
+    @Test
+    fun statusWithoutCodeMatchesIOS() {
+        assertEquals(AIError.RateLimited, assertFailsWith<AIError> { BackendProtocol.check(429, null) })
+        assertEquals(AIError.RateLimited, assertFailsWith<AIError> { BackendProtocol.check(429, "<html>") })
+        assertEquals(AIError.Unavailable(403), assertFailsWith<AIError> { BackendProtocol.check(403, null) })
+        assertEquals(AIError.Unavailable(410), assertFailsWith<AIError> { BackendProtocol.check(410, null) })
+        assertEquals(AIError.Unavailable(401), assertFailsWith<AIError> { BackendProtocol.check(401, null) })
+        assertEquals(AIError.Unavailable(503), assertFailsWith<AIError> { BackendProtocol.check(503, null) })
+        assertEquals(AIError.Timeout, assertFailsWith<AIError> { BackendProtocol.check(504, null) })
+        assertEquals(AIError.Server(500), assertFailsWith<AIError> { BackendProtocol.check(500, null) })
+        assertEquals(AIError.Unexpected("HTTP 404"), assertFailsWith<AIError> { BackendProtocol.check(404, null) })
     }
 
     @Test

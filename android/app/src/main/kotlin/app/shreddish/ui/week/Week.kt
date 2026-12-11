@@ -127,6 +127,10 @@ class DayExtras(
     /** Ajustement auto des cibles (spec 002, US2), vu à l'ouverture et pas seulement dans Profil. */
     val calibrationMessage: String? = null,
     val dismissCalibration: () -> Unit = {},
+    /** Planning de la dernière action : avertissement et « Réduire le coût » sur lui seul ; null : partout. */
+    val warningPlanId: String? = null,
+    /** Planning visé par une alerte (budget, allergène, jour hors cible) : affiché à la fin de la génération. */
+    val alertPlanId: String? = null,
 )
 
 /** Onglet Semaine (portage de `WeekView` iOS) : semaines parcourables, planning du jour, ou invitation à planifier. */
@@ -142,6 +146,10 @@ fun WeekScreen(
     // Nouveau jour : retour au planning du jour, choix d'une autre semaine oublié.
     var selectedId by rememberSaveable(today) { mutableStateOf<String?>(null) }
     val shown = weeks.firstOrNull { it.plan.id == selectedId } ?: app.shreddish.data.PlanStore.focusPlan(active, today)
+    // Planning visé par une alerte (budget, allergène, jour hors cible) : affiché avec son avertissement, dès qu'il
+    // est lu. Sans alerte, la semaine affichée ne change pas.
+    val warned = extras.alertPlanId?.takeIf { id -> weeks.any { it.plan.id == id } }
+    androidx.compose.runtime.LaunchedEffect(warned) { if (warned != null) selectedId = warned }
     val hasPlanAhead = active.any { !it.endDay.isBefore(today) }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -271,23 +279,23 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Outlined.Restaurant, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+        Icon(Icons.Outlined.Restaurant, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(if (noPlan) R.string.pas_encore_de_planning else R.string.ta_semaine_est_terminee),
+            stringResource(if (noPlan) R.string.pas_de_planning else R.string.ta_semaine_est_terminee),
             style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(
                 when {
-                    !hasKey -> R.string.android_missing_api_key
+                    !hasKey -> R.string.service_ia_momentanement_indisponible_reessaie_dans_un
                     noPlan -> R.string.t_7_jours_de_repas_simples_cales_sur
                     else -> R.string.plus_aucun_repas_prevu_a_partir_d
                 },
             ),
             style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center,
-            modifier = if (hasKey) Modifier else Modifier.testTag("missingAPIKey"),
+            modifier = if (hasKey) Modifier else Modifier.testTag("aiUnavailable"),
         )
         if (hasKey) {
             Spacer(Modifier.height(20.dp))
@@ -302,7 +310,9 @@ fun PlanContent(
     plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?,
     showHeader: Boolean = false, tip: @Composable () -> Unit = {},
 ) {
-    val editable = plan.plan.isCurrent && !showHeader
+    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) ; bandeaux réservés à l'onglet Semaine.
+    val editable = plan.plan.isCurrent
+    val inWeekTab = editable && !showHeader
     var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
@@ -314,10 +324,12 @@ fun PlanContent(
     ) {
         if (showHeader) WeekHeader(plan, today)
         val overCeiling by androidx.compose.runtime.produceState<String?>(null, plan, busy) { value = actions.overCeiling(plan) }
-        if (editable && warning != null) {
-            WarningBanner(warning, if (extras.canReduceCost && !busy) ({ actions.reduceCost(plan.plan.id) }) else null)
+        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) {
+            // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
+            val canReduce = extras.canReduceCost && extras.warningPlanId == plan.plan.id && !busy
+            WarningBanner(warning, if (canReduce) ({ actions.reduceCost(plan.plan.id) }) else null)
         } else if (!showHeader) overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
-        if (editable) extras.calibrationMessage?.let { message ->
+        if (inWeekTab) extras.calibrationMessage?.let { message ->
             Row(
                 Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -327,10 +339,12 @@ fun PlanContent(
                 IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
             }
         }
-        if (editable) BannedMealsBanner(plan, busy, actions)
-        if (editable) tip()
+        if (inWeekTab) BannedMealsBanner(plan, busy, actions)
+        if (inWeekTab) tip()
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
+            // Jour passé : ni remplacement ni régénération (repas toujours cochables depuis leur fiche).
+            val dayEditable = editable && !day.day.day.isBefore(today)
             androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, targets) } }
             for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
                 PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
@@ -349,14 +363,14 @@ fun PlanContent(
                 // Changement de jour : les cartes reviennent en cascade.
                 day.meals.forEachIndexed { index, meal ->
                     androidx.compose.runtime.key(day.day.offset, meal.id) {
-                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (editable) ({ toReplace = meal }) else null,
+                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (dayEditable) ({ toReplace = meal }) else null,
                             modifier = Modifier.cascadeIn(index))
                     }
                 }
             }
-            if (editable) {
+            if (dayEditable) {
                 PillButton(
-                    stringResource(R.string.regenerer_cette_journee_92eb), Modifier.testTag("regenerateDay"), enabled = !busy, prominent = false,
+                    stringResource(R.string.regenerer_la_journee), Modifier.testTag("regenerateDay"), enabled = !busy, prominent = false,
                     icon = Icons.Outlined.Refresh,
                 ) { actions.regenerateDay(day.day.id) }
             }

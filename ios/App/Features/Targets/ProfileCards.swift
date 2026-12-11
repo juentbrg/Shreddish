@@ -125,12 +125,15 @@ struct CalculationLadder: View {
                 row(Text("Ajusté par tes pesées"), detail: nil, value: Self.signed(calibration))
             }
             row(Text("Dépense estimée"), detail: nil, value: Format.number(breakdown.tdee, digits: 0), strong: true)
+            // `adjustedKcal` vaut déjà le plancher quand il s'applique : objectif et plancher tirés de la dépense (comme
+            // Android), sinon l'objectif montrait l'écart au plancher et le plancher « +0 ».
+            let goalKcal = breakdown.tdee * breakdown.calorieAdjustment
             row(
                 Text(profile.goal.label), detail: Format.percent(breakdown.calorieAdjustment, signed: true),
-                value: Self.signed(breakdown.adjustedKcal - breakdown.tdee)
+                value: Self.signed(goalKcal)
             )
             if targets.floorApplied {
-                row(Text("Plancher de sécurité"), detail: nil, value: Self.signed(breakdown.floorKcal - breakdown.adjustedKcal))
+                row(Text("Plancher de sécurité"), detail: nil, value: Self.signed(breakdown.floorKcal - (breakdown.tdee + goalKcal)))
             }
             HStack {
                 Text("Ta cible").font(Theme.text(.subheadline, .bold))

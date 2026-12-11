@@ -112,6 +112,12 @@ object WeightTrend {
 data class CurvePoint(val x: Double, val y: Double)
 
 /** Bilan d'un mois (portage de `MonthlyReport`) : poids, tour de taille, adhérence, courbe sans kilos. */
+/**
+ * Jour d'un planning vu par le bilan (statuts de ses repas). Un même jour peut figurer dans plusieurs plannings : jour
+ * commencé gardé dans l'historique puis recopié dans le nouveau planning (spec 021).
+ */
+data class PlannedDayMeals(val day: LocalDate, val statuses: List<MealStatus>, val isCurrent: Boolean, val createdAtMillis: Long)
+
 data class MonthlyReport(
     val firstWeight: Double?, val lastWeight: Double?, val waistChange: Double?, val adherence: Double?,
     val mealsEaten: Int, val mealsPlanned: Int, val weighIns: Int, val curve: List<CurvePoint> = emptyList(),
@@ -132,6 +138,20 @@ data class MonthlyReport(
                 if (waists.size > 1) waists.last() - waists.first() else null, if (past.isEmpty()) null else eaten.toDouble() / past.size,
                 eaten, past.size, monthWeights.size, normalized(monthWeights, start, 29),
             )
+        }
+
+        /**
+         * Repas suivis jusqu'à `today` sur tous les plannings (historique compris), un seul exemplaire par jour : celui du
+         * planning actif, sinon du plus récent (portage de `MonthlyReport.trackedMeals`).
+         */
+        fun trackedMeals(days: List<PlannedDayMeals>, today: LocalDate): List<Pair<LocalDate, MealStatus>> {
+            val kept = LinkedHashMap<LocalDate, PlannedDayMeals>()
+            val rank = compareBy<PlannedDayMeals>({ it.isCurrent }, { it.createdAtMillis })
+            for (day in days.filter { !it.day.isAfter(today) }) {
+                val other = kept[day.day]
+                if (other == null || rank.compare(day, other) > 0) kept[day.day] = day
+            }
+            return kept.values.sortedBy { it.day }.flatMap { d -> d.statuses.map { d.day to it } }
         }
 
         /** Écart vertical d'au moins 1 kg : une variation de 200 g ne paraît pas spectaculaire. */

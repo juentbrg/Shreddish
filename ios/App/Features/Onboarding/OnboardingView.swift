@@ -93,12 +93,14 @@ struct OnboardingView: View {
         return Form {
             ProfileFormView(draft: binding, clock: model.clock)
             Section {
+                // Même bouton plein que les autres étapes.
                 Button("Continuer") {
                     draft = current
                     showsShopping = true
                 }
-                .frame(maxWidth: .infinity)
-                .bold()
+                .buttonStyle(PillButtonStyle())
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
                 .disabled(!isValid)
                 .accessibilityIdentifier("profileNext")
             }
@@ -150,7 +152,7 @@ struct DisclaimerView: View {
                     .multilineTextAlignment(.center)
                     .cascadeIn(1)
                     VStack(alignment: .leading, spacing: 12) {
-                        notice("stethoscope", "Pas un avis médical.", tint: Theme.tomatoInk, soft: Theme.tomatoSoft)
+                        notice("stethoscope", "Estimations, pas un avis médical.", tint: Theme.tomatoInk, soft: Theme.tomatoSoft)
                         notice("function", "Cibles, valeurs et prix : des estimations.", tint: Theme.wheatInk, soft: Theme.wheat)
                         notice(
                             "heart.text.square", "Pathologie, grossesse, doute : vois un professionnel de santé.",

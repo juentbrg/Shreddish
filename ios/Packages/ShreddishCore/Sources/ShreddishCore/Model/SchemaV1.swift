@@ -373,7 +373,7 @@ public enum ShreddishMigrationPlan: SchemaMigrationPlan {
         [
             SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self,
             SchemaV8.self, SchemaV9.self, SchemaV10.self, SchemaV11.self, SchemaV12.self,
-            SchemaV13.self, SchemaV14.self, SchemaV15.self,
+            SchemaV13.self, SchemaV14.self, SchemaV15.self, SchemaV16.self,
         ]
     }
 
@@ -394,6 +394,7 @@ public enum ShreddishMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV12.self, toVersion: SchemaV13.self),
             .lightweight(fromVersion: SchemaV13.self, toVersion: SchemaV14.self),
             .lightweight(fromVersion: SchemaV14.self, toVersion: SchemaV15.self),
+            .lightweight(fromVersion: SchemaV15.self, toVersion: SchemaV16.self),
         ]
     }
 }
@@ -401,7 +402,7 @@ public enum ShreddishMigrationPlan: SchemaMigrationPlan {
 public enum ShreddishStore {
     /// Container local, sans CloudKit. `inMemory` : previews et tests ; `url` : tests de migration.
     public static func makeContainer(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV15.self)
+        let schema = Schema(versionedSchema: SchemaV16.self)
         let configuration = if let url {
             ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         } else {

@@ -14,6 +14,7 @@ Un repas qui a plu disparaît avec son planning ; impossible de le redemander à
   Toutes / Matin / Midi, soir / Collations ; carte : kcal, prix, macros P · G · L.
 - FR-1404 : fiche d'une recette : ingrédients, étapes, interrupteur « Pour la semaine prochaine » (`isQueued`,
   badge « Semaine pro. » sur la carte, compteur en tête de liste) ; retrait avec confirmation, ou par menu contextuel.
+  - 2026-12-08 : retrait par menu contextuel (appui long dans la grille) confirmé aussi, iOS et Android.
 - FR-1405 : feuille « Planifier » : section « Recettes à replacer » si au moins une recette sauvegardée ;
   cochées par défaut celles mises en attente, sélection modifiable.
 - FR-1406 : `recipes_to_include` envoyé à l'IA : type, nom, ingrédients (nom, quantité, unité), sans étapes.

@@ -13,7 +13,7 @@ struct TodayView: View {
                     }
                     Section("Repas") {
                         if day.meals.isEmpty {
-                            Text("Pas de planning aujourd'hui.").foregroundStyle(.secondary)
+                            Text("Pas de planning").foregroundStyle(.secondary)
                         }
                         ForEach(day.meals) { meal in
                             MealRow(meal: meal)

@@ -132,7 +132,7 @@ private struct DailyChart: View {
             }
             HStack(spacing: 14) {
                 legend(Theme.success, filled: true, "Mangé")
-                legend(Theme.line, filled: false, "Prévu")
+                legend(Self.plannedStroke, filled: false, "Prévu")
                 if targetKcal > 0 {
                     Text("— Cible \(Format.kcal(targetKcal))")
                         .font(Theme.text(.caption))
@@ -143,6 +143,9 @@ private struct DailyChart: View {
         .card(padding: 18, radius: 24)
     }
 
+    /// Contour « Prévu » : au moins 3:1 sur la carte, en clair comme en sombre (texte secondaire à 70 %).
+    static let plannedStroke = Theme.muted.opacity(0.7)
+
     private func bar(_ day: DayPlan, top: Double) -> some View {
         let actual = day.actualTotals.kcal
         let planned = day.plannedTotals.kcal
@@ -150,7 +153,7 @@ private struct DailyChart: View {
         return VStack(spacing: 6) {
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(Theme.line, lineWidth: 2)
+                    .strokeBorder(Self.plannedStroke, lineWidth: 2)
                     .frame(height: max(8, Self.barHeight * planned / top))
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(isToday ? Theme.accent : Theme.success)

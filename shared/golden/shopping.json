@@ -242,7 +242,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 0.31,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -1988,11 +1988,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "from_pantry" : 44,
+          "cost_eur" : 0.31,
+          "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
-          "total" : 0,
+          "total" : 44,
           "unit" : "g"
         },
         {
@@ -2061,10 +2061,10 @@
         {
           "aisle" : "cremerie",
           "cost_eur" : 1.77,
-          "from_pantry" : 0,
+          "from_pantry" : 80,
           "key" : "emmental|g",
           "name" : "Emmental",
-          "total" : 120,
+          "total" : 40,
           "unit" : "g"
         },
         {
@@ -2789,8 +2789,8 @@
           "perishable" : false
         },
         {
-          "bought" : 0,
-          "cost" : 0,
+          "bought" : 44,
+          "cost" : 0.30668000000000001,
           "leftover" : 0,
           "leftover_value" : 0,
           "loose_pieces" : null,
@@ -2879,8 +2879,8 @@
         {
           "bought" : 200,
           "cost" : 1.77,
-          "leftover" : 80,
-          "leftover_value" : 0.70799999999999996,
+          "leftover" : 160,
+          "leftover_value" : 1.4159999999999999,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -3499,19 +3499,19 @@
           "unit" : "g"
         },
         {
-          "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "food_code" : 28001,
-          "name" : "Rôti ou côtes de porc",
-          "quantity" : 256,
-          "unit" : "g"
-        },
-        {
           "aisle" : "cremerie",
           "cost_eur" : 0,
           "food_code" : 16400,
           "name" : "Beurre",
           "quantity" : 170,
+          "unit" : "g"
+        },
+        {
+          "aisle" : "cremerie",
+          "cost_eur" : 0,
+          "food_code" : 12099,
+          "name" : "Emmental",
+          "quantity" : 80,
           "unit" : "g"
         }
       ],
@@ -3524,17 +3524,6 @@
             "food_code" : 28963,
             "name" : "Blanc de dinde",
             "quantity" : 37,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 93,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 28001,
-            "name" : "Rôti ou côtes de porc",
-            "quantity" : 212,
             "unit" : "g"
           }
         },
@@ -3556,7 +3545,7 @@
             "cost_eur" : 0,
             "food_code" : 12099,
             "name" : "Emmental",
-            "quantity" : 80,
+            "quantity" : 160,
             "unit" : "g"
           }
         },
@@ -3695,9 +3684,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 136.34999999999999,
+        "checkout" : 136.65999999999997,
         "kept" : 13.7102,
-        "wasted" : 12.652699999999998
+        "wasted" : 13.3607
       },
       "usable" : [
         [
@@ -3900,7 +3889,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 4.5,
+          "cost_eur" : 3.6000000000000001,
           "from_pantry" : 0,
           "key" : "dinde escalope|g",
           "name" : "Escalopes de dinde",
@@ -5450,11 +5439,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 4.5,
-          "from_pantry" : 60,
+          "cost_eur" : 3.6000000000000001,
+          "from_pantry" : 0,
           "key" : "dinde escalope|g",
           "name" : "Escalopes de dinde",
-          "total" : 180,
+          "total" : 240,
           "unit" : "g"
         },
         {
@@ -5495,11 +5484,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 6.0099999999999998,
-          "from_pantry" : 0,
+          "cost_eur" : 0,
+          "from_pantry" : 130,
           "key" : "poulet entier|g",
           "name" : "Poulet entier",
-          "total" : 130,
+          "total" : 0,
           "unit" : "g"
         },
         {
@@ -6150,16 +6139,13 @@
           "perishable" : true
         },
         {
-          "bought" : 300,
-          "cost" : 4.5,
-          "leftover" : 120,
-          "leftover_value" : 1.8,
+          "bought" : 240,
+          "cost" : 3.6000000000000001,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -6208,16 +6194,13 @@
           "perishable" : false
         },
         {
-          "bought" : 1400,
-          "cost" : 6.0060000000000002,
-          "leftover" : 1270,
-          "leftover_value" : 5.4483000000000006,
+          "bought" : 0,
+          "cost" : 0,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              1400,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -6239,10 +6222,7 @@
           "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -6856,17 +6836,17 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36300,
-          "name" : "Escalopes de dinde",
-          "quantity" : 60,
+          "food_code" : 25996,
+          "name" : "Pavés de saumon",
+          "quantity" : 158,
           "unit" : "g"
         },
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 25996,
-          "name" : "Pavés de saumon",
-          "quantity" : 158,
+          "food_code" : 36003,
+          "name" : "Poulet entier",
+          "quantity" : 1270,
           "unit" : "g"
         }
       ],
@@ -6905,13 +6885,13 @@
           }
         },
         {
-          "bought_day" : 100,
+          "bought_day" : 93,
           "ingredient" : {
             "aisle" : "viande_poisson",
             "cost_eur" : 0,
-            "food_code" : 36300,
-            "name" : "Escalopes de dinde",
-            "quantity" : 120,
+            "food_code" : 36003,
+            "name" : "Poulet entier",
+            "quantity" : 1140,
             "unit" : "g"
           }
         },
@@ -7050,9 +7030,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 135.39999999999998,
+        "checkout" : 128.49000000000001,
         "kept" : 22.674659999999999,
-        "wasted" : 21.57592
+        "wasted" : 14.32762
       },
       "usable" : [
         [
@@ -7216,7 +7196,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.0699999999999998,
+          "cost_eur" : 2.7599999999999998,
           "from_pantry" : 0,
           "key" : "poulet cuisse|g",
           "name" : "Cuisses de poulet",
@@ -7243,7 +7223,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 9.5,
+          "cost_eur" : 4.5599999999999996,
           "from_pantry" : 0,
           "key" : "porc filet mignon|g",
           "name" : "Filet mignon de porc",
@@ -8814,11 +8794,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.0699999999999998,
-          "from_pantry" : 50,
+          "cost_eur" : 2.7599999999999998,
+          "from_pantry" : 0,
           "key" : "poulet cuisse|g",
           "name" : "Cuisses de poulet",
-          "total" : 400,
+          "total" : 450,
           "unit" : "g"
         },
         {
@@ -8842,10 +8822,10 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 4.5899999999999999,
-          "from_pantry" : 0,
+          "from_pantry" : 105,
           "key" : "cabillaud|g",
           "name" : "Filets de cabillaud",
-          "total" : 145,
+          "total" : 40,
           "unit" : "g"
         },
         {
@@ -8922,7 +8902,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 1.8600000000000001,
           "from_pantry" : 0,
           "key" : "porc filet mignon|g",
           "name" : "Rôti ou côtes de porc",
@@ -9498,16 +9478,13 @@
           "perishable" : true
         },
         {
-          "bought" : 500,
-          "cost" : 3.0699999999999998,
-          "leftover" : 100,
-          "leftover_value" : 0.61399999999999999,
+          "bought" : 450,
+          "cost" : 2.7629999999999999,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              500,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -9536,8 +9513,8 @@
         {
           "bought" : 250,
           "cost" : 4.5875000000000004,
-          "leftover" : 105,
-          "leftover_value" : 1.9267500000000002,
+          "leftover" : 210,
+          "leftover_value" : 3.8535000000000004,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -9639,16 +9616,13 @@
           "perishable" : false
         },
         {
-          "bought" : 300,
-          "cost" : 2.0910000000000002,
-          "leftover" : 33,
-          "leftover_value" : 0.23000999999999999,
+          "bought" : 267,
+          "cost" : 1.8609899999999999,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : false
         },
@@ -10242,9 +10216,9 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36002,
-          "name" : "Cuisses de poulet",
-          "quantity" : 50,
+          "food_code" : 24998,
+          "name" : "Filets de cabillaud",
+          "quantity" : 105,
           "unit" : "g"
         }
       ],
@@ -10279,28 +10253,6 @@
             "food_code" : 8406,
             "name" : "Salade",
             "quantity" : 20,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 36002,
-            "name" : "Cuisses de poulet",
-            "quantity" : 100,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 28204,
-            "name" : "Rôti ou côtes de porc",
-            "quantity" : 33,
             "unit" : "g"
           }
         },
@@ -10428,13 +10380,12 @@
         }
       ],
       "summary" : {
-        "checkout" : 142.46000000000004,
+        "checkout" : 141.92000000000004,
         "kept" : 22.255049999999997,
-        "wasted" : 18.174759999999999
+        "wasted" : 15.060509999999999
       },
       "usable" : [
         [
-          "Rôti ou côtes de porc",
           "Chocolat noir",
           "Flocons d'avoine",
           "Haricots rouges secs",
@@ -10445,7 +10396,6 @@
           "Potatoes ou wedges ou quartiers de pommes de terre épicés surgelées"
         ],
         [
-          "Rôti ou côtes de porc",
           "Chocolat noir",
           "Flocons d'avoine",
           "Haricots rouges secs",
@@ -10456,7 +10406,6 @@
           "Potatoes ou wedges ou quartiers de pommes de terre épicés surgelées"
         ],
         [
-          "Rôti ou côtes de porc",
           "Chocolat noir",
           "Flocons d'avoine",
           "Haricots rouges secs",
@@ -10681,7 +10630,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.6899999999999999,
+          "cost_eur" : 0.80000000000000004,
           "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Filet de poulet",
@@ -10762,7 +10711,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 0.79000000000000004,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -10780,7 +10729,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 9.2599999999999998,
+          "cost_eur" : 6.6699999999999999,
           "from_pantry" : 0,
           "key" : "boeuf steak|g",
           "name" : "Steak de bœuf",
@@ -12413,10 +12362,10 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 4.5899999999999999,
-          "from_pantry" : 0,
+          "from_pantry" : 10,
           "key" : "cabillaud|g",
           "name" : "Filets de cabillaud",
-          "total" : 240,
+          "total" : 230,
           "unit" : "g"
         },
         {
@@ -12475,11 +12424,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "from_pantry" : 108,
+          "cost_eur" : 6.0099999999999998,
+          "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Poulet entier",
-          "total" : 0,
+          "total" : 108,
           "unit" : "g"
         },
         {
@@ -12493,7 +12442,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 0.79000000000000004,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -12511,7 +12460,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 9.2599999999999998,
+          "cost_eur" : 6.6699999999999999,
           "from_pantry" : 0,
           "key" : "boeuf steak|g",
           "name" : "Steak de bœuf",
@@ -13226,8 +13175,8 @@
         {
           "bought" : 250,
           "cost" : 4.5875000000000004,
-          "leftover" : 10,
-          "leftover_value" : 0.1835,
+          "leftover" : 20,
+          "leftover_value" : 0.36699999999999999,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -13307,13 +13256,16 @@
           "perishable" : false
         },
         {
-          "bought" : 0,
-          "cost" : 0,
-          "leftover" : 0,
-          "leftover_value" : 0,
+          "bought" : 1400,
+          "cost" : 6.0060000000000002,
+          "leftover" : 1292,
+          "leftover_value" : 5.5426800000000007,
           "loose_pieces" : null,
           "packs" : [
-
+            [
+              1400,
+              1
+            ]
           ],
           "perishable" : false
         },
@@ -13329,16 +13281,13 @@
           "perishable" : false
         },
         {
-          "bought" : 300,
-          "cost" : 2.0910000000000002,
-          "leftover" : 187,
-          "leftover_value" : 1.3033899999999998,
+          "bought" : 113,
+          "cost" : 0.78761000000000003,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -13354,16 +13303,13 @@
           "perishable" : false
         },
         {
-          "bought" : 500,
-          "cost" : 9.2599999999999998,
-          "leftover" : 140,
-          "leftover_value" : 2.5927999999999995,
+          "bought" : 360,
+          "cost" : 6.6672000000000002,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              500,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -13992,9 +13938,9 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36007,
-          "name" : "Filet de poulet",
-          "quantity" : 235,
+          "food_code" : 24998,
+          "name" : "Filets de cabillaud",
+          "quantity" : 10,
           "unit" : "g"
         }
       ],
@@ -14022,17 +13968,6 @@
           }
         },
         {
-          "bought_day" : 93,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 36007,
-            "name" : "Filet de poulet",
-            "quantity" : 170,
-            "unit" : "g"
-          }
-        },
-        {
           "bought_day" : 100,
           "ingredient" : {
             "aisle" : "viande_poisson",
@@ -14048,20 +13983,9 @@
           "ingredient" : {
             "aisle" : "viande_poisson",
             "cost_eur" : 0,
-            "food_code" : 28001,
-            "name" : "Rôti ou côtes de porc",
-            "quantity" : 187,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 6103,
-            "name" : "Steak de bœuf",
-            "quantity" : 140,
+            "food_code" : 36007,
+            "name" : "Poulet entier",
+            "quantity" : 1292,
             "unit" : "g"
           }
         },
@@ -14145,13 +14069,13 @@
         }
       ],
       "summary" : {
-        "checkout" : 181.77999999999997,
+        "checkout" : 183.89999999999998,
         "kept" : 10.951370000000001,
-        "wasted" : 15.749060000000002
+        "wasted" : 12.036370000000003
       },
       "usable" : [
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Galettes de riz",
           "Huile de colza",
           "Œufs",
@@ -14159,7 +14083,7 @@
           "Protéines de soja texturées"
         ],
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Galettes de riz",
           "Huile de colza",
           "Œufs",
@@ -14167,7 +14091,7 @@
           "Protéines de soja texturées"
         ],
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Huile de colza",
           "Pâtes",
           "Protéines de soja texturées"
@@ -14379,7 +14303,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 4.5,
+          "cost_eur" : 2.25,
           "from_pantry" : 0,
           "key" : "dinde escalope|g",
           "name" : "Escalopes de dinde",
@@ -14433,7 +14357,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.4900000000000002,
+          "cost_eur" : 3.1400000000000001,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -16104,11 +16028,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "from_pantry" : 150,
+          "cost_eur" : 2.25,
+          "from_pantry" : 0,
           "key" : "dinde escalope|g",
           "name" : "Escalopes de dinde",
-          "total" : 0,
+          "total" : 150,
           "unit" : "g"
         },
         {
@@ -16131,11 +16055,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 6.0099999999999998,
-          "from_pantry" : 0,
+          "cost_eur" : 0,
+          "from_pantry" : 300,
           "key" : "poulet entier|g",
           "name" : "Poulet entier",
-          "total" : 300,
+          "total" : 0,
           "unit" : "g"
         },
         {
@@ -16158,7 +16082,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.4900000000000002,
+          "cost_eur" : 3.1400000000000001,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -16903,8 +16827,8 @@
           "perishable" : false
         },
         {
-          "bought" : 0,
-          "cost" : 0,
+          "bought" : 150,
+          "cost" : 2.25,
           "leftover" : 0,
           "leftover_value" : 0,
           "loose_pieces" : null,
@@ -16939,16 +16863,13 @@
           "perishable" : false
         },
         {
-          "bought" : 1400,
-          "cost" : 6.0060000000000002,
-          "leftover" : 1100,
-          "leftover_value" : 4.7190000000000003,
+          "bought" : 0,
+          "cost" : 0,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              1400,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -16975,16 +16896,13 @@
           "perishable" : false
         },
         {
-          "bought" : 500,
-          "cost" : 3.4849999999999999,
-          "leftover" : 50,
-          "leftover_value" : 0.34849999999999998,
+          "bought" : 450,
+          "cost" : 3.1364999999999998,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              500,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -17687,17 +17605,17 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36300,
-          "name" : "Escalopes de dinde",
-          "quantity" : 150,
+          "food_code" : 25996,
+          "name" : "Pavés de saumon",
+          "quantity" : 98,
           "unit" : "g"
         },
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 25996,
-          "name" : "Pavés de saumon",
-          "quantity" : 98,
+          "food_code" : 36003,
+          "name" : "Poulet entier",
+          "quantity" : 1100,
           "unit" : "g"
         }
       ],
@@ -17714,13 +17632,13 @@
           }
         },
         {
-          "bought_day" : 100,
+          "bought_day" : 93,
           "ingredient" : {
             "aisle" : "viande_poisson",
             "cost_eur" : 0,
-            "food_code" : 28001,
-            "name" : "Rôti ou côtes de porc",
-            "quantity" : 50,
+            "food_code" : 36003,
+            "name" : "Poulet entier",
+            "quantity" : 800,
             "unit" : "g"
           }
         },
@@ -17880,9 +17798,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 161.91,
+        "checkout" : 157.79999999999998,
         "kept" : 24.516100000000002,
-        "wasted" : 24.330599999999997
+        "wasted" : 19.263100000000001
       },
       "usable" : [
         [
@@ -18080,7 +17998,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.0699999999999998,
+          "cost_eur" : 1.96,
           "from_pantry" : 0,
           "key" : "poulet cuisse|g",
           "name" : "Cuisses de poulet",
@@ -19696,11 +19614,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.0699999999999998,
-          "from_pantry" : 180,
+          "cost_eur" : 1.96,
+          "from_pantry" : 0,
           "key" : "poulet cuisse|g",
           "name" : "Cuisses de poulet",
-          "total" : 140,
+          "total" : 320,
           "unit" : "g"
         },
         {
@@ -19759,11 +19677,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 7.8899999999999997,
-          "from_pantry" : 0,
+          "cost_eur" : 4.9299999999999997,
+          "from_pantry" : 110,
           "key" : "boeuf hache 5|g",
           "name" : "Steak haché 5 %",
-          "total" : 290,
+          "total" : 180,
           "unit" : "g"
         },
         {
@@ -20427,16 +20345,13 @@
           "perishable" : false
         },
         {
-          "bought" : 500,
-          "cost" : 3.0699999999999998,
-          "leftover" : 360,
-          "leftover_value" : 2.2103999999999999,
+          "bought" : 320,
+          "cost" : 1.9647999999999999,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              500,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -20469,10 +20384,7 @@
           "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -20513,14 +20425,14 @@
           "perishable" : false
         },
         {
-          "bought" : 400,
-          "cost" : 7.8879999999999999,
-          "leftover" : 110,
-          "leftover_value" : 2.1692,
+          "bought" : 250,
+          "cost" : 4.9299999999999997,
+          "leftover" : 70,
+          "leftover_value" : 1.3803999999999998,
           "loose_pieces" : null,
           "packs" : [
             [
-              400,
+              250,
               1
             ]
           ],
@@ -21183,14 +21095,6 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36002,
-          "name" : "Cuisses de poulet",
-          "quantity" : 180,
-          "unit" : "g"
-        },
-        {
-          "aisle" : "viande_poisson",
-          "cost_eur" : 0,
           "food_code" : 36003,
           "name" : "Poulet entier",
           "quantity" : 1334,
@@ -21202,6 +21106,14 @@
           "food_code" : 25992,
           "name" : "Saumon fumé",
           "quantity" : 40,
+          "unit" : "g"
+        },
+        {
+          "aisle" : "viande_poisson",
+          "cost_eur" : 0,
+          "food_code" : 6250,
+          "name" : "Steak haché 5 %",
+          "quantity" : 110,
           "unit" : "g"
         }
       ],
@@ -21246,7 +21158,7 @@
             "cost_eur" : 0,
             "food_code" : 6250,
             "name" : "Steak haché 5 %",
-            "quantity" : 110,
+            "quantity" : 70,
             "unit" : "g"
           }
         },
@@ -21385,9 +21297,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 168.89999999999995,
+        "checkout" : 164.82999999999993,
         "kept" : 23.897629999999999,
-        "wasted" : 17.9102
+        "wasted" : 14.911
       },
       "usable" : [
         [
@@ -28622,7 +28534,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.6899999999999999,
+          "cost_eur" : 0.48999999999999999,
           "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Filet de poulet",
@@ -28667,7 +28579,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 1.6399999999999999,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -30359,11 +30271,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "from_pantry" : 40,
+          "cost_eur" : 0.48999999999999999,
+          "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Filet de poulet",
-          "total" : 0,
+          "total" : 40,
           "unit" : "g"
         },
         {
@@ -30404,11 +30316,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
-          "from_pantry" : 65,
+          "cost_eur" : 1.6399999999999999,
+          "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
-          "total" : 170,
+          "total" : 235,
           "unit" : "g"
         },
         {
@@ -30458,20 +30370,20 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.9700000000000002,
-          "from_pantry" : 0,
+          "cost_eur" : 0,
+          "from_pantry" : 60,
           "key" : "feta|g",
           "name" : "Feta",
-          "total" : 60,
+          "total" : 0,
           "unit" : "g"
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 1.46,
-          "from_pantry" : 0,
+          "cost_eur" : 0,
+          "from_pantry" : 200,
           "key" : "fromage blanc|g",
           "name" : "Fromage blanc",
-          "total" : 200,
+          "total" : 0,
           "unit" : "g"
         },
         {
@@ -31194,8 +31106,8 @@
           "perishable" : false
         },
         {
-          "bought" : 0,
-          "cost" : 0,
+          "bought" : 40,
+          "cost" : 0.49199999999999999,
           "leftover" : 0,
           "leftover_value" : 0,
           "loose_pieces" : null,
@@ -31249,16 +31161,13 @@
           "perishable" : false
         },
         {
-          "bought" : 300,
-          "cost" : 2.0910000000000002,
-          "leftover" : 130,
-          "leftover_value" : 0.90610000000000002,
+          "bought" : 235,
+          "cost" : 1.63795,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              300,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -31294,10 +31203,7 @@
           "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              250,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -31324,30 +31230,24 @@
           "perishable" : false
         },
         {
-          "bought" : 200,
-          "cost" : 2.972,
-          "leftover" : 140,
-          "leftover_value" : 2.0804,
+          "bought" : 0,
+          "cost" : 0,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              200,
-              1
-            ]
+
           ],
           "perishable" : true
         },
         {
-          "bought" : 500,
-          "cost" : 1.46,
-          "leftover" : 300,
-          "leftover_value" : 0.876,
+          "bought" : 0,
+          "cost" : 0,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              500,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -31955,19 +31855,19 @@
           "unit" : "g"
         },
         {
-          "aisle" : "viande_poisson",
+          "aisle" : "cremerie",
           "cost_eur" : 0,
-          "food_code" : 36007,
-          "name" : "Filet de poulet",
-          "quantity" : 260,
+          "food_code" : 12066,
+          "name" : "Feta",
+          "quantity" : 140,
           "unit" : "g"
         },
         {
-          "aisle" : "viande_poisson",
+          "aisle" : "cremerie",
           "cost_eur" : 0,
-          "food_code" : 28001,
-          "name" : "Rôti ou côtes de porc",
-          "quantity" : 65,
+          "food_code" : 12306,
+          "name" : "Fromage blanc",
+          "quantity" : 300,
           "unit" : "g"
         }
       ],
@@ -31986,11 +31886,22 @@
         {
           "bought_day" : 93,
           "ingredient" : {
-            "aisle" : "viande_poisson",
+            "aisle" : "cremerie",
             "cost_eur" : 0,
-            "food_code" : 36007,
-            "name" : "Filet de poulet",
-            "quantity" : 220,
+            "food_code" : 12066,
+            "name" : "Feta",
+            "quantity" : 80,
+            "unit" : "g"
+          }
+        },
+        {
+          "bought_day" : 93,
+          "ingredient" : {
+            "aisle" : "cremerie",
+            "cost_eur" : 0,
+            "food_code" : 12306,
+            "name" : "Fromage blanc",
+            "quantity" : 100,
             "unit" : "g"
           }
         },
@@ -32002,28 +31913,6 @@
             "food_code" : 20010,
             "name" : "Champignons de Paris",
             "quantity" : 80,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "viande_poisson",
-            "cost_eur" : 0,
-            "food_code" : 28001,
-            "name" : "Rôti ou côtes de porc",
-            "quantity" : 130,
-            "unit" : "g"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "cremerie",
-            "cost_eur" : 0,
-            "food_code" : 12066,
-            "name" : "Feta",
-            "quantity" : 140,
             "unit" : "g"
           }
         },
@@ -32129,9 +32018,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 138.98000000000002,
+        "checkout" : 134.59,
         "kept" : 15.429699999999999,
-        "wasted" : 13.935700000000001
+        "wasted" : 10.073199999999998
       },
       "usable" : [
         [
@@ -32331,7 +32220,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 3.6899999999999999,
+          "cost_eur" : 1.48,
           "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Filet de poulet",
@@ -32376,7 +32265,7 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 1.6100000000000001,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -34025,16 +33914,16 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0,
-          "from_pantry" : 200,
+          "cost_eur" : 6.0099999999999998,
+          "from_pantry" : 0,
           "key" : "poulet filet|g",
           "name" : "Poulet entier",
-          "total" : 0,
+          "total" : 200,
           "unit" : "g"
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.0899999999999999,
+          "cost_eur" : 1.6100000000000001,
           "from_pantry" : 0,
           "key" : "porc filet|g",
           "name" : "Rôti ou côtes de porc",
@@ -34115,11 +34004,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 1.3300000000000001,
-          "from_pantry" : 0,
+          "cost_eur" : 0,
+          "from_pantry" : 50,
           "key" : "creme fraiche|g",
           "name" : "Crème fraîche",
-          "total" : 50,
+          "total" : 0,
           "unit" : "g"
         },
         {
@@ -34790,27 +34679,27 @@
           "perishable" : false
         },
         {
-          "bought" : 0,
-          "cost" : 0,
+          "bought" : 1400,
+          "cost" : 6.0060000000000002,
+          "leftover" : 1200,
+          "leftover_value" : 5.1479999999999997,
+          "loose_pieces" : null,
+          "packs" : [
+            [
+              1400,
+              1
+            ]
+          ],
+          "perishable" : false
+        },
+        {
+          "bought" : 231,
+          "cost" : 1.6100699999999999,
           "leftover" : 0,
           "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
 
-          ],
-          "perishable" : false
-        },
-        {
-          "bought" : 300,
-          "cost" : 2.0910000000000002,
-          "leftover" : 69,
-          "leftover_value" : 0.48093000000000002,
-          "loose_pieces" : null,
-          "packs" : [
-            [
-              300,
-              1
-            ]
           ],
           "perishable" : true
         },
@@ -34903,16 +34792,13 @@
           "perishable" : false
         },
         {
-          "bought" : 200,
-          "cost" : 1.3260000000000001,
-          "leftover" : 150,
-          "leftover_value" : 0.99450000000000005,
+          "bought" : 0,
+          "cost" : 0,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
-            [
-              200,
-              1
-            ]
+
           ],
           "perishable" : true
         },
@@ -35515,17 +35401,17 @@
         {
           "aisle" : "viande_poisson",
           "cost_eur" : 0,
-          "food_code" : 36007,
-          "name" : "Filet de poulet",
-          "quantity" : 180,
-          "unit" : "g"
-        },
-        {
-          "aisle" : "viande_poisson",
-          "cost_eur" : 0,
           "food_code" : 28803,
           "name" : "Jambon blanc",
           "quantity" : 50,
+          "unit" : "g"
+        },
+        {
+          "aisle" : "cremerie",
+          "cost_eur" : 0,
+          "food_code" : 19402,
+          "name" : "Crème fraîche",
+          "quantity" : 150,
           "unit" : "g"
         }
       ],
@@ -35544,11 +35430,11 @@
         {
           "bought_day" : 93,
           "ingredient" : {
-            "aisle" : "viande_poisson",
+            "aisle" : "cremerie",
             "cost_eur" : 0,
-            "food_code" : 36007,
-            "name" : "Filet de poulet",
-            "quantity" : 60,
+            "food_code" : 19402,
+            "name" : "Crème fraîche",
+            "quantity" : 100,
             "unit" : "g"
           }
         },
@@ -35566,11 +35452,11 @@
         {
           "bought_day" : 100,
           "ingredient" : {
-            "aisle" : "cremerie",
+            "aisle" : "viande_poisson",
             "cost_eur" : 0,
-            "food_code" : 19402,
-            "name" : "Crème fraîche",
-            "quantity" : 150,
+            "food_code" : 36007,
+            "name" : "Poulet entier",
+            "quantity" : 1200,
             "unit" : "g"
           }
         },
@@ -35675,13 +35561,13 @@
         }
       ],
       "summary" : {
-        "checkout" : 138.12999999999997,
+        "checkout" : 142.32999999999998,
         "kept" : 12.270200000000003,
-        "wasted" : 20.58924
+        "wasted" : 19.113810000000001
       },
       "usable" : [
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Yaourt nature",
           "Farine",
           "Huile de colza",
@@ -35690,7 +35576,7 @@
           "Sucre"
         ],
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Farine",
           "Huile de colza",
           "Noix",
@@ -35698,7 +35584,7 @@
           "Sucre"
         ],
         [
-          "Filet de poulet",
+          "Poulet entier",
           "Farine",
           "Huile de colza",
           "Noix",

@@ -48,6 +48,18 @@ struct NotificationPlannerTests {
         #expect(result.first?.order == 1)
     }
 
+    /// Changement d'heure (29 mars 2026, Paris) : rappel à l'heure murale, pas une heure plus tard.
+    @Test func daylightSavingDayKeepsWallClockTime() throws {
+        var settings = NotificationSettings()
+        settings.weighInEnabled = false
+        settings.planNextEnabled = false
+        settings.mealLeadMinutes = 0
+        let day = LocalDay(year: 2026, month: 3, day: 29)
+        let result = reminders(settings, meals: [slot(day, 1, "12:30")], now: day.startDate(calendar: calendar))
+        let parts = calendar.dateComponents([.hour, .minute], from: try #require(result.first).date)
+        #expect(parts.hour == 12 && parts.minute == 30)
+    }
+
     @Test func mealLeadTimeIsApplied() {
         var settings = NotificationSettings()
         settings.mealLeadMinutes = 15

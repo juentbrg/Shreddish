@@ -14,7 +14,9 @@ struct TargetsView: View {
                 if let profile = profiles.first, let targets = profile.targets(clock: model.clock) {
                     content(profile: profile, targets: targets)
                 } else {
-                    ContentUnavailableView("Profil incomplet", systemImage: "person.crop.circle.badge.exclamationmark")
+                    ContentUnavailableView {
+                        EmptyLabel(title: "Profil incomplet", systemImage: "person.crop.circle.badge.exclamationmark")
+                    }
                 }
             }
             // Écran défilant à cartes (pas une liste) : fond papier, marges données par le contenu.
@@ -101,7 +103,7 @@ struct TargetsView: View {
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
             NavigationLink { ProfileEditView() } label: {
                 ProfileTile(
-                    title: "Modifier mon profil", detail: "\(Format.number(profile.heightCm, digits: 0)) cm · \(age) ans",
+                    title: "Modifier mon profil", detail: String(localized: "\(Format.number(profile.heightCm, digits: 0)) cm · \(age) ans"),
                     symbol: "person", colors: (Theme.line, Theme.ink)
                 )
             }

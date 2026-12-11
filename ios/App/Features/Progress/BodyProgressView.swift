@@ -11,6 +11,7 @@ struct BodyProgressView: View {
     @Query(sort: \BodyMeasurement.dayKey, order: .reverse) var measurements: [BodyMeasurement]
     @Query(sort: \ProgressPhoto.dayKey) var photos: [ProgressPhoto]
     @Query var plans: [WeeklyPlan]
+    @Query var profiles: [Profile]
     @State private var addingMeasurement = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var sharing = false
@@ -19,7 +20,8 @@ struct BodyProgressView: View {
 
     private var report: MonthlyReport {
         let today = model.today
-        let meals = plans.flatMap(\.days).filter { $0.day <= today }.flatMap { day in day.meals.map { (day: day.day, status: $0.status) } }
+        // Tous les plannings, un seul exemplaire par jour (jour régénéré gardé aussi dans l'historique).
+        let meals = MonthlyReport.trackedMeals(plans: plans, through: today)
         return MonthlyReport.make(
             today: today, weights: weights.map(\.point),
             measurements: measurements.map { (day: $0.day, waist: $0.waistCm) }, meals: meals
@@ -37,7 +39,7 @@ struct BodyProgressView: View {
         .sheet(isPresented: $addingMeasurement) { MeasurementEditView() }
         .sheet(isPresented: $sharing) {
             ShareCardSheet(title: "Mes progrès", card: ProgressShareCard(
-                report: report,
+                report: report, goal: profiles.first?.goal,
                 before: sharePhotos ? photos.first?.imageData.flatMap(UIImage.init(data:)) : nil,
                 after: sharePhotos && photos.count > 1 ? photos.last?.imageData.flatMap(UIImage.init(data:)) : nil,
                 showNumbers: shareNumbers
@@ -78,7 +80,7 @@ struct BodyProgressView: View {
             if let change = report.weightChange {
                 LabeledContent("Poids", value: "\(change > 0 ? "+" : "")\(Format.number(change)) kg")
             } else {
-                LabeledContent("Poids", value: "\(report.weighIns) pesée\(report.weighIns > 1 ? "s" : "")")
+                LabeledContent("Poids", value: String(localized: "\(report.weighIns) pesées"))
             }
             if let waist = report.waistChange {
                 LabeledContent("Tour de taille", value: "\(waist > 0 ? "+" : "")\(Format.number(waist)) cm")
@@ -182,7 +184,7 @@ struct BodyProgressView: View {
 
     static func summary(_ entry: BodyMeasurement) -> String {
         let parts: [(String, Double?)] = [
-            (String(localized: "Taille"), entry.waistCm), (String(localized: "Hanches"), entry.hipsCm),
+            (String(localized: "Tour de taille"), entry.waistCm), (String(localized: "Hanches"), entry.hipsCm),
             (String(localized: "Poitrine"), entry.chestCm), (String(localized: "Bras"), entry.armCm),
             (String(localized: "Cuisse"), entry.thighCm),
         ]
@@ -224,9 +226,9 @@ private struct MeasurementEditView: View {
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer", action: save)
+                    Button(action: save) { SheetConfirmLabel(title: "Enregistrer") }
                         .disabled(values.allSatisfy { parse($0) == nil })
                         .accessibilityIdentifier("saveMeasurement")
                 }

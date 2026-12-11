@@ -59,9 +59,9 @@ fun HistoryScreen(plans: List<PlanWithDays>, today: LocalDate, open: (String) ->
     PushedScreen(stringResource(R.string.historique), back, scrolls = false) {
         if (plans.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Outlined.History, null, tint = Theme.palette.muted, modifier = Modifier.size(44.dp))
+                Icon(Icons.Outlined.History, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
                 Spacer(Modifier.size(12.dp))
-                Text(stringResource(R.string.aucun_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+                Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
                 Text(stringResource(R.string.tes_semaines_passees_apparaitront_ici), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
             }
         } else {
@@ -132,8 +132,8 @@ private fun Stat(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 
 /** Planning ouvert depuis l'historique : semaine passée en lecture seule, ou planning en cours. */
 @Composable
-fun HistoryPlanScreen(plan: PlanWithDays, today: LocalDate, actions: WeekActions, extras: DayExtras, back: () -> Unit) {
+fun HistoryPlanScreen(plan: PlanWithDays, today: LocalDate, busy: Boolean, actions: WeekActions, extras: DayExtras, back: () -> Unit) {
     PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false, inline = true) {
-        PlanContent(plan, today, null, true, actions, extras, null, showHeader = true)
+        PlanContent(plan, today, null, busy, actions, extras, null, showHeader = true)
     }
 }

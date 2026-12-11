@@ -50,6 +50,7 @@ public enum DataExport {
                 [
                     "name": food.name, "per100g": macros(food.per100g), "lastGrams": food.lastGrams,
                     "barcode": opt(food.barcode), "favorite": food.isFavorite,
+                    "allergens": food.allergens.map(\.rawValue).sorted(), "traces": food.traces.map(\.rawValue).sorted(),
                 ] as [String: Any]
             },
         ]
@@ -90,7 +91,10 @@ public enum DataExport {
             "variety": prefs.varietyChoice?.rawValue ?? Variety.autoRawValue,
             "smartBuyChoices": SmartBuyChoices.all(),
             "manualStock": ManualStock.items().map {
-                ["product": $0.productId, "quantity": $0.quantity, "addedDay": $0.addedDay, "estimated": $0.estimated] as [String: Any]
+                [
+                    "product": $0.productId, "quantity": $0.quantity, "addedDay": $0.addedDay, "estimated": $0.estimated,
+                    "frozen": $0.frozen,
+                ] as [String: Any]
             },
             "stockRemovals": ManualStock.removals(),
         ]

@@ -28,7 +28,9 @@ public struct Food: Sendable, Equatable, Hashable {
 
 /// Table Ciqual 2025 (ANSES, Licence Ouverte Etalab 2.0), générée par `tools/ciqual/build_catalog.py`.
 public final class FoodCatalog: Sendable {
-    public static let attribution = "Valeurs nutritionnelles : table Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0)."
+    public static var attribution: String {
+        String(localized: "Valeurs nutritionnelles : table Ciqual 2025, ANSES (Licence Ouverte Etalab 2.0).", bundle: .module)
+    }
 
     /// Catalogue embarqué, chargé au premier usage.
     public static let shared: FoodCatalog = {

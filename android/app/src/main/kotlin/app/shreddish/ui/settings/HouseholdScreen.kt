@@ -54,11 +54,11 @@ fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: 
         PageHero(
             Icons.Outlined.People, Theme.palette.carbsInk,
             if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
-            stringResource(R.string.memes_plats_pour_tout_le_monde_quantites),
+            stringResource(R.string.memes_repas_pour_tout_le_monde_quantites),
         )
         FormSection(
             stringResource(R.string.personnes_357b),
-            stringResource(R.string.memes_plats_pour_tout_le_monde_courses, Format.portion(Household.portions(members))),
+            stringResource(R.string.memes_repas_pour_tout_le_monde_courses, Format.portion(Household.portions(members))),
         ) {
             FormRow(stringResource(R.string.toi)) { Text(Format.portion(1.0), color = Theme.palette.muted) }
             for (member in members) {
@@ -104,13 +104,13 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
     val draft = filled(base).takeIf { it.targets(today) != null }
     val canSave = name.isNotBlank() && (!useProfile || draft != null)
     PushedScreen(
-        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true,
+        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true, closeIcon = true,
         actions = {
-            app.shreddish.ui.ToolbarTextButton(enabled = canSave, modifier = Modifier.testTag("saveMember"), onClick = {
+            app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMember"), enabled = canSave) {
                 val named = base.copy(name = name.trim()).withAllergies(allergies)
                 save(if (useProfile) filled(named).refreshedPortion(mainKcal, today) else named.copy(sexRaw = null, heightCm = null, weightKg = null, portion = portion))
                 back()
-            }) { Text(stringResource(R.string.enregistrer), color = if (canSave) Theme.palette.accent else Theme.palette.muted) }
+            }
         },
     ) {
         FormSection {
@@ -120,7 +120,7 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
         }
         EditableListSection(
             stringResource(R.string.ses_allergies), stringResource(R.string.ex_arachide), allergies,
-            stringResource(R.string.memes_plats_pour_tout_le_foyer_ses), Suggestions.allergens,
+            stringResource(R.string.memes_repas_pour_tout_le_foyer_ses), Suggestions.allergens, label = { Suggestions.label(it) },
         ) { allergies = it }
         if (useProfile) {
             FormSection(footer = draft?.targets(today)?.let {
@@ -193,7 +193,7 @@ private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
 @Composable
 fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit, openLegal: (Boolean) -> Unit = {}, export: () -> Unit = {}) {
     PushedScreen(stringResource(R.string.confidentialite), back) {
-        PageHero(Icons.Filled.Shield, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_preferences_partent_a))
+        PageHero(Icons.Filled.Shield, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_tes_preferences_partent))
         FormSection {
             app.shreddish.ui.ChevronRow(stringResource(R.string.politique_de_confidentialite), Modifier.testTag("privacyPolicy")) { openLegal(true) }
             RowDivider()

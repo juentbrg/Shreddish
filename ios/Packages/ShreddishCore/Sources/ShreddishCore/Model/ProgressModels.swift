@@ -82,6 +82,47 @@ public struct MonthlyReport: Equatable, Sendable {
     }
 }
 
+/// Jour d'un planning vu par le bilan (statuts de ses repas). Un même jour peut figurer dans plusieurs plannings :
+/// jour commencé gardé dans l'historique puis recopié dans le nouveau planning (spec 021).
+public struct PlannedDayMeals: Sendable {
+    public var day: LocalDay
+    public var statuses: [MealStatus]
+    public var isCurrent: Bool
+    public var createdAt: Date
+
+    public init(day: LocalDay, statuses: [MealStatus], isCurrent: Bool, createdAt: Date) {
+        self.day = day
+        self.statuses = statuses
+        self.isCurrent = isCurrent
+        self.createdAt = createdAt
+    }
+}
+
+extension MonthlyReport {
+    /// Repas suivis jusqu'à `today` sur tous les plannings (historique compris), un seul exemplaire par jour : celui du
+    /// planning actif, sinon du plus récent. Partagé avec Android (`MonthlyReport.trackedMeals`).
+    public static func trackedMeals(_ days: [PlannedDayMeals], through today: LocalDay) -> [(day: LocalDay, status: MealStatus)] {
+        var kept: [Int: PlannedDayMeals] = [:]
+        for day in days where day.day <= today {
+            guard let other = kept[day.day.key] else {
+                kept[day.day.key] = day
+                continue
+            }
+            if (day.isCurrent ? 1 : 0, day.createdAt) > (other.isCurrent ? 1 : 0, other.createdAt) { kept[day.day.key] = day }
+        }
+        return kept.values.sorted { $0.day < $1.day }.flatMap { day in day.statuses.map { (day: day.day, status: $0) } }
+    }
+
+    /// Même chose depuis les plannings enregistrés.
+    public static func trackedMeals(plans: [WeeklyPlan], through today: LocalDay) -> [(day: LocalDay, status: MealStatus)] {
+        trackedMeals(plans.flatMap { plan in
+            plan.days.map {
+                PlannedDayMeals(day: $0.day, statuses: $0.sortedMeals.map(\.status), isCurrent: plan.isCurrent, createdAt: plan.createdAt)
+            }
+        }, through: today)
+    }
+}
+
 /// Point d'une courbe normalisée : `x` jour dans la période, `y` valeur, tous deux dans [0, 1].
 public struct CurvePoint: Equatable, Sendable {
     public var x: Double

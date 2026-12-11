@@ -19,6 +19,9 @@ public final class QuickFood {
     public var isFavorite = false
     public var lastUsedAt = Date()
     public var useCount = 0
+    /// Produit emballé (SchemaV16) : allergènes et traces déclarés (`Allergen.rawValue`), gardés pour le prochain ajout.
+    public var allergenIDs: [String]?
+    public var traceIDs: [String]?
 
     public init(name: String, per100g: MacroTotals, grams: Double, barcode: String? = nil, foodCode: Int? = nil, usedAt: Date) {
         self.name = name
@@ -30,6 +33,16 @@ public final class QuickFood {
         self.barcode = barcode
         self.foodCode = foodCode
         lastUsedAt = usedAt
+    }
+
+    public var allergens: Set<Allergen> {
+        get { Set((allergenIDs ?? []).compactMap(Allergen.init(rawValue:))) }
+        set { allergenIDs = newValue.isEmpty ? nil : newValue.map(\.rawValue).sorted() }
+    }
+
+    public var traces: Set<Allergen> {
+        get { Set((traceIDs ?? []).compactMap(Allergen.init(rawValue:))) }
+        set { traceIDs = newValue.isEmpty ? nil : newValue.map(\.rawValue).sorted() }
     }
 
     public var per100g: MacroTotals {
@@ -51,11 +64,16 @@ public enum QuickLog {
     @discardableResult
     public static func log(
         name: String, per100g: MacroTotals, grams: Double, barcode: String? = nil, foodCode: Int? = nil,
-        to day: DayPlan, at date: Date, in context: ModelContext
+        allergens: Set<Allergen> = [], traces: Set<Allergen> = [], to day: DayPlan, at date: Date, in context: ModelContext
     ) -> ExtraEntry {
         let food = find(name: name, barcode: barcode, foodCode: foodCode, in: context)
             ?? QuickFood(name: name, per100g: per100g, grams: grams, barcode: barcode, foodCode: foodCode, usedAt: date)
         if food.modelContext == nil { context.insert(food) }
+        // Allergènes lus sur l'emballage : gardés avec l'aliment (code-barres connu, favoris, récents).
+        if !allergens.isEmpty || !traces.isEmpty {
+            food.allergens = allergens
+            food.traces = traces
+        }
         food.lastGrams = grams
         food.lastUsedAt = date
         food.useCount += 1

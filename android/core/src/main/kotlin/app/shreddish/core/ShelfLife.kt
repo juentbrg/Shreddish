@@ -21,10 +21,18 @@ object ShelfLife {
 }
 
 /** Stock reporté d'un planning au suivant (FR-2722) : ingrédient (quantité mangeable) et jour d'achat, jamais enregistré. */
-data class StockItem(val ingredient: IngredientDTO, val boughtDay: Int, val manualId: String? = null)
+data class StockItem(
+    val ingredient: IngredientDTO, val boughtDay: Int, val manualId: String? = null,
+    /** Viande à la coupe congelée à la maison (FR-2726) : même ligne de courses que le frais, 8 mois de conservation. */
+    val frozen: Boolean = false,
+)
 
 /**
  * Article du stock montré dans les courses : ce qui reste et le dernier jour où il est bon (FR-2723), numéro de jour.
  * `manualId` : article ajouté à la main (FR-2725).
  */
-data class StockEntry(val ingredient: IngredientDTO, val lastDay: Int, val manualId: String? = null)
+data class StockEntry(
+    val ingredient: IngredientDTO, val lastDay: Int, val manualId: String? = null,
+    /** Quantité (mangeable) déjà prise par les repas mangés du planning montré (FR-2728), retirée de `ingredient`. */
+    val eaten: Double = 0.0,
+)

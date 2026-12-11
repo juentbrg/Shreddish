@@ -77,11 +77,13 @@ fun PushedScreen(
     inline: Boolean = false,
     /** Feuille : libellé du bouton de fermeture (« Fermer » ou « Annuler »). */
     closeLabel: String? = null,
+    /** Feuille de saisie à deux boutons : croix et coche, comme iOS. */
+    closeIcon: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Écran poussé iOS : retour rond, grand titre qui se replie au défilement.
-    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, content = content)
-    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel) { scroll -> Column(scroll.fillMaxSize(), content = content) }
+    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon, content = content)
+    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon) { scroll -> Column(scroll.fillMaxSize(), content = content) }
 }
 
 /** En-tête de page : pictogramme, titre, message (`PageHero` iOS). */
@@ -278,7 +280,10 @@ fun NumberRow(label: String, value: Double?, unit: String, modifier: Modifier = 
 @Composable
 fun EditableListSection(
     title: String, placeholder: String, items: List<String>, footer: String?, suggestions: List<String> = emptyList(),
-    detail: ((String) -> String?)? = null, open: ((String) -> Unit)? = null, onChange: (List<String>) -> Unit,
+    detail: ((String) -> String?)? = null, open: ((String) -> Unit)? = null,
+    /** Libellé affiché d'une valeur enregistrée (suggestions traduites). */
+    label: @Composable (String) -> String = { it },
+    onChange: (List<String>) -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     fun add(value: String) {
@@ -290,11 +295,11 @@ fun EditableListSection(
     val query = TextNormalizer.singular(draft)
     val added = items.map { TextNormalizer.singular(it) }.toSet()
     val matches = suggestions.filter { TextNormalizer.singular(it) !in added }
-        .filter { query.isEmpty() || TextNormalizer.singular(it).contains(query) }
+        .filter { query.isEmpty() || TextNormalizer.singular(it).contains(query) || TextNormalizer.singular(label(it)).contains(query) }
         .take(if (query.isEmpty()) 8 else 12)
     FormSection(title, footer) {
         for (item in items) {
-            FormRow(item, Modifier.testTag("item-$item"), detail = detail?.invoke(item), onClick = open?.let { { it(item) } }) {
+            FormRow(label(item), Modifier.testTag("item-$item"), detail = detail?.invoke(item), onClick = open?.let { { it(item) } }) {
                 if (open != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
                 IconButton(onClick = { onChange(items - item) }) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.supprimer_1acf), tint = Theme.palette.muted)
@@ -319,7 +324,7 @@ fun EditableListSection(
                     ) {
                         Icon(Icons.Outlined.Add, null, tint = Theme.palette.ink, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(suggestion, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
+                        Text(label(suggestion), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
                     }
                 }
             }
@@ -344,6 +349,29 @@ object Suggestions {
         "Gluten", "Crustacés", "Œufs", "Poisson", "Arachide", "Soja", "Lait", "Fruits à coque", "Céleri",
         "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques",
     )
+    /**
+     * Libellés traduits des allergènes et équipements suggérés : la valeur enregistrée reste en français, comme
+     * l'attendent la vérification des allergènes et la génération ; une saisie libre s'affiche telle quelle.
+     */
+    private val labels = mapOf(
+        "Gluten" to R.string.gluten, "Crustacés" to R.string.crustaces, "Œufs" to R.string.ufs,
+        "Poisson" to R.string.poisson, "Arachide" to R.string.arachide, "Soja" to R.string.soja,
+        "Lait" to R.string.lait, "Fruits à coque" to R.string.fruits_a_coque, "Céleri" to R.string.celeri,
+        "Moutarde" to R.string.moutarde, "Sésame" to R.string.sesame, "Sulfites" to R.string.sulfites,
+        "Lupin" to R.string.lupin, "Mollusques" to R.string.mollusques,
+        "Micro-ondes" to R.string.micro_ondes, "Four" to R.string.four, "Plaques de cuisson" to R.string.plaques_de_cuisson,
+        "Airfryer" to R.string.airfryer, "Robot cuiseur" to R.string.robot_cuiseur, "Mixeur plongeant" to R.string.mixeur_plongeant,
+        "Blender" to R.string.blender, "Autocuiseur" to R.string.autocuiseur, "Cuiseur à riz" to R.string.cuiseur_a_riz,
+        "Cuiseur vapeur" to R.string.cuiseur_vapeur, "Poêle" to R.string.poele, "Wok" to R.string.wok,
+        "Casserole" to R.string.casserole, "Plancha" to R.string.plancha, "Grill" to R.string.grill,
+        "Grille-pain" to R.string.grille_pain, "Gaufrier" to R.string.gaufrier, "Croque-monsieur" to R.string.croque_monsieur,
+        "Mijoteuse" to R.string.mijoteuse, "Robot pâtissier" to R.string.robot_patissier, "Balance de cuisine" to R.string.balance_de_cuisine,
+        "Mandoline" to R.string.mandoline, "Hachoir" to R.string.hachoir, "Boîtes de conservation" to R.string.boites_de_conservation,
+    )
+
+    @Composable
+    fun label(value: String): String = labels[value]?.let { stringResource(it) } ?: value
+
     val foods = listOf(
         "Poulet", "Dinde", "Bœuf", "Steak haché", "Porc", "Jambon", "Saumon", "Thon", "Cabillaud", "Crevettes",
         "Œufs", "Tofu", "Lentilles", "Pois chiches", "Haricots rouges", "Riz", "Pâtes", "Pommes de terre",

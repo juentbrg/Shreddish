@@ -91,10 +91,14 @@ fun ShreddishTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
     val p = if (dark) DarkPalette else LightPalette
     val scheme = if (dark) {
         darkColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
-            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato)
+            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato,
+            // Dialogues, menus et sélecteurs de date : fond carte de l'app, pas le mauve Material par défaut.
+            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card)
     } else {
         lightColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
-            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato)
+            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato,
+            // Dialogues, menus et sélecteurs de date : fond carte de l'app, pas le mauve Material par défaut.
+            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card)
     }
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

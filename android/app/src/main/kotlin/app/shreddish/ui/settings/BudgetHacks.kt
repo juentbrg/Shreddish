@@ -85,7 +85,8 @@ object HackText {
 /** Habitudes d'achat (spec 024, FR-2407) : magasin et gamme. */
 @Composable
 fun ShoppingHabitsSection(habits: ShoppingHabits, change: (ShoppingHabits) -> Unit) {
-    FormSection(stringResource(R.string.tes_courses), stringResource(R.string.ajuste_les_prix_estimes_la_proximite_coute)) {
+    // Pas « Tes courses » : déjà le titre de l'étape de l'onboarding qui montre cette section (comme iOS).
+    FormSection(stringResource(R.string.magasin_et_gamme), stringResource(R.string.ajuste_les_prix_estimes_la_proximite_coute)) {
         PickerRow(stringResource(R.string.magasin), habits.store, ShoppingHabits.Store.entries, {
             stringResource(if (it == ShoppingHabits.Store.SUPERMARKET) R.string.hyper_ou_supermarche else R.string.proximite_centre_ville)
         }, Modifier.testTag("shoppingStore")) { change(habits.copy(store = it)) }

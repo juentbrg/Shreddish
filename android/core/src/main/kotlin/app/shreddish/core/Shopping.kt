@@ -122,7 +122,8 @@ object ShoppingListBuilder {
         if (link != null && quantity != null) {
             val product = link.product
             val unitKey = if (product.unit == MeasureUnit.ML) MeasureUnit.G else product.unit
-            if (product.aisle != Aisle.SURGELES && product.unit != MeasureUnit.PIECE && AisleClassifier.inferred(ingredient.name) == Aisle.SURGELES) {
+            // Viande à la coupe (FR-2726) : achetée fraîche au poids, même congelée en stock.
+            if (product.aisle != Aisle.SURGELES && product.unit != MeasureUnit.PIECE && !product.weighed && AisleClassifier.inferred(ingredient.name) == Aisle.SURGELES) {
                 return ShoppingLine("${product.id}$FROZEN_SUFFIX|${unitKey.raw}", displayName(ingredient.name), quantity, product.unit, Aisle.SURGELES, ingredient.costEur)
             }
             return ShoppingLine("${product.id}|${unitKey.raw}", product.label, quantity, product.unit, product.aisle, ingredient.costEur)
@@ -184,13 +185,14 @@ object ShoppingListBuilder {
         var price = product.price
         val bag = prices.product(FROZEN_VEGETABLES_ID)?.price
         if (product.aisle == Aisle.FRUITS_LEGUMES && price != null && bag != null) price = minOf(price, bag)
-        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.keepsDays)
+        return PurchaseProduct(product.id, product.label, product.unit, product.pieceG, Aisle.SURGELES, price, product.packs, product.keepsDays, weighed = product.weighed)
     }
 
     fun packing(key: String, quantity: Double, unit: MeasureUnit, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Packing {
         val product = product(key, prices, accepted)
         val frozen = key.split("|").firstOrNull()?.endsWith(FROZEN_SUFFIX) ?: false
-        val sizes = if (frozen) FROZEN_PACKS else product?.packs ?: emptyList()
+        // Viande à la coupe (FR-2726) : au poids, sans reste.
+        val sizes = if (frozen) FROZEN_PACKS else if (product?.weighed == true) emptyList() else product?.packs ?: emptyList()
         val keepsDays = if (frozen) ShelfLife.FROZEN_DAYS else product?.keepsDays ?: ShelfLife.PANTRY_DAYS
         val perishable = keepsDays < ShelfLife.CARRY_DAYS
         if (quantity <= 0 || sizes.isEmpty()) {
@@ -242,6 +244,24 @@ object ShoppingListBuilder {
         return s.zip(counts).filter { it.second > 0 }.map { PackCount(it.first, it.second) }
     }
 
+    /**
+     * Lignes encore à acheter à côté des lignes cochées (spec 027, FR-2727). Une ligne cochée est un achat réel, gardé
+     * tel quel ; une ligne recalculée de même clé ne garde que ce que ses paquets ne couvrent pas (repas ajouté ou
+     * agrandi après l'achat), quantité arrondie et prix des paquets de ce complément.
+     */
+    fun remaining(lines: List<ShoppingLine>, bought: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): List<ShoppingLine> {
+        val covered = HashMap<String, Double>()
+        for (line in bought) covered[line.key] = (covered[line.key] ?: 0.0) + packing(line.key, line.totalQuantity, line.unit, prices, accepted).bought
+        return lines.mapNotNull { line ->
+            // Ligne « Déjà chez toi » cochée (0) : couvre une ligne à 0, pas un besoin apparu ensuite.
+            val cover = covered[line.key] ?: return@mapNotNull line
+            val total = rounded(line.totalQuantity - cover, line.unit)
+            if (total <= 0) return@mapNotNull null
+            val cost = packing(line.key, total, line.unit, prices, accepted).costEur
+            line.copy(totalQuantity = total, costEur = cost?.let(BudgetMath::cents) ?: BudgetMath.cents(line.costEur * total / line.totalQuantity))
+        }
+    }
+
     fun summary(lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): ShoppingSummary {
         var checkout = 0.0; var kept = 0.0; var wasted = 0.0
         for (line in lines) {
@@ -270,24 +290,33 @@ object ShoppingListBuilder {
     fun stockAfter(
         lines: List<ShoppingLine>, bought: List<ShoppingLine>, carried: List<StockItem>, declared: List<IngredientDTO>, boughtDay: Int,
         prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(),
-    ): List<StockItem> {
+    ): List<StockItem> = left(lines, carried, declared, prices, accepted).filterNotNull() + leftovers(bought, prices, accepted).map { StockItem(it, boughtDay) }
+
+    /**
+     * Stock reporté encore là après des repas, article par article dans l'ordre de `carried` (null : épuisé, moins de 10 g
+     * ou d'une pièce). `lines` : courses de ces repas construites avec `declared + carried` comme ingrédients à écouler ; les
+     * ingrédients déclarés sont utilisés en premier, le reste pris à chaque article au prorata.
+     */
+    fun left(
+        lines: List<ShoppingLine>, carried: List<StockItem>, declared: List<IngredientDTO>,
+        prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(),
+    ): List<StockItem?> {
         fun totals(items: List<IngredientDTO>) = HashMap<String, Double>().also { sums ->
             for (item in items) purchase(item, prices, accepted)?.let { sums.merge(it.key, it.totalQuantity, Double::plus) }
         }
         val declaredTotals = totals(declared)
         val carriedTotals = totals(carried.map { it.ingredient })
         val used = HashMap<String, Double>().also { m -> lines.forEach { m.merge(it.key, it.fromPantry, Double::plus) } }
-        val remaining = carried.mapNotNull { stock ->
+        return carried.map { stock ->
             val item = stock.ingredient
-            val key = purchase(item, prices, accepted)?.key ?: return@mapNotNull null
-            val total = carriedTotals[key]?.takeIf { it > 0 } ?: return@mapNotNull null
+            val key = purchase(item, prices, accepted)?.key ?: return@map null
+            val total = carriedTotals[key]?.takeIf { it > 0 } ?: return@map null
             val carriedUsed = minOf(total, maxOf(0.0, (used[key] ?: 0.0) - (declaredTotals[key] ?: 0.0)))
             val share = item.quantity * (total - carriedUsed) / total
             val piece = item.measureUnit == MeasureUnit.PIECE
             val left = stock.copy(ingredient = item.copy(quantity = if (piece) kotlin.math.floor(share) else share.roundedSwift()))
             if (left.ingredient.quantity >= (if (piece) 1.0 else 10.0)) left else null
         }
-        return remaining + leftovers(bought, prices, accepted).map { StockItem(it, boughtDay) }
     }
 
     /** Stock encore bon jusqu'au jour `last` inclus, selon la conservation de son produit (FR-2723). */
@@ -296,6 +325,7 @@ object ShoppingListBuilder {
 
     /** Jours où l'article du stock reste bon après son achat (FR-2723) ; null hors catalogue. */
     fun keepsDays(item: StockItem, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet()): Int? {
+        if (item.frozen) return ShelfLife.FROZEN_DAYS
         val key = purchase(item.ingredient, prices, accepted)?.key ?: return null
         return packing(key, 0.0, item.ingredient.measureUnit ?: MeasureUnit.G, prices, accepted).keepsDays
     }
