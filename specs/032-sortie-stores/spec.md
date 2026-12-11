@@ -27,6 +27,8 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 - S-03 Médiateur de la consommation choisi, adhésion faite, `SITE_MEDIATOR_NAME` et `SITE_MEDIATOR_URL`.
 - S-04 Textes juridiques relus par un juriste (rétractation renvoyée à la boutique, conservation).
 - S-05 Garde de build Release iOS : clé OpenAI vide et `BACKEND_URL` en https obligatoires (comme Android).
+  Fait le 2026-12-11 : script « Clé ou serveur » (`ios/project.yml`) refuse un build Release avec clé ou sans
+  `BACKEND_URL` en https ; `BundledKeyStore` ignore la clé hors Debug. Debug inchangé.
 - S-06 Clé d'upload Android créée et sauvegardée hors du dépôt (`android/README.md`).
 - S-07 Déploiement de `main` : migration `m20261211_000010_install_last_seen`, dossier `certs`, purges en service
   avant la publication des textes (spec 029 « À vérifier »).

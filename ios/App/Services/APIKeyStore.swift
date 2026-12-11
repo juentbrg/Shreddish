@@ -13,7 +13,11 @@ struct BundledKeyStore: APIKeyStore {
     init(bundle: Bundle = .main) {
         let raw = (bundle.object(forInfoDictionaryKey: "ShreddishOpenAIKey") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        #if DEBUG
         key = raw.isEmpty || raw.hasPrefix("$(") ? nil : raw
+        #else
+        key = nil // Release : IA par le serveur seulement (spec 032 S-05).
+        #endif
     }
 
     func read() -> String? { key }

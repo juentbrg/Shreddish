@@ -118,6 +118,18 @@ targets:
             echo "error: BACKEND_URL et OPENAI_API_KEY renseignés ensemble : vide OPENAI_API_KEY (Config/Secrets.xcconfig)"
             exit 1
           fi
+          # Spec 032 S-05 : Release (archive App Store) toujours branchée sur un serveur HTTPS, jamais de clé.
+          if [ "${CONFIGURATION}" = "Release" ]; then
+            if [ -n "${OPENAI_API_KEY}" ]; then
+              echo "error: Release avec OPENAI_API_KEY : vide-la (Config/Secrets.xcconfig), l'IA passe par BACKEND_URL"
+              exit 1
+            fi
+            case "${BACKEND_URL}" in
+              https://?*) ;;
+              *) echo "error: Release sans BACKEND_URL en https (Config/Secrets.xcconfig : https:/\$()/api.exemple.fr)"
+                 exit 1 ;;
+            esac
+          fi
       - name: SwiftLint
         basedOnDependencyAnalysis: false
         script: |
