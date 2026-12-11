@@ -115,7 +115,10 @@ Codes promo = codes d'offre Apple, créés dans App Store Connect. Partenaire = 
   main). Abonnement terminé depuis plus de 25 mois (plus tardive de l'expiration, du délai de grâce et de la
   révocation ; jamais sans date de fin) : supprimé avec ses événements et ses liaisons ; événements sans
   abonnement reçus il y a plus de 25 mois ; compteurs d'IA de plus de 90 jours ; tickets IA expirés depuis
-  plus d'un jour ; sessions admin expirées.
+  plus d'un jour ; sessions admin expirées. Ajout du 2026-12-11 : installation sans requête authentifiée depuis
+  plus de 24 mois, sans abonnement lié, sans code d'invitation actif ni accès offert en cours : supprimée avec
+  ses compteurs, tickets et liaisons ; code d'invitation 25 mois après sa fin ; journal du back-office de plus
+  de 25 mois.
 
 - FR-2816 Plateformes (spec 030, 2026-11-30) : plateforme déclarée à l'enregistrement
   (`POST /v1/installs` `{"platform": "android"}` ; sans corps : `ios`), boutique de chaque abonnement
@@ -153,6 +156,18 @@ Apple : à refaire dans le bac à sable quand le compte payant sera pris.
 ## Statut au 2026-12-10
 Dossier `/certs` monté dans le conteneur de l'API (`compose.prod.yaml`, lecture seule), créé par le déploiement ;
 droits des fichiers : mise en service, étape 3. Pas encore déployé.
+
+## Note du 2026-12-11 (FR-2815)
+Purge étendue. Installation : dernière activité `installs.last_seen_at` (migration
+`m20261211_000010_install_last_seen`, valeur de départ : plus récente de la création, du dernier compteur d'IA et
+du dernier ticket), notée au premier appel authentifié du jour (UTC), aucune écriture ensuite ; supprimée après
+24 mois sans activité si aucun abonnement n'y est lié (abonnement gardé 25 mois après sa fin, purgé avant), aucun
+code d'invitation non révoqué à l'accès non échu, aucun accès offert en cours ; compteurs, tickets, liaisons et
+accès offerts échus en cascade ; un code échu qui la désignait reste, sans installation. Code d'invitation : fin
+= révocation, sinon fin de l'accès, sinon fin du délai d'activation (toujours renseignée, 30 jours après la
+création : pas de code sans fin) ; supprimé 25 mois après. Journal du back-office (cibles avec le nom de
+l'invité) : purgé à 25 mois aussi chaque jour, plus seulement à la connexion. Constantes
+`INSTALL_INACTIVE_MONTHS`, `INVITE_MONTHS`, `AUDIT_MONTHS` (`retention.rs`).
 
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :

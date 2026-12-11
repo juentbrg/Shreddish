@@ -11,6 +11,7 @@ mod m20261129_000006_admin_idle;
 mod m20261130_000007_platforms;
 mod m20261204_000008_invites;
 mod m20261205_000009_invite_sealed;
+mod m20261211_000010_install_last_seen;
 
 pub struct Migrator;
 
@@ -27,6 +28,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261130_000007_platforms::Migration),
             Box::new(m20261204_000008_invites::Migration),
             Box::new(m20261205_000009_invite_sealed::Migration),
+            Box::new(m20261211_000010_install_last_seen::Migration),
         ]
     }
 }

@@ -62,6 +62,11 @@ mention « option » ou « à décider ».
     le site (spec 029) : données reçues de la boutique telles que stockées (plus de « pays de la boutique »),
     compteurs d'IA 90 jours, codes d'invitation (spec 031) ; conditions : projet de clause de rétractation,
     médiateur renvoyé aux mentions légales du site. À faire relire par un juriste.
+  - 2026-12-11 : rétractation renvoyée à la boutique (iOS : Apple, reportaproblem.apple.com ; Android : Google,
+    support.google.com/googleplay/answer/2479637), clause de renonciation (L221-28 13°) retirée, essai gratuit
+    non facturé conservé. Confidentialité : installation et données liées effacées après 24 mois sans
+    activité, sauf abonnement encore conservé (25 mois après sa fin) ou invitation active ; invitation effacée
+    25 mois après sa fin (jamais activée : après sa création) ; effacement sur demande par e-mail inchangé.
 
 ### Abonnement
 - FR-1715 Abonnement StoreKit 2 : essai gratuit, mensuel et annuel, restauration des achats, gestion
@@ -165,6 +170,10 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     unique 1024 tirée de l'icône iPhone) ; manifeste de l'app à jour du serveur : identifiant d'appareil et
     historique d'achats (liés), santé, forme et contenu utilisateur envoyés à OpenAI (non liés), date de fichier
     (exécutable de l'app, nouveau build repéré, C617.1) ; Watch : déclarations inchangées (UserDefaults seul).
+  - manifeste (2026-12-11) : interactions avec le produit (`ProductInteraction`, liées, sans traçage,
+    fonctionnement de l'app) : le serveur compte les actions IA par installation et par jour pour le quota.
+    À déclarer aussi dans le questionnaire de confidentialité d'App Store Connect et dans la section Sécurité
+    des données de Google Play (interactions avec l'app).
 - Numérotation : pas de FR-1707.
 
 ## Avant la sortie

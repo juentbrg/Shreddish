@@ -7,6 +7,8 @@
     gardé au trousseau de cet appareil seulement ; pas de compte ni d'identité (DeviceID plutôt que UserID).
     Porte le quota IA, l'abonnement et le code d'invitation activé.
   - Historique d'achats (lié) : transaction StoreKit signée envoyée au serveur (EntitlementSync).
+  - Interactions avec le produit (liées) : le serveur compte les actions IA par installation, par jour et par type
+    (quota), jamais leur contenu.
   - Santé, forme, contenu utilisateur (non liés) : cibles nutritionnelles, objectif, régimes, allergies, séances
     d'entraînement, aliments aimés ou évités, envoyés à OpenAI par le serveur pour générer les menus. Le serveur
     ne garde pas le contenu et ne transmet aucun identifiant à OpenAI (store false) ; OpenAI le garde 30 jours.
@@ -39,6 +41,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

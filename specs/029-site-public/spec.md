@@ -48,6 +48,12 @@ d'accueil lisible par les moteurs, sans JavaScript.
   l'éditeur, empreinte, 4 derniers caractères, dates, installation liée, aucune purge automatique.
 - Conditions : projet de clause de rétractation (L221-18, L221-28 13°), remboursements par Apple ou Google ;
   médiateur en configuration. Textes des apps (iOS `LegalTexts`, Android `android_*_text`, 5 langues) alignés.
+- 2026-12-11 : rétractation renvoyée à la boutique (achat et facturation par l'App Store ou Google Play,
+  demandes auprès d'Apple sur reportaproblem.apple.com, de Google via support.google.com/googleplay/answer/2479637) ;
+  clause de renonciation (L221-28 13°) retirée. Conservation (spec 028) : installation et données liées effacées
+  après 24 mois sans activité, sauf abonnement encore conservé (25 mois après sa fin) ou invitation active ;
+  invitation effacée 25 mois après sa fin (révocation, fin d'accès ; jamais activée : après sa création).
+  Effacement sur demande par e-mail inchangé. Apps alignées (iOS : Apple seul ; Android : Google seul).
 
 ## Hors champ
 Autres langues (en, es, de, it) ; badge officiel App Store (fichier Apple à télécharger) ; captures d'écran
@@ -55,10 +61,10 @@ réelles (données de démo des tests UI pas présentables : noms « J1 », aler
 
 ## À vérifier avant publication
 - Textes de confidentialité et conditions relus par un juriste.
-- Rétractation : contenu ou service numérique (L221-28 13° ou L221-25) ; consentement exprès et renonciation
-  à recueillir à l'achat, puis confirmation (absents des apps). Médiateur à choisir (adhésion payante).
-- Codes d'invitation et installations (identifiant, plateforme) : durée de conservation à fixer (aucune purge
-  aujourd'hui).
+- Rétractation : renvoi à la boutique à valider (2026-12-11, aucune renonciation recueillie). Médiateur à
+  choisir (adhésion payante).
+- Codes d'invitation et installations : purges de la spec 028 (2026-12-11) à mettre en service avant la
+  publication des textes.
 - Conservation des transactions (25 mois après la fin) : purge quotidienne (spec 028 FR-2815) ; journaux du
   proxy (Caddy) sans adresse IP.
 - Politique de l'app (`LegalTexts`) alignée sur le site (serveur, abonnement, adresse IP, réclamation CNIL).

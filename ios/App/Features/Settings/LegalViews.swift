@@ -174,14 +174,17 @@ enum LegalTexts {
     Notre serveur : les échanges sont chiffrés. Il enregistre ton identifiant d'installation aléatoire, la \
     plateforme (iOS ou Android) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, \
     jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter \
-    les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée.
+    les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant \
+    d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des \
+    informations d'abonnement sont encore conservées ou qu'une invitation est encore active.
 
     Code d'invitation : si tu en actives un, notre serveur le rattache à ton identifiant d'installation. Il \
     garde le nom que l'éditeur a donné à l'invitation, une empreinte du code et ses 4 derniers caractères, la \
     durée d'accès et les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce \
     nom, la plateforme et le nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom \
-    figure aussi au journal du back-office, effacé après 25 mois. Les invitations ne sont pas effacées \
-    automatiquement : écris-nous à l'adresse indiquée sur le site de Shreddish pour qu'elles le soient.
+    figure aussi au journal du back-office, effacé après 25 mois. Une invitation est effacée 25 mois après sa \
+    fin (révocation ou fin d'accès), ou 25 mois après sa création si elle n'a jamais été activée. Tu peux aussi \
+    demander son effacement en nous écrivant à l'adresse indiquée sur le site de Shreddish.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
@@ -213,12 +216,9 @@ enum LegalTexts {
     remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
     géré dans l'app ; le partage familial d'Apple est accepté.
 
-    Droit de rétractation : l'abonnement est conclu à distance ; tu disposes en principe de 14 jours à compter \
-    de l'achat pour te rétracter (article L221-18 du Code de la consommation). Si tu as donné ton accord exprès \
-    pour que la fourniture de ce contenu numérique commence avant la fin de ce délai et reconnu perdre ainsi ton \
-    droit de rétractation, ce droit ne peut plus être exercé une fois la fourniture commencée (article L221-28, \
-    13°). L'essai gratuit n'est pas facturé. Les achats sont facturés par Apple : les demandes de rétractation \
-    et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com).
+    Droit de rétractation : l'abonnement est acheté et facturé par Apple, sur l'App Store. Les demandes de \
+    rétractation et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com). \
+    L'essai gratuit n'est pas facturé.
 
     Usage : l'app est destinée à un usage personnel. Il est interdit d'en contourner les limites, d'accéder sans \
     autorisation à nos serveurs ou d'en perturber le fonctionnement. Des limites d'usage raisonnables s'appliquent \

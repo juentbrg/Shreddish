@@ -48,14 +48,16 @@ async fn register(
         Some(_) => return Err(AppError::InvalidRequest("Plateforme inconnue.".into())),
     };
     let token = new_token();
+    let now = Utc::now();
     let install = installs::ActiveModel {
         id: Set(Uuid::new_v4()),
         token_hash: Set(token_hash(&token)),
         entitlement: Set("none".into()),
         subscription_expires_at: Set(None),
-        created_at: Set(Utc::now()),
+        created_at: Set(now),
         revoked_at: Set(None),
         platform: Set(platform.into()),
+        last_seen_at: Set(now),
     }
     .insert(&state.db)
     .await?;
