@@ -8,17 +8,17 @@ chers, rapides), journal alimentaire, liste de courses, suivi du poids.
   dépendance tierce.
 - Spec 017 (version commercialisable) : foyer (plusieurs personnes), abonnement StoreKit 2, 5 langues (fr, en,
   es, de, it).
-- Données sur l'appareil seulement : synchro iCloud (spec 017 FR-1701) non implémentée. Clé OpenAI fournie au
-  build (spec 009).
+- Données sur l'appareil seulement : synchro iCloud (spec 017 FR-1701) non implémentée. IA par le serveur (ticket
+  par action, spec 031) ; clé OpenAI au build seulement en développement sans serveur (spec 009).
 - Spec Kit : constitution `.specify/memory/constitution.md`, feature `specs/001-shreddish-meal-planner/`.
 
 ## Structure
 
-Monorepo : app iOS, app Android (à venir), backend, specs communes.
+Monorepo : app iOS, app Android, backend, specs communes.
 
 ```text
 ios/                          # app iPhone + Apple Watch (détail ci-dessous)
-android/                      # app Android, à venir
+android/                      # app Android (Kotlin, Compose, Room), spec 030
 backend/                      # API Rust (axum, SeaORM, Postgres)
 specs/                        # specs Spec Kit, communes à toutes les plateformes
 tools/                        # communs : pipelines de données (Ciqual, Open Prices), icône
@@ -59,7 +59,7 @@ SwiftLint tourne en pré-build (`ios/.swiftlint.yml`).
 
 API Rust (axum, SeaORM, Postgres), pour le VPS. Spec 022 : installations anonymes, quota IA quotidien, abonnement
 (essai = offre d'introduction Apple). Spec 023 : proxy OpenAI, une action consommée ouvre un ticket d'appels.
-L'app iOS n'appelle pas encore le serveur et garde sa clé de build.
+Apps iOS et Android branchées sur le serveur depuis le 2026-12-04 (spec 031).
 
 ```bash
 docker compose -f backend/compose.yaml up -d     # Postgres local, port 5433 (bases shreddish, shreddish_test)

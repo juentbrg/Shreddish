@@ -52,7 +52,7 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
 
 ## Contraintes techniques
 
-- Plateformes : iPhone (iOS 26+) et app compagnon Apple Watch ; Android à venir ; backend sur VPS.
+- Plateformes : iPhone (iOS 26+) et app compagnon Apple Watch ; Android (spec 030) ; backend sur VPS.
 - Calculs du principe II identiques sur chaque plateforme, mêmes valeurs de référence dans les tests.
 - Langues : français (référence), anglais, espagnol, allemand, italien. Noms d'ingrédients en
   français (tables Ciqual et prix France).
@@ -80,4 +80,4 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
   (MAJOR : principe retiré ou redéfini ; MINOR : principe ou section ajouté ; PATCH : wording).
 - Chaque plan (`/speckit-plan`) MUST passer le « Constitution Check » avant implémentation.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-29
+**Version**: 2.2.1 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-12-11

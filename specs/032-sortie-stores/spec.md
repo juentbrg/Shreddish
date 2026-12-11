@@ -1,0 +1,65 @@
+# Spec 032 : sortie sur l'App Store et Google Play
+
+Statut : en cours (2026-12-11). Audit de préparation du 2026-12-10 (iOS, Android, serveur, site). Suite des specs
+017, 028, 029, 030. Rassemble ce qui reste avant la soumission, par priorité ; le détail des exigences reste dans
+les specs d'origine.
+
+## Problème
+Apps, serveur et site prêts sur le fond (tests verts : 384 Swift, 99 + 24 Kotlin, 101 Rust ; builds Release iOS
+et AAB Android). Restent la conformité des boutiques, les données de l'éditeur, des garde-fous de build et
+l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouverte : ce qui en dépend est séparé
+(constitution, contraintes techniques : exigence bloquée, pas abandonnée).
+
+## Fait (2026-12-10, 2026-12-11)
+- Android : cible API 36, Billing 8.3.0, AGP 8.13.2, Gradle 8.14.9, Kotlin 2.3.21, Room 2.8.4 ; signature
+  release optionnelle (`release.*`, `SHREDDISH_UPLOAD_*`) ; release refusée sans `backend.url` (spec 030).
+- iOS : icône de l'app Watch ; manifeste de confidentialité (horodatage C617.1, UserDefaults, identifiant
+  d'appareil, historique d'achats, interactions, données envoyées à l'IA) (spec 017).
+- Serveur : `/certs` monté en lecture seule ; médiateur configurable (`SITE_MEDIATOR_*`) ; purge des
+  installations inactives (24 mois), des invitations (25 mois après leur fin) et du journal (25 mois) (spec 028).
+- Textes juridiques (site, iOS, Android, 5 langues) : Apple et Google Play, données réellement gardées,
+  invitations, durées de conservation, rétractation renvoyée à la boutique (spec 029).
+
+## P0 : bloquant, faisable sans compte
+- S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
+- S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le
+  `.env` de production (pages « à compléter » sinon).
+- S-03 Médiateur de la consommation choisi, adhésion faite, `SITE_MEDIATOR_NAME` et `SITE_MEDIATOR_URL`.
+- S-04 Textes juridiques relus par un juriste (rétractation renvoyée à la boutique, conservation).
+- S-05 Garde de build Release iOS : clé OpenAI vide et `BACKEND_URL` en https obligatoires (comme Android).
+- S-06 Clé d'upload Android créée et sauvegardée hors du dépôt (`android/README.md`).
+- S-07 Déploiement de `main` : migration `m20261211_000010_install_last_seen`, dossier `certs`, purges en service
+  avant la publication des textes (spec 029 « À vérifier »).
+
+## P1 : avant soumission, recommandé fort
+- S-10 « Supprimer toutes mes données » complet : jeton d'installation et transaction envoyée effacés (iOS
+  Keychain, Android préférences `backend` et `subscription`), route serveur de suppression de l'installation.
+- S-11 Drapeaux `-uitest` (iOS) et `-demo` (Watch) sous `#if DEBUG`, transport IA simulé hors du binaire Release.
+- S-12 Android : icône adaptative (`mipmap-anydpi-v26`) et icône 512 px ; `dataExtractionRules` excluant
+  `backend` et `subscription` ; alarmes exactes : renvoi vers le réglage ou permission retirée.
+- S-13 iOS : `NSPhotoLibraryAddUsageDescription` (5 langues) ; plus de `fatalError` si la base ne s'ouvre pas
+  (écran d'erreur, export possible) ; sources des formules visibles (règle 1.4.1).
+- S-14 Quotas de production arrêtés (spec 022, 023 ; spec 017 « À décider »).
+- S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
+  Room 1 → 2, parcours d'achat avec le fichier StoreKit.
+- S-16 Prix Espagne, Italie, Allemagne, Royaume-Uni (spec 024 « À faire avant la sortie »).
+
+## P2 : après soumission ou en parallèle
+- S-20 Serveur : sauvegardes copiées hors de la machine, supervision et alertes, arrêt propre sur SIGTERM, échec
+  de `pg_dump` signalé, plages Cloudflare tenues à jour.
+- S-21 Notifications Google Play (RTDN) authentifiées par jeton OIDC signé, plus seulement par jeton d'URL.
+- S-22 Site en anglais (au moins confidentialité, conditions, aide).
+- S-23 Accessibilité : libellés des icônes, tailles de police fixes réduites.
+- S-24 iOS : `Shreddish.storekit` hors du bundle Release, `NSAllowsLocalNetworking` en Debug seulement, écran de
+  lancement coloré, version marketing.
+- S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
+  (FR-1706).
+
+## Bloqué par les comptes
+- Apple payant : produits et offre de lancement dans App Store Connect, iCloud (FR-1701), TestFlight, vérification
+  réelle des achats et notifications (spec 028 « Points à vérifier »), contrat de licence (EULA) dans la fiche.
+- Play Console : produits `app.shreddish.monthly` et `.yearly` avec essai de 7 jours, Play App Signing, compte de
+  service et RTDN, formulaire Data safety (dont interactions), déclaration santé, classification, test fermé
+  (compte personnel : environ 12 testeurs pendant 14 jours, règle à vérifier).
+- Fiches des deux boutiques : captures (données de démo présentables, spec 029), textes, URL de confidentialité et
+  de support (après S-01, S-02).

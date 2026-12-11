@@ -94,7 +94,8 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
   - FR-1706 partage par lien.
   - FR-1710 widgets.
   - FR-1711 complication Watch (reste de l'app Watch fait).
-  - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée).
+  - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée). Mis à jour le 2026-12-11 : apps iOS et Android
+    branchées le 2026-12-04 (spec 031) ; reste l'offre de lancement.
 - Partiels :
   - FR-1702 : semaine, jour, repas remplacé et courses allégées décrits et gardés hors ligne (plusieurs, ordre
     conservé, survivent à la fermeture de l'app, 3 jours au plus), rejoués au retour du réseau ou au lancement
