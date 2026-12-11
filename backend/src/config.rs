@@ -169,7 +169,7 @@ pub struct Config {
     pub site: SiteConfig,
 }
 
-/// Site public (spec 029) : adresse canonique, contact, lien App Store, mentions légales. Identité de l'éditeur
+/// Site public (spec 029) : adresse canonique, contact, lien App Store, mentions légales, médiateur. Identité de l'éditeur
 /// et de l'hébergeur en configuration, jamais dans le dépôt.
 #[derive(Clone, Debug, Default)]
 pub struct SiteConfig {
@@ -185,6 +185,10 @@ pub struct SiteConfig {
     pub director: Option<String>,
     /// Hébergeur : nom, adresse, téléphone.
     pub host: Option<String>,
+    /// Médiateur de la consommation (Code de la consommation, L612-1, L616-1) : nom, adresse si besoin.
+    pub mediator_name: Option<String>,
+    /// Site du médiateur, où le saisir.
+    pub mediator_url: Option<String>,
 }
 
 /// Typographie des mentions : espace fine insécable dans les nombres (SIREN ; code postal intact) et
@@ -228,6 +232,8 @@ impl SiteConfig {
             publisher: read("SITE_PUBLISHER").map(|v| unbreakable(&v)),
             director: read("SITE_DIRECTOR"),
             host: read("SITE_HOST").map(|v| unbreakable(&v)),
+            mediator_name: read("SITE_MEDIATOR_NAME").map(|v| unbreakable(&v)),
+            mediator_url: read("SITE_MEDIATOR_URL"),
         }
     }
 
@@ -238,6 +244,8 @@ impl SiteConfig {
             ("SITE_PUBLISHER", self.publisher.is_none()),
             ("SITE_DIRECTOR", self.director.is_none()),
             ("SITE_HOST", self.host.is_none()),
+            ("SITE_MEDIATOR_NAME", self.mediator_name.is_none()),
+            ("SITE_MEDIATOR_URL", self.mediator_url.is_none()),
         ]
         .into_iter()
         .filter_map(|(name, missing)| missing.then_some(name))

@@ -489,4 +489,28 @@ mod tests {
         assert_eq!(live["sameAs"][0], store);
         assert_eq!(live["installUrl"], store);
     }
+
+    /// Médiateur de la consommation tiré de la configuration (`SITE_MEDIATOR_*`), dans les mentions et les conditions.
+    #[test]
+    fn mediator_comes_from_the_configuration() {
+        let config = SiteConfig {
+            mediator_name: Some("Médiateur Test".into()),
+            mediator_url: Some("https://mediateur.test".into()),
+            ..site(None)
+        };
+        let legal = Legal {
+            page: Page::new(&config, "/mentions-legales", "", ""),
+        }
+        .render()
+        .unwrap();
+        let terms = Terms {
+            page: Page::new(&config, "/conditions", "", ""),
+        }
+        .render()
+        .unwrap();
+        for html in [legal, terms] {
+            assert!(html.contains(r#"Médiateur Test (<a href="https://mediateur.test" rel="noopener">"#));
+            assert!(!html.contains("médiateur de la consommation à compléter"));
+        }
+    }
 }

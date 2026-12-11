@@ -1,0 +1,8 @@
+{%- match page.site.mediator_name -%}
+{%- when Some with (name) -%}
+{%- match page.site.mediator_url -%}
+{%- when Some with (url) -%}{{ name }} (<a href="{{ url }}" rel="noopener">{{ url }}</a>)
+{%- when None -%}{{ name }} (<span class="todo">site du médiateur à compléter</span>)
+{%- endmatch -%}
+{%- when None -%}<span class="todo">médiateur de la consommation à compléter</span>
+{%- endmatch -%}

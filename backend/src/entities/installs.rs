@@ -17,6 +17,9 @@ pub struct Model {
     pub revoked_at: Option<DateTimeUtc>,
     /// `ios` ou `android` (spec 030).
     pub platform: String,
+    /// Dernière requête authentifiée, mise à jour au plus une fois par jour (purge après 24 mois, spec 028
+    /// FR-2815).
+    pub last_seen_at: DateTimeUtc,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

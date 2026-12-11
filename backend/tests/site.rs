@@ -91,6 +91,12 @@ async fn missing_legal_details_are_flagged() {
     let (_, _, body) = get(&app, "/mentions-legales").await;
     assert!(body.contains("identité de l'éditeur à compléter"));
     assert!(body.contains("hébergeur à compléter"));
+    assert!(body.contains("médiateur de la consommation à compléter"));
+    let (_, _, terms) = get(&app, "/conditions").await;
+    assert!(terms.contains("médiateur de la consommation à compléter"));
+    assert!(terms.contains("Droit de rétractation") && terms.contains("Google Play"));
+    // Commentaires de relecture (askama) jamais servis.
+    assert!(!terms.contains("juriste"));
     let (_, _, home) = get(&app, "/").await;
     assert!(home.contains("Bientôt sur l'App Store") && home.contains("Bientôt sur Google Play"));
     // Écrans de l'app recréés en HTML (FR-2906) : aucun style en ligne, interdit par la CSP.

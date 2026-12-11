@@ -1,5 +1,5 @@
 # Production sur le VPS partagé (spec 028) : ~/shreddish/docker-compose.yml, secrets dans ~/shreddish/.env
-# (chmod 600, modèle .env.example). HTTPS et routage : Caddy commun du VPS (réseau externe caddy-proxy, bloc
+# (chmod 600, modèle .env.example), certificats et clés des boutiques dans ~/shreddish/certs. HTTPS et routage : Caddy commun du VPS (réseau externe caddy-proxy, bloc
 # du Caddyfile partagé : deploy/Caddyfile.shreddish). Aucun port publié.
 #
 # Image construite par GitHub Actions (.github/workflows/backend.yml), publiée sur GHCR : le VPS ne compile
@@ -43,6 +43,12 @@ services:
       APP_ENV: production
       # X-Real-IP posé par Caddy (adresse Cloudflare vérifiée, sinon pair TCP) : limites, adresses admin.
       TRUST_PROXY: "true"
+    # Certificats et clés des boutiques (APPSTORE_ROOT_CERTS, GOOGLE_PLAY_SERVICE_ACCOUNT=/certs/…) :
+    # ~/shreddish/certs, créé vide par le déploiement, rempli à la main, jamais dans git ni dans l'image.
+    # Lisible par l'utilisateur 10001 de l'image (spec 028, mise en service). Vide : sans effet tant que les
+    # vérificateurs sont dev ou none.
+    volumes:
+      - ./certs:/certs:ro
     networks:
       - internal # base
       - caddy-proxy # Caddy commun, sortie vers OpenAI

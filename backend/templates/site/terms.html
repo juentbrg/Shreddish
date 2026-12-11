@@ -1,7 +1,8 @@
 {% extends "site/base.html" %}
 {% block content %}
+    {#- Texte à faire relire par un juriste avant publication (spec 029). #}
     <article class="doc wrap-narrow">
-      <p class="eyebrow">Mise à jour : 29 novembre 2026</p>
+      <p class="eyebrow">Mise à jour : 11 décembre 2026</p>
       <h1>Conditions d'utilisation</h1>
 
       <h2>Objet</h2>
@@ -16,11 +17,17 @@
       <h2>Abonnement et essai gratuit</h2>
       <ul>
         <li>Les fonctionnalités de composition des menus et des recettes nécessitent un abonnement : mensuel ou annuel, au prix affiché dans l'application avant tout achat.</li>
-        <li>Un essai gratuit de 7 jours est proposé une seule fois par identifiant Apple. Sauf résiliation au moins 24 heures avant sa fin, il se convertit en abonnement payant.</li>
-        <li>L'abonnement se renouvelle automatiquement pour la même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours.</li>
-        <li>Paiement, renouvellement, résiliation et remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple, selon les conditions de l'App Store.</li>
-        <li>Un abonnement couvre les membres du foyer gérés dans l'application ; le partage familial d'Apple est accepté.</li>
+        <li>Un essai gratuit de 7 jours est proposé une seule fois par identifiant Apple (App Store) ou par compte Google (Google Play). Sauf résiliation avant sa fin, au moins 24 heures avant sur l'App Store, il se convertit en abonnement payant.</li>
+        <li>L'abonnement se renouvelle automatiquement pour la même durée, sauf résiliation avant la fin de la période en cours, au moins 24 heures avant sur l'App Store.</li>
+        <li>Paiement, renouvellement, résiliation et remboursements sont gérés par la boutique où tu as acheté, selon ses conditions : Apple, dans les réglages de ton identifiant Apple (App Store) ; Google, dans Play Store → Paiements et abonnements (Google Play).</li>
+        <li>Un abonnement couvre les membres du foyer gérés dans l'application ; le partage familial d'Apple est accepté sur l'App Store. Il vaut sur la plateforme où il a été acheté : un abonnement App Store ne s'active pas sur Android, ni un abonnement Google Play sur iPhone.</li>
       </ul>
+
+      {#- Projet de clause, à valider par un juriste : rétractation et remboursements renvoyés à la boutique (Apple, Google), sans renonciation recueillie dans les apps. #}
+      <h2>Droit de rétractation</h2>
+      <p>Les abonnements sont achetés et facturés par l'App Store (Apple) ou par Google Play (Google). Les demandes de rétractation et de remboursement se font auprès de la boutique où tu as acheté, selon ses conditions : auprès d'Apple sur <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>, auprès de Google depuis <a href="https://support.google.com/googleplay/answer/2479637">l'aide Google Play sur les remboursements</a>.</p>
+      <p>L'essai gratuit n'est pas facturé : le résilier avant sa fin ne coûte rien.</p>
+      <p>Tu peux aussi nous écrire à {% include "site/contact.html" %}.</p>
 
       <h2>Usage</h2>
       <p>L'application est destinée à un usage personnel. Il est interdit de tenter d'en contourner les limites, d'accéder sans autorisation à nos serveurs ou d'en perturber le fonctionnement. Des limites d'usage raisonnables s'appliquent aux fonctionnalités d'intelligence artificielle pour garantir le service à tous.</p>
@@ -32,7 +39,7 @@
       <p>L'application, son nom, son logo et ses contenus sont protégés. Les menus et recettes générés pour toi peuvent être utilisés librement pour ton usage personnel.</p>
 
       <h2>Modification et droit applicable</h2>
-      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page et toute modification importante est signalée dans l'application. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement à un médiateur de la consommation ou saisir les tribunaux compétents.</p>
+      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page et toute modification importante est signalée dans l'application. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au médiateur de la consommation, {% include "site/mediator.html" %}, ou saisir les tribunaux compétents.</p>
 
       <h2>Contact</h2>
       <p>{% include "site/contact.html" %}</p>

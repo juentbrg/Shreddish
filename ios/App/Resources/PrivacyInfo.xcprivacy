@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Manifeste de confidentialité (exigé par l'App Store).
-  - Aucun traçage, aucun domaine de traçage.
-  - Données collectées : cibles nutritionnelles, objectif, régimes et allergies envoyés à OpenAI pour
-    générer les menus (fonctionnement de l'app), non liés à l'identité. Code-barres seul vers Open Food
-    Facts : pas une donnée personnelle.
-  - API à motif requis : UserDefaults (réglages de l'app elle-même, CA92.1).
-  À mettre à jour quand l'app appellera le backend (identifiant d'installation, spec 022).
+  Manifeste de confidentialité (exigé par l'App Store). Aucun traçage, aucun domaine de traçage.
+  Données collectées, toutes pour le fonctionnement de l'app :
+  - Identifiant d'appareil (lié) : installation enregistrée au serveur (POST /v1/installs), jeton aléatoire
+    gardé au trousseau de cet appareil seulement ; pas de compte ni d'identité (DeviceID plutôt que UserID).
+    Porte le quota IA, l'abonnement et le code d'invitation activé.
+  - Historique d'achats (lié) : transaction StoreKit signée envoyée au serveur (EntitlementSync).
+  - Interactions avec le produit (liées) : le serveur compte les actions IA par installation, par jour et par type
+    (quota), jamais leur contenu.
+  - Santé, forme, contenu utilisateur (non liés) : cibles nutritionnelles, objectif, régimes, allergies, séances
+    d'entraînement, aliments aimés ou évités, envoyés à OpenAI par le serveur pour générer les menus. Le serveur
+    ne garde pas le contenu et ne transmet aucun identifiant à OpenAI (store false) ; OpenAI le garde 30 jours.
+  Code-barres seul vers Open Food Facts : pas une donnée personnelle.
+  API à motif requis :
+  - UserDefaults : réglages de l'app elle-même (CA92.1).
+  - Date des fichiers : date de modification de l'exécutable de l'app, dans son conteneur, pour repérer un
+    nouveau build (RootView.cleanUpStoredData) ; rien ne quitte l'appareil (C617.1).
 -->
 <plist version="1.0">
 <dict>
@@ -19,7 +28,67 @@
 	<array>
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeHealth</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeFitness</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
@@ -38,6 +107,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
 			</array>
 		</dict>
 	</array>

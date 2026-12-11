@@ -85,6 +85,8 @@ class SubscriptionStore(
     private val client = BillingClient.newBuilder(context)
         .setListener { result, purchases -> scope.launch { onPurchases(result, purchases) } }
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+        // Service Google Play perdu en cours de route : reconnecté par la bibliothèque au prochain appel (PBL 8).
+        .enableAutoServiceReconnection()
         .build()
 
     /** Génération autorisée : abonné (essai compris) ou paiement non exigé. */
@@ -115,7 +117,8 @@ class SubscriptionStore(
             val params = QueryProductDetailsParams.newBuilder().setProductList(listOf(YEARLY, MONTHLY).map {
                 QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.SUBS).build()
             }).build()
-            val details = client.queryProductDetails(params).productDetailsList ?: emptyList()
+            // Extension ktx (PBL 8) : produits trouvés seulement ; un produit absent ou sans offre n'est pas proposé.
+            val details = client.queryProductDetails(params).productDetailsList.orEmpty()
             _plans.value = listOf(YEARLY, MONTHLY).mapNotNull { id -> details.firstOrNull { it.productId == id }?.let(::plan) }
         }
         refresh()

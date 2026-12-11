@@ -22,6 +22,8 @@ d'accueil lisible par les moteurs, sans JavaScript.
 - FR-2904 Mentions légales en configuration (`SITE_PUBLISHER`, `SITE_DIRECTOR`, `SITE_HOST`,
   `SITE_CONTACT_EMAIL`), jamais dans le dépôt ; absentes : signalées « à compléter » sur la page et alerte au
   démarrage.
+  Médiateur de la consommation (2026-12-10) : `SITE_MEDIATOR_NAME`, `SITE_MEDIATOR_URL`, affiché dans les
+  conditions et les mentions légales, même règle ; les apps renvoient aux mentions légales du site.
 - FR-2905 Boutons App Store et Google Play : liens `SITE_APP_STORE_URL` et `SITE_PLAY_STORE_URL`, sinon « Bientôt sur
   l'App Store » et « Bientôt sur Google Play ». Textes valables sur iPhone et Android (téléphone, App Store ou Google Play).
 - FR-2906 Accueil animé (2026-12-06) : écrans de l'app (Journal, Profil, Semaine, Liste) recréés en HTML et CSS
@@ -39,12 +41,30 @@ d'accueil lisible par les moteurs, sans JavaScript.
   zones intérieures défilantes et mouvement réduit : natifs. Sans script : défilement natif, `scroll-behavior: smooth`
   sur les ancres.
 
+## Statut au 2026-12-10
+- Confidentialité, conditions et aide valables pour iPhone et Android : paiement Apple ou Google, données reçues
+  de chaque boutique (telles que stockées : pas de pays de la boutique), résiliation, remboursement,
+  restauration par boutique. Compteurs d'IA (90 jours) et codes d'invitation (spec 031) décrits : nom donné par
+  l'éditeur, empreinte, 4 derniers caractères, dates, installation liée, aucune purge automatique.
+- Conditions : projet de clause de rétractation (L221-18, L221-28 13°), remboursements par Apple ou Google ;
+  médiateur en configuration. Textes des apps (iOS `LegalTexts`, Android `android_*_text`, 5 langues) alignés.
+- 2026-12-11 : rétractation renvoyée à la boutique (achat et facturation par l'App Store ou Google Play,
+  demandes auprès d'Apple sur reportaproblem.apple.com, de Google via support.google.com/googleplay/answer/2479637) ;
+  clause de renonciation (L221-28 13°) retirée. Conservation (spec 028) : installation et données liées effacées
+  après 24 mois sans activité, sauf abonnement encore conservé (25 mois après sa fin) ou invitation active ;
+  invitation effacée 25 mois après sa fin (révocation, fin d'accès ; jamais activée : après sa création).
+  Effacement sur demande par e-mail inchangé. Apps alignées (iOS : Apple seul ; Android : Google seul).
+
 ## Hors champ
 Autres langues (en, es, de, it) ; badge officiel App Store (fichier Apple à télécharger) ; captures d'écran
 réelles (données de démo des tests UI pas présentables : noms « J1 », alerte budget).
 
 ## À vérifier avant publication
 - Textes de confidentialité et conditions relus par un juriste.
+- Rétractation : renvoi à la boutique à valider (2026-12-11, aucune renonciation recueillie). Médiateur à
+  choisir (adhésion payante).
+- Codes d'invitation et installations : purges de la spec 028 (2026-12-11) à mettre en service avant la
+  publication des textes.
 - Conservation des transactions (25 mois après la fin) : purge quotidienne (spec 028 FR-2815) ; journaux du
   proxy (Caddy) sans adresse IP.
 - Politique de l'app (`LegalTexts`) alignée sur le site (serveur, abonnement, adresse IP, réclamation CNIL).
