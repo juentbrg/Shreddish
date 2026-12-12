@@ -19,7 +19,7 @@ struct WeightSummaryCard: View {
                 Text("\(Format.number(current)) kg").font(Theme.display(26, .heavy, relativeTo: .title2))
                 if let first = recent.first, recent.count > 1 {
                     let delta = current - first.weightKg
-                    Text("\(delta <= 0 ? "−" : "+")\(Format.number(abs(delta))) kg en \(Self.span(first.day, today))")
+                    Text("\(Format.signed(delta, digits: 1)) kg en \(Self.span(first.day, today))")
                         .font(Theme.text(.caption, .bold))
                         .foregroundStyle(delta <= 0 ? Theme.success : Theme.tomatoInk)
                 } else if entries.last?.day != today {
@@ -178,8 +178,7 @@ struct CalculationLadder: View {
     }
 
     private static func signed(_ value: Double) -> String {
-        let rounded = value.rounded()
-        return "\(rounded < 0 ? "−" : "+") \(Format.number(abs(rounded), digits: 0))"
+        Format.signed(value)
     }
 }
 

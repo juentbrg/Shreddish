@@ -91,7 +91,7 @@ fun PrepSessionScreen(
                         val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
                         val day = plan.plan.startDay.plusDays(session.dayOffset.toLong())
                         Text(Format.capitalizedFirst(Format.date(day, "EEEd")), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = ink)
-                        Text(stringResource(R.string.repas_f580, count), style = MaterialTheme.typography.labelSmall, color = ink)
+                        Text(pluralStringResource(R.plurals.repas_f580, count, count), style = MaterialTheme.typography.labelSmall, color = ink)
                     }
                 }
             }

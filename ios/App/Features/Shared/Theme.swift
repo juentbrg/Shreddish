@@ -173,12 +173,13 @@ struct ReadableMargins: ViewModifier {
 
 /// Titre de section dans un écran défilant.
 struct SectionTitle: View {
-    let title: String
+    /// Clé traduite : une `String` passée à `Text` s'affichait telle quelle (« Au menu » en allemand).
+    let title: LocalizedStringKey
     var trailing: String?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(Theme.display(20, .bold, relativeTo: .title3))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -404,11 +405,30 @@ struct EmptyLabel: View {
     }
 }
 
+/// Choix en segments quand tous les libellés tiennent en entier, sinon menu : jamais de segment tronqué
+/// (« Abwechs… » en allemand, filtres en anglais, grande police).
+struct FittingPicker<Selection: Hashable, Content: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Selection
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Picker(title, selection: $selection, content: content)
+                .pickerStyle(.segmented)
+            Picker(title, selection: $selection, content: content)
+                .pickerStyle(.menu)
+                .tint(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// État vide aux couleurs du thème (contraste AA, contrairement au gris système de ContentUnavailableView).
 struct EmptyState: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
-    let message: String
+    let message: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 10) {
@@ -416,7 +436,7 @@ struct EmptyState: View {
                 .font(.system(size: 44))
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(Theme.display(22, .bold, relativeTo: .title2))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)

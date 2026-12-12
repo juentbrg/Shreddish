@@ -19,6 +19,9 @@ struct WeightView: View {
         }
         .themedList()
         .navigationTitle("Suivi du poids")
+        .toolbar {
+            if !entries.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+        }
         .keyboardDoneButton()
     }
 
@@ -44,13 +47,8 @@ struct WeightView: View {
     private var historySection: some View {
         ThemedSection("Historique") {
             ForEach(entries.reversed()) { entry in
-                HStack {
-                    LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
-                    DeleteRowButton(accessibility: String(localized: "Supprimer la pesée")) {
-                        context.delete(entry)
-                        try? context.save()
-                    }
-                }
+                // Suppression par balayage ou « Modifier » (QA 2026-12) : plus de bouton rouge permanent collé au poids.
+                LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
             }
             .onDelete { offsets in
                 let reversed = Array(entries.reversed())

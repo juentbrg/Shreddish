@@ -77,13 +77,12 @@ struct VarietySection: View {
         let manual = Variety(rawValue: choice)
         let adapted = profiles.first?.adaptedVariety(clock: model.clock)
         Section {
-            Picker("Variété", selection: $choice) {
+            FittingPicker(title: "Variété", selection: $choice) {
                 Text("Auto").tag(Variety.autoRawValue)
                 Text("Routine").tag(Variety.routine.rawValue)
                 Text("Équilibré").tag(Variety.balanced.rawValue)
                 Text("Varié").tag(Variety.varied.rawValue)
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("varietyPicker")
         } header: {
             ListHeader {

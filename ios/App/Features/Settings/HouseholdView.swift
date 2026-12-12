@@ -23,7 +23,7 @@ struct HouseholdView: View {
                 )
             }
             Section {
-                LabeledContent("Toi", value: "1 portion")
+                LabeledContent("Toi", value: Format.portion(1))
                 ForEach(members) { member in
                     Button {
                         editing = member
@@ -274,7 +274,7 @@ private struct MemberWeightSection: View {
                 ListFooter {
                     if let first = weights.last, let last = weights.first, weights.count > 1 {
                         let change = last.weightKg - first.weightKg
-                        Text("\(change > 0 ? "+" : "")\(Format.number(change)) kg depuis le \(Format.shortDate(first.day)).")
+                        Text("\(Format.signed(change, digits: 1)) kg depuis le \(Format.shortDate(first.day)).")
                     } else {
                         Text("Change son poids plus haut pour enregistrer une pesée.")
                     }

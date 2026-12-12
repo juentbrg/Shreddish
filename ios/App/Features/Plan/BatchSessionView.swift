@@ -45,7 +45,7 @@ struct PrepSessionView: View {
             if !sessions.contains(where: { $0.index == index }) {
                 EmptyState(
                     title: "Plus de session de batch cooking", systemImage: "frying.pan",
-                    message: String(localized: "Les repas liés ont été remplacés ou régénérés.")
+                    message: "Les repas liés ont été remplacés ou régénérés."
                 )
                 .accessibilityIdentifier("noPrepSession")
             }

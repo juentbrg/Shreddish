@@ -475,7 +475,7 @@ private fun Status(validation: ShoppingValidationEntity?, logged: Int, reopen: (
     } else if (logged > 0) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("loggedMealsRemoved")) {
             Icon(Icons.Outlined.Restaurant, null, tint = Theme.palette.muted, modifier = Modifier.size(16.dp))
-            Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else stringResource(R.string.repas_deja_manges_ou_sautes_retires_de, logged), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else pluralStringResource(R.plurals.repas_deja_manges_ou_sautes_retires_de, logged, logged), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
     }
 }
@@ -497,7 +497,7 @@ private fun StockButton(count: Int, modifier: Modifier = Modifier, open: () -> U
                 when (count) {
                     0 -> stringResource(R.string.ajoute_ce_que_tu_as_deja_il)
                     1 -> stringResource(R.string.t_1_produit_deduit_de_la_liste)
-                    else -> stringResource(R.string.produits_deduits_de_la_liste, count)
+                    else -> pluralStringResource(R.plurals.produits_deduits_de_la_liste, count, count)
                 },
                 style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
             )

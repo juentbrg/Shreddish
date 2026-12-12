@@ -49,7 +49,7 @@ struct PlanHistoryView: View {
             if plans.isEmpty {
                 EmptyState(
                     title: "Pas de planning", systemImage: "clock",
-                    message: String(localized: "Tes semaines passées apparaîtront ici.")
+                    message: "Tes semaines passées apparaîtront ici."
                 )
             }
         }

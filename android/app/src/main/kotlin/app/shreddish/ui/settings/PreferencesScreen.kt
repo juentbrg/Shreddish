@@ -75,9 +75,9 @@ fun PreferencesScreen(
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
-        PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, stringResource(R.string.repas_par_jour, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
+        PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, pluralStringResource(R.plurals.repas_par_jour, p.mealsPerDay, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
         FormSection(stringResource(R.string.repas_12ab), stringResource(R.string.collations_incluses_4_3_repas_1_collation)) {
-            StepperRow(stringResource(R.string.repas_par_jour, p.mealsPerDay), p.mealsPerDay, 2..5) { count ->
+            StepperRow(pluralStringResource(R.plurals.repas_par_jour, p.mealsPerDay, p.mealsPerDay), p.mealsPerDay, 2..5) { count ->
                 // Structure manuelle recalée sur le nouveau nombre de repas.
                 save(if (p.dayStructure != null) p.copy(mealsPerDay = count).withDayStructure(DayStructure.suggested(count, p.eatingWindow)) else p.copy(mealsPerDay = count))
             }

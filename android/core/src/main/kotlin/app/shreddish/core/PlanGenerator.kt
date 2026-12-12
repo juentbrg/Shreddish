@@ -197,7 +197,8 @@ class PlanGenerator(private val client: AIClient) {
         var newDay = finished.firstOrNull() ?: throw AIError.InvalidOutput("Jour invalide")
         // Spec 018 : coût calculé au-dessus de la part du budget restante, un essai moins cher.
         if (cost(listOf(newDay)) > limit + 0.01) cheaperDay(newDay, limit, avoid, dayCtx)?.let { newDay = it }
-        DayGeneration(newDay, finalWarnings(result.warnings, listOf(newDay), dayCtx.constraints, unverified))
+        val after = days.map { if (it.dayOffset == dayOffset) newDay else it }
+        DayGeneration(newDay, withPlanBudget(finalWarnings(result.warnings, listOf(newDay), dayCtx.constraints, unverified), after, ctx, periodBudget))
     }
 
     /** Remplace le repas `mealIndex` du jour `dayOffset` par une alternative proche en kcal (US3). */
@@ -235,14 +236,9 @@ class PlanGenerator(private val client: AIClient) {
         replacement = BudgetHack.applied(replacement, ctx.hacks)
         // Étapes écrites pour les quantités d'avant ajustement : réécrites par le rédacteur de recettes.
         if (!RecipeConsistency.stepsMatch(replacement)) replacement = replacement.copy(steps = emptyList())
-        // Spec 018 : coût calculé par l'application, signalé au-dessus de la part du budget restante.
-        val overLimit = if (replacement.costEur > mealLimit + 0.01) {
-            listOf(ValidationIssue.OverCostLimit(BudgetMath.cents(replacement.costEur), BudgetMath.cents(mealLimit)))
-        } else emptyList()
-        MealGeneration(
-            replacement,
-            result.warnings.filter { !it.isRecomputed && !it.isBudget } + overLimit + if (verified) emptyList() else listOf(ValidationIssue.UnverifiedMeals(1)),
-        )
+        // Spec 018 : coût calculé par l'application ; courses de la semaine signalées au-dessus du plafond.
+        val warnings = result.warnings.filter { !it.isRecomputed } + if (verified) emptyList() else listOf(ValidationIssue.UnverifiedMeals(1))
+        MealGeneration(replacement, withPlanBudget(warnings, replaced(days, dayOffset, mealIndex, replacement), ctx, periodBudget))
     }
 
     /**
@@ -261,12 +257,8 @@ class PlanGenerator(private val client: AIClient) {
         var replacement = PortionAdjuster.adjust(listOf(resolved), ctx.targets - Totals.planned(others), ctx.resolver, ctx.oil)[0]
         replacement = BudgetHack.applied(replacement, ctx.hacks)
         replacement = replacement.copy(steps = if (SavedRecipeMatcher.sameIngredients(replacement.ingredients, recipe.ingredients)) recipe.steps else emptyList())
-        val dayLimit = BudgetMath.dayLimit(periodBudget, ctx.constraints.budgetTolerance, cost(days.filter { it.dayOffset != dayOffset }))
-        val mealLimit = BudgetMath.mealLimit(dayLimit, others.sumOf { it.costEur })
-        val overLimit = if (replacement.costEur > mealLimit + 0.01) {
-            listOf(ValidationIssue.OverCostLimit(BudgetMath.cents(replacement.costEur), BudgetMath.cents(mealLimit)))
-        } else emptyList()
-        MealGeneration(replacement, overLimit + if (verified) emptyList() else listOf(ValidationIssue.UnverifiedMeals(1)))
+        val warnings = if (verified) emptyList() else listOf(ValidationIssue.UnverifiedMeals(1))
+        MealGeneration(replacement, withPlanBudget(warnings, replaced(days, dayOffset, mealIndex, replacement), ctx, periodBudget))
     }
 
     /**
@@ -588,6 +580,27 @@ class PlanGenerator(private val client: AIClient) {
             val lines = ShoppingListBuilder.buildFromDays(days, ctx.constraints.ownedSupplements, ctx.pantry + ctx.carried, accepted = ctx.shoppingAccepted)
             return ShoppingListBuilder.summary(lines, accepted = ctx.shoppingAccepted)
         }
+
+        /** `days` avec le repas `mealIndex` du jour `dayOffset` remplacé. */
+        private fun replaced(days: List<DayPlanDTO>, dayOffset: Int, mealIndex: Int, meal: MealDTO) = days.map { day ->
+            if (day.dayOffset != dayOffset) day else day.copy(meals = day.meals.mapIndexed { index, it -> if (index == mealIndex) meal else it })
+        }
+
+        /**
+         * Courses de tout le planning après un changement partiel (repas remplacé, recette placée, jour régénéré),
+         * comparées au plafond de la période comme l'onglet Courses et « Réduire le coût » (`planBudgetWarnings` iOS).
+         * Jamais le coût d'un seul repas ou d'un seul jour face à la part du budget qui reste, souvent nulle.
+         */
+        fun planBudgetWarnings(days: List<DayPlanDTO>, ctx: GenerationContext, periodBudget: Double): List<ValidationIssue> {
+            val periodCtx = ctx.copy(constraints = ctx.constraints.copy(weeklyBudgetEur = periodBudget, dayCount = days.size))
+            return AIOutputValidator.budgetWarnings(weekCost(days, periodCtx), periodCtx.constraints, weekStock(days, periodCtx))
+        }
+
+        /** Plafonds de la part restante (repas, jour) remplacés par les courses de tout le planning. */
+        private fun withPlanBudget(
+            warnings: List<ValidationIssue>, days: List<DayPlanDTO>, ctx: GenerationContext, periodBudget: Double,
+        ): List<ValidationIssue> =
+            warnings.filter { it !is ValidationIssue.OverCostLimit && !it.isBudget } + planBudgetWarnings(days, ctx, periodBudget)
 
         /** Avertissements après recalcul : écarts et budget sur les valeurs finales, plus les repas non vérifiés. */
         fun finalWarnings(

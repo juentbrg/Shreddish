@@ -302,9 +302,10 @@ final class PlanGenerator {
             newDay = cheaper
         }
         do { try PlanStore.replaceDay(day, with: newDay, in: store) } catch { throw .unexpected("Enregistrement impossible") }
-        return Self.finalWarnings(
+        let warnings = Self.finalWarnings(
             result.warnings, days: [newDay], constraints: ctx.constraints, unverified: finished.unverified
         )
+        return Self.withPlanBudget(warnings, plan: plan, preferences: preferences, macros: ctx.targets.macros, portions: portions, in: store)
     }
 
     /// Remplace un seul repas par une alternative proche en kcal (US3). Renvoie les avertissements.
@@ -365,10 +366,22 @@ final class PlanGenerator {
         // Étapes écrites pour les quantités d'avant ajustement : réécrites par le rédacteur de recettes.
         if !RecipeConsistency.stepsMatch(replacement) { replacement.steps = [] }
         do { try PlanStore.replaceMeal(meal, with: replacement, in: store) } catch { throw .unexpected("Enregistrement impossible") }
-        // Spec 018 : coût calculé par l'application, signalé au-dessus de la part du budget restante.
-        let overLimit: [ValidationIssue] = replacement.costEur > mealLimit + 0.01
-            ? [.overCostLimit(costEur: BudgetMath.cents(replacement.costEur), limitEur: BudgetMath.cents(mealLimit))] : []
-        return result.warnings.filter { !$0.isRecomputed && !$0.isBudget } + overLimit + (verified ? [] : [.unverifiedMeals(count: 1)])
+        // Spec 018 : coût calculé par l'application ; courses de la semaine signalées au-dessus du plafond.
+        let warnings = result.warnings.filter { !$0.isRecomputed } + (verified ? [] : [.unverifiedMeals(count: 1)])
+        return Self.withPlanBudget(warnings, plan: plan, preferences: preferences, macros: targets.macros, portions: portions, in: store)
+    }
+
+    /// Avertissements d'un changement partiel : plafonds de la part restante (repas, jour) remplacés par les courses
+    /// de tout le planning face au plafond de la période (`planBudgetWarnings`).
+    static func withPlanBudget(
+        _ warnings: [ValidationIssue], plan: WeeklyPlan, preferences: Preferences, macros: MacroTotals, portions: Double,
+        in store: ModelContext
+    ) -> [ValidationIssue] {
+        let kept = warnings.filter { warning in
+            if case .overCostLimit = warning { return false }
+            return !warning.isBudget
+        }
+        return kept + planBudgetWarnings(plan, preferences: preferences, macros: macros, portions: portions, in: store)
     }
 
     /// Courses au-dessus du plafond après génération (spec 027) : repas à venir les plus chers remplacés par moins
@@ -497,14 +510,9 @@ extension PlanGenerator {
         replacement = BudgetHack.applied(to: replacement, hacks: hacks)
         replacement.steps = SavedRecipeMatcher.sameIngredients(replacement.ingredients, recipe.ingredients) ? recipe.steps : []
         do { try PlanStore.replaceMeal(meal, with: replacement, in: store) } catch { throw .unexpected("Enregistrement impossible") }
-        let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
-        let dayLimit = BudgetMath.dayLimit(
-            weeklyBudget: Self.periodBudget(preferences, plan: plan) / portions, tolerance: preferences.tolerance,
-            otherDaysCost: otherDaysCost
+        return Self.withPlanBudget(
+            verified ? [] : [.unverifiedMeals(count: 1)], plan: plan, preferences: preferences, macros: targets.macros,
+            portions: portions, in: store
         )
-        let mealLimit = BudgetMath.mealLimit(dayLimit: dayLimit, otherMealsCost: others.reduce(0) { $0 + $1.costEur })
-        let overLimit: [ValidationIssue] = replacement.costEur > mealLimit + 0.01
-            ? [.overCostLimit(costEur: BudgetMath.cents(replacement.costEur), limitEur: BudgetMath.cents(mealLimit))] : []
-        return overLimit + (verified ? [] : [.unverifiedMeals(count: 1)])
     }
 }

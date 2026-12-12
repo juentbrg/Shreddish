@@ -208,7 +208,7 @@ fun NewWeekScreen(
         val effect = when {
             replaced.isEmpty() -> stringResource(R.string.aucun_jour_prevu_remplace)
             replaced.size == 1 -> stringResource(R.string.t_1_jour_prevu_remplace_les_autres_restent)
-            else -> stringResource(R.string.jours_prevus_remplaces_les_autres_restent, replaced.size)
+            else -> pluralStringResource(R.plurals.jours_prevus_remplaces_les_autres_restent, replaced.size, replaced.size)
         } + if (today in replaced) " " + stringResource(R.string.repas_deja_coches_aujourd_hui_gardes) else ""
         Text(
             "$period $effect", style = MaterialTheme.typography.bodySmall, fontWeight = if (replaced.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,

@@ -381,7 +381,7 @@ final class AppModel {
             case let .weekOverBudgetWithinTolerance(cost, budget): overBudget = (cost, budget)
             case let .weekOverBudget(cost, ceiling): overCeiling = (cost, ceiling)
             case .weekStockOverCeiling: stockOver = warning
-            case let .overCostLimit(cost, limit): overCeiling = overCeiling ?? (cost, limit)
+            // Plafond de la part restante (repas, jour) : jamais présenté comme les courses de la semaine.
             default: break
             }
         }

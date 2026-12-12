@@ -1,5 +1,6 @@
 import Foundation
 import ShreddishCore
+import SwiftData
 
 /// Spec 018 : budget vérifié sur le coût calculé par l'application (table de prix), plus par l'IA.
 extension PlanGenerator {
@@ -187,8 +188,32 @@ extension PlanGenerator {
     }
 
     private static func weekSummary(of days: [DayPlanDTO], ctx: Context) -> ShoppingSummary {
-        let owned = ctx.constraints.ownedSupplements
-        let lines = ShoppingListBuilder.build(from: days, owned: owned, pantry: ctx.pantry + ctx.carried, accepted: ctx.shoppingAccepted)
-        return ShoppingListBuilder.summary(lines, accepted: ctx.shoppingAccepted)
+        weekSummary(
+            of: days, owned: ctx.constraints.ownedSupplements, pantry: ctx.pantry + ctx.carried, accepted: ctx.shoppingAccepted
+        )
+    }
+
+    private static func weekSummary(
+        of days: [DayPlanDTO], owned: [String], pantry: [IngredientDTO], accepted: Set<String>
+    ) -> ShoppingSummary {
+        let lines = ShoppingListBuilder.build(from: days, owned: owned, pantry: pantry, accepted: accepted)
+        return ShoppingListBuilder.summary(lines, accepted: accepted)
+    }
+
+    /// Courses de tout le planning après un changement partiel (repas remplacé, recette placée, jour régénéré),
+    /// comparées au plafond de la période comme l'onglet Courses et « Réduire le coût ». Jamais le coût d'un seul
+    /// repas ou d'un seul jour face à la part du budget qui reste, souvent nulle (« au-dessus du plafond de 0,00 € »).
+    static func planBudgetWarnings(
+        _ plan: WeeklyPlan, preferences: Preferences, macros: MacroTotals, portions: Double, in store: ModelContext
+    ) -> [ValidationIssue] {
+        var constraints = preferences.constraints(targets: macros)
+        constraints.weeklyBudgetEur = periodBudget(preferences, plan: plan) / portions
+        constraints.dayCount = plan.days.count
+        let accepted = Set(PlanHacks.uses(planId: plan.id).filter { $0.value != .declined }.keys)
+        let summary = weekSummary(
+            of: plan.sortedDays.map(\.dto), owned: constraints.ownedSupplements,
+            pantry: plan.pantry + PlanStore.carriedStock(for: plan, in: store), accepted: accepted
+        )
+        return AIOutputValidator.budgetWarnings(cost: summary.checkoutEur, constraints: constraints, stockEur: summary.keptEur)
     }
 }

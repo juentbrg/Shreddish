@@ -203,7 +203,7 @@ private fun PlanCard(plan: Plan, selected: Boolean, plans: List<Plan>, select: (
                 Text(stringResource(if (plan.isYearly) R.string.annuel else R.string.mensuel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                 if (plan.isYearly) savings(plans)?.let {
                     Text(
-                        "−$it %", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.onAccent,
+                        app.shreddish.ui.Format.percent(-it / 100.0), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.onAccent,
                         modifier = Modifier.background(Theme.palette.accent, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
@@ -285,7 +285,8 @@ private fun monthlyEquivalent(plan: Plan): String? {
     val phase = plan.details.subscriptionOfferDetails?.firstOrNull { it.offerToken == plan.offerToken }
         ?.pricingPhases?.pricingPhaseList?.lastOrNull() ?: return null
     val format = java.text.NumberFormat.getCurrencyInstance().apply { currency = java.util.Currency.getInstance(phase.priceCurrencyCode) }
-    return format.format(phase.priceAmountMicros / 12_000_000.0)
+    // Arrondi au centime du format (49,99 € / 12 → 4,17 €).
+    return app.shreddish.ui.Format.printable(format.format(phase.priceAmountMicros / 12_000_000.0))
 }
 
 /** Réduction de l'annuel face à douze mois du mensuel, en pourcentage entier ; null si non significative. */
@@ -294,8 +295,11 @@ private fun savings(plans: List<Plan>): Int? {
         ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.priceAmountMicros
     val yearly = micros(plans.firstOrNull { it.isYearly }) ?: return null
     val monthly = micros(plans.firstOrNull { !it.isYearly }) ?: return null
-    if (monthly <= 0) return null
-    val percent = ((1 - yearly.toDouble() / (monthly * 12.0)) * 100).toInt()
+    if (monthly <= 0 || yearly <= 0) return null
+    // Micros entiers, division entière : arrondi vers le bas, jamais une réduction plus forte que la réelle
+    // (49,99 € contre 12 × 7,99 € = 95,88 € : 47,86 % → « −47 % », comme iOS).
+    val fullYear = monthly * 12
+    val percent = ((fullYear - yearly) * 100 / fullYear).toInt()
     return percent.takeIf { it >= 5 }
 }
 

@@ -418,8 +418,8 @@ fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, sh
             }
         }
         Column(Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (showNumbers) report.weightChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0kg", stringResource(R.string.sur_la_balance)) }
-            if (showNumbers) report.waistChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0cm", stringResource(R.string.de_tour_de_taille)) }
+            if (showNumbers) report.weightChange?.let { BigStat("${Format.signed(it, 1)}\u00A0kg", stringResource(R.string.sur_la_balance)) }
+            if (showNumbers) report.waistChange?.let { BigStat("${Format.signed(it, 1)}\u00A0cm", stringResource(R.string.de_tour_de_taille)) }
             report.adherence?.let { BigStat("${Math.round(it * 100)}\u00A0%", stringResource(R.string.des_repas_suivis)) }
         }
         Spacer(Modifier.weight(1f))
@@ -471,7 +471,7 @@ fun ReceiptShareCard(estimated: Double, paid: Double, budget: Double, verdict: S
         if (meals > 0) {
             Column {
                 Text(Format.money(paid / (meals * maxOf(portions, 1.0))), style = display(56, p.onAccent))
-                Text(stringResource(R.string.par_repas_repas_planifies, meals), style = text(15, p.onAccent.copy(alpha = 0.9f)))
+                Text(pluralStringResource(R.plurals.par_repas_repas_planifies, meals, meals), style = text(15, p.onAccent.copy(alpha = 0.9f)))
             }
         }
         Spacer(Modifier.weight(1f))

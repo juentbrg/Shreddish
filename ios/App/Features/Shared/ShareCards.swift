@@ -386,10 +386,10 @@ struct ProgressShareCard: View {
             if report.curve.count >= 2 { curve }
             VStack(alignment: .leading, spacing: 10) {
                 if showNumbers, let change = report.weightChange {
-                    stat("\(change > 0 ? "+" : "")\(Format.number(change)) kg", "sur la balance")
+                    stat("\(Format.signed(change, digits: 1)) kg", "sur la balance")
                 }
                 if showNumbers, let waist = report.waistChange {
-                    stat("\(waist > 0 ? "+" : "")\(Format.number(waist)) cm", "de tour de taille")
+                    stat("\(Format.signed(waist, digits: 1)) cm", "de tour de taille")
                 }
                 if let adherence = report.adherence {
                     stat("\(Int((adherence * 100).rounded())) %", "des repas suivis")

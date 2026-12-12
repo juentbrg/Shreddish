@@ -111,20 +111,42 @@ final class SubscriptionStore {
         )
     }
 
-    /// Réduction de l'annuel face à douze mois du mensuel, en pourcentage entier ; `nil` si non significative.
+    /// Réduction de l'annuel face à douze mois du mensuel, en pourcentage entier ; `nil` si non significative ou si
+    /// un prix est douteux (`hasReliablePrice`).
     var yearlySavingsPercent: Int? {
         guard let yearly = products.first(where: { $0.subscription?.subscriptionPeriod.unit == .year }),
-              let monthly = products.first(where: { $0.subscription?.subscriptionPeriod.unit == .month }) else {
+              let monthly = products.first(where: { $0.subscription?.subscriptionPeriod.unit == .month }),
+              Self.hasReliablePrice(yearly), Self.hasReliablePrice(monthly) else {
             return nil
         }
         return Self.savingsPercent(yearly: yearly.price, monthly: monthly.price)
     }
 
+    /// Calcul en `Decimal` (aucun arrondi binaire), arrondi vers le bas : la réduction annoncée n'est jamais plus forte
+    /// que la réelle (49,99 € contre 12 × 7,99 € = 95,88 € : 47,86 % → « −47 % »).
     nonisolated static func savingsPercent(yearly: Decimal, monthly: Decimal) -> Int? {
-        let fullYear = (monthly * 12 as NSDecimalNumber).doubleValue
-        guard fullYear > 0 else { return nil }
-        let percent = Int(((1 - (yearly as NSDecimalNumber).doubleValue / fullYear) * 100).rounded(.down))
+        let fullYear = monthly * 12
+        guard fullYear > 0, yearly > 0 else { return nil }
+        var exact = (1 - yearly / fullYear) * 100
+        var floored = Decimal()
+        NSDecimalRound(&floored, &exact, 0, .down)
+        let percent = NSDecimalNumber(decimal: floored).intValue
         return percent >= 5 ? percent : nil
+    }
+
+    /// Prix numérique cohérent avec le prix affiché : les mentions qui en sont calculées (réduction, équivalent
+    /// mensuel) ne contredisent jamais le prix facturé. Le fichier .storekit lu en région française tronque « 49.99 »
+    /// en 49 (QA 2026-12 : « 4,08 € par mois, −41 % » pour 49,99 € et 7,99 €) ; l'App Store, lui, donne le bon prix.
+    nonisolated static func hasReliablePrice(_ product: Product) -> Bool {
+        priceMatches(product.price, displayPrice: product.displayPrice, format: product.priceFormatStyle)
+    }
+
+    /// Mêmes chiffres une fois formaté (symbole, espaces et séparateurs ignorés).
+    nonisolated static func priceMatches(
+        _ price: Decimal, displayPrice: String, format: Decimal.FormatStyle.Currency
+    ) -> Bool {
+        let digits = { (text: String) in text.filter(\.isNumber) }
+        return !digits(displayPrice).isEmpty && digits(price.formatted(format)) == digits(displayPrice)
     }
 
     func purchase(_ product: Product) async {

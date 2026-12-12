@@ -205,7 +205,8 @@ private struct StockSummaryCard: View {
                 .monospacedDigit()
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("stockValue")
-            Text(rows.count == 1 ? String(localized: "1 article déjà chez toi") : String(localized: "\(rows.count) articles déjà chez toi"))
+            // Pluriel du catalogue : « 0 article » et « 1 article » au singulier en français.
+            Text("\(rows.count) articles déjà chez toi")
                 .font(Theme.text(.caption, .semibold))
                 .foregroundStyle(Theme.ink)
             Text("Déduit de la liste de courses et proposé à l'IA en priorité. Poids achetés, estimés marqués « ~ ».")

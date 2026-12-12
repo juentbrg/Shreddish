@@ -280,7 +280,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                         if (pieceG != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { if (pieces > 1) pieces-- }) { Text("−") }
-                                Text(if (pieces == 1) stringResource(R.string.t_1_piece) else stringResource(R.string.pieces_9703, pieces), color = Theme.palette.ink)
+                                Text(if (pieces == 1) stringResource(R.string.t_1_piece) else pluralStringResource(R.plurals.pieces_9703, pieces, pieces), color = Theme.palette.ink)
                                 TextButton(onClick = { if (pieces < 60) pieces++ }) { Text("+") }
                             }
                             if (p.unit != MeasureUnit.PIECE) Text(stringResource(R.string.environ, quantityText(pieces * pieceG, p.unit)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)

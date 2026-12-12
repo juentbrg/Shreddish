@@ -299,9 +299,9 @@ fun BodyProgressScreen(
     }) {
         FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
             FormRow(stringResource(R.string.poids)) {
-                Text(report.weightChange?.let { "${if (it > 0) "+" else ""}${Format.number(it)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
+                Text(report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
             }
-            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0cm", color = Theme.palette.muted) } }
+            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${Format.signed(it, 1)}\u00A0cm", color = Theme.palette.muted) } }
             report.adherence?.let {
                 RowDivider()
                 FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)}\u00A0% (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
@@ -454,7 +454,7 @@ fun CalibrationScreen(
                         RowDivider(); FormRow(stringResource(R.string.ecart)) { Text(Format.percent((e.observedTdee - it) / it, signed = true), color = Theme.palette.muted) }
                     }
                     RowDivider(); FormRow(stringResource(R.string.apport_moyen)) { Text(Format.kcal(e.averageIntake), color = Theme.palette.muted) }
-                    RowDivider(); FormRow(stringResource(R.string.poids)) { Text(stringResource(R.string.kg_semaine, if (e.weeklyChangeKg >= 0) "+" else "−", Format.number(kotlin.math.abs(e.weeklyChangeKg), 2)), color = Theme.palette.muted) }
+                    RowDivider(); FormRow(stringResource(R.string.poids)) { Text(stringResource(R.string.kg_semaine, Format.signed(e.weeklyChangeKg, 2)), color = Theme.palette.muted) }
                     RowDivider(); FormRow(stringResource(R.string.jours_de_journal_complets)) { Text("${e.completeDays}", color = Theme.palette.muted) }
                 }
             }
@@ -475,7 +475,7 @@ fun CalibrationScreen(
             ToggleRow(stringResource(R.string.ajuster_automatiquement_chaque_semaine), profile.autoCalibrate ?: true, onChange = setAuto)
             RowDivider()
             val adjustment = profile.tdeeAdjustmentKcal ?: 0.0
-            FormRow(stringResource(R.string.ajustement_actuel), Modifier.testTag("currentAdjustment")) { Text("${if (adjustment >= 0) "+" else "−"} ${Format.kcal(kotlin.math.abs(adjustment))}", color = Theme.palette.muted) }
+            FormRow(stringResource(R.string.ajustement_actuel), Modifier.testTag("currentAdjustment")) { Text("${Format.signed(adjustment)}\u00A0kcal", color = Theme.palette.muted) }
             profile.lastCalibrationAtMillis?.let {
                 RowDivider()
                 FormRow(stringResource(R.string.dernier_ajustement)) { Text(Format.shortDate(java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()), color = Theme.palette.muted) }

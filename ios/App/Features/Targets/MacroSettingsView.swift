@@ -15,8 +15,10 @@ struct MacroSettingsView: View {
                         PageHero(
                             symbol: "chart.pie.fill", tint: Theme.protein.ink,
                             title: String(localized: "\(Format.kcal(Double(targets.targetKcal))) par jour"),
-                            message: "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g · "
-                                + String(localized: "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.")
+                            message: Format.macros(
+                                protein: Format.grams(Double(targets.proteinG)), carbs: Format.grams(Double(targets.carbsG)),
+                                fat: Format.grams(Double(targets.fatG))
+                            ) + " · " + String(localized: "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.")
                         )
                     }
                 }
@@ -80,7 +82,7 @@ struct MacroSettingsView: View {
     }
 
     private func overrideSection(
-        title: String, unit: String, value: Binding<Double?>, defaultValue: Double,
+        title: LocalizedStringKey, unit: String, value: Binding<Double?>, defaultValue: Double,
         range: ClosedRange<Double>, step: Double, format: @escaping (Double) -> String,
         adjusted: Double? = nil, note: LocalizedStringKey? = nil
     ) -> some View {
@@ -104,7 +106,9 @@ struct MacroSettingsView: View {
             Text(title)
         } footer: {
             if let note {
-                Text(note).foregroundStyle(adjusted == nil ? Theme.tomato : Theme.muted)
+                Text(note)
+                    .font(Theme.text(.caption))
+                    .foregroundStyle(adjusted == nil ? Theme.tomato : Theme.muted)
             }
         }
     }

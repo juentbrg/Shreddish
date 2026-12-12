@@ -153,7 +153,7 @@ private fun WeightCard(profile: ProfileEntity, entries: List<app.shreddish.data.
                 val delta = current - first.weightKg
                 val days = java.time.temporal.ChronoUnit.DAYS.between(app.shreddish.data.dayOf(first.dayKey), today).toInt().coerceAtLeast(1)
                 val span = if (days >= 7) stringResource(R.string.sem, days / 7) else stringResource(R.string.j, days)
-                Text(stringResource(R.string.kg_en, if (delta <= 0) "−" else "+", Format.number(kotlin.math.abs(delta)), span), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.kg_en, Format.signed(delta, 1), span), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                     color = if (delta <= 0) Theme.palette.success else Theme.palette.tomatoInk)
             } else if (entries.lastOrNull()?.dayKey != today.key) {
                 Text(stringResource(R.string.pas_de_pesee_aujourd_hui), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
@@ -256,7 +256,7 @@ private fun Macro(label: String, grams: Int, soft: Color, ink: Color, modifier: 
 private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
     val b = targets.breakdown
     // Arrondi d'abord : jamais « −0 » (iOS `CalculationLadder.signed`).
-    fun signed(v: Double) = kotlin.math.round(v).let { (if (it < 0) "−" else "+") + "\u00A0" + Format.number(kotlin.math.abs(it), 0) }
+    fun signed(v: Double) = Format.signed(v)
     Card {
         Text(stringResource(R.string.d_ou_vient_ta_cible), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
         Step(stringResource(R.string.metabolisme_de_base), "Mifflin-St Jeor", Format.number(b.bmr, 0))

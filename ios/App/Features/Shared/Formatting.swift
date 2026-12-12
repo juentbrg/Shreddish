@@ -21,6 +21,11 @@ enum Format {
         "\(Int(value.rounded())) g"
     }
 
+    /// « P 30 g · G 40 g · L 12 g » dans la langue de l'appareil (« E · KH · F » en allemand), comme `MacroLine`.
+    static func macros(protein: String, carbs: String, fat: String) -> String {
+        String(localized: "P \(protein) · G \(carbs) · L \(fat)")
+    }
+
     /// Coût calculé par l'app (euros France, table Open Prices), converti dans la devise de l'utilisateur
     /// et recalé sur ses tickets (spec 024).
     @MainActor
@@ -57,9 +62,23 @@ enum Format {
         return level.region.code != "FR" && level.region.code != "MC" && !level.isCalibrated
     }
 
+    /// `signed` : signe écrit sauf pour zéro (« +5 % », « 0 % »). Vrai signe moins (U+2212) partout : « −20 % ».
     static func percent(_ value: Double, signed: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Percent.percent.locale(locale).precision(.fractionLength(0))
-        return printable(signed ? value.formatted(style.sign(strategy: .always())) : value.formatted(style))
+        let text = signed ? value.formatted(style.sign(strategy: .always(includingZero: false))) : value.formatted(style)
+        return minus(printable(text))
+    }
+
+    /// Écart signé collé au nombre : « +120 », « −455 », « 0 » (jamais « + 0 » ni « - 455 »).
+    static func signed(_ value: Double, digits: Int = 0) -> String {
+        let text = number(abs(value), digits: digits)
+        guard text.contains(where: { $0.isNumber && $0 != "0" }) else { return text }
+        return (value < 0 ? "\u{2212}" : "+") + text
+    }
+
+    /// Signe moins typographique (U+2212) à la place du trait d'union des formats système.
+    static func minus(_ text: String) -> String {
+        text.replacingOccurrences(of: "-", with: "\u{2212}")
     }
 
     /// Parts entières qui totalisent 100 % (plus grand reste) : jamais « 36 + 30 + 33 = 99 % ». Toutes nulles si rien.

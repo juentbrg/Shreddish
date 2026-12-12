@@ -447,7 +447,7 @@ private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, actions: WeekAc
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Block, null, tint = Theme.palette.tomato)
             Text(
-                if (meals.size == 1) stringResource(R.string.t_1_repas_a_venir_contient_un_aliment) else stringResource(R.string.repas_a_venir_contiennent_un_aliment_banni, meals.size),
+                if (meals.size == 1) stringResource(R.string.t_1_repas_a_venir_contient_un_aliment) else androidx.compose.ui.res.pluralStringResource(R.plurals.repas_a_venir_contiennent_un_aliment_banni, meals.size, meals.size),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
             )
         }

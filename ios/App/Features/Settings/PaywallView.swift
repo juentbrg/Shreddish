@@ -49,6 +49,9 @@ struct PaywallView: View {
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom, spacing: 0) { purchaseBar }
             .paperBackground()
+            // Fond de barre : « Plus tard » ne flotte jamais sur le texte qui défile (QA 2026-12).
+            .toolbarBackground(Theme.paper, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Plus tard") { dismiss() } }
             }
@@ -149,7 +152,7 @@ struct PaywallView: View {
                     HStack(spacing: 8) {
                         Text(yearly ? "Annuel" : "Mensuel").font(Theme.text(.headline, .bold))
                         if yearly, let savings = store.yearlySavingsPercent {
-                            Text(verbatim: "−\(savings) %")
+                            Text(verbatim: Format.percent(-Double(savings) / 100))
                                 .font(Theme.text(.caption, .bold))
                                 .foregroundStyle(Theme.onAccent)
                                 .padding(.vertical, 3)
@@ -157,9 +160,11 @@ struct PaywallView: View {
                                 .background(Theme.accent, in: Capsule())
                         }
                     }
-                    Text(yearly ? Self.monthlyEquivalent(product) : String(localized: "Sans engagement"))
-                        .font(Theme.text(.footnote))
-                        .foregroundStyle(Theme.muted)
+                    if let detail = yearly ? Self.monthlyEquivalent(product) : String(localized: "Sans engagement") {
+                        Text(detail)
+                            .font(Theme.text(.footnote))
+                            .foregroundStyle(Theme.muted)
+                    }
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1) {
@@ -186,15 +191,15 @@ struct PaywallView: View {
     private var trialSteps: some View {
         VStack(alignment: .leading, spacing: 0) {
             trialStep(symbol: "lock.open.fill", tint: Theme.success, title: "Aujourd'hui",
-                      text: "Accès complet, rien à payer", last: false)
+                      text: Text("Accès complet, rien à payer"), last: false)
             trialStep(symbol: "creditcard.fill", tint: Theme.accent, title: "Jour 7",
-                      text: priceAfterTrial, last: true)
+                      text: Text(priceAfterTrial), last: true)
         }
         .card()
         .accessibilityElement(children: .combine)
     }
 
-    private func trialStep(symbol: String, tint: Color, title: LocalizedStringKey, text: String, last: Bool) -> some View {
+    private func trialStep(symbol: String, tint: Color, title: LocalizedStringKey, text: Text, last: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 0) {
                 Image(systemName: symbol)
@@ -208,7 +213,7 @@ struct PaywallView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
-                Text(text).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+                text.font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
             }
             .padding(.top, 3)
         }
@@ -350,9 +355,11 @@ struct PaywallView: View {
 
     // MARK: - Textes de prix
 
-    /// Annuel : équivalent mensuel, sous le prix facturé (qui reste le plus visible).
-    private static func monthlyEquivalent(_ product: Product) -> String {
-        let monthly = (product.price / 12).formatted(product.priceFormatStyle)
+    /// Annuel : équivalent mensuel, sous le prix facturé (qui reste le plus visible). Calculé en `Decimal` et arrondi
+    /// au centime par le format du prix (49,99 € / 12 → 4,17 €) ; absent si le prix numérique est douteux.
+    private static func monthlyEquivalent(_ product: Product) -> String? {
+        guard SubscriptionStore.hasReliablePrice(product) else { return nil }
+        let monthly = Format.printable((product.price / 12).formatted(product.priceFormatStyle))
         return String(localized: "soit \(monthly) par mois")
     }
 

@@ -183,8 +183,9 @@ enum LegalTexts {
     durée d'accès et les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce \
     nom, la plateforme et le nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom \
     figure aussi au journal du back-office, effacé après 25 mois. Une invitation est effacée 25 mois après sa \
-    fin (révocation ou fin d'accès), ou 25 mois après sa création si elle n'a jamais été activée. Tu peux aussi \
-    demander son effacement en nous écrivant à l'adresse indiquée sur le site de Shreddish.
+    fin (révocation ou fin d'accès), ou 25 mois après la date limite d'activation (30 jours après sa création) si \
+    elle n'a jamais été activée. Tu peux aussi demander son effacement en nous écrivant à l'adresse indiquée sur \
+    le site de Shreddish.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
@@ -193,7 +194,10 @@ enum LegalTexts {
 
     Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer \
     toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL \
-    (cnil.fr). Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.
+    (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce \
+    qui s'y rattache (compteurs, accès offert) ; un accès par code d'invitation prend alors fin définitivement, \
+    et les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. \
+    Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.
     """)
 
     static let terms = String(localized: """
@@ -214,7 +218,8 @@ enum LegalTexts {
     seule fois par identifiant Apple ; il se convertit en abonnement payant, qui se renouvelle ensuite pour la \
     même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours. Paiement, résiliation et \
     remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
-    géré dans l'app ; le partage familial d'Apple est accepté.
+    géré dans l'app ; le partage familial d'Apple est accepté. Il vaut sur la plateforme où il a été acheté : un \
+    abonnement App Store ne s'active pas sur Android, ni un abonnement Google Play sur iPhone.
 
     Droit de rétractation : l'abonnement est acheté et facturé par Apple, sur l'App Store. Les demandes de \
     rétractation et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com). \

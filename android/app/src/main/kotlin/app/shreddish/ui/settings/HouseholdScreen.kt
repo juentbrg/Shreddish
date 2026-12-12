@@ -53,7 +53,7 @@ fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: 
     PushedScreen(stringResource(R.string.mon_foyer), back) {
         PageHero(
             Icons.Outlined.People, Theme.palette.carbsInk,
-            if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
+            if (members.isEmpty()) stringResource(R.string.toi_seul) else androidx.compose.ui.res.pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1),
             stringResource(R.string.memes_repas_pour_tout_le_monde_quantites),
         )
         FormSection(
@@ -152,7 +152,7 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
             val first = sorted.last()
             val last = sorted.first()
             val change = last.weightKg - first.weightKg
-            FormSection(stringResource(R.string.pesees_9cf4), if (sorted.size > 1) stringResource(R.string.kg_depuis_le, if (change > 0) "+" else "", Format.number(change), Format.shortDate(app.shreddish.data.dayOf(first.dayKey)))
+            FormSection(stringResource(R.string.pesees_9cf4), if (sorted.size > 1) stringResource(R.string.kg_depuis_le, Format.signed(change, 1), Format.shortDate(app.shreddish.data.dayOf(first.dayKey)))
                 else stringResource(R.string.change_son_poids_plus_haut_pour_enregistrer)) {
                 sorted.take(5).forEachIndexed { index, entry ->
                     if (index > 0) RowDivider()

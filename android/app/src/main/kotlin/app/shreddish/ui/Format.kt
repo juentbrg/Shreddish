@@ -64,12 +64,27 @@ object Format {
 
     fun kcal(value: Double): String = "${printable(NumberFormat.getIntegerInstance(locale).format(value.roundToLong()))} kcal"
 
-    /** « 36 % » ; `signed` : signe toujours écrit, zéro compris (« +0 % », comme iOS `.sign(strategy: .always())`). */
+    /**
+     * « 36 % » ; `signed` : signe écrit sauf pour zéro (« +5 % », « 0 % », comme iOS). Vrai signe moins (U+2212)
+     * partout : « −20 % ».
+     */
     fun percent(value: Double, signed: Boolean = false): String {
         val format = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }
-        if (signed && format is java.text.DecimalFormat) format.positivePrefix = "+" + format.positivePrefix
-        return printable(format.format(value))
+        val text = format.format(value)
+        // Arrondi à zéro : « 0 % », jamais « -0 % » ni « +0 % ».
+        if (text.none { it.isDigit() && it != '0' }) return printable(format.format(0.0))
+        return minus(printable(if (signed && value > 0) "+$text" else text))
     }
+
+    /** Écart signé collé au nombre : « +120 », « −455 », « 0 » (jamais « + 0 » ni « - 455 »), comme iOS `Format.signed`. */
+    fun signed(value: Double, digits: Int = 0): String {
+        val text = number(kotlin.math.abs(value), digits)
+        if (text.none { it.isDigit() && it != '0' }) return text
+        return (if (value < 0) "\u2212" else "+") + text
+    }
+
+    /** Signe moins typographique (U+2212) à la place du trait d'union des formats système. */
+    fun minus(text: String) = text.replace('-', '\u2212')
 
     /** Nombre prérempli dans un champ de saisie : sans séparateur de milliers, relu par [parseInput]. */
     fun input(value: Double, digits: Int = 1, locale: Locale = this.locale): String = NumberFormat.getNumberInstance(locale).apply {

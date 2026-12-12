@@ -44,9 +44,8 @@ struct CalibrationView: View {
                     LabeledContent("Écart", value: Format.percent((estimate.observedTdee - formula) / formula, signed: true))
                 }
                 LabeledContent("Apport moyen", value: Format.kcal(estimate.averageIntake))
-                let sign = estimate.weeklyChangeKg >= 0 ? "+" : "−"
-                let change = Format.number(abs(estimate.weeklyChangeKg), digits: 2)
-                LabeledContent("Poids", value: String(localized: "\(sign)\(change) kg / semaine"))
+                let change = Format.signed(estimate.weeklyChangeKg, digits: 2)
+                LabeledContent("Poids", value: String(localized: "\(change) kg / semaine"))
                 LabeledContent("Jours de journal complets", value: "\(estimate.completeDays)")
             }
         case let .insufficientData(completeDays, weightSpanDays):
@@ -93,7 +92,7 @@ struct CalibrationView: View {
             Toggle("Ajuster automatiquement chaque semaine", isOn: $profile.isAutoCalibrationOn)
             LabeledContent(
                 String(localized: "Ajustement actuel"),
-                value: "\((profile.tdeeAdjustmentKcal ?? 0) >= 0 ? "+" : "−") \(Format.kcal(abs(profile.tdeeAdjustmentKcal ?? 0)))"
+                value: "\(Format.signed(profile.tdeeAdjustmentKcal ?? 0)) kcal"
             )
             .accessibilityIdentifier("currentAdjustment")
             if let last = profile.lastCalibrationAt {

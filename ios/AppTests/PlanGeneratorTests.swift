@@ -525,6 +525,32 @@ struct PlanGeneratorTests {
         #expect(after[0].name == before[0] && after[2].name == before[2] && after[3].name == before[3])
     }
 
+    /// Repas remplacé (QA 2026-12) : courses de toute la semaine face au plafond, jamais le coût du seul repas face à
+    /// la part du budget restante (« Courses estimées à 2,16 €, au-dessus du plafond de 0,00 € »).
+    @Test func replacedMealReportsTheWeekAgainstTheCeiling() async throws {
+        try await generator(ScriptedTransport([.output(try weekText())]))
+            .generateWeek(profile: profile, preferences: preferences, in: context)
+        let plan = try #require(PlanStore.currentPlan(in: context))
+        let lunch = try #require(plan.sortedDays[2].sortedMeals.first { $0.type == .lunch })
+        let recipe = try #require(plan.sortedDays[4].sortedMeals.first { $0.type == .dinner }).dto
+        // Budget large : rien à signaler.
+        let roomy = try generator(ScriptedTransport([]), key: nil)
+            .placeRecipe(recipe, replacing: lunch, profile: profile, preferences: preferences, in: context)
+        #expect(!roomy.contains { if case .overCostLimit = $0 { true } else { $0.isBudget } })
+        // Budget épuisé : la semaine entière au-dessus du plafond, pas le repas seul.
+        preferences.weeklyBudgetEUR = 5
+        let lunchAgain = try #require(plan.sortedDays[2].sortedMeals.first { $0.type == .lunch })
+        let warnings = try generator(ScriptedTransport([]), key: nil)
+            .placeRecipe(recipe, replacing: lunchAgain, profile: profile, preferences: preferences, in: context)
+        #expect(!warnings.contains { if case .overCostLimit = $0 { true } else { false } })
+        let over = try #require(warnings.compactMap { warning -> (Double, Double)? in
+            if case let .weekOverBudget(cost, ceiling) = warning { (cost, ceiling) } else { nil }
+        }.first)
+        #expect(over.0 > plan.sortedDays[2].sortedMeals[1].costEUR)
+        #expect(over.1 > 0)
+        #expect(AppModel.describe([.overCostLimit(costEur: 2.16, limitEur: 0)]) == nil)
+    }
+
     /// Stock (FR-2725) proposé à l'IA comme ingrédients à utiliser, à la place des ingrédients à écouler.
     @Test func stockReachesThePrompt() async throws {
         let suite = "stock-prompt-\(UUID().uuidString)"

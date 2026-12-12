@@ -21,7 +21,7 @@ struct JournalView: View {
                 } else {
                     EmptyState(
                         title: "Pas de planning", systemImage: "checklist",
-                        message: String(localized: "Planifie ta semaine pour suivre tes repas.")
+                        message: "Planifie ta semaine pour suivre tes repas."
                     )
                     .paperBackground()
                 }
@@ -219,6 +219,7 @@ struct JournalHeroCard: View {
                 MacroProgressTile(title: "Lipides", value: actual.fatG, target: targets.map { Double($0.fatG) },
                     palette: Theme.fat)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Theme.ink)
         .padding(18)
@@ -256,14 +257,16 @@ struct ProgressBar: View {
 
 /// Tuile de macro : mangé face à la cible, avec sa jauge.
 struct MacroProgressTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Double
     let target: Double?
     let palette: MacroPalette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(LocalizedStringKey(title)).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+            // Une ligne, rétréci plutôt que coupé en plein mot (« Kohlenhydrate », grande police).
+            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Format.number(value, digits: 0)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
                     .rollingNumber(value)
@@ -271,11 +274,12 @@ struct MacroProgressTile: View {
                     Text("/ \(Format.grams(target))").font(Theme.text(.caption2)).foregroundStyle(Theme.muted)
                 }
             }
+            .lineLimit(1).minimumScaleFactor(0.7)
             if let target, target > 0 {
                 ProgressBar(value: value / target, fill: palette.bar, track: palette.ink.opacity(0.15), height: 5)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(10)
         .background(palette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -296,7 +300,9 @@ struct NextMealCard: View {
                         .font(Theme.text(.caption, .bold))
                         .foregroundStyle(meal.type.tileColors.ink)
                     Text(meal.name).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
-                    let macros = "P \(Format.grams(meal.proteinG)) · G \(Format.grams(meal.carbsG)) · L \(Format.grams(meal.fatG))"
+                    let macros = Format.macros(
+                        protein: Format.grams(meal.proteinG), carbs: Format.grams(meal.carbsG), fat: Format.grams(meal.fatG)
+                    )
                     Text("\(Format.kcal(meal.kcal)) · \(macros)")
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)

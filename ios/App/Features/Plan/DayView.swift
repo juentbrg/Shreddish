@@ -170,6 +170,7 @@ struct DayHeroCard: View {
                 )
                 MacroTile(title: "Lipides", value: totals.fatG, target: targets.map { Double($0.fatG) }, palette: Theme.fat)
             }
+            .fixedSize(horizontal: false, vertical: true)
             DayBadges(day: day, targets: targets)
         }
         .foregroundStyle(Theme.ink)
@@ -179,21 +180,26 @@ struct DayHeroCard: View {
     }
 }
 
+/// Titre sur une ligne, rétréci plutôt que coupé (« Kohlenhydrate » en allemand, grande police) ; tuiles d'une
+/// rangée à la même hauteur (`.fixedSize` vertical sur la rangée).
 struct MacroTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Double
     let target: Double?
     let palette: MacroPalette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(LocalizedStringKey(title)).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
             Text(Format.grams(value)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
             if let target {
                 Text("cible \(Int(target.rounded()))").font(Theme.text(.caption2, .medium)).foregroundStyle(Theme.muted)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(10)
         .background(palette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }

@@ -230,6 +230,7 @@ struct TargetsHeroCard: View {
                 MacroTile(title: "Glucides", value: Double(targets.carbsG), target: nil, palette: Theme.carbs)
                 MacroTile(title: "Lipides", value: Double(targets.fatG), target: nil, palette: Theme.fat)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Theme.ink)
         .padding(18)

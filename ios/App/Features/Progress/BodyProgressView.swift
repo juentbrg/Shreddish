@@ -78,12 +78,12 @@ struct BodyProgressView: View {
         let report = report
         return Section {
             if let change = report.weightChange {
-                LabeledContent("Poids", value: "\(change > 0 ? "+" : "")\(Format.number(change)) kg")
+                LabeledContent("Poids", value: "\(Format.signed(change, digits: 1)) kg")
             } else {
                 LabeledContent("Poids", value: String(localized: "\(report.weighIns) pesées"))
             }
             if let waist = report.waistChange {
-                LabeledContent("Tour de taille", value: "\(waist > 0 ? "+" : "")\(Format.number(waist)) cm")
+                LabeledContent("Tour de taille", value: "\(Format.signed(waist, digits: 1)) cm")
             }
             if let adherence = report.adherence {
                 LabeledContent("Repas suivis", value: "\(Int((adherence * 100).rounded())) % (\(report.mealsEaten)/\(report.mealsPlanned))")

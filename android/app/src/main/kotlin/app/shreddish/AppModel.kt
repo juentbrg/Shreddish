@@ -679,7 +679,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             is ValidationIssue.WeekOverBudgetWithinTolerance -> overBudget = warning.costEur to warning.budgetEur
             is ValidationIssue.WeekOverBudget -> overCeiling = warning.costEur to warning.ceilingEur
             is ValidationIssue.WeekStockOverCeiling -> stockOver = warning
-            is ValidationIssue.OverCostLimit -> overCeiling = overCeiling ?: (warning.costEur to warning.limitEur)
+            // Plafond de la part restante (repas, jour) : jamais présenté comme les courses de la semaine.
             else -> Unit
         }
         val parts = buildList {
@@ -918,7 +918,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         if (mealIds.isEmpty()) return
         val total = mealIds.size
         scope.launch {
-            run(context.getString(R.string.remplacement_de_repas, total)) {
+            run(context.resources.getQuantityString(R.plurals.remplacement_de_repas, total, total)) {
                 val warnings = mutableListOf<ValidationIssue>()
                 mealIds.forEachIndexed { index, id ->
                     // Relu à chaque tour : repas supprimé ou déjà remplacé entre-temps, passé.
