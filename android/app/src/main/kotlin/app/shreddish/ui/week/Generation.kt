@@ -45,6 +45,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -291,12 +294,14 @@ fun BusyOverlay(message: String, liveMeals: List<String> = emptyList()) {
 
 /** Accord avant le premier envoi à OpenAI (portage de `AIConsentView`, spec 017). */
 @Composable
-fun AIConsentScreen(accept: () -> Unit, later: () -> Unit) {
+fun AIConsentScreen(accept: () -> Unit, later: () -> Unit, back: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().background(Theme.palette.paper).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp).testTag("aiConsent"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.tes_donnees_et_l_ia), style = MaterialTheme.typography.headlineSmall, color = Theme.palette.ink)
+        // Étape de l'accueil : « Retour » vers les courses, comme iOS.
+        back?.let { app.shreddish.ui.CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.testTag("consentBack"), tint = Theme.palette.ink, onClick = it) }
+        Text(stringResource(R.string.tes_donnees_et_l_ia), style = MaterialTheme.typography.headlineSmall, color = Theme.palette.ink, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.pour_composer_tes_menus_et_rediger_les), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
         SectionHeader(stringResource(R.string.envoye))
         for (text in listOf(R.string.tes_cibles_calories_proteines_glucides_lipides_et, R.string.tes_preferences_budget_allergies_regimes_aliments_aimes, R.string.les_noms_et_quantites_d_ingredients_des)) {

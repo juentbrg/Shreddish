@@ -18,6 +18,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,10 +69,16 @@ fun MemberJournalScreen(member: MemberEntity, entries: List<MemberIntakeEntity>,
     var adding by remember { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.journal_de, member.name.ifEmpty { stringResource(R.string.sans_nom) }), back, inline = true) {
         FormSection {
-            FormRow(if (shown == today) stringResource(R.string.aujourd_hui_baca) else Format.capitalizedFirst(Format.weekdayLong(shown))) {
-                IconButton(onClick = { shownEpoch -= 1 }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.jour_precedent), tint = Theme.palette.ink) }
+            // Jour précédent, nom du jour seul au centre, jour suivant (`MemberJournalView` iOS).
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                IconButton(onClick = { shownEpoch -= 1 }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.jour_precedent), tint = Theme.palette.accent) }
+                Text(
+                    if (shown == today) stringResource(R.string.aujourd_hui_baca) else shown.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
+                    Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Theme.palette.ink,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
                 IconButton(onClick = { shownEpoch += 1 }, enabled = shown.isBefore(today)) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.jour_suivant), tint = if (shown.isBefore(today)) Theme.palette.ink else Theme.palette.line)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.jour_suivant), tint = if (shown.isBefore(today)) Theme.palette.accent else Theme.palette.line)
                 }
             }
             RowDivider()
@@ -78,7 +88,14 @@ fun MemberJournalScreen(member: MemberEntity, entries: List<MemberIntakeEntity>,
                 FormRow(stringResource(R.string.sa_cible)) { Text(Format.kcal(it.targetKcal.toDouble()), color = Theme.palette.muted) }
             }
             RowDivider()
-            FormRow(stringResource(R.string.p_g_l_2d0c, Math.round(total.proteinG).toInt(), Math.round(total.carbsG).toInt(), Math.round(total.fatG).toInt())) {}
+            // `MacroLine` iOS : kcal et grammes, lu en toutes lettres.
+            val protein = Format.grams(total.proteinG); val carbs = Format.grams(total.carbsG); val fat = Format.grams(total.fatG)
+            val spoken = stringResource(R.string.proteines_glucides_lipides_918f, Format.kcal(total.kcal), protein, carbs, fat)
+            Text(
+                stringResource(R.string.p_g_l_7a15, Format.kcal(total.kcal), protein, carbs, fat),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics { contentDescription = spoken },
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+            )
         }
         if (planned.isNotEmpty()) {
             FormSection(stringResource(R.string.repas_du_planning), stringResource(R.string.a_sa_portion, Format.portion(member.portion))) {

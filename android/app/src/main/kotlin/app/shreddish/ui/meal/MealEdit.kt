@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,7 +112,17 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
                             focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                         ),
                     )
-                    IconButton(onClick = { draft = draft.copy(steps = draft.steps.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Outlined.Close, null, tint = Theme.palette.muted) }
+                    // Réordonner (`onMove` iOS) : monter, descendre ; puis supprimer.
+                    fun move(to: Int) { draft = draft.copy(steps = draft.steps.toMutableList().also { it.add(to, it.removeAt(index)) }) }
+                    IconButton(onClick = { move(index - 1) }, enabled = index > 0, modifier = Modifier.testTag("moveStepUp")) {
+                        Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.android_move_step_up, index + 1), tint = if (index > 0) Theme.palette.ink else Theme.palette.line)
+                    }
+                    IconButton(onClick = { move(index + 1) }, enabled = index < draft.steps.size - 1, modifier = Modifier.testTag("moveStepDown")) {
+                        Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.android_move_step_down, index + 1), tint = if (index < draft.steps.size - 1) Theme.palette.ink else Theme.palette.line)
+                    }
+                    IconButton(onClick = { draft = draft.copy(steps = draft.steps.filterIndexed { i, _ -> i != index }) }) {
+                        Icon(Icons.Outlined.Close, stringResource(R.string.android_delete_step, index + 1), tint = Theme.palette.muted)
+                    }
                 }
             }
             TextButton(onClick = { draft = draft.copy(steps = draft.steps + "") }, modifier = Modifier.testTag("addStep")) {

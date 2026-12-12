@@ -19,4 +19,13 @@
     <string name="android_scanner_unavailable">Barcode scanner unavailable: search the table or enter the food yourself.</string>
     <string name="android_exact_alarms_title">Reminders on time</string>
     <string name="android_exact_alarms_footer">Without the “Alarms &amp; reminders” permission, Android may deliver your reminders a few minutes late.</string>
+    <string name="android_delete_member">Delete %s?</string>
+    <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
+    <plurals name="android_articles_at_home">
+        <item quantity="one">%d item already at home</item>
+        <item quantity="other">%d items already at home</item>
+    </plurals>
+    <string name="android_move_step_up">Move step %d up</string>
+    <string name="android_move_step_down">Move step %d down</string>
+    <string name="android_delete_step">Delete step %d</string>
 </resources>

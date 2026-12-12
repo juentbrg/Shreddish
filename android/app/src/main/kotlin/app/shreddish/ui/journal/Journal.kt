@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,7 +100,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         val days = plan.days
         val default = days.firstOrNull { it.day.day == today }?.day?.dayKey ?: days.firstOrNull()?.day?.dayKey
         val key = selectedKey?.takeIf { k -> days.any { it.day.dayKey == k } } ?: default
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
             days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
         }
@@ -170,7 +172,7 @@ fun Bar(value: Double, fill: Color, track: Color, height: Int) = app.shreddish.u
 @Composable
 fun androidx.compose.foundation.layout.RowScope.Tile(title: String, value: Double, target: Int?, soft: Color, ink: Color, bar: Color) {
     Column(Modifier.weight(1f).background(soft, RoundedCornerShape(14.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(Format.number(value, 0), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
             target?.let { Text(stringResource(R.string.texte_012a, Format.grams(it.toDouble())), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
@@ -207,7 +209,11 @@ private fun androidx.compose.foundation.layout.RowScope.Action(title: String, pr
     Box(
         Modifier.weight(weight).heightIn(min = 44.dp).background(if (prominent) Theme.palette.accent else Theme.palette.line, RoundedCornerShape(50)).clickable(onClick = run).testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = if (prominent) Theme.palette.onAccent else Theme.palette.ink, maxLines = 1) }
+    ) {
+        // Une ligne, réduite jusqu'à 80 % comme iOS (« Ausgelassen »).
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.bodyMedium, Modifier.padding(horizontal = 4.dp), fontWeight = FontWeight.Bold,
+            color = if (prominent) Theme.palette.onAccent else Theme.palette.ink, minScale = 0.8f)
+    }
 }
 
 /** « Mangé aux ¾ »… */
@@ -221,6 +227,7 @@ fun fractionText(value: Double) = stringResource(
 @Composable
 private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (MealStatus, Double?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val toggleLabel = stringResource(if (meal.status == MealStatus.PLANNED) R.string.mange_3dab else R.string.remettre_a_prevu_2ac5, meal.name)
     Box {
         Row(
             Modifier.fillMaxWidth().background(if (meal.status == MealStatus.PLANNED) Theme.palette.card else Theme.palette.card.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
@@ -228,7 +235,14 @@ private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (Me
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.size(44.dp).clickable { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }.testTag("toggle-${meal.name}")
+                Modifier.size(44.dp)
+                    // Lu comme iOS : « Mangé : … » ou « Remettre à prévu : … ».
+                    .clickable(
+                        onClickLabel = stringResource(if (meal.status == MealStatus.PLANNED) R.string.mange_3dab else R.string.remettre_a_prevu_2ac5, meal.name),
+                        role = androidx.compose.ui.semantics.Role.Button,
+                    ) { select(if (meal.status == MealStatus.PLANNED) MealStatus.EATEN else MealStatus.PLANNED, null) }
+                    .semantics { contentDescription = toggleLabel }
+                    .testTag("toggle-${meal.name}")
                     .feedbackOn(meal.status, Theme.palette.success, playOnStart = replay) { when (it) { MealStatus.EATEN -> Feedback.BURST; MealStatus.SKIPPED -> Feedback.SHAKE; else -> null } },
                 contentAlignment = Alignment.Center,
             ) {

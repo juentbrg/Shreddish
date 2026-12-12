@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -139,7 +140,8 @@ private fun SummaryCard(s: StockState) {
             fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink,
         )
         Text(
-            if (s.entries.size == 1) stringResource(R.string.t_1_article_deja_chez_toi) else stringResource(R.string.articles_deja_chez_toi, s.entries.size),
+            // Pluriel de la langue (« 0 article » au singulier en français).
+            pluralStringResource(R.plurals.android_articles_at_home, s.entries.size, s.entries.size),
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
         )
         Text(stringResource(R.string.deduit_de_la_liste_de_courses_et), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
@@ -252,7 +254,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         onDismissRequest = dismiss,
         title = { Text(stringResource(if (entry == null) R.string.ajouter_au_stock else R.string.corriger_la_quantite)) },
         text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val p = product
                 if (p == null) {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("stockProductField"), placeholder = { Text(stringResource(R.string.riz_lentilles_huile)) }, singleLine = true)
@@ -314,7 +316,9 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
 private fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, select: () -> Unit) {
     Text(
         label,
-        modifier.background(if (selected) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(50)).clickable(onClick = select).padding(horizontal = 14.dp, vertical = 8.dp),
+        // Pastille non choisie sur la piste grise des contrôles : distincte du fond du dialogue.
+        modifier.heightIn(min = 36.dp).background(if (selected) Theme.palette.accent else app.shreddish.ui.controlTrack(), RoundedCornerShape(50)).clickable(onClick = select)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         color = if (selected) Theme.palette.onAccent else Theme.palette.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
     )
 }

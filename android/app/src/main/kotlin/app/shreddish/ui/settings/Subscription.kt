@@ -80,7 +80,10 @@ import kotlinx.coroutines.launch
  * promo Google Play) ; conditions de renouvellement et liens conditions et confidentialité en pied.
  */
 @Composable
-fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close: () -> Unit) {
+fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
+    // Conditions et confidentialité poussées dans la feuille (`NavigationLink` iOS) : le paywall reste ouvert dessous.
+    var legal by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val openLegal: (Boolean) -> Unit = { legal = it }
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -95,6 +98,14 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
     val available = plans.orEmpty()
     val trial = store.isEligibleForTrial && available.isNotEmpty()
     val plan = available.firstOrNull { it.id == selected }
+    // Texte légal par-dessus : formule choisie gardée au retour.
+    legal?.let { privacy ->
+        androidx.activity.compose.BackHandler { legal = null }
+        androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalInSheet provides false, app.shreddish.ui.LocalSheetClose provides null) {
+            LegalTextScreen(privacy) { legal = null }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             PushedScreen("", close) {

@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.material.icons.filled.Warning
@@ -100,12 +101,13 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
             Text(suggestionsTitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
             Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp)) {
                 for (row in rows.filter { it.isSuggested }) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Ligne décochée : estompée, quantité non modifiable (`PantrySuggestionRow` iOS).
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).alpha(if (row.isSelected) 1f else 0.6f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.weight(1f).clickable { update(row.copy(isSelected = !row.isSelected)) }.testTag("pantrySuggestion"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(if (row.isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint = if (row.isSelected) Theme.palette.success else Theme.palette.muted)
                             Text(row.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (row.isSelected) Theme.palette.ink else Theme.palette.muted)
                         }
-                        InlineField(row.quantity, { update(row.copy(quantity = it)) }, stringResource(R.string.qte), Modifier.width(80.dp), number = true, align = TextAlign.End)
+                        InlineField(row.quantity, { update(row.copy(quantity = it)) }, stringResource(R.string.qte), Modifier.width(80.dp), number = true, align = TextAlign.End, enabled = row.isSelected)
                         Text(if (row.unit == MeasureUnit.PIECE) stringResource(R.string.piece_a25e) else row.unit.raw, color = Theme.palette.muted)
                     }
                 }

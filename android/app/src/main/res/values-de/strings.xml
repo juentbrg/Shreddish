@@ -19,4 +19,13 @@
     <string name="android_scanner_unavailable">Barcode-Scanner nicht verfügbar: Such das Lebensmittel in der Tabelle oder gib es selbst ein.</string>
     <string name="android_exact_alarms_title">Erinnerungen pünktlich</string>
     <string name="android_exact_alarms_footer">Ohne die Berechtigung „Wecker und Erinnerungen“ kann Android deine Erinnerungen um einige Minuten verschieben.</string>
+    <string name="android_delete_member">%s löschen?</string>
+    <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
+    <plurals name="android_articles_at_home">
+        <item quantity="one">%d Artikel schon zu Hause</item>
+        <item quantity="other">%d Artikel schon zu Hause</item>
+    </plurals>
+    <string name="android_move_step_up">Schritt %d nach oben</string>
+    <string name="android_move_step_down">Schritt %d nach unten</string>
+    <string name="android_delete_step">Schritt %d löschen</string>
 </resources>

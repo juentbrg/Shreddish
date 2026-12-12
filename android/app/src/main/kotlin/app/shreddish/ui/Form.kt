@@ -198,8 +198,9 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Menu iOS : valeur à la couleur de l'app (grise pour l'apparence, `.tint(Theme.muted)`).
                     val tint = if (muted) Theme.palette.muted else Theme.palette.accent
+                    // Valeur longue (« Supermarkt oder Hypermarkt », grande police) : sur deux lignes avant de s'abréger.
                     Text(
-                        text(value), style = MaterialTheme.typography.bodyLarge, color = tint, maxLines = 1,
+                        text(value), style = MaterialTheme.typography.bodyLarge, color = tint, maxLines = 2, textAlign = TextAlign.End,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
                     Icon(Icons.Outlined.UnfoldMore, null, tint = tint, modifier = Modifier.size(18.dp))
@@ -236,7 +237,20 @@ fun TimeRow(label: String, minutes: Int, modifier: Modifier = Modifier, onChange
             confirmButton = { TextButton(onClick = { open = false; onChange(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.annuler)) } },
             title = { Text(label) },
-            text = { TimePicker(state) },
+            // Cadran aux couleurs de l'app (piste grise des contrôles, aiguille et sélection tomate).
+            text = {
+                TimePicker(
+                    state,
+                    colors = androidx.compose.material3.TimePickerDefaults.colors(
+                        clockDialColor = controlTrack(), clockDialSelectedContentColor = Theme.palette.onAccent, clockDialUnselectedContentColor = Theme.palette.ink,
+                        selectorColor = Theme.palette.accent, containerColor = Theme.palette.card,
+                        timeSelectorSelectedContainerColor = Theme.palette.tomatoSoft, timeSelectorUnselectedContainerColor = controlTrack(),
+                        timeSelectorSelectedContentColor = Theme.palette.tomatoInk, timeSelectorUnselectedContentColor = Theme.palette.ink,
+                        periodSelectorBorderColor = Theme.palette.line, periodSelectorSelectedContainerColor = Theme.palette.tomatoSoft,
+                        periodSelectorSelectedContentColor = Theme.palette.tomatoInk, periodSelectorUnselectedContentColor = Theme.palette.ink,
+                    ),
+                )
+            },
         )
     }
 }
@@ -245,13 +259,13 @@ fun TimeRow(label: String, minutes: Int, modifier: Modifier = Modifier, onChange
 @Composable
 fun InlineField(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, number: Boolean = false,
-    align: TextAlign = TextAlign.Start, onDone: (() -> Unit)? = null,
+    align: TextAlign = TextAlign.Start, onDone: (() -> Unit)? = null, enabled: Boolean = true,
 ) {
     val style = MaterialTheme.typography.bodyLarge.copy(color = Theme.palette.ink, textAlign = align)
     androidx.compose.foundation.text.BasicTextField(
         // Champ seul sur sa ligne : marge de ligne ; champ en fin de ligne : déjà dans la marge de la ligne.
         value, onChange, modifier.padding(vertical = 10.dp).padding(horizontal = if (align == TextAlign.Start) 16.dp else 0.dp),
-        singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.palette.accent),
+        enabled = enabled, singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.palette.accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         decorationBox = { inner ->

@@ -113,6 +113,7 @@ import app.shreddish.ui.onboarding.OnboardingScreen
 import app.shreddish.ui.targets.TargetsScreen
 import app.shreddish.ui.theme.ShreddishTheme
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.StoreErrorScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -121,7 +122,11 @@ import java.time.LocalDate
 private const val NOTIFICATIONS_ASKED = "notificationsPermissionAsked"
 
 class MainActivity : ComponentActivity() {
+    /** Base ouverte : l'app tourne ; sinon écran de reprise, rien d'autre ne touche à la base. */
+    private var ready = false
+
     private fun readDeepLink(intent: Intent?) {
+        if (!ready) return
         val kind = intent?.getStringExtra("reminderKind") ?: return
         (application as ShreddishApplication).model.deepLink.value = AppModel.DeepLink(kind, intent.getIntExtra("dayKey", -1), intent.getIntExtra("order", -1))
     }
@@ -138,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!ready) return
         (application as ShreddishApplication).model.onResume()
         val filter = android.content.IntentFilter().apply {
             addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -147,11 +153,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (!ready) return
         unregisterReceiver(dayChange)
     }
 
     override fun onStop() {
         super.onStop()
+        if (!ready) return
         // Rappels recalculés à la sortie : plannings, coches et pesées à jour.
         (application as ShreddishApplication).model.reschedule()
     }
@@ -160,6 +168,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ShreddishApplication
+        // Base illisible (migration ratée, fichier abîmé) : écran de reprise, comme iOS, plutôt qu'un plantage en boucle.
+        if (app.openDatabase() == null) {
+            setContent {
+                ShreddishTheme(isSystemInDarkTheme()) {
+                    // Base rouverte : activité relancée à neuf (après fermeture du dialogue), comme un lancement normal.
+                    StoreErrorScreen(retry = {
+                        if (app.openDatabase() != null) window.decorView.post {
+                            // singleTop : tâche vidée pour obtenir une nouvelle instance.
+                            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+                        }
+                    }, reset = { app.deleteDatabase() })
+                }
+            }
+            return
+        }
+        ready = true
         // Debug : réponses simulées, aucun appel réseau (`adb shell am start … --ez stub true`).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("stub", false)) app.model.stub = true
         app.model.onLaunch()
@@ -299,6 +324,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     // Jamais au-delà des onglets (repas disparu et retour demandé en même temps : un seul retour).
     val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
     val tabState = rememberSaveable { mutableStateOf(initialTab) }
+    val scrollToTop = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // Rappel touché : recette du repas, session, planification, pesée ou courses.
     val link by model.deepLink.collectAsState()
     LaunchedEffect(link) {
@@ -308,12 +334,14 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         val plans = PlanStore(database).active()
         when (l.kind) {
             "MEAL" -> plans.flatMap { it.days }.firstOrNull { it.day.dayKey == l.dayKey }?.meals?.firstOrNull { it.order == l.order }?.let { tabState.value = Tab.WEEK; nav.navigate("meal/${it.id}") }
-            "PREP" -> plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { nav.navigate("prep/${it.plan.id}") }
+            // Onglet concerné sous l'écran ouvert, comme iOS (`NotificationService.open`).
+            "PREP" -> { tabState.value = Tab.WEEK; plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { nav.navigate("prep/${it.plan.id}") } }
             "PLAN_NEXT" -> { tabState.value = Tab.WEEK; nav.navigate("plan/new") }
-            "WEIGH_IN" -> nav.navigate(Route.PROFILE_EDIT)
+            "WEIGH_IN" -> { tabState.value = Tab.PROFILE; nav.navigate(Route.PROFILE_EDIT) }
             "SHOPPING" -> tabState.value = Tab.SHOPPING
             // Bilan du planning qui se termine ce jour-là, même archivé depuis (toucher le lendemain).
             "RECAP" -> {
+                tabState.value = Tab.JOURNAL
                 val dao = database.plans()
                 val all = (dao.activePlans() + dao.pastPlans()).map { dao.withDays(it) }
                 app.shreddish.notifications.recapPlan(all, l.dayKey, LocalDate.now())?.let { nav.navigate("journal/summary/${it.plan.id}") }
@@ -330,7 +358,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     // Contenu défilant sous la barre d'onglets flottante : marge du bas pour le dernier élément.
     @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
     androidx.compose.animation.SharedTransitionLayout {
-    androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalBottomInset provides app.shreddish.ui.TabBarHeight, app.shreddish.ui.LocalSharedScope provides this) {
+    androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalBottomInset provides app.shreddish.ui.TabBarHeight, app.shreddish.ui.LocalSharedScope provides this, app.shreddish.ui.LocalScrollToTop provides scrollToTop) {
     NavHost(
         nav, Route.TABS, Modifier.fillMaxSize().background(Theme.palette.paper),
         enterTransition = {
@@ -508,7 +536,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
         composable(Route.NOTIFICATIONS) {
             val settings by model.notificationSettings.collectAsState()
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, model.reminders.areAllowed, model::saveNotificationSettings, back) }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, { model.reminders.areAllowed }, model::saveNotificationSettings, back, rescheduled = model::reschedule) }
         }
         dialog(Route.QUICK_ADD, listOf(navArgument("day") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
             // Ajustée au contenu : courte vide, grandit avec les résultats de la recherche.
@@ -523,7 +551,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val day = entry.arguments?.getLong("day") ?: 0
             Box(Modifier) {
-                AddExtraScreen(save = { name, quantity, macros -> model.addExtra(day, name, quantity, macros); nav.popBackStack(Route.TABS, false) }, back)
+                // Saisie libre enregistrée : retour à « Ajouter au journal », encore ouvert (iOS ne ferme que cette feuille).
+                AddExtraScreen(save = { name, quantity, macros -> model.addExtra(day, name, quantity, macros); back() }, back)
             }
         }
         }
@@ -555,16 +584,27 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             plan?.let {
                 Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                     // Planning en cours ouvert depuis l'historique : modifiable comme dans l'onglet Semaine (iOS).
+                    // Mêmes bandeaux que l'onglet Semaine (avertissement, plafond, « Réduire le coût », repas bannis,
+                    // astuce), comme `WeekPlanList` iOS.
                     app.shreddish.ui.week.HistoryPlanScreen(
                         it, today, state.isBusy,
+                        androidx.compose.ui.platform.LocalConfiguration.current.let { model.warningMessage(state, androidx.compose.ui.platform.LocalContext.current) },
                         app.shreddish.ui.week.WeekActions(
                             plan = {}, delete = {}, openMeal = { m -> nav.navigate("meal/$m") }, replaceMeal = model::replaceMeal,
                             replaceOptions = model::replaceOptions, placeRecipe = model::placeRecipe, regenerateDay = { d -> nav.navigate("day/$d/regenerate") },
                             undo = model::undoReplacement, dismissUndo = model::dismissUndo,
                             openPrep = { p, s -> nav.navigate("prep/$p" + (s?.let { i -> "?session=$i" } ?: "")) }, budget = model::weekBudget,
+                            reduceCost = model::reduceCost, overCeiling = model::overCeilingText, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll,
                         ),
-                        app.shreddish.ui.week.DayExtras(prefs.settings(members.flatMap { m -> m.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members)),
+                        app.shreddish.ui.week.DayExtras(
+                            prefs.settings(members.flatMap { m -> m.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
+                            model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId,
+                        ),
                         back,
+                        tip = {
+                            val day = today.toEpochDay() + 2_440_588
+                            if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
+                        },
                     )
                 }
             }
@@ -701,9 +741,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         dialog(Route.PAYWALL, dialogProperties = sheetDialog) {
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             Box(Modifier) {
-                app.shreddish.ui.settings.PaywallScreen(
-                    model.subscriptions, openLegal = { nav.navigate("settings/legal/$it") }, close = back,
-                )
+                app.shreddish.ui.settings.PaywallScreen(model.subscriptions, close = back)
             }
         }
         }
@@ -727,6 +765,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     // Barre d'onglets flottante (iOS 26) sur tous les écrans, comme l'app iOS ; touchée hors des onglets : retour à l'onglet.
     var tab by tabState
     fun select(target: Tab) {
+        // Onglet déjà affiché, sans écran poussé : son contenu remonte en haut (iOS).
+        if (tab == target && nav.currentBackStackEntry?.destination?.route == Route.TABS) scrollToTop.intValue++
         tab = target
         if (nav.currentBackStackEntry?.destination?.route != Route.TABS) nav.popBackStack(Route.TABS, false)
     }
@@ -809,7 +849,9 @@ private fun Tabs(
             Box(Modifier.fillMaxSize()) {
             when (tab) {
                 Tab.WEEK -> allPlans?.let { allPlans -> WeekScreen(
-                    allPlans, today, model.hasAPIKey, state.isBusy, state.warningMessage,
+                    // Phrase écrite à l'affichage, dans la langue courante (configuration lue : relue si elle change).
+                    allPlans, today, model.hasAPIKey, state.isBusy,
+                    androidx.compose.ui.platform.LocalConfiguration.current.let { model.warningMessage(state, androidx.compose.ui.platform.LocalContext.current) },
                     WeekActions(
                         plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal, replaceOptions = model::replaceOptions, placeRecipe = model::placeRecipe,
                         regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,

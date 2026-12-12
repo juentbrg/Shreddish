@@ -30,11 +30,17 @@ object Format {
     /** « 45 min », « 1 h 20 ». */
     fun shortDuration(minutes: Int): String = if (minutes < 60) text(app.shreddish.R.string.min_b619, minutes) else duration(minutes)
 
+    /**
+     * Espace fine insécable (milliers en français, « 36 % ») absente de DM Sans : sans glyphe, elle disparaissait.
+     * Remplacée par l'espace insécable, présente dans les deux polices (`Format.printable` iOS).
+     */
+    fun printable(text: String) = text.replace('\u202F', '\u00A0')
+
     /** Montant dans la devise de l'utilisateur ; `whole` : sans centimes. */
-    fun money(amount: Double, whole: Boolean = false): String = NumberFormat.getCurrencyInstance(locale).apply {
+    fun money(amount: Double, whole: Boolean = false): String = printable(NumberFormat.getCurrencyInstance(locale).apply {
         currency = Currency.getInstance(level.region.currency)
         if (whole) { maximumFractionDigits = 0; minimumFractionDigits = 0 }
-    }.format(amount)
+    }.format(amount))
 
     /** Parts entières qui totalisent 100 % (plus grand reste, comme iOS) : jamais « 36 + 30 + 33 = 99 % ». */
     fun percentShares(values: List<Double>): List<Int> {
@@ -51,16 +57,18 @@ object Format {
     /** Symbole avant le montant dans la langue de l'appareil (« €60 » en anglais, « 60 € » en français), comme iOS. */
     val currencyLeads get() = !money(1.0, whole = true).trimStart().first().isDigit()
 
-    fun number(value: Double, digits: Int = 1): String = NumberFormat.getNumberInstance(locale).apply {
+    fun number(value: Double, digits: Int = 1): String = printable(NumberFormat.getNumberInstance(locale).apply {
         maximumFractionDigits = digits
         minimumFractionDigits = 0
-    }.format(value)
+    }.format(value))
 
-    fun kcal(value: Double): String = "${NumberFormat.getIntegerInstance(locale).format(value.roundToLong())} kcal"
+    fun kcal(value: Double): String = "${printable(NumberFormat.getIntegerInstance(locale).format(value.roundToLong()))} kcal"
 
+    /** « 36 % » ; `signed` : signe toujours écrit, zéro compris (« +0 % », comme iOS `.sign(strategy: .always())`). */
     fun percent(value: Double, signed: Boolean = false): String {
-        val text = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }.format(kotlin.math.abs(value))
-        return if (!signed || value == 0.0) text else (if (value > 0) "+" else "−") + text
+        val format = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }
+        if (signed && format is java.text.DecimalFormat) format.positivePrefix = "+" + format.positivePrefix
+        return printable(format.format(value))
     }
 
     /** Nombre prérempli dans un champ de saisie : sans séparateur de milliers, relu par [parseInput]. */
@@ -89,7 +97,7 @@ object Format {
     /** Nombre saisi (virgule ou point), null si invalide. */
     fun parse(text: String): Double? = text.trim().replace(',', '.').replace(" ", "").replace(" ", "").toDoubleOrNull()
 
-    fun grams(value: Double) = "${value.roundToLong()} g"
+    fun grams(value: Double) = "${value.roundToLong()}\u00A0g"
 
     /** Niveau de prix de l'appareil (spec 024), posé par `Prices`. */
     @Volatile var level: app.shreddish.core.PriceLevel = app.shreddish.core.PriceLevel.FRANCE
@@ -103,19 +111,26 @@ object Format {
     /** « LUN ». */
     fun weekdayShort(day: LocalDate) = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replace(".", "").uppercase(locale)
 
-    /** « jeudi 12 novembre ». */
-    fun weekdayLong(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
+    /**
+     * Date selon l'ordre et la ponctuation de la langue (squelette ICU, comme `Date.FormatStyle` iOS) : « jeudi 12
+     * novembre », « Thursday, November 12 », « Donnerstag, 12. November ».
+     */
+    fun date(day: LocalDate, skeleton: String, locale: Locale = this.locale): String =
+        day.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale))
 
-    /** « 15 nov. ». */
+    /** « jeudi 12 novembre ». */
+    fun weekdayLong(day: LocalDate): String = date(day, "EEEEdMMMM")
+
     /** « lundi 30 nov. » (`Format.day` iOS). */
-    fun day(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
+    fun day(day: LocalDate): String = date(day, "EEEEdMMM")
 
     /** « Du lundi 30 nov. au dimanche 6 déc. » (`Format.range` iOS) : casse de la langue (« Tuesday » en anglais). */
     @androidx.compose.runtime.Composable
     fun range(start: LocalDate, end: LocalDate): String =
         androidx.compose.ui.res.stringResource(app.shreddish.R.string.du_au, day(start), day(end))
 
-    fun shortDate(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMM", locale))
+    /** « 15 nov. », « Nov 15 », « 15. Nov. ». */
+    fun shortDate(day: LocalDate): String = date(day, "dMMM")
 
     fun capitalizedFirst(text: String) = text.replaceFirstChar { it.titlecase(locale) }
 }

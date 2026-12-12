@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FitnessCenter
@@ -106,6 +109,8 @@ private const val RECALC_DISMISSED = "weightRecalcDismissed"
 @Composable
 fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity, save: (Double) -> Unit, recalc: (Double) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
+    // Pesée enregistrée : coche qui saute avec un anneau (`SavedCheckmark` iOS), tant que le champ reste vide.
+    var savedTick by rememberSaveable { mutableStateOf(0) }
     // « Plus tard » gardé sur l'appareil (`@AppStorage` iOS) : la même pesée n'est plus reproposée.
     val device = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("device", android.content.Context.MODE_PRIVATE)
     var dismissed by remember { mutableStateOf(device.getString(RECALC_DISMISSED, "") ?: "") }
@@ -118,9 +123,19 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
             InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).testTag("weightInput"), number = true)
+            androidx.compose.animation.AnimatedVisibility(
+                savedTick > 0 && input.isEmpty(),
+                enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+            ) {
+                Icon(
+                    Icons.Filled.CheckCircle, stringResource(R.string.pesee_enregistree), tint = Theme.palette.success,
+                    modifier = Modifier.padding(end = 10.dp).size(24.dp).feedbackOn(savedTick, Theme.palette.success, playOnStart = true) { Feedback.BURST },
+                )
+            }
             val view = rememberHapticView()
             app.shreddish.ui.CompactButton(stringResource(R.string.enregistrer), Modifier.testTag("saveWeight"), enabled = parsed != null) {
-                parsed?.let { Haptics.confirm(view); save(it); input = "" }
+                parsed?.let { Haptics.confirm(view); save(it); input = ""; savedTick++ }
             }
         }
     }
@@ -215,9 +230,10 @@ fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveW
         FormSection(stringResource(R.string.historique)) {
             entries.reversed().forEachIndexed { index, entry ->
                 if (index > 0) RowDivider()
-                FormRow(Format.capitalizedFirst(Format.weekdayLong(dayOf(entry.dayKey)))) {
-                    Text("${Format.number(entry.weightKg)} kg", color = Theme.palette.muted)
-                    IconButton(onClick = { delete(entry.dayKey) }) { Icon(Icons.Outlined.Close, stringResource(R.string.supprimer_1acf), tint = Theme.palette.muted) }
+                // Jour au mois abrégé (`Format.day` iOS), bouton de suppression rouge comme `DeleteRowButton`.
+                FormRow(Format.capitalizedFirst(Format.day(dayOf(entry.dayKey)))) {
+                    Text("${Format.number(entry.weightKg)}\u00A0kg", color = Theme.palette.muted)
+                    IconButton(onClick = { delete(entry.dayKey) }, Modifier.testTag("deleteWeight")) { Icon(Icons.Filled.RemoveCircle, stringResource(R.string.supprimer_la_pesee), tint = Theme.palette.tomato) }
                 }
             }
         }
@@ -283,12 +299,12 @@ fun BodyProgressScreen(
     }) {
         FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
             FormRow(stringResource(R.string.poids)) {
-                Text(report.weightChange?.let { "${if (it > 0) "+" else ""}${Format.number(it)} kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
+                Text(report.weightChange?.let { "${if (it > 0) "+" else ""}${Format.number(it)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
             }
-            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${if (it > 0) "+" else ""}${Format.number(it)} cm", color = Theme.palette.muted) } }
+            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0cm", color = Theme.palette.muted) } }
             report.adherence?.let {
                 RowDivider()
-                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)} % (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
+                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)}\u00A0% (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
             }
         }
         FormSection(stringResource(R.string.mensurations), stringResource(R.string.le_matin_au_meme_endroit_ruban_a)) {
@@ -342,7 +358,7 @@ private fun PhotoTile(photo: PhotoEntity, dir: File, label: String, modifier: Mo
 private fun measurementSummary(entry: MeasurementEntity) = listOf(
     stringResource(R.string.tour_de_taille) to entry.waistCm, stringResource(R.string.hanches) to entry.hipsCm, stringResource(R.string.poitrine) to entry.chestCm,
     stringResource(R.string.bras) to entry.armCm, stringResource(R.string.cuisse) to entry.thighCm,
-).mapNotNull { (label, value) -> value?.let { "$label ${Format.number(it)} cm" } }.joinToString(" · ")
+).mapNotNull { (label, value) -> value?.let { "$label ${Format.number(it)}\u00A0cm" } }.joinToString(" · ")
 
 /** Saisie des mensurations du jour (`MeasurementEditView`). */
 @Composable

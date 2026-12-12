@@ -52,6 +52,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -133,7 +135,7 @@ fun RecipePage(
                     }
                     top()
                 }
-                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).background(Theme.palette.card, RoundedCornerShape(50)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val view = rememberHapticView()
                     fun select(target: RecipeTab) { if (tab != target) Haptics.tick(view); tab = target }
                     TabButton(stringResource(R.string.ingredients_e753), header.ingredientCount, tab == RecipeTab.INGREDIENTS, "recipeTab-ingredients") { select(RecipeTab.INGREDIENTS) }
@@ -179,12 +181,13 @@ private fun Fact(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.TabButton(title: String, count: Int?, selected: Boolean, tag: String, onClick: () -> Unit) {
     Row(
-        Modifier.weight(1f).heightIn(min = 40.dp).background(if (selected) Theme.palette.accent else Color.Transparent, RoundedCornerShape(50))
-            .clickable(onClick = onClick).testTag(tag),
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 40.dp).background(if (selected) Theme.palette.accent else Color.Transparent, RoundedCornerShape(50))
+            .clickable(onClick = onClick).testTag(tag).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (selected) Theme.palette.onAccent else Theme.palette.ink
-        Text(title, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
+        // Grande police : titre réduit sur une ligne (`minimumScaleFactor` iOS), jamais coupé ni hors de la pilule.
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, Modifier.weight(1f, fill = false), color = ink)
         count?.let {
             Text(
                 "$it", style = MaterialTheme.typography.labelSmall, color = ink,
@@ -222,8 +225,8 @@ fun aisleLabel(aisle: Aisle) = stringResource(
 /** « 250 g », « 1,2 kg », « × 2 ». */
 @Composable
 fun quantityText(value: Double, unit: MeasureUnit): String = when (unit) {
-    MeasureUnit.G -> if (value >= 1000) stringResource(R.string.kg, Format.number(value / 1000, 2)) else "${Math.round(value)} g"
-    MeasureUnit.ML -> if (value >= 1000) stringResource(R.string.l_f53d, Format.number(value / 1000, 2)) else "${Math.round(value)} ml"
+    MeasureUnit.G -> if (value >= 1000) stringResource(R.string.kg, Format.number(value / 1000, 2)) else "${Math.round(value)}\u00A0g"
+    MeasureUnit.ML -> if (value >= 1000) stringResource(R.string.l_f53d, Format.number(value / 1000, 2)) else "${Math.round(value)}\u00A0ml"
     MeasureUnit.PIECE -> stringResource(R.string.texte_07a0, Format.number(value))
 }
 
@@ -371,7 +374,7 @@ fun MacroSplitDetail(proteinG: Double, carbsG: Double, fatG: Double) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((index, part) in parts.withIndex()) Column(Modifier.weight(1f)) {
             Text(Format.grams(part.grams), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = part.ink)
-            Text("${part.name} · ${Format.percent(shares[index] / 100.0)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted, maxLines = 1)
+            app.shreddish.ui.FitText("${part.name} · ${Format.percent(shares[index] / 100.0)}", MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
     }
 }
@@ -388,8 +391,11 @@ fun CookingMode(steps: List<String>, title: String, start: Int, onClose: (Set<In
     }
     val index = pager.currentPage
     fun close(upTo: Int) = onClose((0 until minOf(upTo, steps.size)).toSet())
-    Dialog(onDismissRequest = { close(index) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(Theme.palette.paper).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    // Plein écran bord à bord : marges des barres système (boutons jamais sous la barre de navigation).
+    Dialog(onDismissRequest = { close(index) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Plein écran réel : barre d'état et barre de navigation (trois boutons) ne recouvrent ni le titre ni les boutons.
+        app.shreddish.ui.FullScreenDialogWindow()
+        Column(Modifier.fillMaxSize().background(Theme.palette.paper).safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.etape_sur, index + 1, steps.size), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.accent)
@@ -404,16 +410,13 @@ fun CookingMode(steps: List<String>, title: String, start: Int, onClose: (Set<In
             }
             HorizontalPager(pager, Modifier.weight(1f).testTag("currentStep"), pageSpacing = 12.dp) { position ->
                 Column(Modifier.fillMaxSize().background(Theme.palette.card, RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("${position + 1}", fontSize = 72.sp, style = MaterialTheme.typography.displaySmall, color = Theme.palette.accent.copy(alpha = 0.25f))
+                    Text("${position + 1}", fontSize = 72.sp, style = MaterialTheme.typography.displaySmall, color = Theme.palette.accent.copy(alpha = if (app.shreddish.ui.isDarkPalette()) 0.5f else 0.25f), modifier = Modifier.clearAndSetSemantics {})
                     Text(steps[position], fontSize = 26.sp, lineHeight = 34.sp, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { scope.launch { pager.animateScrollToPage(index - 1) } }, enabled = index > 0,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = RoundedCornerShape(50),
-                    ) { Text(stringResource(R.string.precedente), color = Theme.palette.ink) }
+                    PillButton(stringResource(R.string.precedente), prominent = false, enabled = index > 0) { scope.launch { pager.animateScrollToPage(index - 1) } }
                 }
                 Box(Modifier.weight(1f)) {
                     PillButton(

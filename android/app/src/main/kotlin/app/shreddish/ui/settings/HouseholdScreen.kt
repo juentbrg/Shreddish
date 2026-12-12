@@ -156,13 +156,28 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
                 else stringResource(R.string.change_son_poids_plus_haut_pour_enregistrer)) {
                 sorted.take(5).forEachIndexed { index, entry ->
                     if (index > 0) RowDivider()
-                    FormRow(Format.shortDate(app.shreddish.data.dayOf(entry.dayKey))) { Text("${Format.number(entry.weightKg)} kg", color = Theme.palette.muted) }
+                    FormRow(Format.shortDate(app.shreddish.data.dayOf(entry.dayKey))) { Text("${Format.number(entry.weightKg)}\u00A0kg", color = Theme.palette.muted) }
                 }
             }
         }
         if (member != null) {
-            TextButton(onClick = { delete(member); back() }, modifier = Modifier.fillMaxWidth().testTag("deleteMember")) {
+            // Personne, pesées et journal effacés : confirmation d'abord (bouton, pas un balayage délibéré comme iOS).
+            var confirm by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth().testTag("deleteMember")) {
                 Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk)
+            }
+            if (confirm) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirm = false },
+                    title = { Text(stringResource(R.string.android_delete_member, member.name.ifEmpty { stringResource(R.string.sans_nom) })) },
+                    text = { Text(stringResource(R.string.irreversible)) },
+                    confirmButton = {
+                        TextButton(onClick = { confirm = false; delete(member); back() }, modifier = Modifier.testTag("confirmDeleteMember")) {
+                            Text(stringResource(R.string.supprimer_1acf), color = app.shreddish.ui.destructiveColor())
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.annuler)) } },
+                )
             }
         }
     }

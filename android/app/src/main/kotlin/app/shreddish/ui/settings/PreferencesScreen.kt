@@ -301,7 +301,7 @@ private fun supplementSummary(info: SupplementInfo, name: String): String {
                 info.proteinPerServingG?.let { stringResource(R.string.g_de_proteines_par_dose, Format.number(it)) } ?: stringResource(R.string.preciser_les_valeurs_par_dose)
             } else {
                 // Abréviations traduites (P · G · L en français, P · C · F en anglais).
-                val grams = { value: Double -> "${Format.number(value)} g" }
+                val grams = { value: Double -> "${Format.number(value)}\u00A0g" }
                 listOfNotNull(
                     stringResource(R.string.dose_de_g, Format.number(serving)), info.kcalPerServing?.let { "${Format.number(it, 0)} kcal" },
                     info.proteinPerServingG?.let { stringResource(R.string.p, grams(it)) }, info.carbsPerServingG?.let { stringResource(R.string.g_4c2d, grams(it)) },

@@ -52,7 +52,13 @@ data class AIState(
     /** Semaine enregistrée : « Ta semaine est prête » avant de fermer l'écran de génération. */
     val weekReady: Boolean = false,
     val errorMessage: String? = null,
-    val warningMessage: String? = null,
+    /**
+     * Avertissements de la dernière action, gardés tels quels et mis en phrase à l'affichage (`warningMessage`) : la
+     * bannière suit la langue de l'appareil si elle change ensuite.
+     */
+    val warnings: List<ValidationIssue> = emptyList(),
+    /** Action mise en attente hors ligne (son libellé) : « reprendra au retour du réseau ». */
+    val offlineAction: String? = null,
     /** Action demandée sans accord : écran d'accord affiché. */
     val needsConsent: Boolean = false,
     /** Action demandée sans abonnement (paiement exigé) : écran d'abonnement affiché. */
@@ -384,6 +390,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
             // Étapes cochées du batch cooking, demande d'avis, astuce d'économie masquée.
             for (name in listOf("prep_progress", "review")) context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().apply()
             tipStore.edit().remove("savingTipHiddenDay").apply(); _savingTipHiddenDay.value = 0L
+            // Pesée dont le recalcul a été remis à plus tard (`WeightEntrySection`).
+            context.getSharedPreferences("device", Context.MODE_PRIVATE).edit().remove("weightRecalcDismissed").apply()
             setConsent(false)
             context.getSharedPreferences("food_matches", Context.MODE_PRIVATE).edit().clear().apply()
             setAppearance(app.shreddish.data.DeviceSettings.Appearance.SYSTEM)
@@ -396,7 +404,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
             // jamais bloquant hors réseau.
             val oldToken = backend?.forgetInstall()
             context.getSharedPreferences("backend", Context.MODE_PRIVATE).edit().clear().apply()
-            context.getSharedPreferences("subscription", Context.MODE_PRIVATE).edit().clear().apply()
+            // Identifiant de compte Play seulement : l'état d'essai (`trialLaunched-*`, `trialDays-*`) décrit un achat
+            // Google toujours en cours ; l'effacer afficherait un essai comme « Abonnement actif ». La preuve d'achat
+            // envoyée est dans « backend », déjà vidé.
+            context.getSharedPreferences("subscription", Context.MODE_PRIVATE).edit().remove("accountToken").apply()
             launch { subscriptions.refresh() }
             if (oldToken != null) backend?.deleteInstall(oldToken)
         }
@@ -521,7 +532,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             }
             _state.update {
                 AIState(
-                    warningMessage = describe(warnings), undoable = it.undoable, warningPlanId = actionPlanId,
+                    warnings = warnings, undoable = it.undoable, warningPlanId = actionPlanId,
                     alertPlanId = alertPlanId(warnings, actionPlanId),
                     canReduceCost = warnings.any { w -> w is ValidationIssue.WeekOverBudget },
                 )
@@ -539,7 +550,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 if (queued != null) pendingQueue.enqueue(PendingAIRequest(queued, message, System.currentTimeMillis()))
                 else pending = message to action
                 val name = message.replace("…", "")
-                _state.update { AIState(warningMessage = context.getString(R.string.hors_ligne_reprendra_au_retour_du_reseau, name), undoable = it.undoable) }
+                _state.update { AIState(offlineAction = name, undoable = it.undoable) }
                 Outcome.DEFERRED
             } else if (e == AIError.AccessRequired && backend != null) {
                 // Code révoqué ou expiré, abonnement échu (comme iOS) : écran d'abonnement, code d'invitation possible.
@@ -650,7 +661,11 @@ class AppModel(private val context: Context, private val database: ShreddishData
     }
 
     /** Avertissements résumés en une phrase (`AppModel.describe` iOS). */
-    fun describe(warnings: List<ValidationIssue>): String? {
+    /** Bannière d'avertissement de `state`, écrite dans la langue de `context` au moment de l'affichage. */
+    fun warningMessage(state: AIState, context: Context = this.context): String? =
+        state.offlineAction?.let { context.getString(R.string.hors_ligne_reprendra_au_retour_du_reseau, it) } ?: describe(state.warnings, context)
+
+    fun describe(warnings: List<ValidationIssue>, context: Context = this.context): String? {
         var offTarget = 0
         var unverified = 0
         var allergyFlagged = 0
@@ -795,7 +810,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 )
                 val newId = store.replaceMeal(meal.id, result.meal) ?: return@launch
                 val replaced = ReplacedMeal(day.day.id, newId, meal.dto, meal.statusRaw, meal.eatenFraction, meal.statusChangedAtMillis)
-                _state.update { AIState(warningMessage = describe(result.warnings), undoable = replaced) }
+                _state.update { AIState(warnings = result.warnings, undoable = replaced) }
                 // Étapes à réécrire si les quantités ont trop changé (au retour du réseau sinon).
                 recipes.fillMissing()
             } catch (e: AIError) {
@@ -1147,7 +1162,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun deletePlan(planId: String) {
         scope.launch {
             store.deletePlan(planId)
-            _state.update { it.copy(warningMessage = null) }
+            _state.update { it.copy(warnings = emptyList(), offlineAction = null) }
+            // Rappels du planning supprimé retirés tout de suite (iOS : `notifications.reschedule()`).
+            runCatching { reminders.reschedule() }
         }
     }
 }

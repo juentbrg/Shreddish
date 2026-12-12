@@ -19,4 +19,13 @@
     <string name="android_scanner_unavailable">Lector de códigos de barras no disponible: busca el alimento en la tabla o introdúcelo.</string>
     <string name="android_exact_alarms_title">Recordatorios a la hora exacta</string>
     <string name="android_exact_alarms_footer">Sin el permiso «Alarmas y recordatorios», Android puede retrasar tus recordatorios unos minutos.</string>
+    <string name="android_delete_member">¿Eliminar a %s?</string>
+    <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
+    <plurals name="android_articles_at_home">
+        <item quantity="one">%d artículo ya en casa</item>
+        <item quantity="other">%d artículos ya en casa</item>
+    </plurals>
+    <string name="android_move_step_up">Subir el paso %d</string>
+    <string name="android_move_step_down">Bajar el paso %d</string>
+    <string name="android_delete_step">Eliminar el paso %d</string>
 </resources>

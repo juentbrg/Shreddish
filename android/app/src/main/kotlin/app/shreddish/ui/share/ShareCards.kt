@@ -106,7 +106,9 @@ private object Story {
 private fun display(size: Int, color: Color, weight: FontWeight = FontWeight.ExtraBold) =
     TextStyle(fontFamily = app.shreddish.ui.theme.displayAt(size), fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.1).sp, color = color)
 
-private fun text(size: Int, color: Color, weight: FontWeight = FontWeight.SemiBold) = TextStyle(fontSize = size.sp, fontWeight = weight, color = color)
+/** DM Sans comme le reste de l'app (sans famille : Roboto du système). */
+private fun text(size: Int, color: Color, weight: FontWeight = FontWeight.SemiBold) =
+    TextStyle(fontFamily = app.shreddish.ui.theme.Text, fontSize = size.sp, fontWeight = weight, color = color)
 
 /** Aperçu des cartes (à faire défiler s'il y en a plusieurs) et partage de l'image de celle affichée. */
 @Composable
@@ -216,7 +218,7 @@ fun WeekShareCard(plan: PlanWithDays, cost: Double, budget: Double, goal: Goal, 
                     GlassStat("${meals.size}", stringResource(R.string.repas_e8a0))
                     if (targets != null) {
                         GlassStat(Format.number(targets.targetKcal.toDouble(), 0), stringResource(R.string.kcal_jour))
-                        GlassStat("${targets.proteinG} g", stringResource(R.string.proteines_jour))
+                        GlassStat("${targets.proteinG}\u00A0g", stringResource(R.string.proteines_jour))
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { days.forEach { DayRow(it) } }
@@ -416,9 +418,9 @@ fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, sh
             }
         }
         Column(Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (showNumbers) report.weightChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} kg", stringResource(R.string.sur_la_balance)) }
-            if (showNumbers) report.waistChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)} cm", stringResource(R.string.de_tour_de_taille)) }
-            report.adherence?.let { BigStat("${Math.round(it * 100)} %", stringResource(R.string.des_repas_suivis)) }
+            if (showNumbers) report.weightChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0kg", stringResource(R.string.sur_la_balance)) }
+            if (showNumbers) report.waistChange?.let { BigStat("${if (it > 0) "+" else ""}${Format.number(it)}\u00A0cm", stringResource(R.string.de_tour_de_taille)) }
+            report.adherence?.let { BigStat("${Math.round(it * 100)}\u00A0%", stringResource(R.string.des_repas_suivis)) }
         }
         Spacer(Modifier.weight(1f))
         Watermark()

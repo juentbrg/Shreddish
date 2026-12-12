@@ -100,6 +100,7 @@ fun OnboardingScreen(
             app.shreddish.ui.week.AIConsentScreen(
                 accept = { grantConsent(); onSave(draft.value) },
                 later = { onSave(draft.value) },
+                back = { asksConsent = false },
             )
         }
         else -> ShoppingStep(shopping, consentNeeded, back = { profileDone = false }) {
@@ -270,16 +271,19 @@ fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, toda
                 labels[draft.dailyActivity]?.let { (label, detail) ->
                     Column(horizontalAlignment = Alignment.Start, modifier = Modifier.widthIn(max = 190.dp)) {
                         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
-                        Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        // Précision entière, sur plusieurs lignes si besoin (grande police) : jamais tronquée.
+                        Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                     }
                 }
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
             }
-            DropdownMenu(open, { open = false }, containerColor = Theme.palette.card) {
+            // Menu assez large pour les précisions, lignes aérées (menu iOS).
+            DropdownMenu(open, { open = false }, Modifier.widthIn(min = 280.dp), containerColor = Theme.palette.card) {
                 for ((level, texts) in labels) {
                     DropdownMenuItem(
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                         text = {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
                                 Text(stringResource(texts.second), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                             }

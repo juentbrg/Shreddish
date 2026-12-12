@@ -33,6 +33,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,7 +110,7 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
         }
         val query = TextNormalizer.basic(search.trim())
         val filtered = recipes.filter { filter.matches(it.type) && (query.isEmpty() || TextNormalizer.basic(it.name).contains(query)) }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val saved = if (recipes.size == 1) stringResource(R.string.t_1_recette_sauvegardee) else stringResource(R.string.recettes_sauvegardees, recipes.size)
             Text(if (queued == 0) saved else stringResource(R.string.pour_la_semaine_prochaine_392c, saved, queued), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
             Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -118,15 +121,16 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), maxItemsInEachRow = 2) {
                 for (recipe in filtered) {
                     var menu by remember { mutableStateOf(false) }
-                    Box(Modifier.weight(1f)) {
-                        RecipeCard(recipe, Modifier.combinedClickable(onClick = { open(recipe.id) }, onLongClick = { menu = true }).testTag("savedRecipe"))
+                    // Cartes et case « Créer » d'une même rangée à la même hauteur.
+                    Box(Modifier.weight(1f).fillMaxRowHeight()) {
+                        RecipeCard(recipe, Modifier.fillMaxHeight().combinedClickable(onClick = { open(recipe.id) }, onLongClick = { menu = true }).testTag("savedRecipe"))
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.retirer_des_recettes), color = Theme.palette.tomatoInk) }, onClick = { menu = false; toDelete = recipe.id })
                         }
                     }
                 }
                 Column(
-                    Modifier.weight(1f).heightIn(min = 150.dp).border(2.dp, Theme.palette.muted.copy(alpha = 0.4f), RoundedCornerShape(22.dp)).clickable(onClick = create),
+                    Modifier.weight(1f).fillMaxRowHeight().heightIn(min = 150.dp).dashedBorder(Theme.palette.muted.copy(alpha = 0.4f)).clip(RoundedCornerShape(22.dp)).clickable(onClick = create),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(Icons.Outlined.Add, null, tint = Theme.palette.tomatoInk)
@@ -141,12 +145,23 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
     }
 }
 
+/** Contour en pointillés de la case « Créer une recette » (iOS : trait 2, tirets 6 et 5). */
+private fun Modifier.dashedBorder(color: androidx.compose.ui.graphics.Color) = drawBehind {
+    val width = 2.dp.toPx()
+    drawRoundRect(
+        color, topLeft = androidx.compose.ui.geometry.Offset(width / 2, width / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - width, size.height - width),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx() - width / 2),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
+    )
+}
+
 /** Carte d'une recette : bandeau teinté par moment du repas, macros et prix (`RecipeCard`). */
 @Composable
 private fun RecipeCard(recipe: SavedRecipeEntity, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp))) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 76.dp), contentAlignment = Alignment.Center) {
-            MealTile(recipe.type, 56)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Theme.palette.card)) {
+        Box(Modifier.fillMaxWidth()) {
+            app.shreddish.ui.week.MealTypeBand(recipe.type)
             if (recipe.isQueued) {
                 Text(
                     stringResource(R.string.sem_prochaine), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Theme.palette.paper,

@@ -225,7 +225,7 @@ fun WeekScreen(
             text = { Text(stringResource(R.string.repas_courses_et_journal_de_ces_jours)) },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; selectedId = null; actions.delete(shown.plan.id) }) {
-                    Text(stringResource(R.string.supprimer_le_planning), color = Theme.palette.tomatoInk)
+                    Text(stringResource(R.string.supprimer_le_planning), color = app.shreddish.ui.destructiveColor())
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.annuler)) } },
@@ -305,21 +305,22 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
 }
 
 @Composable
-/** `showHeader` : ouvert depuis l'historique, en lecture seule (ni remplacement ni régénération). */
+/** `showHeader` : ouvert depuis l'historique (en lecture seule s'il est passé). */
 fun PlanContent(
     plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?,
     showHeader: Boolean = false, tip: @Composable () -> Unit = {},
 ) {
-    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) ; bandeaux réservés à l'onglet Semaine.
+    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) : mêmes bandeaux que l'onglet Semaine
+    // (`WeekPlanList` iOS, partagée par l'historique).
     val editable = plan.plan.isCurrent
-    val inWeekTab = editable && !showHeader
+    val inWeekTab = editable
     var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
     val targets = plan.plan.targets
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         if (showHeader) WeekHeader(plan, today)
@@ -328,7 +329,7 @@ fun PlanContent(
             // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
             val canReduce = extras.canReduceCost && extras.warningPlanId == plan.plan.id && !busy
             WarningBanner(warning, if (canReduce) ({ actions.reduceCost(plan.plan.id) }) else null)
-        } else if (!showHeader) overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
+        } else overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
         if (inWeekTab) extras.calibrationMessage?.let { message ->
             Row(
                 Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -425,11 +426,15 @@ private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SectionTitle(title: String, trailing: String? = null) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-        trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
+    // Le titre a priorité (jamais coupé en plein mot) ; la précision passe dessous quand la ligne ne suffit pas.
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.alignByBaseline().padding(end = 8.dp))
+        trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, modifier = Modifier.alignByBaseline()) }
     }
 }
 
@@ -527,7 +532,7 @@ private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.MacroTile(title: String, value: Double, target: Int?, soft: Color, ink: Color) {
     Column(Modifier.weight(1f).background(soft, RoundedCornerShape(14.dp)).padding(10.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
         Text(Format.grams(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         target?.let { Text(stringResource(R.string.cible_89ab, it), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
     }
@@ -572,6 +577,15 @@ fun MealTile(type: MealType, size: Int = 44) {
     val style = tile(type)
     Box(Modifier.size(size.dp).background(style.soft(), RoundedCornerShape((size * 0.3).dp)), contentAlignment = Alignment.Center) {
         Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size((size * 0.5).dp))
+    }
+}
+
+/** Bandeau teinté du moment du repas, symbole au centre (carte de recette, `tileColors` iOS). */
+@Composable
+fun MealTypeBand(type: MealType, modifier: Modifier = Modifier) {
+    val style = tile(type)
+    Box(modifier.fillMaxWidth().heightIn(min = 76.dp).background(style.soft()), contentAlignment = Alignment.Center) {
+        Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size(30.dp))
     }
 }
 

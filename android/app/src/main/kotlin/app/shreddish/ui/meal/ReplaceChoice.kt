@@ -19,6 +19,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -75,9 +78,13 @@ fun ReplaceMealDialog(
                 if (picked.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         picked.forEach { craving ->
+                            // Libellé lu « Retirer l'envie … » (iOS), croix décorative.
+                            val remove = stringResource(R.string.retirer_l_envie, labels.getValue(craving))
                             Text(
                                 labels.getValue(craving) + "  ✕",
-                                Modifier.background(Theme.palette.wheat.copy(alpha = 0.5f), RoundedCornerShape(50)).clickable { picked = picked - craving }
+                                Modifier.heightIn(min = 36.dp).background(Theme.palette.wheat.copy(alpha = 0.5f), RoundedCornerShape(50))
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { picked = picked - craving }
+                                    .clearAndSetSemantics { contentDescription = remove; role = androidx.compose.ui.semantics.Role.Button }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
                             )
@@ -99,9 +106,10 @@ fun ReplaceMealDialog(
                         )
                     }
                 }
-                TextButton(onClick = { dismiss(); replace(picked) }, modifier = Modifier.testTag("replaceWithIdea")) {
-                    Text(stringResource(if (picked.isEmpty()) R.string.autre_idee_au_hasard else R.string.trouver_une_idee), color = Theme.palette.accent, fontWeight = FontWeight.SemiBold)
-                }
+                // Action principale en pilule pleine (`PillButtonStyle` iOS).
+                app.shreddish.ui.PillButton(
+                    stringResource(if (picked.isEmpty()) R.string.autre_idee_au_hasard else R.string.trouver_une_idee), Modifier.padding(vertical = 6.dp).testTag("replaceWithIdea"),
+                ) { dismiss(); replace(picked) }
                 if (loaded.recipes.isNotEmpty()) {
                     Text(stringResource(R.string.ou_une_de_tes_recettes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                     Text(stringResource(R.string.sans_ia_quantites_ajustees_a_ce_qu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)

@@ -100,6 +100,9 @@ import app.shreddish.ui.meal.aisleLabel
 import app.shreddish.ui.meal.quantityText
 import app.shreddish.ui.theme.Theme
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -173,7 +176,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         // Lignes à acheter : « Déjà chez toi » (quantité 0) n'a pas à être coché pour valider.
         val toBuy = items.filter { it.totalQuantity > 0 }
         val bought = toBuy.count { it.isChecked }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Clavier ouvert (ticket réel) : zone défilante réduite au-dessus du clavier.
+        Column(Modifier.fillMaxSize().imePadding().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
             BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), bought, toBuy.size) else null)
@@ -234,9 +238,11 @@ fun packingText(packing: Packing, quantity: Double, unit: MeasureUnit): String {
 /** Texte partagé : titre, puis un bloc par rayon (`ShoppingExport.text`). */
 @Composable
 private fun exportText(plan: PlanWithDays, items: List<ShoppingItemEntity>, accepted: Set<String>): String {
+    val collator = remember { java.text.Collator.getInstance(java.util.Locale.getDefault()).apply { strength = java.text.Collator.SECONDARY } }
     val title = stringResource(R.string.courses_du_au, Format.shortDate(plan.plan.startDay), Format.shortDate(plan.endDay))
     val blocks = items.filter { !it.isChecked && it.totalQuantity > 0 }.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex }).map { (aisle, group) ->
-        (listOf(aisleLabel(aisle)) + group.sortedBy { it.name.lowercase() }.map { "• ${it.name} — ${packingText(it.packing(accepted), it.totalQuantity, it.unit)}" }).joinToString("\n")
+        // Ordre alphabétique de la langue (accents compris), comme `localizedStandardCompare` iOS.
+        (listOf(aisleLabel(aisle)) + group.sortedWith(compareBy(collator) { it.name }).map { "• ${it.name} — ${packingText(it.packing(accepted), it.totalQuantity, it.unit)}" }).joinToString("\n")
     }
     return (listOf(title) + blocks).joinToString("\n\n")
 }
@@ -251,7 +257,13 @@ private fun WeekSwitcher(plans: List<PlanWithDays>, selected: PlanWithDays, toda
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
-                Text(stringResource(if (plan.contains(today)) R.string.semaine_en_cours else R.string.semaine_a_venir), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+                // État de la semaine (`WeekNavigator.status` iOS) : en cours, à venir ou passée.
+                val status = when {
+                    plan.contains(today) -> R.string.semaine_en_cours
+                    plan.plan.startDay.isAfter(today) -> R.string.semaine_a_venir
+                    else -> R.string.semaine_passee
+                }
+                Text(stringResource(status), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
                 Text("${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}", style = MaterialTheme.typography.labelSmall, color = ink)
             }
         }
@@ -602,6 +614,7 @@ private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolea
 
 /** Ticket réel (spec 017 FR-1718) : montant payé comparé au ticket estimé (`ReceiptSection`). */
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
     val receipt = data.receipts.firstOrNull { it.planId == plan.plan.id }
     var expanded by rememberSaveable(plan.plan.id) { mutableStateOf(false) }
@@ -623,7 +636,10 @@ private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, budget: Doubl
     }
     val symbol = java.util.Currency.getInstance(Format.level.region.currency).getSymbol(java.util.Locale.getDefault())
     val parsed = Format.parse(amount)?.takeIf { it in ReceiptEntity.AMOUNT_RANGE }
-    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Champ du montant touché : carte entière (champ et « Enregistrer ») remontée au-dessus du clavier.
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(bring).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.ticket_reel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         var verdict = ""
         if (receipt != null) {
@@ -639,7 +655,12 @@ private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, budget: Doubl
             }
             Text(verdict, color = if (difference <= 0) Theme.palette.success else Theme.palette.tomatoInk)
         }
-        Box(Modifier.fillMaxWidth().background(Theme.palette.paper, RoundedCornerShape(12.dp))) {
+        Box(
+            Modifier.fillMaxWidth().background(Theme.palette.paper, RoundedCornerShape(12.dp)).onFocusEvent {
+                // Après l'ouverture du clavier (zone défilante déjà réduite).
+                if (it.hasFocus) scope.launch { kotlinx.coroutines.delay(350); bring.bringIntoView() }
+            },
+        ) {
             InlineField(amount, { amount = it }, stringResource(if (receipt == null) R.string.montant_paye else R.string.corriger_le_montant, symbol), Modifier.fillMaxWidth().testTag("receiptAmount"), number = true)
         }
         PillButton(stringResource(R.string.enregistrer), Modifier.testTag("saveReceipt"), enabled = parsed != null) {

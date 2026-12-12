@@ -19,4 +19,13 @@
     <string name="android_scanner_unavailable">Lettore di codici a barre non disponibile: cerca l\'alimento nella tabella o inseriscilo.</string>
     <string name="android_exact_alarms_title">Promemoria all\'ora esatta</string>
     <string name="android_exact_alarms_footer">Senza l\'autorizzazione «Sveglie e promemoria», Android può ritardare i tuoi promemoria di qualche minuto.</string>
+    <string name="android_delete_member">Eliminare %s?</string>
+    <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
+    <plurals name="android_articles_at_home">
+        <item quantity="one">%d articolo già a casa</item>
+        <item quantity="other">%d articoli già a casa</item>
+    </plurals>
+    <string name="android_move_step_up">Sposta su il passaggio %d</string>
+    <string name="android_move_step_down">Sposta giù il passaggio %d</string>
+    <string name="android_delete_step">Elimina il passaggio %d</string>
 </resources>

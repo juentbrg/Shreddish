@@ -34,14 +34,31 @@ import app.shreddish.ui.theme.Theme
 
 /** Réglages des rappels (portage de `NotificationSettingsView`, spec 016) : chaque rappel activable, avec son heure. */
 @Composable
-fun NotificationsScreen(settings: NotificationSettings, allowed: Boolean, save: (NotificationSettings) -> Unit, back: () -> Unit) {
+fun NotificationsScreen(settings: NotificationSettings, isAllowed: () -> Boolean, save: (NotificationSettings) -> Unit, back: () -> Unit, rescheduled: () -> Unit = {}) {
     val context = LocalContext.current
     val s = settings
-    // « Alarmes et rappels » (Android 12+) relu au retour des réglages ; refusé : rappels possiblement décalés.
+    // Autorisations relues au retour des réglages du système : « Notifications refusées » disparaît une fois
+    // autorisées. « Alarmes et rappels » (Android 12+) refusé : rappels possiblement décalés.
+    var allowed by remember { mutableStateOf(isAllowed()) }
     var exactAllowed by remember { mutableStateOf(canScheduleExact(context)) }
     LifecycleResumeEffect(Unit) {
+        allowed = isAllowed()
         exactAllowed = canScheduleExact(context)
         onPauseOrDispose { }
+    }
+    // Autorisation demandée à l'ouverture si elle manque, comme iOS (`requestAuthorizationIfNeeded`) ; refus définitif :
+    // le système ne montre plus rien, le lien vers les réglages reste.
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        allowed = isAllowed()
+        if (granted) rescheduled()
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        // Jamais demandée (`.notDetermined` iOS) : un refus déjà donné n'est pas redemandé ici.
+        val device = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !allowed && s.anyEnabled && !device.getBoolean("notificationsPermissionAsked", false)) {
+            device.edit().putBoolean("notificationsPermissionAsked", true).apply()
+            ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     PushedScreen(stringResource(R.string.notifications), back) {
         PageHero(

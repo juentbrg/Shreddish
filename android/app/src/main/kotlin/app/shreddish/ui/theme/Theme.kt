@@ -89,17 +89,25 @@ private val typography = Typography(
 @Composable
 fun ShreddishTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val p = if (dark) DarkPalette else LightPalette
-    val scheme = if (dark) {
-        darkColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
-            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato,
+    // Tous les rôles Material aux couleurs de la marque : aucun mauve ni lavande par défaut (sélecteurs d'heure et de
+    // date, puces, menus, champs).
+    val brand: androidx.compose.material3.ColorScheme.() -> androidx.compose.material3.ColorScheme = {
+        copy(
+            primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.tomatoSoft, onPrimaryContainer = p.tomatoInk,
+            inversePrimary = p.tomatoSoft,
+            secondary = p.accent, onSecondary = p.onAccent, secondaryContainer = p.tomatoSoft, onSecondaryContainer = p.tomatoInk,
+            tertiary = p.success, onTertiary = p.onAccent, tertiaryContainer = p.successSoft, onTertiaryContainer = p.success,
+            background = p.paper, onBackground = p.ink, surface = p.card, onSurface = p.ink,
+            surfaceVariant = p.paper, onSurfaceVariant = p.muted, surfaceTint = Color.Transparent,
+            inverseSurface = p.ink, inverseOnSurface = p.paper,
+            error = p.tomato, onError = p.onAccent, errorContainer = p.tomatoSoft, onErrorContainer = p.tomatoInk,
+            outline = p.line, outlineVariant = p.line,
             // Dialogues, menus et sélecteurs de date : fond carte de l'app, pas le mauve Material par défaut.
-            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card)
-    } else {
-        lightColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.paper, onBackground = p.ink,
-            surface = p.card, onSurface = p.ink, onSurfaceVariant = p.muted, outline = p.line, error = p.tomato,
-            // Dialogues, menus et sélecteurs de date : fond carte de l'app, pas le mauve Material par défaut.
-            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card)
+            surfaceBright = p.card, surfaceDim = p.paper, surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
+        )
     }
+    val scheme = (if (dark) darkColorScheme() else lightColorScheme()).brand()
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
