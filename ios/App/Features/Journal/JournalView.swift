@@ -199,10 +199,15 @@ struct JournalHeroCard: View {
                 Text(Format.number(actual.kcal, digits: 0))
                     .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
                     .rollingNumber(actual.kcal)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 if target > 0 {
+                    // Une seule ligne en très grande taille (« 1 832 / 2 100 kcal », jamais « kcal » seul dessous).
                     Text("/ \(Format.kcal(target))")
                         .font(Theme.text(.callout))
                         .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -290,6 +295,7 @@ struct MacroProgressTile: View {
 struct NextMealCard: View {
     let meal: Meal
     let onSelect: (MealStatus, Double?) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -309,12 +315,23 @@ struct NextMealCard: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            Grid(horizontalSpacing: 8) {
-                GridRow {
+            // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen »).
+            if typeSize >= .xLarge {
+                VStack(spacing: 8) {
                     action("Mangé", prominent: true) { onSelect(.eaten, nil) }
-                        .gridCellColumns(2)
-                    action("Moitié") { onSelect(.eaten, 0.5) }
-                    action("Sauté") { onSelect(.skipped, nil) }
+                    HStack(spacing: 8) {
+                        action("Moitié") { onSelect(.eaten, 0.5) }
+                        action("Sauté") { onSelect(.skipped, nil) }
+                    }
+                }
+            } else {
+                Grid(horizontalSpacing: 8) {
+                    GridRow {
+                        action("Mangé", prominent: true) { onSelect(.eaten, nil) }
+                            .gridCellColumns(2)
+                        action("Moitié") { onSelect(.eaten, 0.5) }
+                        action("Sauté") { onSelect(.skipped, nil) }
+                    }
                 }
             }
         }
@@ -328,7 +345,7 @@ struct NextMealCard: View {
             Text(title)
                 .font(Theme.text(.subheadline, .bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(prominent ? Theme.onAccent : Theme.ink)
                 .background(prominent ? Theme.accent : Theme.line, in: Capsule())

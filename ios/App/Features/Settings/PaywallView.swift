@@ -288,7 +288,7 @@ struct PaywallView: View {
                 }
                 Divider().padding(.leading, 50)
                 // Code promo App Store (spec 028), saisi dans la feuille d'Apple.
-                actionRow("J'ai un code", symbol: "ticket", id: "paywallCode") { redeemingStoreCode = true }
+                actionRow("Code promo App Store", symbol: "ticket", id: "paywallCode") { redeemingStoreCode = true }
             }
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             if let restoreMessage {
@@ -338,8 +338,8 @@ struct PaywallView: View {
                     LegalText(title: "Conditions", text: LegalTexts.terms)
                 }
                 Text(verbatim: "·")
-                NavigationLink("Confidentialité") {
-                    LegalText(title: "Confidentialité", text: LegalTexts.privacy)
+                NavigationLink("Politique de confidentialité") {
+                    LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
                 }
             }
             .font(Theme.text(.caption, .semibold))

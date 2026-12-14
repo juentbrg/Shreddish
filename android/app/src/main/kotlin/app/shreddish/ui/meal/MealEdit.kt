@@ -66,7 +66,7 @@ import app.shreddish.ui.week.mealTypeLabel
  * dans Ciqual, quantités, étapes. Macros et coût recalculés sur l'appareil, sans IA.
  */
 @Composable
-fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<String>, title: String, save: (MealDTO) -> Unit, back: () -> Unit) {
+fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<String>, title: String, save: (MealDTO) -> Unit, back: () -> Unit, recipe: Boolean = false) {
     var draft by remember { mutableStateOf(meal) }
     var searching by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf<Int?>(null) }
@@ -84,7 +84,7 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
     }) {
         conflict?.let { AllergyWarningCard(it) }
         FormSection {
-            InlineField(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.nom_du_repas), Modifier.fillMaxWidth().testTag("editMealName"))
+            InlineField(draft.name, { draft = draft.copy(name = it) }, stringResource(if (recipe) R.string.nom_de_la_recette else R.string.nom_du_repas), Modifier.fillMaxWidth().testTag("editMealName"))
             RowDivider()
             PickerRow(stringResource(R.string.type), draft.type, MealType.entries, { mealTypeLabel(it) }) { draft = draft.copy(type = it) }
             RowDivider()
@@ -132,11 +132,11 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
         val total = resolved.first
         FormSection(stringResource(R.string.total_recalcule), if (!resolved.second) stringResource(R.string.un_ingredient_n_est_pas_reconnu_macros) else null) {
             FormRow(stringResource(R.string.calories), Modifier.testTag("editMealKcal")) { Text(Format.kcal(total.kcal), color = Theme.palette.ink) }
-            RowDivider()
-            Text(
-                stringResource(R.string.p_g_l_7a15, Format.kcal(total.kcal), Format.grams(total.proteinG), Format.grams(total.carbsG), Format.grams(total.fatG)),
-                style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            // Une ligne par macro : jamais les calories répétées sous la ligne « Calories » (comme iOS).
+            for ((label, grams) in listOf(R.string.proteines_3171 to total.proteinG, R.string.glucides_5e60 to total.carbsG, R.string.lipides_ad09 to total.fatG)) {
+                RowDivider()
+                FormRow(stringResource(label)) { Text(Format.grams(grams), color = Theme.palette.ink) }
+            }
             RowDivider()
             FormRow(stringResource(R.string.cout)) { Text(Format.cost(total.costEur), color = Theme.palette.ink) }
         }

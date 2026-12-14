@@ -204,7 +204,7 @@ fun NewWeekScreen(
         DayGrid(endShortcuts, lastDay, "endDay") { endDay = it.toEpochDay() }
         DateField(stringResource(R.string.autre_date), lastDay, chosen, chosen.plusDays(6)) { endDay = it.toEpochDay() }
         val period = if (dayCount == 1) stringResource(R.string.le_1_jour, Format.weekdayLong(chosen))
-        else stringResource(R.string.du_au_jours, Format.weekdayLong(chosen), Format.weekdayLong(lastDay), dayCount)
+        else androidx.compose.ui.res.pluralStringResource(R.plurals.du_au_jours, dayCount, Format.weekdayLong(chosen), Format.weekdayLong(lastDay), dayCount)
         val effect = when {
             replaced.isEmpty() -> stringResource(R.string.aucun_jour_prevu_remplace)
             replaced.size == 1 -> stringResource(R.string.t_1_jour_prevu_remplace_les_autres_restent)
@@ -345,10 +345,10 @@ private fun PlanStockCard(entries: List<app.shreddish.core.StockEntry>, openStoc
         Text(stringResource(R.string.ton_stock), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         Text(
             if (entries.isEmpty()) stringResource(R.string.ajoute_ce_que_tu_as_deja_chez)
-            else stringResource(R.string.articles_deja_chez_toi_environ_l_ia, entries.size, app.shreddish.ui.Format.cost(value)),
+            else androidx.compose.ui.res.pluralStringResource(R.plurals.articles_deja_chez_toi_environ_l_ia, entries.size, entries.size, app.shreddish.ui.Format.cost(value)),
             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
         )
-        app.shreddish.ui.PillButton(stringResource(R.string.gerer_mon_stock), Modifier.testTag("planManageStock"), prominent = false, onClick = openStock)
+        app.shreddish.ui.PillButton(stringResource(R.string.gerer_ton_stock), Modifier.testTag("planManageStock"), prominent = false, onClick = openStock)
     }
 }
 

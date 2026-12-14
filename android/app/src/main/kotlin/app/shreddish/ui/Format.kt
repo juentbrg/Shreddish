@@ -139,10 +139,16 @@ object Format {
     /** « lundi 30 nov. » (`Format.day` iOS). */
     fun day(day: LocalDate): String = date(day, "EEEEdMMM")
 
-    /** « Du lundi 30 nov. au dimanche 6 déc. » (`Format.range` iOS) : casse de la langue (« Tuesday » en anglais). */
-    @androidx.compose.runtime.Composable
-    fun range(start: LocalDate, end: LocalDate): String =
-        androidx.compose.ui.res.stringResource(app.shreddish.R.string.du_au, day(start), day(end))
+    /**
+     * Plage courte, règle unique des dates d'une semaine (`Format.shortRange` iOS, QA 2026-12-14) : « 12–18 déc. »,
+     * « 28 nov. – 4 déc. » (intervalle ICU de la langue). Le jour en toutes lettres reste pour les phrases.
+     */
+    fun shortRange(start: LocalDate, end: LocalDate): String {
+        val zone = java.time.ZoneId.systemDefault()
+        val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = end.atStartOfDay(zone).toInstant().toEpochMilli()
+        return android.icu.text.DateIntervalFormat.getInstance("dMMM", locale).format(android.icu.util.DateInterval(from, to))
+    }
 
     /** « 15 nov. », « Nov 15 », « 15. Nov. ». */
     fun shortDate(day: LocalDate): String = date(day, "dMMM")

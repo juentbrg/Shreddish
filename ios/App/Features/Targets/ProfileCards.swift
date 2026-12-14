@@ -32,6 +32,8 @@ struct WeightSummaryCard: View {
                 .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 52)
             Button("Peser", action: weighIn)
                 .buttonStyle(CompactButtonStyle())
+                .lineLimit(1)
+                .fixedSize()
                 .accessibilityIdentifier("weighIn")
         }
         .foregroundStyle(Theme.ink)
@@ -87,9 +89,12 @@ struct ProfileTile: View {
                 .background(colors.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityHidden(true)
             Text(title).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
             Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+        // Hauteur de la rangée : cartes d'une même ligne toujours égales, même en très grande taille.
+        .frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -108,32 +113,28 @@ struct CalculationLadder: View {
                 .font(Theme.text(.subheadline, .bold))
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 6)
-            row(Text("Métabolisme de base"), detail: "Mifflin-St Jeor", value: Format.number(breakdown.bmr, digits: 0))
+            // Lignes arrondies dont la somme tombe juste sur chaque total affiché (QA 2026-12-14).
+            let ladder = breakdown.ladder(targetKcal: targets.targetKcal, floorApplied: targets.floorApplied)
+            row(Text("Métabolisme de base"), detail: "Mifflin-St Jeor", value: Format.number(Double(ladder.bmr), digits: 0))
             if let daily = breakdown.dailyActivityFactor {
-                row(
-                    Text("Activité au quotidien"), detail: "× \(Format.number(daily, digits: 2))",
-                    value: Self.signed(breakdown.bmr * (daily - 1))
-                )
-                row(Text("Sport"), detail: String(localized: "moyenne par jour"), value: Self.signed(breakdown.exerciseKcalPerDay ?? 0))
+                row(Text("Activité au quotidien"), detail: "× \(Format.number(daily, digits: 2))", value: Self.signed(ladder.activity))
+                row(Text("Sport"), detail: String(localized: "moyenne par jour"), value: Self.signed(ladder.exercise ?? 0))
             } else {
                 row(
                     Text("Activité"), detail: "× \(Format.number(breakdown.activityFactor, digits: 3))",
-                    value: Self.signed(breakdown.bmr * (breakdown.activityFactor - 1))
+                    value: Self.signed(ladder.activity)
                 )
             }
-            if let calibration = breakdown.calibrationKcal, abs(calibration) >= 1 {
+            if let calibration = ladder.calibration {
                 row(Text("Ajusté par tes pesées"), detail: nil, value: Self.signed(calibration))
             }
-            row(Text("Dépense estimée"), detail: nil, value: Format.number(breakdown.tdee, digits: 0), strong: true)
-            // `adjustedKcal` vaut déjà le plancher quand il s'applique : objectif et plancher tirés de la dépense (comme
-            // Android), sinon l'objectif montrait l'écart au plancher et le plancher « +0 ».
-            let goalKcal = breakdown.tdee * breakdown.calorieAdjustment
+            row(Text("Dépense estimée"), detail: nil, value: Format.number(Double(ladder.tdee), digits: 0), strong: true)
             row(
                 Text(profile.goal.label), detail: Format.percent(breakdown.calorieAdjustment, signed: true),
-                value: Self.signed(goalKcal)
+                value: Self.signed(ladder.goal)
             )
-            if targets.floorApplied {
-                row(Text("Plancher de sécurité"), detail: nil, value: Self.signed(breakdown.floorKcal - (breakdown.tdee + goalKcal)))
+            if let floor = ladder.floor {
+                row(Text("Plancher de sécurité"), detail: nil, value: Self.signed(floor))
             }
             HStack {
                 Text("Ta cible").font(Theme.text(.subheadline, .bold))
@@ -177,8 +178,8 @@ struct CalculationLadder: View {
         }
     }
 
-    private static func signed(_ value: Double) -> String {
-        Format.signed(value)
+    private static func signed(_ value: Int) -> String {
+        Format.signed(Double(value))
     }
 }
 

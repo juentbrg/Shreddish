@@ -99,7 +99,7 @@ private fun HistoryCard(plan: PlanWithDays, today: LocalDate) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Format.range(plan.plan.startDay, plan.endDay), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+            Text(Format.shortRange(plan.plan.startDay, plan.endDay), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
             if (plan.plan.isCurrent && !plan.endDay.isBefore(today)) {
                 Text(
                     stringResource(if (plan.plan.startDay.isAfter(today)) R.string.a_venir_5ae4 else R.string.en_cours),

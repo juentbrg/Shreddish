@@ -92,7 +92,7 @@ struct CalibrationView: View {
             Toggle("Ajuster automatiquement chaque semaine", isOn: $profile.isAutoCalibrationOn)
             LabeledContent(
                 String(localized: "Ajustement actuel"),
-                value: "\(Format.signed(profile.tdeeAdjustmentKcal ?? 0)) kcal"
+                value: "\(Format.signed(profile.tdeeAdjustmentKcal ?? 0))\u{00A0}kcal"
             )
             .accessibilityIdentifier("currentAdjustment")
             if let last = profile.lastCalibrationAt {

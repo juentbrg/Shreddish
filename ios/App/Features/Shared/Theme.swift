@@ -365,29 +365,51 @@ struct ThemedSection<Content: View>: View {
     }
 }
 
-/// Fermeture d'une feuille de saisie à deux boutons : croix (iOS 26), la place reste au titre même long (« Régénérer la
-/// journée », « Nouvelle personne »). Libellé « Annuler » gardé pour VoiceOver et les tests.
+/// Barre des feuilles, règle unique (QA 2026-12-14) : « Annuler » (saisie) ou « Fermer » (consultation) en texte à
+/// gauche, titre centré (`sheetTitle`, réduit plutôt que coupé), action en texte à droite (`SheetConfirmLabel`).
 struct SheetCancelButton: View {
+    var title: LocalizedStringKey = "Annuler"
     let action: () -> Void
 
     var body: some View {
-        Button(role: .cancel, action: action) {
-            Label("Annuler", systemImage: "xmark")
-                .labelStyle(.iconOnly)
-        }
+        Button(title, role: .cancel, action: action)
     }
 }
 
-/// Validation d'une feuille de saisie : coche couleur de l'app (grise si désactivée) ; libellé lu par VoiceOver.
+/// Validation d'une feuille de saisie : texte en gras couleur de l'app (gris si désactivé).
 struct SheetConfirmLabel: View {
     let title: LocalizedStringKey
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Label(title, systemImage: "checkmark")
-            .labelStyle(.iconOnly)
-            .fontWeight(.bold)
+        Text(title)
+            .fontWeight(.semibold)
             .foregroundStyle(isEnabled ? Theme.accent : Theme.muted)
+    }
+}
+
+extension View {
+    /// Titre d'une feuille entre deux boutons texte : une ligne, réduite si besoin (« Ajouter au stock » entier).
+    func sheetTitle(_ title: LocalizedStringKey) -> some View {
+        navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
+    }
+
+    func sheetTitle(_ title: String) -> some View {
+        navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
+    }
+}
+
+private struct SheetTitle: ToolbarContent {
+    let text: Text
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            text
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
@@ -406,21 +428,31 @@ struct EmptyLabel: View {
 }
 
 /// Choix en segments quand tous les libellés tiennent en entier, sinon menu : jamais de segment tronqué
-/// (« Abwechs… » en allemand, filtres en anglais, grande police).
+/// (« Abwechs… » en allemand, filtres en anglais, grande police). Tailles d'accessibilité : menu, car le contrôle
+/// segmenté ne grossit pas avec Dynamic Type.
 struct FittingPicker<Selection: Hashable, Content: View>: View {
     let title: LocalizedStringKey
     @Binding var selection: Selection
     @ViewBuilder let content: () -> Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            Picker(title, selection: $selection, content: content)
-                .pickerStyle(.segmented)
-            Picker(title, selection: $selection, content: content)
-                .pickerStyle(.menu)
-                .tint(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        if typeSize.isAccessibilitySize {
+            menu
+        } else {
+            ViewThatFits(in: .horizontal) {
+                Picker(title, selection: $selection, content: content)
+                    .pickerStyle(.segmented)
+                menu
+            }
         }
+    }
+
+    private var menu: some View {
+        Picker(title, selection: $selection, content: content)
+            .pickerStyle(.menu)
+            .tint(Theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

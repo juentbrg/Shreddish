@@ -173,7 +173,9 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         app.tab("Journal").tap()
         app.buttons["weeklySummary"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["adherence"].waitForExistence(timeout: 3))
+        // Semaine qui commence : aucun jour terminé, état vide à la place de l'anneau d'adhérence.
+        XCTAssertTrue(app.descendants(matching: .any)["weeklySummaryEmpty"].waitForExistence(timeout: 3)
+            || app.descendants(matching: .any)["adherence"].exists)
         Self.saveScreenshot(app, name: "weekly-summary")
         app.back()
         app.tab("Semaine").tap()
@@ -581,13 +583,24 @@ extension OnboardingUITests {
         XCTAssertEqual(confirm.label, "Trouver une idée")
         Self.saveScreenshot(app, name: "replace-confirm")
         confirm.tap()
-        let undo = app.buttons["undoReplacement"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 15))
+        let undo = Self.undoInNewMealDetail(app, timeout: 15)
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.exists)
         Self.saveScreenshot(app, name: "replace-undo")
         undo.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["undoReplacement"].exists)
+    }
+
+    /// Bouton « Remettre l'ancien repas » de la fiche du nouveau repas, ouverte juste après le remplacement : pendant
+    /// l'ouverture, la carte de la journée et celle de la fiche existent ensemble, on attend qu'il n'en reste qu'une.
+    private static func undoInNewMealDetail(_ app: XCUIApplication, timeout: TimeInterval) -> XCUIElement {
+        let undo = app.buttons.matching(identifier: "undoReplacement")
+        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: timeout))
+        let single = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: undo)
+        XCTAssertEqual(XCTWaiter().wait(for: [single], timeout: 5), .completed)
+        _ = app.buttons["replaceMeal"].waitForExistence(timeout: 5)
+        Thread.sleep(forTimeInterval: 0.5)
+        return undo.firstMatch
     }
 
     /// « Une envie particulière ? » : recette enregistrée placée sans IA, puis l'ancien repas remis (spec 014, FR-1410).
@@ -614,13 +627,12 @@ extension OnboardingUITests {
         XCTAssertTrue(recipe.waitForExistence(timeout: 5))
         Self.saveScreenshot(app, name: "replace-saved-recipe")
         recipe.tap()
-        let undo = app.buttons["undoReplacement"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        let undo = Self.undoInNewMealDetail(app, timeout: 10)
         undo.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
     }
 
-    /// « Gérer mon stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
+    /// « Ton stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
     func testManageStockAddsAnEstimatedItem() {
         let app = launch()
         onboard(app)

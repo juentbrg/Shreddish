@@ -67,7 +67,7 @@ struct SubscriptionSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("restoreSubscription")
-                Button("J'ai un code", systemImage: "ticket") { redeeming = true }
+                Button("Code promo App Store", systemImage: "ticket") { redeeming = true }
                     .accessibilityIdentifier("redeemCode")
             } footer: {
                 if let restoreMessage {

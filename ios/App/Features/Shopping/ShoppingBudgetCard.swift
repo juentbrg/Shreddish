@@ -14,7 +14,7 @@ struct ShoppingBudgetCard: View {
         let cost = summary.weekCostEur
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Ticket estimé").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
+                Text("Courses estimées").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
                 Spacer()
                 if let preferences { badge(cost: summary.checkoutEur, stock: summary.keptEur, preferences: preferences) }
             }
@@ -31,7 +31,7 @@ struct ShoppingBudgetCard: View {
                 // Légende de la barre : plein, ce que l'on mange cette semaine ; clair, le stock pour la suite.
                 if summary.keptEur >= 0.5 {
                     let fill = BudgetBar.fill(summary: summary, preferences: preferences, days: days)
-                    let eaten = legend(fill, String(localized: "\(Format.cost(cost)) mangés cette semaine"))
+                    let eaten = legend(fill, String(localized: "\(Format.cost(cost)) pour les repas de la semaine"))
                     let stock = legend(fill.opacity(0.45), String(localized: "\(Format.cost(summary.keptEur)) en réserve pour la suite"))
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline, spacing: 12) { eaten; stock }
@@ -45,7 +45,7 @@ struct ShoppingBudgetCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     markerLegend(zone: nil, tick: Theme.ink, String(localized: "Budget \(Format.money(preferences.budget(days: days), whole: true))"))
                     let ceiling = Format.money(preferences.budgetCeiling(days: days), whole: true)
-                    markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Tolérance jusqu'à \(ceiling)"))
+                    markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
                 }
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
@@ -165,7 +165,7 @@ struct BudgetStatus {
         } else if overCeiling {
             String(localized: "\(Format.money(cost - ceiling)) au-dessus du plafond")
         } else {
-            String(localized: "Dans la tolérance")
+            String(localized: "Sous le plafond")
         }
     }
 

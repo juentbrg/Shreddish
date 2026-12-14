@@ -687,7 +687,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             if (offTarget > 0) add(context.resources.getQuantityString(R.plurals.jours_a_plus_de_10_de_ta, offTarget, offTarget))
             if (unverified > 0) add(context.resources.getQuantityString(R.plurals.repas_aux_macros_estimees_par_l_ia, unverified, unverified))
             overCeiling?.let { (cost, limit) -> add(context.getString(R.string.courses_estimees_a_au_dessus_du_plafond_0c4c, Format.cost(cost), Format.cost(limit))) }
-                ?: overBudget?.let { (cost, budget) -> add(context.getString(R.string.courses_estimees_a_pour_de_budget_dans, Format.cost(cost), Format.cost(budget))) }
+                ?: overBudget?.let { (cost, budget) -> add(context.getString(R.string.courses_estimees_a_pour_de_budget_sous, Format.cost(cost), Format.cost(budget))) }
                 ?: stockOver?.let { add(context.getString(R.string.courses_estimees_a_dont_de_reserve_pour, Format.cost(it.costEur), Format.cost(it.stockEur), Format.cost(it.ceilingEur))) }
             if (ValidationIssue.BatchCookingSkipped in warnings) add(context.getString(R.string.pas_de_batch_cooking_cette_semaine_planning))
         }
@@ -736,17 +736,18 @@ class AppModel(private val context: Context, private val database: ShreddishData
     )
 
     /** Remplace un repas par une alternative proche en kcal (US3) ; l'ancien peut être remis. */
-    fun replaceMeal(mealId: Long, cravings: List<app.shreddish.core.Craving> = emptyList()) {
+    /** [opened] : remplacement demandé depuis la fiche du repas, reçoit le nouveau repas pour ouvrir sa fiche (comme iOS). */
+    fun replaceMeal(mealId: Long, cravings: List<app.shreddish.core.Craving> = emptyList(), opened: ((Long) -> Unit)? = null) {
         scope.launch {
             val plan = store.active().firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == mealId } } } ?: return@launch
             val day = plan.days.first { d -> d.meals.any { it.id == mealId } }
-            replaceMealNow(plan, day, day.meals.first { it.id == mealId }, context.getString(R.string.recherche_d_une_alternative), trackUndo = true, cravings)
+            replaceMealNow(plan, day, day.meals.first { it.id == mealId }, context.getString(R.string.recherche_d_une_alternative), trackUndo = true, cravings, opened)
         }
     }
 
     private suspend fun replaceMealNow(
         plan: app.shreddish.data.PlanWithDays, day: app.shreddish.data.DayWithMeals, meal: app.shreddish.data.MealEntity, message: String, trackUndo: Boolean,
-        cravings: List<app.shreddish.core.Craving> = emptyList(),
+        cravings: List<app.shreddish.core.Craving> = emptyList(), opened: ((Long) -> Unit)? = null,
     ): Outcome {
         var replaced: ReplacedMeal? = null
         val queued = PendingAIAction.ReplaceMeal(plan.plan.id, day.day.dayKey, meal.order, meal.name, cravings.map { it.raw })
@@ -756,6 +757,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             warnings
         }
         if (trackUndo) replaced?.let { r -> _state.update { it.copy(undoable = r) } }
+        replaced?.let { opened?.invoke(it.replacementId) }
         return outcome
     }
 
@@ -795,7 +797,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
     }
 
     /** Recette sauvegardée à la place d'un repas (« Une envie particulière ? »), sans IA ; annulable comme un remplacement. */
-    fun placeRecipe(mealId: Long, recipeId: String) {
+    fun placeRecipe(mealId: Long, recipeId: String, opened: ((Long) -> Unit)? = null) {
         if (_state.value.isBusy) return
         scope.launch {
             val plan = store.active().firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == mealId } } } ?: return@launch
@@ -811,6 +813,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 val newId = store.replaceMeal(meal.id, result.meal) ?: return@launch
                 val replaced = ReplacedMeal(day.day.id, newId, meal.dto, meal.statusRaw, meal.eatenFraction, meal.statusChangedAtMillis)
                 _state.update { AIState(warnings = result.warnings, undoable = replaced) }
+                opened?.invoke(newId)
                 // Étapes à réécrire si les quantités ont trop changé (au retour du réseau sinon).
                 recipes.fillMissing()
             } catch (e: AIError) {

@@ -92,6 +92,7 @@ import app.shreddish.data.ShoppingStore
 import app.shreddish.data.ShoppingValidationEntity
 import app.shreddish.data.SmartBuyChoiceEntity
 import app.shreddish.ui.Format
+import app.shreddish.ui.FoodNames
 import app.shreddish.ui.InlineField
 import app.shreddish.ui.PillButton
 import app.shreddish.ui.journal.Bar
@@ -145,7 +146,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     val revision by app.shreddish.data.PlanHackStore.revision.collectAsState()
     val hacks = remember(plan?.plan?.id, revision) { plan?.let { app.shreddish.data.PlanHackStore.uses(it.plan.id) } ?: emptyMap() }
     val accepted = app.shreddish.core.PlanHacks.accepted(hacks)
-    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.ma_liste), actions = {
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.courses), actions = {
         if (plan != null && items.any { !it.isChecked && it.totalQuantity > 0 }) {
             val text = exportText(plan, items, accepted)
             app.shreddish.ui.CircleButton(Icons.Outlined.IosShare, stringResource(R.string.partager_la_liste), Modifier.testTag("shareShoppingList")) {
@@ -242,7 +243,7 @@ private fun exportText(plan: PlanWithDays, items: List<ShoppingItemEntity>, acce
     val title = stringResource(R.string.courses_du_au, Format.shortDate(plan.plan.startDay), Format.shortDate(plan.endDay))
     val blocks = items.filter { !it.isChecked && it.totalQuantity > 0 }.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex }).map { (aisle, group) ->
         // Ordre alphabétique de la langue (accents compris), comme `localizedStandardCompare` iOS.
-        (listOf(aisleLabel(aisle)) + group.sortedWith(compareBy(collator) { it.name }).map { "• ${it.name} — ${packingText(it.packing(accepted), it.totalQuantity, it.unit)}" }).joinToString("\n")
+        (listOf(aisleLabel(aisle)) + group.sortedWith(compareBy(collator) { it.name }).map { "• ${FoodNames.label(it.name)} — ${packingText(it.packing(accepted), it.totalQuantity, it.unit)}" }).joinToString("\n")
     }
     return (listOf(title) + blocks).joinToString("\n\n")
 }
@@ -274,8 +275,8 @@ private fun WeekSwitcher(plans: List<PlanWithDays>, selected: PlanWithDays, toda
 private fun Subtitle(plan: PlanWithDays, count: Int) {
     var help by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val range = Format.range(plan.plan.startDay, plan.endDay)
-        Text(stringResource(R.string.articles_prix_moyens, range, count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+        val range = Format.shortRange(plan.plan.startDay, plan.endDay)
+        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.articles_prix_moyens, count, range, count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
         IconButton(onClick = { help = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.comment_sont_calcules_les_prix), tint = Theme.palette.muted) }
     }
     if (help) AlertDialog(
@@ -293,7 +294,7 @@ private data class Progress(val remaining: Double, val checked: Int, val total: 
 private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, progress: Progress?) {
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ticket_estime), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+            Text(stringResource(R.string.courses_estimees), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             preferences?.let { BudgetBadge(summary.checkoutEur, it, days, summary.keptEur) }
         }
         app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
@@ -304,14 +305,14 @@ private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?
             if (summary.keptEur >= 0.5) {
                 val fill = budgetFill(summary, p, days)
                 androidx.compose.foundation.layout.FlowRow(Modifier.testTag("budgetLegendStock"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Legend(fill, stringResource(R.string.manges_cette_semaine, Format.cost(summary.weekCostEur)))
+                    Legend(fill, stringResource(R.string.pour_les_repas_de_la_semaine, Format.cost(summary.weekCostEur)))
                     Legend(fill.copy(alpha = 0.45f), stringResource(R.string.en_reserve_pour_la_suite, Format.cost(summary.keptEur)))
                 }
             }
             // Repères de la barre : trait du budget, zone de tolérance close par le trait du plafond (au moins 3:1, comme iOS).
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MarkerLegend(null, Theme.palette.ink, stringResource(R.string.budget_655f, Format.money(budget(p, days), whole = true)))
-                MarkerLegend(Theme.palette.wheat, Theme.palette.wheatInk, stringResource(R.string.tolerance_jusqu_a, Format.money(budget(p, days) * (1 + p.tolerance), whole = true)))
+                MarkerLegend(Theme.palette.wheat, Theme.palette.wheatInk, stringResource(R.string.plafond_c5cb, Format.money(budget(p, days) * (1 + p.tolerance), whole = true)))
             }
         }
         if (summary.wastedEur >= 0.5) Text(stringResource(R.string.dont_de_restes_a_finir_vite_paquets, Format.cost(summary.wastedEur)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.tomatoInk)
@@ -320,7 +321,7 @@ private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?
             Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.testTag("remainingCost")) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(if (it.checked == it.total) R.string.tout_est_coche else R.string.reste_a_acheter), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-                    Text(stringResource(R.string.sur_articles_coches, it.checked, it.total), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.sur_articles_coches, it.total, it.checked, it.total), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
                 }
                 Text(Format.cost(it.remaining), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink)
             }
@@ -369,7 +370,7 @@ private class BudgetState(franceCost: Double, preferences: PreferencesEntity, da
         stockOverCeiling -> stringResource(R.string.hors_reserve_dans_le_plafond)
         // Dépassement compté depuis le plafond, comme l'avertissement de la semaine : une seule référence.
         over -> stringResource(R.string.au_dessus_du_plafond, Format.money(cost - ceiling))
-        else -> stringResource(R.string.dans_la_tolerance)
+        else -> stringResource(R.string.sous_le_plafond)
     }
 }
 
@@ -492,7 +493,7 @@ private fun StockButton(count: Int, modifier: Modifier = Modifier, open: () -> U
             Icon(Icons.Outlined.Inventory2, null, tint = Theme.palette.success, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.mon_stock), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+            Text(stringResource(R.string.ton_stock), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
             Text(
                 when (count) {
                     0 -> stringResource(R.string.ajoute_ce_que_tu_as_deja_il)
@@ -562,14 +563,14 @@ private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddi
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)
+                    Text(FoodNames.label(item.name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)
                     Text(if (item.totalQuantity > 0) Format.cost(item.costEur) else stringResource(R.string.deja_chez_toi), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink)
                 }
                 if (item.totalQuantity > 0) Text(packingText(packing, item.totalQuantity, item.unit), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
                 if (smartBuy != null && item.totalQuantity > 0) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(14.dp))
-                        Text(if (replaces) stringResource(R.string.au_lieu_de, smartBuy.original.label, prepText(smartBuy)) else prepText(smartBuy), style = MaterialTheme.typography.labelSmall, color = Theme.palette.wheatInk)
+                        Text(if (replaces) stringResource(R.string.au_lieu_de, FoodNames.label(smartBuy.original.label), prepText(smartBuy)) else prepText(smartBuy), style = MaterialTheme.typography.labelSmall, color = Theme.palette.wheatInk)
                     }
                 }
                 if (packing.leftover >= (if (item.unit == MeasureUnit.PIECE) 1.0 else 10.0)) {
@@ -579,7 +580,7 @@ private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddi
                         when {
                             !packing.perishable -> stringResource(R.string.reste_pour_la_suite, rest)
                             packing.keepsDays <= 1 -> stringResource(R.string.reste_a_finir_le_lendemain_de_son, rest)
-                            else -> stringResource(R.string.reste_se_garde_jours, rest, packing.keepsDays)
+                            else -> androidx.compose.ui.res.pluralStringResource(R.plurals.reste_se_garde_jours, packing.keepsDays, rest, packing.keepsDays)
                         },
                         style = MaterialTheme.typography.labelSmall, color = if (packing.perishable) Theme.palette.tomato else Theme.palette.muted,
                     )
@@ -588,7 +589,7 @@ private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddi
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.ne_plus_jamais_proposer), color = Theme.palette.tomatoInk) }, onClick = { menu = false; ban(smartBuy?.original?.label ?: item.name) })
-            smartBuy?.takeIf { replaces }?.let { s -> DropdownMenuItem(text = { Text(stringResource(R.string.revenir_a, s.original.label)) }, onClick = { menu = false; revert(s) }) }
+            smartBuy?.takeIf { replaces }?.let { s -> DropdownMenuItem(text = { Text(stringResource(R.string.revenir_a, FoodNames.label(s.original.label))) }, onClick = { menu = false; revert(s) }) }
         }
     }
 }
@@ -601,7 +602,7 @@ private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolea
             Icon(Icons.Outlined.AutoAwesome, null, tint = Theme.palette.wheatInk, modifier = Modifier.size(16.dp))
             Text(stringResource(R.string.astuce_pour_payer_moins_cher), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
         }
-        Text(stringResource(R.string.prends_plutot, smartBuy.original.label, smartBuy.product.label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+        Text(stringResource(R.string.prends_plutot, FoodNames.label(smartBuy.original.label), FoodNames.label(smartBuy.product.label)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         Text(stringResource(R.string.environ_le_kg_une_fois_prepare_au, Format.money(level.local(smartBuy.perKg)), Format.money(level.local(smartBuy.originalPerKg)), prepText(smartBuy)), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { PillButton(stringResource(R.string.oui_je_prends), Modifier.testTag("acceptSmartBuy")) { decide(true) } }

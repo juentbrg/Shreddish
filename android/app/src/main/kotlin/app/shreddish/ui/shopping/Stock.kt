@@ -86,7 +86,7 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
     val state by produceState<StockState?>(null, revision) { value = actions.load() }
     var editing by remember { mutableStateOf<StockEntry?>(null) }
     var adding by remember { mutableStateOf(false) }
-    PushedScreen(stringResource(R.string.gerer_mon_stock), back) {
+    PushedScreen(stringResource(R.string.ton_stock), back) {
         val s = state ?: return@PushedScreen
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SummaryCard(s)
@@ -180,7 +180,7 @@ private fun StockRow(entry: StockEntry, state: StockState, edit: (() -> Unit)?, 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 52.dp).clickable(enabled = edit != null) { edit?.invoke() }.padding(vertical = 6.dp).testTag("stockRow"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ManualStock.shelfName(entry.ingredient.name, entry.ingredient.aisle), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                Text(app.shreddish.ui.FoodNames.label(ManualStock.shelfName(entry.ingredient.name, entry.ingredient.aisle)), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                 Text(stringResource(if (manual == null) R.string.reste_de_tes_courses else R.string.ajoute_a_la_main), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -241,9 +241,12 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         if (packSize !in sizes(p, on)) packSize = sizes(p, on).last()
     }
     var fill by remember { mutableStateOf(1.0) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val typed = TextNormalizer.basic(query)
     val suggestions = if (typed.isEmpty()) emptyList() else PriceCatalog.shared.productsById.values
-        .map { it to TextNormalizer.basic(it.label) }.filter { it.second.contains(typed) }
+        // Nom français ou nom affiché (traduit) : la recherche marche dans la langue de l'app (iOS `StockView`).
+        .map { it to TextNormalizer.basic(app.shreddish.ui.FoodNames.label(context, it.label)) }
+        .filter { it.second.contains(typed) || TextNormalizer.basic(it.first.label).contains(typed) }
         .sortedWith(compareBy({ if (it.second.startsWith(typed)) 0 else 1 }, { it.second })).take(6).map { it.first }
     fun quantity(p: PurchaseProduct): Double? {
         if (!estimated) return Format.parseInput(exact)?.takeIf { it > 0 }
@@ -259,11 +262,11 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                 if (p == null) {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("stockProductField"), placeholder = { Text(stringResource(R.string.riz_lentilles_huile)) }, singleLine = true)
                     suggestions.forEach { candidate ->
-                        Text(candidate.label, Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
+                        Text(app.shreddish.ui.FoodNames.label(candidate.label), Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                        Text(app.shreddish.ui.FoodNames.label(p.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                         if (entry == null) TextButton(onClick = { product = null; query = "" }) { Text(stringResource(R.string.changer)) }
                     }
                     if (ManualStock.canFreeze(p)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

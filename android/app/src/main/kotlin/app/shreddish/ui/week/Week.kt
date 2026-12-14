@@ -172,7 +172,7 @@ fun WeekScreen(
                         )
                         shown?.let { plan ->
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.partager_ma_semaine)) },
+                                text = { Text(stringResource(R.string.partager)) },
                                 onClick = { menu = false; actions.share(plan) },
                                 modifier = Modifier.testTag("shareWeek"),
                             )
@@ -186,7 +186,7 @@ fun WeekScreen(
                     // Action destructive toujours en dernier.
                     if (active.isNotEmpty()) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.supprimer_ce_planning_3f7c), color = Theme.palette.tomatoInk) },
+                            text = { Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk) },
                             enabled = !busy && shown != null,
                             onClick = { menu = false; confirmDelete = true },
                             modifier = Modifier.testTag("deletePlan"),
@@ -252,7 +252,7 @@ private fun WeekNavigator(weeks: List<PlanWithDays>, selected: PlanWithDays, tod
                 stringResource(status), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                 color = if (selected.contains(today)) Theme.palette.accent else Theme.palette.muted, modifier = Modifier.testTag("weekStatus"),
             )
-            Text("${Format.shortDate(selected.plan.startDay)} → ${Format.shortDate(selected.endDay)}", style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
+            Text(Format.shortRange(selected.plan.startDay, selected.endDay), style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
         }
         if (index == weeks.lastIndex && planNext != null) {
             IconButton(
@@ -299,7 +299,7 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
         )
         if (hasKey) {
             Spacer(Modifier.height(20.dp))
-            PillButton(stringResource(R.string.planifier_ma_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
+            PillButton(stringResource(R.string.planifier_une_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
         }
     }
 }
@@ -407,7 +407,7 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
             stringResource(status), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
             color = if (plan.contains(today)) Theme.palette.accent else Theme.palette.muted, modifier = Modifier.testTag("weekStatus"),
         )
-        Text("${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}", style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
+        Text(Format.shortRange(plan.plan.startDay, plan.endDay), style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
     }
 }
 
@@ -635,7 +635,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
     val hackRevision by app.shreddish.data.PlanHackStore.revision.collectAsState()
     val budget by androidx.compose.runtime.produceState<WeekBudget?>(null, plan, hackRevision) { value = actions.budget(plan) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(stringResource(R.string.la_semaine), Format.range(plan.plan.startDay, plan.endDay))
+        SectionTitle(stringResource(R.string.la_semaine), Format.shortRange(plan.plan.startDay, plan.endDay))
         Card(padding = 16) {
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                 if (targets != null) {
@@ -645,7 +645,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                 }
                 budget?.let { b ->
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.ticket_estime), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                        Text(stringResource(R.string.courses_estimees), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         Text(Format.cost(b.summary.checkoutEur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, maxLines = 1)
                         app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size)
                         Spacer(Modifier.height(4.dp))
@@ -664,7 +664,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                         Text(stringResource(R.string.batch_cooking_31e9), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                         Text(sessions.map { session ->
                             val count = plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }
-                            stringResource(R.string.repas_3e8b, Format.capitalizedFirst(Format.weekdayShort(plan.plan.startDay.plusDays(session.dayOffset.toLong())).lowercase()), count)
+                            androidx.compose.ui.res.pluralStringResource(R.plurals.repas_3e8b, count, Format.capitalizedFirst(Format.weekdayShort(plan.plan.startDay.plusDays(session.dayOffset.toLong())).lowercase()), count)
                         }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
                     }
                 }

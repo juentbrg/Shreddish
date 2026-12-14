@@ -32,6 +32,19 @@ struct MealDetailView: View {
             carbsG: meal.carbsG, fatG: meal.fatG, ingredientCount: meal.ingredients.count,
             steps: meal.needsRecipe ? [] : meal.steps
         ) {
+            // Fiche ouverte après « Autre idée » : l'ancien repas peut être remis d'ici, comme depuis la semaine.
+            if let replaced = model.undoableReplacement, replaced.replacementID == meal.persistentModelID {
+                UndoReplacementCard(name: replaced.previous.name) {
+                    // Fiche fermée d'abord : ce repas est supprimé par l'annulation, jamais lu ensuite.
+                    dismiss()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        MealReplacement.undo(model: model, context: context)
+                    }
+                } dismiss: {
+                    model.undoableReplacement = nil
+                }
+            }
             if let conflict = AllergyGuard.conflict(in: meal.dto, preferences: allPreferences.first) {
                 AllergyWarning(conflict: conflict)
                     .padding(12)
@@ -63,9 +76,10 @@ struct MealDetailView: View {
                             Task {
                                 try? await Task.sleep(for: .milliseconds(450))
                                 dismiss()
+                                // Fiche du nouveau repas ouverte une fois prêt, plutôt qu'un retour à la semaine.
                                 MealReplacement.run(
-                                    meal: meal, profile: profile, preferences: preferences, cravings: cravings, model: model,
-                                    context: context
+                                    meal: meal, profile: profile, preferences: preferences, cravings: cravings,
+                                    showResult: true, model: model, context: context
                                 )
                             }
                         },
@@ -78,7 +92,8 @@ struct MealDetailView: View {
                                 dismiss()
                                 try? await Task.sleep(for: .milliseconds(450))
                                 MealReplacement.use(
-                                    recipe, for: meal, profile: profile, preferences: preferences, model: model, context: context
+                                    recipe, for: meal, profile: profile, preferences: preferences, showResult: true,
+                                    model: model, context: context
                                 )
                             }
                         }
@@ -143,11 +158,10 @@ struct MealDetailView: View {
     @ViewBuilder private var ingredients: some View {
         let portions = Household.portions(members)
         if !members.isEmpty {
-            Picker("Quantités", selection: $forHousehold) {
+            FittingPicker(title: "Quantités", selection: $forHousehold) {
                 Text("Ma portion").tag(false)
                 Text("Foyer · \(Format.portion(portions))").tag(true)
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal, 20)
             .accessibilityIdentifier("householdQuantities")
         }

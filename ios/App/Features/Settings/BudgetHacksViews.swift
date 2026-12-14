@@ -10,7 +10,7 @@ enum HackText {
         case "porc filet mignon": String(localized: "Rôti de porc à dégraisser")
         case "gluten ble": String(localized: "Seitan maison")
         case "soja texture": String(localized: "Soja texturé")
-        default: hack.label
+        default: FoodNames.label(hack.label)
         }
     }
 
@@ -24,7 +24,7 @@ enum HackText {
             let price = Format.money(level.local(smartBuy.perKg))
             let before = Format.money(level.local(smartBuy.originalPerKg))
             return String(localized: """
-                Au lieu de : \(smartBuy.original.label). Environ \(price) le kg une fois préparé, au lieu de \(before).
+                Au lieu de : \(FoodNames.label(smartBuy.original.label)). Environ \(price) le kg une fois préparé, au lieu de \(before).
                 """)
                 + " " + SmartBuyText.prep(smartBuy)
         case .homemade:

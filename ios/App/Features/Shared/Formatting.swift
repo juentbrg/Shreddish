@@ -172,12 +172,17 @@ enum Format {
         return calendar
     }
 
-    /// « Du mercredi 11 nov. au mardi 17 nov. »
-    static func range(_ plan: WeeklyPlan, calendar: Calendar) -> String {
-        // Casse de la langue : « mardi » en français, « Tuesday » en anglais (jamais tout en minuscules).
-        let start = day(plan.startDay, calendar: calendar, inSentence: true)
-        let end = day(plan.endDay, calendar: calendar, inSentence: true)
-        return String(localized: "Du \(start) au \(end)")
+    /// Plage courte, règle unique des dates d'une semaine (QA 2026-12-14) : « 12–18 déc. », « 28 nov. – 4 déc. »,
+    /// « Dec 12 – 18 » (intervalle de la langue). Le jour en toutes lettres reste pour les phrases.
+    static func shortRange(_ start: LocalDay, _ end: LocalDay) -> String {
+        let calendar = frenchCalendar
+        let style = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            .day().month(.abbreviated)
+        return (start.startDate(calendar: calendar)..<end.startDate(calendar: calendar)).formatted(style)
+    }
+
+    static func shortRange(_ plan: WeeklyPlan) -> String {
+        shortRange(plan.startDay, plan.endDay)
     }
 
     /// Part d'un repas mangé : « Mangé en entier », « Mangé aux ¾ ».

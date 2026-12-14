@@ -46,7 +46,7 @@ struct RegenerateDaySheet: View {
                 }
             }
             .paperBackground()
-            .navigationTitle("Régénérer la journée")
+            .sheetTitle("Régénérer la journée")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -146,7 +146,10 @@ struct BodyProgressView: View {
             }
         } footer: {
             ListFooter {
-                Text("Privées : gardées sur ton iPhone, jamais envoyées à l'IA. Même lumière et même pose à chaque fois.")
+                Text("""
+                    Privées : gardées sur ton iPhone (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
+                    l'IA. Même lumière et même pose à chaque fois.
+                    """)
             }
         }
     }
@@ -222,8 +225,10 @@ private struct MeasurementEditView: View {
                 }
             }
             .themedList()
-            .navigationTitle("Mensurations")
+            .sheetTitle("Mensurations")
             .navigationBarTitleDisplayMode(.inline)
+            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
+            .presentationDetents([.medium, .large])
             .keyboardDoneButton()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }

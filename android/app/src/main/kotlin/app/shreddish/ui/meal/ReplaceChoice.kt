@@ -162,7 +162,7 @@ fun cravingLabel(craving: Craving): String = stringResource(
         Craving.VEGETARIAN -> R.string.vegetarien
         Craving.LEGUMES -> R.string.legumineuses
         Craving.CHEESE -> R.string.fromage
-        Craving.SWEET -> R.string.sucre
+        Craving.SWEET -> R.string.sucre_29be
         Craving.ASIAN -> R.string.asiatique
         Craving.ITALIAN -> R.string.italien
         Craving.MEXICAN -> R.string.mexicain

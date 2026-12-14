@@ -83,6 +83,10 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
     fin de la période). Aucune date de renouvellement calculée. Réglages : « Essai en cours » ou « Actif »,
     comme iOS. À reprendre quand l'app lira l'état d'abonnement vérifié par le serveur.
 - Code-barres : CameraX + ML Kit (lecture sur l'appareil, rien d'envoyé hors Open Food Facts).
+  - 2026-12-14 : le code utilise le lecteur Google Play services (`GmsBarcodeScanning`, ML Kit
+    `code-scanner`, `ui/journal/QuickAdd.kt`) et non CameraX : écran de visée fourni par Google Play
+    services, sans permission caméra dans l'app ; lecture toujours sur l'appareil, seul le code lu part vers
+    Open Food Facts. Demande Google Play services sur l'appareil (module téléchargé au premier usage).
 - Rappels : notifications locales planifiées (AlarmManager exact si autorisé, sinon WorkManager), canal par
   type de rappel, actions « Mangé » comme sur iOS.
   - 2026-12-08 (FR-1611) : rappel de repas avec « Mangé » et « Sauté » : repas mis à jour sans ouvrir l'app,

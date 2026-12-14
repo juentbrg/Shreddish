@@ -1,5 +1,7 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.material.icons.outlined.BarChart
+
 import app.shreddish.ui.cascadeIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -63,7 +65,15 @@ fun WeeklySummaryScreen(plan: PlanWithDays, today: LocalDate, back: () -> Unit) 
     val summary = WeeklySummary.of(plan.days, today)
     val targets = plan.plan.targets
     PushedScreen(stringResource(R.string.bilan_de_la_semaine), back, inline = true) {
-        Row(Modifier.cascadeIn(0).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Aucun jour terminé : état vide lisible plutôt qu'un anneau « – » (`WeeklySummaryView` iOS, QA 2026-12-14).
+        if (summary.adherenceRate == null) Column(
+            Modifier.cascadeIn(0).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp).testTag("weeklySummaryEmpty"),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.BarChart, null, Modifier.size(44.dp), tint = Theme.palette.accent)
+            Text(stringResource(R.string.bilan_a_venir), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+            Text(stringResource(R.string.aucun_jour_termine_le_jour_compte_a), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        } else Row(Modifier.cascadeIn(0).fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
             val success = Theme.palette.success
             val line = Theme.palette.line
             Box(Modifier.size(104.dp).testTag("adherence"), contentAlignment = Alignment.Center) {
@@ -77,7 +87,7 @@ fun WeeklySummaryScreen(plan: PlanWithDays, today: LocalDate, back: () -> Unit) 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.adherence), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                 if (summary.adherenceRate != null) {
-                    Text(stringResource(R.string.repas_manges_sur, summary.eatenCount, summary.plannedCount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.repas_manges_sur, summary.eatenCount, summary.eatenCount, summary.plannedCount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                     Text(
                         if (summary.elapsedDays > 1) stringResource(R.string.jours_comptes, summary.elapsedDays) else stringResource(R.string.jour_compte, summary.elapsedDays),
                         style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
@@ -121,9 +131,9 @@ private fun DailyChart(days: List<DayWithMeals>, targetKcal: Double, today: Loca
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(contentAlignment = Alignment.BottomCenter) {
                             Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * planned / top).dp).border(2.dp, plannedStroke(), RoundedCornerShape(7.dp)))
-                            if (actual > 0) Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * actual / top).dp).background(if (isToday) Theme.palette.accent else Theme.palette.success, RoundedCornerShape(7.dp)))
+                            if (actual > 0) Box(Modifier.fillMaxWidth().height(maxOf(8.0, barHeight * actual / top).dp).background(Theme.palette.success, RoundedCornerShape(7.dp)))
                         }
-                        Text(Format.weekdayShort(day.day.day).take(1), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (isToday) Theme.palette.accent else Theme.palette.muted)
+                        Text(Format.weekdayShort(day.day.day), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (isToday) Theme.palette.accent else Theme.palette.muted)
                     }
                 }
             }

@@ -5,6 +5,7 @@ import SwiftUI
 /// Profil : pesée du jour, cibles kcal et macros, détail du calcul (US1, US6, FR-002 à FR-005).
 struct TargetsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query var profiles: [Profile]
     @State private var path = NavigationPath()
 
@@ -32,13 +33,14 @@ struct TargetsView: View {
                     .accessibilityIdentifier("settings")
                 }
             }
-            .navigationDestination(for: WeighInRoute.self) { _ in ProfileEditView() }
+            // « Peser » et rappel de pesée : saisie de la pesée (suivi du poids), comme le bouton du suivi.
+            .navigationDestination(for: WeighInRoute.self) { _ in WeightView(focusEntry: true) }
             .onAppear(perform: openDeepLink)
             .onChange(of: model.deepLink) { openDeepLink() }
         }
     }
 
-    /// Rappel de pesée touché : « Modifier mon profil », où se trouve la pesée.
+    /// Rappel de pesée touché : saisie de la pesée.
     private func openDeepLink() {
         guard model.deepLink == .weighIn else { return }
         model.deepLink = nil
@@ -101,7 +103,9 @@ struct TargetsView: View {
 
     private func tiles(_ profile: Profile) -> some View {
         let age = profile.age(on: model.clock.now, calendar: model.clock.calendar)
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+        // Très grandes tailles : une colonne, sinon « Modifier » coupé en deux.
+        let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 320 : 150
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 10)], spacing: 10) {
             NavigationLink { ProfileEditView() } label: {
                 ProfileTile(
                     title: "Modifier mon profil", detail: String(localized: "\(Format.number(profile.heightCm, digits: 0)) cm · \(age) ans"),
@@ -177,10 +181,15 @@ struct ProfileEditView: View {
                 }
                 ProfileFormView(draft: binding, clock: model.clock)
                 Section {
+                    // Action principale de l'écran : bouton plein (pas une ligne de liste).
                     Button("Enregistrer") {
                         binding.wrappedValue.apply(to: profile)
                         dismiss()
                     }
+                    .buttonStyle(PillButtonStyle())
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("saveProfile")
                     .disabled(
                         binding.wrappedValue.input(clock: model.clock) == nil
                             || binding.wrappedValue.validationMessage(clock: model.clock) != nil

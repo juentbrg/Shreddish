@@ -143,7 +143,7 @@ private struct MemberExtraForm: View {
                 }
             }
             .themedList()
-            .navigationTitle("Écart")
+            .sheetTitle("Écart")
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {

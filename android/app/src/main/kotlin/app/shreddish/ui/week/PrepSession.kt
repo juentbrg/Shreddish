@@ -283,7 +283,7 @@ fun PrepSessionBanner(session: PrepSessionDTO, meals: Int, isToday: Boolean, ope
         Column(Modifier.weight(1f)) {
             Text(stringResource(if (isToday) R.string.batch_cooking_aujourd_hui else R.string.batch_cooking_ce_jour), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
             Text(session.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-            Text(stringResource(R.string.repas_prepares_7af4, meals, Format.shortDuration(session.displayDuration)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.repas_prepares_7af4, meals, meals, Format.shortDuration(session.displayDuration)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
     }
 }

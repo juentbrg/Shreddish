@@ -45,7 +45,7 @@ struct ShoppingListView: View {
                     .paperBackground()
                 }
             }
-            .navigationTitle("Ma liste")
+            .navigationTitle("Courses")
             .toolbar {
                 if let plan = shownPlan, !ShoppingExport.toBuy(plan).isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -226,7 +226,7 @@ struct ShoppingListView: View {
     private func subtitle(_ plan: WeeklyPlan, count: Int) -> some View {
         HStack(spacing: 6) {
             // Nombre et « articles » insécables : jamais « 7 / articles » sur deux lignes.
-            Text("\(Format.range(plan, calendar: model.clock.calendar)) · \(count)\u{00A0}articles · prix moyens")
+            Text("\(Format.shortRange(plan)) · \(count)\u{00A0}articles · prix moyens")
                 .font(Theme.text(.subheadline))
                 .foregroundStyle(Theme.muted)
             Button {
@@ -301,7 +301,7 @@ private struct ShoppingStatus: View {
 }
 
 /// Accès au stock (FR-2722, FR-2725) : ce qu'on a déjà, déduit de la liste. Bouton bien visible plutôt qu'une icône
-/// dans la barre ; le détail vit sur l'écran « Gérer mon stock ».
+/// dans la barre ; le détail vit sur l'écran « Ton stock ».
 private struct StockButton: View {
     let plan: WeeklyPlan?
     let count: Int
@@ -317,7 +317,7 @@ private struct StockButton: View {
                     .frame(width: 40, height: 40)
                     .background(Theme.successSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Mon stock")
+                    Text("Ton stock")
                         .font(Theme.text(.body, .semibold))
                         .foregroundStyle(Theme.ink)
                     Text(detail)
@@ -406,7 +406,7 @@ struct ShoppingRow: View {
 
     var body: some View {
         let smartBuy = smartBuy
-        let name = item.name
+        let name = FoodNames.label(item.name)
         let banned = smartBuy?.original.label ?? item.name
         Button(action: toggle) {
             HStack(spacing: 12) {
@@ -465,7 +465,7 @@ struct ShoppingRow: View {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(banned) }
             }
             if let smartBuy, replaces, let revert {
-                Button("Revenir à : \(smartBuy.original.label)", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
+                Button("Revenir à : \(FoodNames.label(smartBuy.original.label))", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
             }
         }
         .accessibilityAction(named: "Ne plus jamais proposer") { ban?(banned) }
@@ -506,7 +506,7 @@ private struct SmartBuyNote: View {
     var body: some View {
         Label {
             if replaces {
-                Text("Au lieu de : \(smartBuy.original.label). \(SmartBuyText.prep(smartBuy))")
+                Text("Au lieu de : \(FoodNames.label(smartBuy.original.label)). \(SmartBuyText.prep(smartBuy))")
             } else {
                 Text(SmartBuyText.prep(smartBuy))
             }
@@ -530,7 +530,7 @@ private struct SmartBuyOffer: View {
             Label("Astuce pour payer moins cher", systemImage: "sparkles")
                 .font(Theme.text(.caption, .bold))
                 .foregroundStyle(Theme.wheatInk)
-            Text("\(smartBuy.original.label) : prends plutôt « \(smartBuy.product.label) »")
+            Text("\(FoodNames.label(smartBuy.original.label)) : prends plutôt « \(FoodNames.label(smartBuy.product.label)) »")
                 .font(Theme.text(.headline, .bold))
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)

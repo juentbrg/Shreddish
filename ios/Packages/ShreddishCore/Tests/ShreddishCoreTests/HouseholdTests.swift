@@ -66,3 +66,32 @@ struct HouseholdTests {
         #expect(abs(extra - max(0, alone * 3 - bought)) < 0.01)
     }
 }
+
+/// Activité d'un membre sur l'échelle de l'onboarding (QA 2026-12-14).
+struct MemberActivityTests {
+    @Test func rawRoundTripAndLegacy() {
+        let value = MemberActivity(daily: .active, training: TrainingLoad(sessionsPerWeek: 5, minutesPerSession: 45, intensity: .light))
+        #expect(MemberActivity(raw: value.raw) == value)
+        #expect(MemberActivity(raw: "moderate") == nil)
+        let member = HouseholdMember(name: "Léa")
+        member.activityRaw = ActivityLevel.sedentary.rawValue
+        #expect(member.activity == MemberActivity(legacy: .sedentary))
+        member.activity = value
+        #expect(member.activityRaw == value.raw)
+    }
+
+    @Test func detailedActivityFeedsTheCalculator() throws {
+        let member = HouseholdMember(name: "Léa")
+        member.sexRaw = Sex.female.rawValue
+        member.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: .now)
+        member.heightCm = 165
+        member.weightKg = 60
+        member.goalRaw = Goal.recomp.rawValue
+        member.activity = MemberActivity(daily: .light, training: TrainingLoad(sessionsPerWeek: 0, minutesPerSession: 60, intensity: .moderate))
+        let calm = try #require(member.profileInput(on: .now, calendar: .current))
+        #expect(calm.dailyActivity == .light)
+        member.activity = MemberActivity(daily: .light, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 90, intensity: .intense))
+        let active = try #require(member.profileInput(on: .now, calendar: .current))
+        #expect(try NutritionCalculator.targets(for: active).targetKcal > NutritionCalculator.targets(for: calm).targetKcal)
+    }
+}

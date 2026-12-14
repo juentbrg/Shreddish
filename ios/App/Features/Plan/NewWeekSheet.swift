@@ -231,7 +231,7 @@ struct BudgetFloorNote: View {
     }
 }
 
-/// Stock proposé à l'IA avant de générer (spec 027, FR-2725) : nombre d'articles, valeur, lien vers « Gérer mon stock ».
+/// Stock proposé à l'IA avant de générer (spec 027, FR-2725) : nombre d'articles, valeur, lien vers « Ton stock ».
 private struct PlanStockCard: View {
     let entries: [StockEntry]
 
@@ -253,7 +253,7 @@ private struct PlanStockCard: View {
             NavigationLink {
                 StockView(plan: nil)
             } label: {
-                Label("Gérer mon stock", systemImage: "archivebox")
+                Label("Gérer ton stock", systemImage: "archivebox")
             }
             .buttonStyle(CompactButtonStyle(prominent: false))
             .accessibilityIdentifier("planManageStock")

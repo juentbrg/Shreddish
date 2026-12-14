@@ -13,7 +13,7 @@ enum ShoppingExport {
     }
 
     static func line(_ item: ShoppingItem) -> String {
-        "\(item.name) — \(Format.packing(item.packing, quantity: item.totalQuantity, unit: item.unit))"
+        "\(FoodNames.label(item.name)) — \(Format.packing(item.packing, quantity: item.totalQuantity, unit: item.unit))"
     }
 
     /// « Courses du 22 nov. au 28 nov. », puis un bloc par rayon.

@@ -419,7 +419,7 @@ final class AppModel {
         }
         if let overBudget {
             let cost = Format.cost(overBudget.cost)
-            return String(localized: "courses estimées à \(cost) pour \(Format.cost(overBudget.budget)) de budget (dans la tolérance)")
+            return String(localized: "courses estimées à \(cost) pour \(Format.cost(overBudget.budget)) de budget (sous le plafond)")
         }
         return nil
     }

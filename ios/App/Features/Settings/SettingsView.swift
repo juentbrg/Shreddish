@@ -51,7 +51,10 @@ struct SettingsView: View {
                 eraseButton
                     .cascadeIn(4)
                 Text([
-                    String(localized: "Estimations, pas un avis médical. Tes données restent sur cet iPhone. Seules tes cibles et tes préférences partent à OpenAI."),
+                    String(localized: """
+                        Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si \
+                        elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
+                        """),
                     FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
                 ].joined(separator: " "))
                     .font(Theme.text(.caption))

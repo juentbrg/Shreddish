@@ -70,7 +70,7 @@ private struct HistoryCard: View {
         let average = days.isEmpty ? 0 : days.map(\.plannedTotals.kcal).reduce(0, +) / Double(days.count)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Format.range(plan, calendar: .current))
+                Text(Format.shortRange(plan))
                     .font(Theme.display(18, .bold, relativeTo: .headline))
                     .foregroundStyle(Theme.ink)
                 Spacer()

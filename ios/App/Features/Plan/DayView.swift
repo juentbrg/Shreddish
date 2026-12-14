@@ -332,8 +332,10 @@ struct MealCard: View {
 /// Remplacement d'un repas, partagé entre la journée et le détail du repas.
 @MainActor
 enum MealReplacement {
+    /// `showResult` : remplacement demandé depuis la fiche du repas, la fiche du nouveau repas s'ouvre ensuite.
     static func run(
-        meal: Meal, profile: Profile?, preferences: Preferences?, cravings: [Craving] = [], model: AppModel, context: ModelContext
+        meal: Meal, profile: Profile?, preferences: Preferences?, cravings: [Craving] = [], showResult: Bool = false,
+        model: AppModel, context: ModelContext
     ) {
         guard let profile, let preferences, let day = meal.day else { return }
         let generator = model.generator
@@ -361,12 +363,14 @@ enum MealReplacement {
             // Nouveau repas au même rang, juste après le remplacement.
             previous.replacementID = day.meals.first { $0.order == order }?.persistentModelID
             model.undoableReplacement = previous
+            if showResult { open(MealRef(dayKey: day.dayKey, order: order), model: model) }
         }
     }
 
     /// Recette sauvegardée à la place du repas (« Une envie particulière ? »), sans IA ; annulable comme un remplacement.
     static func use(
-        _ recipe: SavedRecipe, for meal: Meal, profile: Profile?, preferences: Preferences?, model: AppModel, context: ModelContext
+        _ recipe: SavedRecipe, for meal: Meal, profile: Profile?, preferences: Preferences?, showResult: Bool = false,
+        model: AppModel, context: ModelContext
     ) {
         guard let profile, let preferences, !meal.isDeleted, let day = meal.day, !model.isBusy else { return }
         let order = meal.order
@@ -381,10 +385,19 @@ enum MealReplacement {
             model.warningMessage = AppModel.describe(warnings)
             previous.replacementID = day.meals.first { $0.order == order }?.persistentModelID
             model.undoableReplacement = previous
+            if showResult { open(MealRef(dayKey: day.dayKey, order: order), model: model) }
             // Étapes à réécrire si les quantités ont trop changé (au retour du réseau sinon).
             model.recipes.fillMissing(in: context)
         } catch {
             model.errorMessage = error.userMessage
+        }
+    }
+
+    /// Fiche du nouveau repas, une fois la fiche remplacée refermée (navigation finie : jamais deux en même temps).
+    private static func open(_ ref: MealRef, model: AppModel) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            model.deepLink = .meal(ref)
         }
     }
 

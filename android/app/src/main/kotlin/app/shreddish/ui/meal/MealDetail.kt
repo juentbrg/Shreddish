@@ -94,6 +94,8 @@ fun MealDetailScreen(
     allergies: List<String>, owned: List<String>, sessionTitle: String?, actions: MealActions, back: () -> Unit,
     /** « Autre idée de repas » : même règle que « Remplacer ce repas » (jour d'aujourd'hui ou à venir). */
     replaceable: Boolean = editable,
+    /** Fiche ouverte après « Autre idée » : l'ancien repas peut être remis d'ici, comme depuis la semaine (iOS). */
+    undoable: app.shreddish.ReplacedMeal? = null, undo: () -> Unit = {}, dismissUndo: () -> Unit = {},
 ) {
     val dto = meal.dto
     var confirmReplace by remember { mutableStateOf(false) }
@@ -124,6 +126,7 @@ fun MealDetailScreen(
             }
         },
         top = {
+            undoable?.takeIf { it.replacementId == meal.id }?.let { UndoReplacementCard(it.previous.name, undo, dismissUndo) }
             AllergyGuard.conflict(dto, allergies)?.let { AllergyWarningCard(it) }
             if (sessionTitle != null && actions.openSession != null) {
                 Row(

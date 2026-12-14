@@ -66,7 +66,7 @@ import app.shreddish.ui.week.mealTypeLabel
 
 /** Filtre des recettes par moment du repas. */
 private enum class RecipeFilter(val label: Int) {
-    ALL(R.string.toutes), MORNING(R.string.matin_fb78), MEALS(R.string.midi_soir), SNACKS(R.string.collations);
+    ALL(R.string.toutes), MORNING(R.string.petit_dejeuner), MEALS(R.string.dejeuner_diner), SNACKS(R.string.collation_71fd);
 
     fun matches(type: MealType) = when (this) {
         ALL -> true

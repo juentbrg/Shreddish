@@ -20,6 +20,34 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 - Textes juridiques (site, iOS, Android, 5 langues) : Apple et Google Play, données réellement gardées,
   invitations, durées de conservation, rétractation renvoyée à la boutique (spec 029).
 
+## QA du 2026-12-14
+Corrigé sur iOS et Android (5 langues) :
+- Données envoyées à OpenAI : consentement, pied des Réglages, confidentialité de l'app et du site alignés sur
+  `PromptBuilder` (cibles, préférences, noms des plats et des ingrédients avec leurs quantités, stock, recettes
+  enregistrées, envies) ; jamais envoyés : âge, sexe, taille, poids, journal, mesures, photos, prénoms du foyer.
+- Noms d'aliments, de compléments et d'équipements traduits à l'affichage (suggestions, catalogue de prix,
+  astuces, stock) ; valeurs enregistrées en français. Noms Ciqual et ingrédients de l'IA laissés tels quels
+  (table Ciqual en français seulement dans l'app, texte libre).
+- « D'où vient ta cible » : lignes arrondies dont la somme tombe sur chaque total (`TargetLadder`).
+- Pluriels à deux nombres : substitutions du catalogue iOS, `<plurals>` Android générés.
+- Foyer : genre, date de naissance, activité hors sport et entraînement comme à l'accueil (activité codée dans
+  le champ existant, ancien niveau toujours lu).
+- Petits défauts : très grandes tailles (kcal, cartes du profil, segments, « Ausgelassen », « Schritte »,
+  bande des jours, « Peser », pesée, onglets de la fiche repas),
+  barre des feuilles, hauteur des feuilles presque vides, bilan de la semaine vide, plage de dates unique
+  (« 12–18 déc. »), « Peser » qui ouvre la pesée, nouveau repas montré après « Autre idée », export en un geste.
+
+Décisions :
+- Sauvegarde iCloud gardée sur iOS : les textes disent que les données peuvent figurer dans la sauvegarde iCloud
+  si elle est activée. Android : `allowBackup=false`, pas de sauvegarde Google (transfert d'appareil à appareil
+  possible).
+- Terminologie : « Courses », « plafond » (budget plus marge), « courses estimées » (le « ticket » est le ticket
+  réel), « Ton stock » (« pantry » en anglais), « Planifier une semaine », « Code promo App Store » ou « Code
+  promo Google Play », « Politique de confidentialité » pour le texte juridique.
+- Barre des feuilles iOS : « Annuler » ou « Fermer » en texte à gauche, titre centré réduit plutôt que coupé,
+  action en texte à droite. Android garde croix et coche (règle constante dans l'app Android).
+- Économie de l'abonnement annuel arrondie à l'inférieur (−47 %), jamais au-dessus de l'économie réelle.
+
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
 - S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le

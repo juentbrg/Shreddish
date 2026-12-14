@@ -296,7 +296,7 @@ fun EditableListSection(
     title: String, placeholder: String, items: List<String>, footer: String?, suggestions: List<String> = emptyList(),
     detail: ((String) -> String?)? = null, open: ((String) -> Unit)? = null,
     /** Libellé affiché d'une valeur enregistrée (suggestions traduites). */
-    label: @Composable (String) -> String = { it },
+    label: @Composable (String) -> String = { FoodNames.label(it) },
     onChange: (List<String>) -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
@@ -363,28 +363,9 @@ object Suggestions {
         "Gluten", "Crustacés", "Œufs", "Poisson", "Arachide", "Soja", "Lait", "Fruits à coque", "Céleri",
         "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques",
     )
-    /**
-     * Libellés traduits des allergènes et équipements suggérés : la valeur enregistrée reste en français, comme
-     * l'attendent la vérification des allergènes et la génération ; une saisie libre s'affiche telle quelle.
-     */
-    private val labels = mapOf(
-        "Gluten" to R.string.gluten, "Crustacés" to R.string.crustaces, "Œufs" to R.string.ufs,
-        "Poisson" to R.string.poisson, "Arachide" to R.string.arachide, "Soja" to R.string.soja,
-        "Lait" to R.string.lait, "Fruits à coque" to R.string.fruits_a_coque, "Céleri" to R.string.celeri,
-        "Moutarde" to R.string.moutarde, "Sésame" to R.string.sesame, "Sulfites" to R.string.sulfites,
-        "Lupin" to R.string.lupin, "Mollusques" to R.string.mollusques,
-        "Micro-ondes" to R.string.micro_ondes, "Four" to R.string.four, "Plaques de cuisson" to R.string.plaques_de_cuisson,
-        "Airfryer" to R.string.airfryer, "Robot cuiseur" to R.string.robot_cuiseur, "Mixeur plongeant" to R.string.mixeur_plongeant,
-        "Blender" to R.string.blender, "Autocuiseur" to R.string.autocuiseur, "Cuiseur à riz" to R.string.cuiseur_a_riz,
-        "Cuiseur vapeur" to R.string.cuiseur_vapeur, "Poêle" to R.string.poele, "Wok" to R.string.wok,
-        "Casserole" to R.string.casserole, "Plancha" to R.string.plancha, "Grill" to R.string.grill,
-        "Grille-pain" to R.string.grille_pain, "Gaufrier" to R.string.gaufrier, "Croque-monsieur" to R.string.croque_monsieur,
-        "Mijoteuse" to R.string.mijoteuse, "Robot pâtissier" to R.string.robot_patissier, "Balance de cuisine" to R.string.balance_de_cuisine,
-        "Mandoline" to R.string.mandoline, "Hachoir" to R.string.hachoir, "Boîtes de conservation" to R.string.boites_de_conservation,
-    )
-
+    /** Libellé affiché d'une valeur enregistrée (en français) : traduit si c'est un nom connu (`FoodNames`). */
     @Composable
-    fun label(value: String): String = labels[value]?.let { stringResource(it) } ?: value
+    fun label(value: String): String = FoodNames.label(value)
 
     val foods = listOf(
         "Poulet", "Dinde", "Bœuf", "Steak haché", "Porc", "Jambon", "Saumon", "Thon", "Cabillaud", "Crevettes",
@@ -394,4 +375,36 @@ object Suggestions {
         "Pomme", "Fruits rouges", "Skyr", "Fromage blanc", "Yaourt grec", "Fromage", "Lait", "Beurre de cacahuète",
         "Amandes", "Chocolat noir", "Coriandre", "Oignon", "Ail", "Champignons de Paris", "Aubergine", "Chou-fleur",
     )
+}
+
+/**
+ * Noms d'aliments, de compléments et d'équipements traduits à l'affichage (`FoodNames` iOS, QA 2026-12-14) :
+ * suggestions des préférences et produits du catalogue de prix. La valeur enregistrée reste en français (allergènes,
+ * génération, courses) ; un nom libre (saisi, venu de l'IA, table Ciqual) s'affiche tel quel. Clés et libellés générés
+ * depuis le catalogue iOS (`food_name_keys`, `food_name_labels`, commentaire « Nom d'aliment »).
+ */
+object FoodNames {
+    /** Suffixes des lignes surgelées ou congelées à la maison (`ManualStock`), libellés des choix du stock en minuscules. */
+    private val suffixes = listOf(" · surgelé" to R.string.surgele, " · congelé" to R.string.congele)
+    private var cache: Pair<java.util.Locale, Map<String, String>>? = null
+
+    private fun table(context: android.content.Context): Map<String, String> {
+        val locale = context.resources.configuration.locales[0]
+        cache?.takeIf { it.first == locale }?.let { return it.second }
+        val keys = context.resources.getStringArray(R.array.food_name_keys)
+        val labels = context.resources.getStringArray(R.array.food_name_labels)
+        return keys.zip(labels).toMap().also { cache = locale to it }
+    }
+
+    fun label(context: android.content.Context, name: String): String {
+        val table = table(context)
+        for ((suffix, word) in suffixes) if (name.endsWith(suffix)) {
+            val base = table[name.removeSuffix(suffix)] ?: return name
+            return "$base · ${context.getString(word).lowercase(context.resources.configuration.locales[0])}"
+        }
+        return table[name] ?: name
+    }
+
+    @Composable
+    fun label(name: String): String = label(androidx.compose.ui.platform.LocalContext.current, name)
 }

@@ -244,9 +244,9 @@ struct BudgetSection: View {
                         .accessibilityIdentifier("budgetPreset-\(Int(preset))")
                 }
             }
-            Picker("Dépassement toléré", selection: Binding(get: { preferences.tolerance }, set: { preferences.tolerance = $0 })) {
+            Picker("Plafond", selection: Binding(get: { preferences.tolerance }, set: { preferences.tolerance = $0 })) {
                 ForEach(Preferences.toleranceOptions, id: \.self) { option in
-                    Text(option == 0 ? String(localized: "Aucun") : "+\(Format.percent(option))").tag(option)
+                    Text(option == 0 ? String(localized: "Égal au budget") : "+\(Format.percent(option))").tag(option)
                 }
             }
             .accessibilityIdentifier("budgetTolerance")
@@ -482,7 +482,7 @@ private struct SupplementInfoView: View {
             }
         }
         .themedList()
-        .navigationTitle(name)
+        .navigationTitle(FoodNames.label(name))
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDoneButton()
         .onAppear { info = preferences.supplementInfo(for: name) }

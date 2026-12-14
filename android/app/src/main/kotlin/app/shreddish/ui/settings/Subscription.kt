@@ -142,7 +142,7 @@ fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
                     restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
                     RowDivider()
                     // Code promo Google Play, saisi dans le Play Store.
-                    ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) {
+                    ActionRow(stringResource(R.string.code_promo_google_play), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri()))
                     }
                 }
@@ -256,7 +256,7 @@ private fun ColumnScope.LegalFooter(trial: Boolean, openLegal: (Boolean) -> Unit
         Row(Modifier.testTag("paywallLegal"), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { openLegal(false) }) { Text(stringResource(R.string.conditions_d_utilisation), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
             Text("·", color = Theme.palette.muted)
-            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.confidentialite), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
+            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.politique_de_confidentialite), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
         }
     }
 }
@@ -364,7 +364,7 @@ fun SubscriptionScreen(store: SubscriptionStore, openPaywall: () -> Unit, back: 
                 scope.launch { restoreMessage = if (store.restore()) null else context.getString(R.string.aucun_abonnement_a_restaurer) }
             }
             RowDivider()
-            app.shreddish.ui.ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
+            app.shreddish.ui.ActionRow(stringResource(R.string.code_promo_google_play), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
             restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
         }
     }

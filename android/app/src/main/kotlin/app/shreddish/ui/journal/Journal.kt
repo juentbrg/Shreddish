@@ -196,7 +196,16 @@ private fun NextMealCard(meal: MealEntity, select: (MealStatus, Double?) -> Unit
                 Text(stringResource(R.string.p_g_l_7a15, Format.kcal(meal.kcal), Format.grams(meal.proteinG), Format.grams(meal.carbsG), Format.grams(meal.fatG)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen », comme iOS).
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.15f) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row { Action(stringResource(R.string.mange_8e1d), true, 1f, "markEaten") { select(MealStatus.EATEN, null) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action(stringResource(R.string.moitie), false, 1f, "markHalf") { select(MealStatus.EATEN, 0.5) }
+                    Action(stringResource(R.string.saute), false, 1f, "markSkipped") { select(MealStatus.SKIPPED, null) }
+                }
+            }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Action(stringResource(R.string.mange_8e1d), true, 2f, "markEaten") { select(MealStatus.EATEN, null) }
             Action(stringResource(R.string.moitie), false, 1f, "markHalf") { select(MealStatus.EATEN, 0.5) }
             Action(stringResource(R.string.saute), false, 1f, "markSkipped") { select(MealStatus.SKIPPED, null) }
@@ -210,9 +219,9 @@ private fun androidx.compose.foundation.layout.RowScope.Action(title: String, pr
         Modifier.weight(weight).heightIn(min = 44.dp).background(if (prominent) Theme.palette.accent else Theme.palette.line, RoundedCornerShape(50)).clickable(onClick = run).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        // Une ligne, réduite jusqu'à 80 % comme iOS (« Ausgelassen »).
+        // Une ligne, réduite jusqu'à 60 % comme iOS (« Ausgelassen »).
         app.shreddish.ui.FitText(title, MaterialTheme.typography.bodyMedium, Modifier.padding(horizontal = 4.dp), fontWeight = FontWeight.Bold,
-            color = if (prominent) Theme.palette.onAccent else Theme.palette.ink, minScale = 0.8f)
+            color = if (prominent) Theme.palette.onAccent else Theme.palette.ink, minScale = 0.6f)
     }
 }
 

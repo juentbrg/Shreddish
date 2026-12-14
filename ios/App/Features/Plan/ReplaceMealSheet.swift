@@ -40,10 +40,12 @@ struct ReplaceMealSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .paperBackground()
-            .navigationTitle("Une envie particulière ?")
+            .sheetTitle("Une envie particulière ?")
             .navigationBarTitleDisplayMode(.inline)
+            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
+            .presentationDetents([.medium, .large])
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
             }
         }
     }

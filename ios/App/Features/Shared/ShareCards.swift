@@ -546,10 +546,10 @@ struct ShareCardSheet<Card: View>: View {
             }
             .frame(maxHeight: .infinity)
             .paperBackground()
-            .navigationTitle(title)
+            .sheetTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { dismiss() } }
             }
         }
     }
@@ -604,10 +604,10 @@ struct WeekShareSheet: View {
             }
             .frame(maxHeight: .infinity)
             .paperBackground()
-            .navigationTitle("Ma semaine")
+            .sheetTitle("Ma semaine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { dismiss() } }
             }
         }
     }

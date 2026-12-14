@@ -135,9 +135,10 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
             .font(Theme.text(.subheadline, .semibold))
             .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            // Très grandes tailles : réduit jusqu'à tenir (« Ingrédients » entier en XXL) plutôt que « Ingrédi… ».
+            .minimumScaleFactor(0.35)
             // Marges internes : le texte ne touche jamais le bord de la pastille.
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background {
                 // Pastille qui glisse d'un onglet à l'autre.

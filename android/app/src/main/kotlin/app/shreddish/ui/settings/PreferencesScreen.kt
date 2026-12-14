@@ -241,7 +241,7 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
         Text(stringResource(R.string.paquets_entiers_une_semaine_peut_depasser_la), style = note, color = Theme.palette.muted)
         Text(
             when {
-                level.isCalibrated -> stringResource(R.string.prix_ajustes_a_tes_derniers_tickets_de, level.receiptCount, Format.percent(level.adjustmentPercent / 100.0, signed = true))
+                level.isCalibrated -> androidx.compose.ui.res.pluralStringResource(R.plurals.prix_ajustes_a_tes_derniers_tickets_de, level.receiptCount, level.receiptCount, Format.percent(level.adjustmentPercent / 100.0, signed = true))
                 level.region.baseFactor != 1.0 -> stringResource(R.string.prix_moyens_releves_en_france_open_prices_00fa)
                 else -> stringResource(R.string.prix_moyens_releves_en_france_open_prices_c90a)
             },
@@ -286,8 +286,8 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
             }
         }
         RowDivider()
-        PickerRow(stringResource(R.string.depassement_tolere), p.tolerance, TOLERANCES,
-            { if (it == 0.0) stringResource(R.string.aucun) else "+" + Format.percent(it) }, Modifier.testTag("budgetTolerance")) { save(p.copy(tolerance = it)) }
+        PickerRow(stringResource(R.string.plafond_527e), p.tolerance, TOLERANCES,
+            { if (it == 0.0) stringResource(R.string.egal_au_budget) else "+" + Format.percent(it) }, Modifier.testTag("budgetTolerance")) { save(p.copy(tolerance = it)) }
     }
 }
 
@@ -325,7 +325,7 @@ fun SupplementScreen(name: String, preferences: PreferencesEntity, save: (Prefer
     val info = preferences.supplementInfo(name)
     fun update(next: SupplementInfo) = save(preferences.withSupplementInfo(name, next))
     val kind = info.resolvedKind(name)
-    PushedScreen(name, back, inline = true) {
+    PushedScreen(app.shreddish.ui.FoodNames.label(name), back, inline = true) {
         FormSection(
             footer = stringResource(if (kind == SupplementKind.MACRO) R.string.calories_et_macros_comptees_gout_respecte_dans else R.string.aucune_calorie_prise_placee_dans_un_repas),
         ) {

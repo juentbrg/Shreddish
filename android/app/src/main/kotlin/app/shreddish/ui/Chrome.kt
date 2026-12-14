@@ -329,7 +329,8 @@ fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String
             val wraps = natural * 0.7f > room
             val scale = when {
                 natural <= room || natural <= 0f -> 1f
-                !wraps -> room / natural
+                // Marge de 4 % : arrondis de la taille de police, jamais « Recompositio » coupé.
+                !wraps -> room / natural * 0.96f
                 else -> minOf(if (longest < natural) 0.85f else 1f, room / longest).coerceAtLeast(0.5f)
             }
             val hyphenate = wraps && longest * scale > room

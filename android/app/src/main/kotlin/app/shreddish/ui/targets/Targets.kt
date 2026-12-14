@@ -1,5 +1,6 @@
 package app.shreddish.ui.targets
 
+import app.shreddish.core.ladder
 import app.shreddish.ui.pressScaleClick
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.withStyle
@@ -256,21 +257,23 @@ private fun Macro(label: String, grams: Int, soft: Color, ink: Color, modifier: 
 private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
     val b = targets.breakdown
     // Arrondi d'abord : jamais « −0 » (iOS `CalculationLadder.signed`).
-    fun signed(v: Double) = Format.signed(v)
+    fun signed(v: Int) = Format.signed(v.toDouble())
+    // Lignes arrondies dont la somme tombe juste sur chaque total affiché (`TargetLadder`, QA 2026-12-14).
+    val ladder = b.ladder(targets.targetKcal, targets.floorApplied)
     Card {
         Text(stringResource(R.string.d_ou_vient_ta_cible), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
-        Step(stringResource(R.string.metabolisme_de_base), "Mifflin-St Jeor", Format.number(b.bmr, 0))
+        Step(stringResource(R.string.metabolisme_de_base), "Mifflin-St Jeor", Format.number(ladder.bmr.toDouble(), 0))
         val daily = b.dailyActivityFactor
         if (daily != null) {
-            Step(stringResource(R.string.activite_au_quotidien), "× ${Format.number(daily, 2)}", signed(b.bmr * daily - b.bmr))
-            Step(stringResource(R.string.sport), stringResource(R.string.moyenne_par_jour_a3ac), signed(b.exerciseKcalPerDay ?: 0.0))
+            Step(stringResource(R.string.activite_au_quotidien), "× ${Format.number(daily, 2)}", signed(ladder.activity))
+            Step(stringResource(R.string.sport), stringResource(R.string.moyenne_par_jour_a3ac), signed(ladder.exercise ?: 0))
         } else {
-            Step(stringResource(R.string.activite), "× ${Format.number(b.activityFactor, 3)}", signed(b.bmr * b.activityFactor - b.bmr))
+            Step(stringResource(R.string.activite), "× ${Format.number(b.activityFactor, 3)}", signed(ladder.activity))
         }
-        b.calibrationKcal?.takeIf { kotlin.math.abs(it) >= 1 }?.let { Step(stringResource(R.string.ajuste_par_tes_pesees), null, signed(it)) }
-        Step(stringResource(R.string.depense_estimee), null, Format.number(b.tdee, 0), strong = true)
-        Step(goalLabel(profile.goal), Format.percent(b.calorieAdjustment, signed = true), signed(b.tdee * b.calorieAdjustment))
-        if (targets.floorApplied) Step(stringResource(R.string.plancher_de_securite), null, signed(b.floorKcal - b.tdee * (1 + b.calorieAdjustment)))
+        ladder.calibration?.let { Step(stringResource(R.string.ajuste_par_tes_pesees), null, signed(it)) }
+        Step(stringResource(R.string.depense_estimee), null, Format.number(ladder.tdee.toDouble(), 0), strong = true)
+        Step(goalLabel(profile.goal), Format.percent(b.calorieAdjustment, signed = true), signed(ladder.goal))
+        ladder.floor?.let { Step(stringResource(R.string.plancher_de_securite), null, signed(it)) }
         // « Ta cible » en bandeau sombre, comme iOS.
         Row(
             Modifier.fillMaxWidth().background(Theme.palette.ink, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),

@@ -130,7 +130,7 @@ struct WeekView: View {
                     Button("Planifier une semaine", systemImage: "calendar.badge.plus") { showNewWeek = true }
                         .disabled(model.isBusy || !model.hasAPIKey)
                         .accessibilityIdentifier("newWeek")
-                    Button("Partager ma semaine", systemImage: "square.and.arrow.up") { sharing = true }
+                    Button("Partager", systemImage: "square.and.arrow.up") { sharing = true }
                         .accessibilityIdentifier("shareWeek")
                 }
                 // Action destructive toujours en dernier.
@@ -141,7 +141,7 @@ struct WeekView: View {
                 }
                 if !plans.isEmpty {
                     Divider()
-                    Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Supprimer", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         .disabled(model.isBusy)
                         .accessibilityIdentifier("deletePlan")
                 }
@@ -185,7 +185,7 @@ struct WeekView: View {
             }
         } actions: {
             if model.hasAPIKey {
-                Button("Planifier ma semaine") { showNewWeek = true }
+                Button("Planifier une semaine") { showNewWeek = true }
                     .buttonStyle(PillButtonStyle())
                     .frame(maxWidth: 280)
                     .disabled(model.isBusy)
@@ -274,7 +274,7 @@ struct WeekNavigator: View {
                     .font(Theme.text(.caption, .bold))
                     .foregroundStyle(selected.contains(today) ? Theme.accent : Theme.muted)
                     .accessibilityIdentifier("weekStatus")
-                Text("\(Format.shortDate(selected.startDay)) → \(Format.shortDate(selected.endDay))")
+                Text(Format.shortRange(selected.startDay, selected.endDay))
                     .font(Theme.text(.subheadline, .semibold))
                     .foregroundStyle(Theme.ink)
             }
@@ -427,7 +427,7 @@ struct WeekPlanList: View {
         let targets = plan.targets
         let prepSessions = plan.prepSessions
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "La semaine", trailing: Format.range(plan, calendar: model.clock.calendar))
+            SectionTitle(title: "La semaine", trailing: Format.shortRange(plan))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     if let targets {
@@ -445,7 +445,7 @@ struct WeekPlanList: View {
                             cost: summary.checkoutEur, preferences: preferences, days: days,
                             stock: summary.keptEur
                         )
-                        WeekStat(title: "Ticket estimé", value: Format.cost(summary.checkoutEur)) {
+                        WeekStat(title: "Courses estimées", value: Format.cost(summary.checkoutEur)) {
                             BudgetBar(summary: summary, preferences: preferences, days: days)
                                 .frame(height: 6)
                                 .padding(.vertical, 6)
@@ -537,10 +537,15 @@ struct DayStrip: View {
                     select(day.offset)
                 } label: {
                     VStack(spacing: 2) {
+                        // Très grandes tailles : réduits plutôt que coupés lettre par lettre (« LU/N »).
                         Text(Format.weekdayShort(day.day))
                             .font(Theme.text(.caption2, .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
                         Text("\(day.day.day)")
                             .font(Theme.display(19, .bold, relativeTo: .headline))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
                         Circle()
                             .fill(day.day == today ? (isSelected ? Theme.onAccent : Theme.accent) : .clear)
                             .frame(width: 5, height: 5)

@@ -51,7 +51,7 @@ struct AddExtraView: View {
                 }
             }
             .themedList()
-            .navigationTitle("Ajouter un écart")
+            .sheetTitle("Ajouter un écart")
             .keyboardDoneButton()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

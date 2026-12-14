@@ -258,6 +258,29 @@ fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, toda
             app.shreddish.ui.InlineField(draft.weight, { draft = draft.copy(weight = it) }, "80", Modifier.width(120.dp).testTag("weight"), number = true, align = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
+    ActivitySections(
+        draft.dailyActivity, draft.training, draft.goal, draft.weight,
+        { draft = draft.copy(dailyActivity = it) }, { draft = draft.copy(training = it) }, { draft = draft.copy(goal = it) },
+    )
+    if (message != null) {
+        app.shreddish.ui.FormSection {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp).testTag("validationError")) {
+                Icon(Icons.Outlined.ErrorOutline, null, tint = Theme.palette.tomato)
+                Text(message, color = Theme.palette.tomato, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/**
+ * Activité hors sport, entraînement et objectif : mêmes sections à l'accueil, dans « Modifier mon profil » et pour une
+ * personne du foyer (même échelle d'activité, QA 2026-12-14).
+ */
+@Composable
+fun ActivitySections(
+    daily: DailyActivity, training: TrainingLoad, goal: Goal, weight: String,
+    onDaily: (DailyActivity) -> Unit, onTraining: (TrainingLoad) -> Unit, onGoal: (Goal) -> Unit, dailyTag: String = "dailyActivity",
+) {
     val labels = mapOf(
         DailyActivity.SEDENTARY to (R.string.sedentaire to R.string.bureau_moins_de_5_000_pas),
         DailyActivity.LIGHT to (R.string.peu_actif to R.string.t_5_000_a_7_500_pas),
@@ -267,8 +290,8 @@ fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, toda
     app.shreddish.ui.FormSection(stringResource(R.string.activite_hors_sport)) {
         var open by remember { mutableStateOf(false) }
         Box {
-            app.shreddish.ui.FormRow(stringResource(R.string.au_quotidien), Modifier.testTag("dailyActivity"), onClick = { open = true }) {
-                labels[draft.dailyActivity]?.let { (label, detail) ->
+            app.shreddish.ui.FormRow(stringResource(R.string.au_quotidien), Modifier.testTag(dailyTag), onClick = { open = true }) {
+                labels[daily]?.let { (label, detail) ->
                     Column(horizontalAlignment = Alignment.Start, modifier = Modifier.widthIn(max = 190.dp)) {
                         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
                         // Précision entière, sur plusieurs lignes si besoin (grande police) : jamais tronquée.
@@ -288,14 +311,14 @@ fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, toda
                                 Text(stringResource(texts.second), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                             }
                         },
-                        trailingIcon = { if (level == draft.dailyActivity) Icon(Icons.Outlined.Check, null, tint = Theme.palette.accent) },
-                        onClick = { open = false; draft = draft.copy(dailyActivity = level) },
+                        trailingIcon = { if (level == daily) Icon(Icons.Outlined.Check, null, tint = Theme.palette.accent) },
+                        onClick = { open = false; onDaily(level) },
                     )
                 }
             }
         }
     }
-    val t = draft.training
+    val t = training
     val detail = when (t.intensity) {
         TrainingIntensity.LIGHT -> R.string.yoga_mobilite_muscu_legere
         TrainingIntensity.MODERATE -> R.string.muscu_classique_velo_course_tranquille
@@ -303,38 +326,30 @@ fun ProfileForm(state: androidx.compose.runtime.MutableState<ProfileDraft>, toda
     }
     val footer = if (t.sessionsPerWeek > 0) listOfNotNull(
         stringResource(detail),
-        Format.parse(draft.weight)?.let { stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))) },
+        Format.parse(weight)?.let { stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))) },
     ).joinToString("\n") else null
     app.shreddish.ui.FormSection(stringResource(R.string.entrainement), footer) {
         val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine, t.sessionsPerWeek) else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
         app.shreddish.ui.FormRow(sessions) {
             app.shreddish.ui.StepperCapsule(t.sessionsPerWeek > 0, t.sessionsPerWeek < 14,
-                { draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) }, { draft = draft.copy(training = t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })
+                { onTraining(t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) }, { onTraining(t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })
         }
         if (t.sessionsPerWeek > 0) {
             app.shreddish.ui.RowDivider()
             app.shreddish.ui.FormRow(stringResource(R.string.min_par_seance, t.minutesPerSession)) {
                 app.shreddish.ui.StepperCapsule(t.minutesPerSession > 15, t.minutesPerSession < 240,
-                    { draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession - 15)) }, { draft = draft.copy(training = t.copy(minutesPerSession = t.minutesPerSession + 15)) })
+                    { onTraining(t.copy(minutesPerSession = t.minutesPerSession - 15)) }, { onTraining(t.copy(minutesPerSession = t.minutesPerSession + 15)) })
             }
             app.shreddish.ui.RowDivider()
             app.shreddish.ui.Segmented(t.intensity, listOf(TrainingIntensity.LIGHT, TrainingIntensity.MODERATE, TrainingIntensity.INTENSE), {
                 stringResource(when (it) { TrainingIntensity.LIGHT -> R.string.legere; TrainingIntensity.MODERATE -> R.string.moderee; TrainingIntensity.INTENSE -> R.string.intense })
-            }) { draft = draft.copy(training = t.copy(intensity = it)) }
+            }) { onTraining(t.copy(intensity = it)) }
         }
     }
     app.shreddish.ui.FormSection(stringResource(R.string.objectif)) {
-        app.shreddish.ui.Segmented(draft.goal, listOf(Goal.CUT, Goal.BULK, Goal.RECOMP), {
+        app.shreddish.ui.Segmented(goal, listOf(Goal.CUT, Goal.BULK, Goal.RECOMP), {
             stringResource(when (it) { Goal.CUT -> R.string.seche; Goal.BULK -> R.string.prise_de_masse; Goal.RECOMP -> R.string.recomposition })
-        }) { draft = draft.copy(goal = it) }
-    }
-    if (message != null) {
-        app.shreddish.ui.FormSection {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp).testTag("validationError")) {
-                Icon(Icons.Outlined.ErrorOutline, null, tint = Theme.palette.tomato)
-                Text(message, color = Theme.palette.tomato, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
+        }) { onGoal(it) }
     }
 }
 

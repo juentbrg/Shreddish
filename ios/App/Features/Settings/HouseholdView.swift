@@ -115,7 +115,8 @@ private struct MemberEditView: View {
     @State private var birthDate = Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now
     @State private var height = ""
     @State private var weight = ""
-    @State private var activity = ActivityLevel.moderate
+    @State private var daily = MemberActivity.standard.daily
+    @State private var training = MemberActivity.standard.training
     @State private var goal = Goal.recomp
     @State private var allergies: [String] = []
 
@@ -135,6 +136,26 @@ private struct MemberEditView: View {
                 )
                 if useProfile {
                     profileSection
+                    // Même échelle que l'onboarding : activité hors sport, puis entraînement.
+                    Section {
+                        Picker("Au quotidien", selection: $daily) {
+                            ForEach(DailyActivity.allCases, id: \.self) { level in
+                                VStack(alignment: .leading) {
+                                    Text(level.label)
+                                    Text(level.detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                                }
+                                .tag(level)
+                            }
+                        }
+                        .pickerStyle(.navigationLink)
+                        .accessibilityIdentifier("memberDailyActivity")
+                    } header: {
+                        ListHeader {
+                            Text("Activité hors sport")
+                        }
+                    }
+                    TrainingSection(training: $training, weightKg: Format.parse(weight))
+                    goalSection
                     if let member { MemberWeightSection(memberID: member.id) }
                 } else {
                     Section {
@@ -150,7 +171,7 @@ private struct MemberEditView: View {
                 }
             }
             .themedList()
-            .navigationTitle(member == nil ? String(localized: "Nouvelle personne") : String(localized: "Modifier"))
+            .sheetTitle(member == nil ? String(localized: "Nouvelle personne") : String(localized: "Modifier"))
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
@@ -167,22 +188,29 @@ private struct MemberEditView: View {
 
     private var profileSection: some View {
         Section {
-            Picker("Genre", selection: $sex) {
-                Text("Femme").tag(Sex.female)
-                Text("Homme").tag(Sex.male)
+            FittingPicker(title: "Genre", selection: $sex) {
+                ForEach(Sex.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            DatePicker("Naissance", selection: $birthDate, in: ...Date.now, displayedComponents: .date)
+            DatePicker("Date de naissance", selection: $birthDate, in: ...Date.now, displayedComponents: .date)
+                .environment(\.locale, Format.locale)
             LabeledContent("Taille (cm)") {
                 TextField("170", text: $height).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Poids (kg)") {
                 TextField("65", text: $weight).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
-            Picker("Activité", selection: $activity) {
-                ForEach(ActivityLevel.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-            Picker("Objectif", selection: $goal) {
+        }
+    }
+
+    /// Objectif, comme à l'onboarding (segments) ; portion calculée en pied de section.
+    private var goalSection: some View {
+        Section {
+            FittingPicker(title: "Objectif", selection: $goal) {
                 ForEach(Goal.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+        } header: {
+            ListHeader {
+                Text("Objectif")
             }
         } footer: {
             ListFooter {
@@ -213,7 +241,7 @@ private struct MemberEditView: View {
         target.birthDate = birthDate
         target.heightCm = heightCm
         target.weightKg = weightKg
-        target.activityRaw = activity.rawValue
+        target.activity = MemberActivity(daily: daily, training: training)
         target.goalRaw = goal.rawValue
     }
 
@@ -226,7 +254,10 @@ private struct MemberEditView: View {
         if let date = member.birthDate { birthDate = date }
         height = member.heightCm.map { Format.number($0, digits: 0) } ?? ""
         weight = member.weightKg.map { Format.number($0) } ?? ""
-        if let raw = member.activityRaw, let value = ActivityLevel(rawValue: raw) { activity = value }
+        if let value = member.activity {
+            daily = value.daily
+            training = value.training
+        }
         if let raw = member.goalRaw, let value = Goal(rawValue: raw) { goal = value }
         allergies = member.allergyList
     }

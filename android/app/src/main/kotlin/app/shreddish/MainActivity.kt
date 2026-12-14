@@ -293,7 +293,7 @@ private object Route {
     const val QUICK_ADD = "journal/add/{day}"
     const val NOTIFICATIONS = "settings/notifications"
     const val PROFILE_EDIT = "profile/edit"
-    const val WEIGHT = "profile/weight"
+    const val WEIGHT = "profile/weight?entry={entry}"
     const val PROGRESS = "profile/progress"
     const val MEASUREMENT = "profile/measurement"
     const val MACROS = "profile/macros"
@@ -337,7 +337,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             // Onglet concerné sous l'écran ouvert, comme iOS (`NotificationService.open`).
             "PREP" -> { tabState.value = Tab.WEEK; plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { nav.navigate("prep/${it.plan.id}") } }
             "PLAN_NEXT" -> { tabState.value = Tab.WEEK; nav.navigate("plan/new") }
-            "WEIGH_IN" -> { tabState.value = Tab.PROFILE; nav.navigate(Route.PROFILE_EDIT) }
+            "WEIGH_IN" -> { tabState.value = Tab.PROFILE; nav.navigate("profile/weight?entry=true") }
             "SHOPPING" -> tabState.value = Tab.SHOPPING
             // Bilan du planning qui se termine ce jour-là, même archivé depuis (toucher le lendemain).
             "RECAP" -> {
@@ -393,7 +393,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 openStock = { nav.navigate("shopping/stock?plan=" + Uri.encode(it ?: "")) },
                 profileActions = ProfileActions(
                     settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
-                    macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.PROFILE_EDIT) },
+                    macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate("profile/weight?entry=true") },
                     dismissCalibration = model::dismissCalibration,
                 ),
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
@@ -411,6 +411,11 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val plan = plans?.firstOrNull { p -> p.days.any { d -> d.meals.any { it.id == id } } }
             val meal = plan?.days?.flatMap { it.meals }?.firstOrNull { it.id == id }
             val scope = rememberCoroutineScope()
+            // Nouveau repas (« Autre idée », recette) : sa fiche remplace celle du repas remplacé, comme iOS.
+            // Appelé sur le fil principal (portée de l'AppModel), même si cette fiche est déjà fermée.
+            val openReplacement: (Long) -> Unit = { newId ->
+                nav.navigate("meal/$newId") { popUpTo(Route.MEAL) { inclusive = true } }
+            }
             if (plans != null && meal == null) LaunchedEffect(Unit) { if (nav.currentBackStackEntry?.id == entry.id) back() }
             if (meal != null && plan != null) {
                 val session = meal.prepSessionRef?.let { ref -> plan.plan.prepSessions.firstOrNull { it.index == ref } }
@@ -420,13 +425,14 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         meal.id in preparing || (meal.prepSessionRef != null && "${plan.plan.id}-${meal.prepSessionRef}" in sessions),
                         saved, members, prefs.settings(members.flatMap { it.allergies }).allergies, prefs.supplements, session?.title,
                         MealActions(
-                            replace = { model.replaceMeal(meal.id, it) }, replaceOptions = model::replaceOptions, placeRecipe = { model.placeRecipe(meal.id, it) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
+                            replace = { model.replaceMeal(meal.id, it, openReplacement) }, replaceOptions = model::replaceOptions, placeRecipe = { model.placeRecipe(meal.id, it, openReplacement) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
                         ),
                         back,
                         // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
                         replaceable = plan.plan.isCurrent && plan.days.firstOrNull { d -> d.meals.any { it.id == id } }?.day?.day?.isBefore(today) == false,
+                        undoable = state.undoable, undo = model::undoReplacement, dismissUndo = model::dismissUndo,
                     )
                 }
             }
@@ -485,6 +491,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         existing?.dto ?: BLANK_RECIPE, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
                         stringResource(if (existing == null) R.string.nouvelle_recette else R.string.modifier_la_recette),
                         save = { meal -> model.saveRecipe(existing?.applying(meal) ?: app.shreddish.data.SavedRecipeEntity.of(meal, System.currentTimeMillis())) }, back,
+                        recipe = true,
                     )
                 }
             }
@@ -493,7 +500,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.PROFILE_EDIT) {
             val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                ProfileEditScreen(profile, weights, model::saveWeight, model::recalcTargets, openWeight = { nav.navigate(Route.WEIGHT) }, save = { draft ->
+                ProfileEditScreen(profile, weights, model::saveWeight, model::recalcTargets, openWeight = { nav.navigate("profile/weight") }, save = { draft ->
                     draft.input(today)?.let { input ->
                         model.saveProfile(profile.copy(sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg,
                             goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
@@ -502,9 +509,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 }, back)
             }
         }
-        composable(Route.WEIGHT) {
+        composable(Route.WEIGHT, listOf(navArgument("entry") { type = NavType.BoolType; defaultValue = false })) { entry ->
             val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeightScreen(profile, weights, model::saveWeight, model::recalcTargets, model::deleteWeight, back) }
+            val focus = entry.arguments?.getBoolean("entry") == true
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { WeightScreen(profile, weights, model::saveWeight, model::recalcTargets, model::deleteWeight, back, focusEntry = focus) }
         }
         composable(Route.PROGRESS) {
             val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())

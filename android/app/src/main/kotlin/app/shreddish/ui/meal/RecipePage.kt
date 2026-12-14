@@ -186,9 +186,10 @@ private fun androidx.compose.foundation.layout.RowScope.TabButton(title: String,
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (selected) Theme.palette.onAccent else Theme.palette.ink
-        // Grande police : titre réduit sur une ligne (`minimumScaleFactor` iOS), jamais coupé ni hors de la pilule.
-        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, Modifier.weight(1f, fill = false), color = ink)
-        count?.let {
+        // Grande police : compteur retiré plutôt que libellé coupé, titre réduit jusqu'à 60 % (comme iOS, « Schritte »).
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, Modifier.weight(1f, fill = false), color = ink, minScale = 0.6f)
+        count?.takeIf { !large }?.let {
             Text(
                 "$it", style = MaterialTheme.typography.labelSmall, color = ink,
                 modifier = Modifier.padding(start = 5.dp).background(if (selected) Theme.palette.onAccent.copy(alpha = 0.25f) else Theme.palette.line, RoundedCornerShape(50)).padding(horizontal = 6.dp),

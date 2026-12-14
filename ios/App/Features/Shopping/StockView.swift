@@ -2,7 +2,7 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// « Gérer mon stock » (spec 027, FR-2725), design « Marché » des courses : stock au début du planning affiché (restes
+/// « Ton stock » (spec 027, FR-2725), design « Marché » des courses : stock au début du planning affiché (restes
 /// des courses cochées, articles ajoutés), déduit de la liste et proposé à l'IA. Ajouter ce qu'on a déjà, corriger une
 /// quantité, déclarer un produit épuisé.
 struct StockView: View {
@@ -59,7 +59,7 @@ struct StockView: View {
         }
         .id(revision)
         .paperBackground()
-        .navigationTitle("Gérer mon stock")
+        .navigationTitle("Ton stock")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $adding) {
             StockEditSheet(row: nil) { item in save(item, replacing: nil) }
@@ -264,7 +264,7 @@ private struct StockRowView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ManualStock.shelfName(row.entry.ingredient.name, aisle: row.entry.ingredient.aisle)).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                        Text(FoodNames.label(ManualStock.shelfName(row.entry.ingredient.name, aisle: row.entry.ingredient.aisle))).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
                         Text(row.manual == nil ? String(localized: "Reste de tes courses") : String(localized: "Ajouté à la main"))
                             .font(Theme.text(.caption))
                             .foregroundStyle(Theme.muted)
@@ -344,8 +344,10 @@ struct StockEditSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .paperBackground()
-            .navigationTitle(row == nil ? "Ajouter au stock" : "Corriger la quantité")
+            .sheetTitle(row == nil ? LocalizedStringKey("Ajouter au stock") : LocalizedStringKey("Corriger la quantité"))
             .navigationBarTitleDisplayMode(.inline)
+            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
+            .presentationDetents([.medium, .large])
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -371,7 +373,7 @@ struct StockEditSheet: View {
             Text("Produit en stock").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
             if let product {
                 HStack {
-                    Text(product.label).font(Theme.display(22, .bold, relativeTo: .title3)).foregroundStyle(Theme.ink)
+                    Text(FoodNames.label(product.label)).font(Theme.display(22, .bold, relativeTo: .title3)).foregroundStyle(Theme.ink)
                     Spacer()
                     if row == nil {
                         Button("Changer") {
@@ -394,7 +396,7 @@ struct StockEditSheet: View {
                     Button { choose(candidate) } label: {
                         HStack(spacing: 8) {
                             Circle().fill(candidate.aisle.dotColor).frame(width: 8, height: 8)
-                            Text(candidate.label).font(Theme.text(.body)).foregroundStyle(Theme.ink)
+                            Text(FoodNames.label(candidate.label)).font(Theme.text(.body)).foregroundStyle(Theme.ink)
                             Spacer()
                         }
                         .frame(minHeight: 40)
@@ -468,8 +470,9 @@ struct StockEditSheet: View {
         let typed = TextNormalizer.basic(query)
         guard !typed.isEmpty else { return [] }
         return PriceCatalog.shared.products
-            .map { ($0, TextNormalizer.basic($0.label)) }
-            .filter { $0.1.contains(typed) }
+            // Nom français ou nom affiché (traduit) : la recherche marche dans la langue de l'app.
+            .map { ($0, TextNormalizer.basic(FoodNames.label($0.label))) }
+            .filter { $0.1.contains(typed) || TextNormalizer.basic($0.0.label).contains(typed) }
             .sorted { ($0.1.hasPrefix(typed) ? 0 : 1, $0.1) < ($1.1.hasPrefix(typed) ? 0 : 1, $1.1) }
             .prefix(6)
             .map(\.0)

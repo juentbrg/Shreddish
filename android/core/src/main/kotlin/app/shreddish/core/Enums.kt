@@ -135,3 +135,37 @@ enum class Variety(val raw: String, val maxRepeats: Int, val proteinShare: Doubl
             if (budgetToMinimum < BudgetGuide.TIGHT_RATIO) ROUTINE else if (budgetToMinimum >= BudgetGuide.COMFORTABLE_RATIO) VARIED else BALANCED
     }
 }
+
+/**
+ * Activité d'une personne du foyer, sur l'échelle de l'onboarding (`MemberActivity` iOS, QA 2026-12-14) : activité hors
+ * sport et entraînement, codés dans `activityRaw` (« daily=light;sessions=3;minutes=60;intensity=moderate ») ; une
+ * ancienne valeur (niveau unique `ActivityLevel`) reste lue telle quelle.
+ */
+data class MemberActivity(val daily: DailyActivity, val training: TrainingLoad) {
+    val raw get() = "daily=${daily.raw};sessions=${training.sessionsPerWeek};minutes=${training.minutesPerSession};intensity=${training.intensity.raw}"
+
+    companion object {
+        val STANDARD = MemberActivity(DailyActivity.LIGHT, TrainingLoad.DEFAULT)
+
+        fun of(raw: String): MemberActivity? {
+            val fields = raw.split(";").mapNotNull { part -> part.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+            val daily = fields["daily"]?.let(DailyActivity::of) ?: return null
+            val sessions = fields["sessions"]?.toIntOrNull() ?: return null
+            val minutes = fields["minutes"]?.toIntOrNull() ?: return null
+            val intensity = fields["intensity"]?.let(TrainingIntensity::of) ?: return null
+            return MemberActivity(daily, TrainingLoad(sessions, minutes, intensity))
+        }
+
+        /** Ancien niveau unique : activité hors sport et séances qui en donnent à peu près le facteur. */
+        fun legacy(level: ActivityLevel) = when (level) {
+            ActivityLevel.SEDENTARY -> MemberActivity(DailyActivity.SEDENTARY, TrainingLoad(0, 60, TrainingIntensity.MODERATE))
+            ActivityLevel.LIGHT -> MemberActivity(DailyActivity.SEDENTARY, TrainingLoad(2, 60, TrainingIntensity.MODERATE))
+            ActivityLevel.MODERATE -> MemberActivity(DailyActivity.LIGHT, TrainingLoad(4, 60, TrainingIntensity.MODERATE))
+            ActivityLevel.ACTIVE -> MemberActivity(DailyActivity.LIGHT, TrainingLoad(6, 60, TrainingIntensity.MODERATE))
+            ActivityLevel.VERY_ACTIVE -> MemberActivity(DailyActivity.ACTIVE, TrainingLoad(6, 60, TrainingIntensity.INTENSE))
+        }
+
+        /** Activité affichée : codée, sinon ancien niveau converti. */
+        fun decode(raw: String?) = raw?.let { of(it) ?: ActivityLevel.of(it)?.let(::legacy) }
+    }
+}

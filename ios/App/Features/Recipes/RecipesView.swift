@@ -40,7 +40,7 @@ struct RecipesView: View {
                 }
             }
             .sheet(isPresented: $creating) {
-                MealEditView(meal: Self.blank, title: "Nouvelle recette") { meal in
+                MealEditView(meal: Self.blank, title: "Nouvelle recette", namePlaceholder: "Nom de la recette") { meal in
                     context.insert(SavedRecipe(meal: meal, savedAt: model.clock.now))
                     try? context.save()
                 }
@@ -138,9 +138,9 @@ enum RecipeFilter: CaseIterable {
     var label: LocalizedStringKey {
         switch self {
         case .all: "Toutes"
-        case .morning: "Matin"
-        case .meals: "Midi, soir"
-        case .snacks: "Collations"
+        case .morning: "Petit-déjeuner"
+        case .meals: "Déjeuner, dîner"
+        case .snacks: "Collation"
         }
     }
 
@@ -273,7 +273,7 @@ struct SavedRecipeView: View {
             }
         }
         .sheet(isPresented: $editing) {
-            MealEditView(meal: recipe.dto, title: "Modifier la recette") { meal in
+            MealEditView(meal: recipe.dto, title: "Modifier la recette", namePlaceholder: "Nom de la recette") { meal in
                 recipe.apply(meal)
                 try? context.save()
             }

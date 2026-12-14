@@ -108,7 +108,7 @@ fun WeekGenerationScreen(week: LiveWeek, meals: List<LiveMeal>, isReady: Boolean
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     app.shreddish.ui.RollingText(Format.kcal(total), MaterialTheme.typography.displaySmall.copy(color = Theme.palette.ink))
                     week.targetKcal?.let {
-                        Text(stringResource(R.string.planifiees_sur_jours_cible, week.dayCount, Format.kcal((it * week.dayCount).toDouble())),
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.planifiees_sur_jours_cible, week.dayCount, week.dayCount, Format.kcal((it * week.dayCount).toDouble())),
                             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, textAlign = TextAlign.Center)
                     }
                 }
@@ -304,7 +304,7 @@ fun AIConsentScreen(accept: () -> Unit, later: () -> Unit, back: (() -> Unit)? =
         Text(stringResource(R.string.tes_donnees_et_l_ia), style = MaterialTheme.typography.headlineSmall, color = Theme.palette.ink, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.pour_composer_tes_menus_et_rediger_les), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
         SectionHeader(stringResource(R.string.envoye))
-        for (text in listOf(R.string.tes_cibles_calories_proteines_glucides_lipides_et, R.string.tes_preferences_budget_allergies_regimes_aliments_aimes, R.string.les_noms_et_quantites_d_ingredients_des)) {
+        for (text in listOf(R.string.tes_cibles_calories_proteines_glucides_lipides_et, R.string.tes_preferences_budget_et_plafond_allergies_y, R.string.tes_repas_noms_des_plats_et_des)) {
             ConsentRow(Icons.Outlined.ArrowCircleUp, stringResource(text))
         }
         SectionHeader(stringResource(R.string.jamais_envoye))

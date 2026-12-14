@@ -322,7 +322,7 @@ private fun MacrosContent(days: List<DayWithMeals>, target: Double) {
             MacroStat(Format.grams(fat), stringResource(R.string.lipides_da2a), Story.sky)
         }
         DayBars(days.map { it.plannedTotals.kcal }, target, days, Story.sky)
-        if (target > 0) Pill(stringResource(R.string.jours_sur_dans_la_cible, onTarget, days.size), Story.sage)
+        if (target > 0) Pill(androidx.compose.ui.res.pluralStringResource(R.plurals.jours_sur_dans_la_cible, onTarget, onTarget, days.size), Story.sage)
     }
 }
 

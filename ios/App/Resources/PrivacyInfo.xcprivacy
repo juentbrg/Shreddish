@@ -10,9 +10,11 @@
   - Interactions avec le produit (liées) : le serveur compte les actions IA par installation, par jour et par type
     (quota), jamais leur contenu.
   - Santé, forme, contenu utilisateur (non liés) : cibles nutritionnelles, objectif, régimes, allergies, séances
-    d'entraînement, aliments aimés ou évités, envoyés à OpenAI par le serveur pour générer les menus. Le serveur
+    d'entraînement, aliments aimés ou évités, noms des plats et ingrédients (repas, stock, recettes enregistrées),
+    envies, envoyés à OpenAI par le serveur pour générer les menus. Le serveur
     ne garde pas le contenu et ne transmet aucun identifiant à OpenAI (store false) ; OpenAI le garde 30 jours.
-  Code-barres seul vers Open Food Facts : pas une donnée personnelle.
+  Code-barres seul vers Open Food Facts : pas une donnée personnelle. Sauvegarde iCloud de l'appareil (base de
+  l'app incluse) : stockage d'Apple sous le compte de l'utilisateur, pas une collecte par l'éditeur (2026-12-14).
   API à motif requis :
   - UserDefaults : réglages de l'app elle-même (CA92.1).
   - Date des fichiers : date de modification de l'exécutable de l'app, dans son conteneur, pour repérer un
