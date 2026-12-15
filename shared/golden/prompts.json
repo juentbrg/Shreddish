@@ -4813,16 +4813,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 46,
-          "cost_eur" : 3.7999999999999998,
+          "carbs_g" : 43,
+          "cost_eur" : 3.6400000000000001,
           "fat_g" : 14,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.40999999999999998,
+              "cost_eur" : 0.25,
               "food_code" : 19644,
               "name" : "Fromage blanc 0%",
-              "quantity" : 200,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 2.0600000000000001
             },
@@ -4845,15 +4845,15 @@
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 556,
+          "kcal" : 517,
           "name" : "Repas 4-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 61,
+          "protein_g" : 55,
           "type" : "lunch"
         },
         {
-          "carbs_g" : 121,
-          "cost_eur" : 3.75,
+          "carbs_g" : 120,
+          "cost_eur" : 3.6600000000000001,
           "fat_g" : 44,
           "ingredients" : [
             {
@@ -4876,10 +4876,10 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.20999999999999999,
+              "cost_eur" : 0.12,
               "food_code" : 19644,
               "name" : "fromage blanc 0",
-              "quantity" : 100,
+              "quantity" : 60,
               "unit" : "ml",
               "unit_price_eur" : 2.0600000000000001
             },
@@ -4904,10 +4904,10 @@
               "unit_price_eur" : 0.87
             }
           ],
-          "kcal" : 1107,
+          "kcal" : 1088,
           "name" : "Repas 4-snack",
           "prep_minutes" : 20,
-          "protein_g" : 45,
+          "protein_g" : 42,
           "type" : "snack"
         },
         {
@@ -4958,7 +4958,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +419 kcal, protéines +16 g, glucides +57 g, lipides +17 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +361 kcal, glucides +53 g, lipides +17 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 75.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Foie gras  canard 5.37 €, Langoustine  crue 2.69 €, petits pois 1.29 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -5057,7 +5057,7 @@
             "ingredients" : [
               {
                 "name" : "Fromage blanc 0%",
-                "quantity" : 200,
+                "quantity" : 120,
                 "unit" : "g"
               },
               {
@@ -5359,19 +5359,19 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 46,
+            "carbs_g" : 43,
             "fat_g" : 14,
-            "kcal" : 556,
+            "kcal" : 517,
             "name" : "Repas 4-lunch",
-            "protein_g" : 61,
+            "protein_g" : 55,
             "type" : "lunch"
           },
           {
-            "carbs_g" : 121,
+            "carbs_g" : 120,
             "fat_g" : 44,
-            "kcal" : 1107,
+            "kcal" : 1088,
             "name" : "Repas 4-snack",
-            "protein_g" : 45,
+            "protein_g" : 42,
             "type" : "snack"
           },
           {
@@ -9814,16 +9814,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 7,
-          "cost_eur" : 1.7,
+          "carbs_g" : 6,
+          "cost_eur" : 1.6599999999999999,
           "fat_g" : 31,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.11,
+              "cost_eur" : 0.070000000000000034,
               "food_code" : 19663,
               "name" : "Fromage frais type petit suisse  aux fruits",
-              "quantity" : 30,
+              "quantity" : 18,
               "unit" : "g",
               "unit_price_eur" : 3.8199999999999998
             },
@@ -9864,10 +9864,10 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 397,
+          "kcal" : 390,
           "name" : "Repas 8-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 24,
+          "protein_g" : 23,
           "type" : "lunch"
         },
         {
@@ -9966,7 +9966,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : protéines +17 g, glucides +77 g, lipides +21 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : protéines +16 g, glucides +76 g, lipides +21 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 79.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Escalope de dinde 3.60 €, Raisins secs 1.75 €, Fromage de chèvre demi-sec 1.11 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -10060,7 +10060,7 @@
             "ingredients" : [
               {
                 "name" : "Fromage frais type petit suisse  aux fruits",
-                "quantity" : 30,
+                "quantity" : 18,
                 "unit" : "g"
               },
               {
@@ -10281,11 +10281,11 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 7,
+            "carbs_g" : 6,
             "fat_g" : 31,
-            "kcal" : 397,
+            "kcal" : 390,
             "name" : "Repas 8-lunch",
-            "protein_g" : 24,
+            "protein_g" : 23,
             "type" : "lunch"
           },
           {
@@ -10603,7 +10603,7 @@
             "ingredients" : [
               {
                 "name" : "Fromage frais type petit suisse  aux fruits",
-                "quantity" : 30,
+                "quantity" : 18,
                 "unit" : "g"
               },
               {
@@ -19423,7 +19423,7 @@
         },
         {
           "carbs_g" : 237,
-          "cost_eur" : 6.8200000000000003,
+          "cost_eur" : 6.79,
           "fat_g" : 30,
           "ingredients" : [
             {
@@ -19456,18 +19456,18 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.080000000000000002,
+              "cost_eur" : 0.050000000000000003,
               "food_code" : 19644,
               "name" : "fromage blanc",
-              "quantity" : 40,
+              "quantity" : 25,
               "unit" : "g",
               "unit_price_eur" : 2.0600000000000001
             }
           ],
-          "kcal" : 1450,
+          "kcal" : 1443,
           "name" : "Repas 16-snack",
           "prep_minutes" : 20,
-          "protein_g" : 50,
+          "protein_g" : 49,
           "type" : "snack"
         },
         {
@@ -19509,7 +19509,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1493 kcal, glucides +241 g, lipides +15 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1486 kcal, glucides +241 g, lipides +15 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 87.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Safran 6.18 €, Crevettes 2.15 €, avocat 2.05 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -19910,9 +19910,9 @@
           {
             "carbs_g" : 237,
             "fat_g" : 30,
-            "kcal" : 1450,
+            "kcal" : 1443,
             "name" : "Repas 16-snack",
-            "protein_g" : 50,
+            "protein_g" : 49,
             "type" : "snack"
           },
           {
@@ -19980,7 +19980,7 @@
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 10
+          "protein_g" : 11
         },
         "targets" : {
           "carbs_g" : 210,
@@ -34825,7 +34825,7 @@
         },
         {
           "carbs_g" : 31,
-          "cost_eur" : 2.9399999999999999,
+          "cost_eur" : 3.02,
           "fat_g" : 2,
           "ingredients" : [
             {
@@ -34839,10 +34839,10 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 2.3900000000000001,
+              "cost_eur" : 2.4700000000000002,
               "food_code" : 10031,
               "name" : "Écrevisse  cuite",
-              "quantity" : 160,
+              "quantity" : 165,
               "unit" : "g",
               "unit_price_eur" : 14.94
             },
@@ -34856,10 +34856,10 @@
               "unit_price_eur" : 3.7799999999999998
             }
           ],
-          "kcal" : 294,
+          "kcal" : 298,
           "name" : "Repas 29-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 34,
+          "protein_g" : 35,
           "type" : "lunch"
         },
         {
@@ -34920,7 +34920,7 @@
         },
         {
           "carbs_g" : 30,
-          "cost_eur" : 5.9900000000000002,
+          "cost_eur" : 6.0899999999999999,
           "fat_g" : 31,
           "ingredients" : [
             {
@@ -34952,10 +34952,10 @@
             },
             {
               "aisle" : "viande_poisson",
-              "cost_eur" : 2.5600000000000001,
+              "cost_eur" : 2.6600000000000001,
               "food_code" : 6250,
               "name" : "Steak haché 5%",
-              "quantity" : 130,
+              "quantity" : 135,
               "unit" : "g",
               "unit_price_eur" : 19.719999999999999
             },
@@ -34969,15 +34969,15 @@
               "unit_price_eur" : 8
             }
           ],
-          "kcal" : 632,
+          "kcal" : 639,
           "name" : "Repas 29-dinner",
           "prep_minutes" : 20,
-          "protein_g" : 53,
+          "protein_g" : 55,
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +681 kcal, protéines -16 g, glucides +64 g, lipides +24 g. Change la composition des repas pour corriger ces écarts.",
-      "over_budget_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.56 €, Écrevisse  cuite 2.39 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +692 kcal, glucides +64 g, lipides +24 g. Change la composition des repas pour corriger ces écarts.",
+      "over_budget_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.66 €, Écrevisse  cuite 2.47 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
 
@@ -35044,7 +35044,7 @@
               },
               {
                 "name" : "Écrevisse  cuite",
-                "quantity" : 160,
+                "quantity" : 165,
                 "unit" : "g"
               },
               {
@@ -35081,7 +35081,7 @@
             },
             {
               "name" : "Écrevisse  cuite",
-              "quantity" : 160,
+              "quantity" : 165,
               "unit" : "g"
             },
             {
@@ -35338,9 +35338,9 @@
           {
             "carbs_g" : 31,
             "fat_g" : 2,
-            "kcal" : 294,
+            "kcal" : 298,
             "name" : "Repas 29-lunch",
-            "protein_g" : 34,
+            "protein_g" : 35,
             "type" : "lunch"
           },
           {
@@ -35354,9 +35354,9 @@
           {
             "carbs_g" : 30,
             "fat_g" : 31,
-            "kcal" : 632,
+            "kcal" : 639,
             "name" : "Repas 29-dinner",
-            "protein_g" : 53,
+            "protein_g" : 55,
             "type" : "dinner"
           }
         ],
@@ -35387,12 +35387,12 @@
           "variety" : "balanced",
           "weekly_budget_eur" : 61.5
         },
-        "previous_attempt_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.56 €, Écrevisse  cuite 2.39 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
+        "previous_attempt_feedback" : "Proposition précédente : 100.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Sauce pesto  préemballée 2.92 €, Steak haché 5% 2.66 €, Écrevisse  cuite 2.47 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 16
+          "protein_g" : 13
         },
         "targets" : {
           "carbs_g" : 210,
@@ -35703,7 +35703,7 @@
               },
               {
                 "name" : "Écrevisse  cuite",
-                "quantity" : 160,
+                "quantity" : 165,
                 "unit" : "g"
               },
               {
@@ -37253,25 +37253,25 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 65,
-          "cost_eur" : 2.48,
-          "fat_g" : 23,
+          "carbs_g" : 72,
+          "cost_eur" : 3.0499999999999998,
+          "fat_g" : 29,
           "ingredients" : [
             {
               "aisle" : "boulangerie",
-              "cost_eur" : 0.34000000000000002,
+              "cost_eur" : 0.39000000000000001,
               "food_code" : 20525,
               "name" : "Haricots rouges secs",
-              "quantity" : 95,
+              "quantity" : 110,
               "unit" : "g",
               "unit_price_eur" : 3.5600000000000001
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.28000000000000003,
+              "cost_eur" : 0.39000000000000001,
               "food_code" : 12110,
               "name" : "Comté",
-              "quantity" : 18,
+              "quantity" : 25,
               "unit" : "ml",
               "unit_price_eur" : 15.529999999999999
             },
@@ -37287,27 +37287,27 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.27000000000000002,
+              "cost_eur" : 0.37,
               "food_code" : 22050,
               "name" : "Oeuf de caille  cru",
-              "quantity" : 18,
+              "quantity" : 25,
               "unit" : "g",
               "unit_price_eur" : 14.94
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 1.1299999999999999,
+              "cost_eur" : 1.4399999999999999,
               "food_code" : 26096,
               "name" : "Maquereau  filet sauce moutarde",
-              "quantity" : 90,
+              "quantity" : 115,
               "unit" : "g",
               "unit_price_eur" : 12.539999999999999
             }
           ],
-          "kcal" : 747,
+          "kcal" : 888,
           "name" : "Repas 31-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 60,
+          "protein_g" : 71,
           "type" : "lunch"
         },
         {
@@ -37467,12 +37467,12 @@
             "ingredients" : [
               {
                 "name" : "Haricots rouges secs",
-                "quantity" : 95,
+                "quantity" : 110,
                 "unit" : "g"
               },
               {
                 "name" : "Comté",
-                "quantity" : 18,
+                "quantity" : 25,
                 "unit" : "ml"
               },
               {
@@ -37482,12 +37482,12 @@
               },
               {
                 "name" : "Oeuf de caille  cru",
-                "quantity" : 18,
+                "quantity" : 25,
                 "unit" : "g"
               },
               {
                 "name" : "Maquereau  filet sauce moutarde",
-                "quantity" : 90,
+                "quantity" : 115,
                 "unit" : "g"
               }
             ],
@@ -37780,11 +37780,11 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 65,
-            "fat_g" : 23,
-            "kcal" : 747,
+            "carbs_g" : 72,
+            "fat_g" : 29,
+            "kcal" : 888,
             "name" : "Repas 31-lunch",
-            "protein_g" : 60,
+            "protein_g" : 71,
             "type" : "lunch"
           },
           {
@@ -37836,9 +37836,9 @@
         "previous_attempt_feedback" : "Proposition précédente : 102.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Maquereau en boîte 4.48 €, Gâteau moelleux sans gluten (cake  brownie…) 3.64 €, Gluten de blé (seitan maison) 2.73 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
           "carbs_g" : 0,
-          "fat_g" : 3,
-          "kcal" : 4,
-          "protein_g" : 1
+          "fat_g" : 0,
+          "kcal" : 0,
+          "protein_g" : 0
         },
         "targets" : {
           "carbs_g" : 210,

@@ -1334,16 +1334,16 @@
     {
       "main_protein" : "langoustine",
       "meal" : {
-        "carbs_g" : 46,
-        "cost_eur" : 3.7999999999999998,
+        "carbs_g" : 43,
+        "cost_eur" : 3.6400000000000001,
         "fat_g" : 14,
         "ingredients" : [
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.40999999999999998,
+            "cost_eur" : 0.25,
             "food_code" : 19644,
             "name" : "Fromage blanc 0%",
-            "quantity" : 200,
+            "quantity" : 120,
             "unit" : "g",
             "unit_price_eur" : 2.0600000000000001
           },
@@ -1366,10 +1366,10 @@
             "unit_price_eur" : 2.9199999999999999
           }
         ],
-        "kcal" : 556,
+        "kcal" : 517,
         "name" : "Repas 4-lunch",
         "prep_minutes" : 20,
-        "protein_g" : 61,
+        "protein_g" : 55,
         "type" : "lunch"
       },
       "signature" : [
@@ -1380,13 +1380,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 200 g de Fromage blanc 0%, 180 g de Langoustine  crue, 240 g de Oeufs au lait  rayon frais."
+            "Mélanger 120 g de Fromage blanc 0%, 180 g de Langoustine  crue, 240 g de Oeufs au lait  rayon frais."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 201 g de Fromage blanc 0% puis 180 g de Langoustine  crue puis 240 g de Oeufs au lait  rayon frais"
+            "Cuire 121 g de Fromage blanc 0% puis 180 g de Langoustine  crue puis 240 g de Oeufs au lait  rayon frais"
           ]
         },
         {
@@ -1400,8 +1400,8 @@
     {
       "main_protein" : "",
       "meal" : {
-        "carbs_g" : 121,
-        "cost_eur" : 3.75,
+        "carbs_g" : 120,
+        "cost_eur" : 3.6600000000000001,
         "fat_g" : 44,
         "ingredients" : [
           {
@@ -1424,10 +1424,10 @@
           },
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.20999999999999999,
+            "cost_eur" : 0.12,
             "food_code" : 19644,
             "name" : "fromage blanc 0",
-            "quantity" : 100,
+            "quantity" : 60,
             "unit" : "ml",
             "unit_price_eur" : 2.0600000000000001
           },
@@ -1452,10 +1452,10 @@
             "unit_price_eur" : 0.87
           }
         ],
-        "kcal" : 1107,
+        "kcal" : 1088,
         "name" : "Repas 4-snack",
         "prep_minutes" : 20,
-        "protein_g" : 45,
+        "protein_g" : 42,
         "type" : "snack"
       },
       "signature" : [
@@ -1467,13 +1467,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 85g de Fromage de tête, 60g de Eau minérale Chateauneuf  embouteillée, 100ml de fromage blanc 0, 3g de petits pois, 1g de Biscuit sec ou galette à l'avoine  nappée de chocolat."
+            "Mélanger 85g de Fromage de tête, 60g de Eau minérale Chateauneuf  embouteillée, 60ml de fromage blanc 0, 3g de petits pois, 1g de Biscuit sec ou galette à l'avoine  nappée de chocolat."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 86 g de Fromage de tête puis 60g de Eau minérale Chateauneuf  embouteillée puis 100ml de fromage blanc 0 puis 3g de petits pois puis 1g de Biscuit sec ou galette à l'avoine  nappée de chocolat"
+            "Cuire 86 g de Fromage de tête puis 60g de Eau minérale Chateauneuf  embouteillée puis 60ml de fromage blanc 0 puis 3g de petits pois puis 1g de Biscuit sec ou galette à l'avoine  nappée de chocolat"
           ]
         },
         {
@@ -2513,16 +2513,16 @@
     {
       "main_protein" : "",
       "meal" : {
-        "carbs_g" : 7,
-        "cost_eur" : 1.7,
+        "carbs_g" : 6,
+        "cost_eur" : 1.6599999999999999,
         "fat_g" : 31,
         "ingredients" : [
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.11,
+            "cost_eur" : 0.070000000000000034,
             "food_code" : 19663,
             "name" : "Fromage frais type petit suisse  aux fruits",
-            "quantity" : 30,
+            "quantity" : 18,
             "unit" : "g",
             "unit_price_eur" : 3.8199999999999998
           },
@@ -2563,10 +2563,10 @@
             "unit_price_eur" : 1.51
           }
         ],
-        "kcal" : 397,
+        "kcal" : 390,
         "name" : "Repas 8-lunch",
         "prep_minutes" : 20,
-        "protein_g" : 24,
+        "protein_g" : 23,
         "type" : "lunch"
       },
       "signature" : [
@@ -2576,13 +2576,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 30g de Fromage frais type petit suisse  aux fruits, 85g de Fromage de chèvre demi-sec, 50g de lait ecreme, 60ml de Citron, 5ml de Huile de colza."
+            "Mélanger 18g de Fromage frais type petit suisse  aux fruits, 85g de Fromage de chèvre demi-sec, 50g de lait ecreme, 60ml de Citron, 5ml de Huile de colza."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 31 g de Fromage frais type petit suisse  aux fruits puis 85g de Fromage de chèvre demi-sec puis 50g de lait ecreme puis 60ml de Citron puis 5ml de Huile de colza"
+            "Cuire 19 g de Fromage frais type petit suisse  aux fruits puis 85g de Fromage de chèvre demi-sec puis 50g de lait ecreme puis 60ml de Citron puis 5ml de Huile de colza"
           ]
         },
         {
@@ -5004,7 +5004,7 @@
       "main_protein" : "",
       "meal" : {
         "carbs_g" : 237,
-        "cost_eur" : 6.8200000000000003,
+        "cost_eur" : 6.79,
         "fat_g" : 30,
         "ingredients" : [
           {
@@ -5037,18 +5037,18 @@
           },
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.080000000000000002,
+            "cost_eur" : 0.050000000000000003,
             "food_code" : 19644,
             "name" : "fromage blanc",
-            "quantity" : 40,
+            "quantity" : 25,
             "unit" : "g",
             "unit_price_eur" : 2.0600000000000001
           }
         ],
-        "kcal" : 1450,
+        "kcal" : 1443,
         "name" : "Repas 16-snack",
         "prep_minutes" : 20,
-        "protein_g" : 50,
+        "protein_g" : 49,
         "type" : "snack"
       },
       "signature" : [
@@ -5059,13 +5059,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 40ml de baguette, 40g de Champignon  cèpe, 3g de Safran, 40g de fromage blanc."
+            "Mélanger 40ml de baguette, 40g de Champignon  cèpe, 3g de Safran, 25g de fromage blanc."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 41 g de baguette puis 40g de Champignon  cèpe puis 3g de Safran puis 40g de fromage blanc"
+            "Cuire 41 g de baguette puis 40g de Champignon  cèpe puis 3g de Safran puis 25g de fromage blanc"
           ]
         },
         {
@@ -8855,7 +8855,7 @@
       "main_protein" : "ecrevisse",
       "meal" : {
         "carbs_g" : 31,
-        "cost_eur" : 2.9399999999999999,
+        "cost_eur" : 3.02,
         "fat_g" : 2,
         "ingredients" : [
           {
@@ -8869,10 +8869,10 @@
           },
           {
             "aisle" : "cremerie",
-            "cost_eur" : 2.3900000000000001,
+            "cost_eur" : 2.4700000000000002,
             "food_code" : 10031,
             "name" : "Écrevisse  cuite",
-            "quantity" : 160,
+            "quantity" : 165,
             "unit" : "g",
             "unit_price_eur" : 14.94
           },
@@ -8886,10 +8886,10 @@
             "unit_price_eur" : 3.7799999999999998
           }
         ],
-        "kcal" : 294,
+        "kcal" : 298,
         "name" : "Repas 29-lunch",
         "prep_minutes" : 20,
-        "protein_g" : 34,
+        "protein_g" : 35,
         "type" : "lunch"
       },
       "signature" : [
@@ -8900,13 +8900,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 100ml de Graine germée de luzerne  crue, 160g de Écrevisse  cuite, 40g de Graine de couscous (semoule de blé dur précuite)  à cuire."
+            "Mélanger 100ml de Graine germée de luzerne  crue, 165g de Écrevisse  cuite, 40g de Graine de couscous (semoule de blé dur précuite)  à cuire."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 101 g de Graine germée de luzerne  crue puis 160g de Écrevisse  cuite puis 40g de Graine de couscous (semoule de blé dur précuite)  à cuire"
+            "Cuire 101 g de Graine germée de luzerne  crue puis 165g de Écrevisse  cuite puis 40g de Graine de couscous (semoule de blé dur précuite)  à cuire"
           ]
         },
         {
@@ -9005,7 +9005,7 @@
       "main_protein" : "boeuf",
       "meal" : {
         "carbs_g" : 30,
-        "cost_eur" : 5.9900000000000002,
+        "cost_eur" : 6.0899999999999999,
         "fat_g" : 31,
         "ingredients" : [
           {
@@ -9037,10 +9037,10 @@
           },
           {
             "aisle" : "viande_poisson",
-            "cost_eur" : 2.5600000000000001,
+            "cost_eur" : 2.6600000000000001,
             "food_code" : 6250,
             "name" : "Steak haché 5%",
-            "quantity" : 130,
+            "quantity" : 135,
             "unit" : "g",
             "unit_price_eur" : 19.719999999999999
           },
@@ -9054,10 +9054,10 @@
             "unit_price_eur" : 8
           }
         ],
-        "kcal" : 632,
+        "kcal" : 639,
         "name" : "Repas 29-dinner",
         "prep_minutes" : 20,
-        "protein_g" : 53,
+        "protein_g" : 55,
         "type" : "dinner"
       },
       "signature" : [
@@ -9069,13 +9069,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 200 g de brocoli, 35 g de Parmesan râpé, 150 g de Eau minérale Avra  embouteillée, 130 g de Steak haché 5%, 115 g de Tarte aux noix de Saint-Jacques  préemballée."
+            "Mélanger 200 g de brocoli, 35 g de Parmesan râpé, 150 g de Eau minérale Avra  embouteillée, 135 g de Steak haché 5%, 115 g de Tarte aux noix de Saint-Jacques  préemballée."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 201 g de brocoli puis 35 g de Parmesan râpé puis 150 g de Eau minérale Avra  embouteillée puis 130 g de Steak haché 5% puis 115 g de Tarte aux noix de Saint-Jacques  préemballée"
+            "Cuire 201 g de brocoli puis 35 g de Parmesan râpé puis 150 g de Eau minérale Avra  embouteillée puis 135 g de Steak haché 5% puis 115 g de Tarte aux noix de Saint-Jacques  préemballée"
           ]
         },
         {
@@ -9455,25 +9455,25 @@
     {
       "main_protein" : "",
       "meal" : {
-        "carbs_g" : 65,
-        "cost_eur" : 2.48,
-        "fat_g" : 23,
+        "carbs_g" : 72,
+        "cost_eur" : 3.0499999999999998,
+        "fat_g" : 29,
         "ingredients" : [
           {
             "aisle" : "boulangerie",
-            "cost_eur" : 0.34000000000000002,
+            "cost_eur" : 0.39000000000000001,
             "food_code" : 20525,
             "name" : "Haricots rouges secs",
-            "quantity" : 95,
+            "quantity" : 110,
             "unit" : "g",
             "unit_price_eur" : 3.5600000000000001
           },
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.28000000000000003,
+            "cost_eur" : 0.39000000000000001,
             "food_code" : 12110,
             "name" : "Comté",
-            "quantity" : 18,
+            "quantity" : 25,
             "unit" : "ml",
             "unit_price_eur" : 15.529999999999999
           },
@@ -9489,27 +9489,27 @@
           },
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.27000000000000002,
+            "cost_eur" : 0.37,
             "food_code" : 22050,
             "name" : "Oeuf de caille  cru",
-            "quantity" : 18,
+            "quantity" : 25,
             "unit" : "g",
             "unit_price_eur" : 14.94
           },
           {
             "aisle" : "epicerie",
-            "cost_eur" : 1.1299999999999999,
+            "cost_eur" : 1.4399999999999999,
             "food_code" : 26096,
             "name" : "Maquereau  filet sauce moutarde",
-            "quantity" : 90,
+            "quantity" : 115,
             "unit" : "g",
             "unit_price_eur" : 12.539999999999999
           }
         ],
-        "kcal" : 747,
+        "kcal" : 888,
         "name" : "Repas 31-lunch",
         "prep_minutes" : 20,
-        "protein_g" : 60,
+        "protein_g" : 71,
         "type" : "lunch"
       },
       "signature" : [
@@ -9521,13 +9521,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 95 g de Haricots rouges secs, 18 ml de Comté, 1 g de Lentille verte  bouillie/cuite à l'eau, 18 g de Oeuf de caille  cru, 90 g de Maquereau  filet sauce moutarde."
+            "Mélanger 110 g de Haricots rouges secs, 25 ml de Comté, 1 g de Lentille verte  bouillie/cuite à l'eau, 25 g de Oeuf de caille  cru, 115 g de Maquereau  filet sauce moutarde."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 96 g de Haricots rouges secs puis 18 ml de Comté puis 1 g de Lentille verte  bouillie/cuite à l'eau puis 18 g de Oeuf de caille  cru puis 90 g de Maquereau  filet sauce moutarde"
+            "Cuire 111 g de Haricots rouges secs puis 25 ml de Comté puis 1 g de Lentille verte  bouillie/cuite à l'eau puis 25 g de Oeuf de caille  cru puis 115 g de Maquereau  filet sauce moutarde"
           ]
         },
         {
@@ -12089,7 +12089,7 @@
       "meal" : {
         "carbs_g" : 76,
         "cost_eur" : 3.1099999999999999,
-        "fat_g" : 18,
+        "fat_g" : 13,
         "ingredients" : [
           {
             "aisle" : "viande_poisson",
@@ -12124,12 +12124,12 @@
             "cost_eur" : 0.02,
             "food_code" : 17130,
             "name" : "Huile de colza",
-            "quantity" : 15,
+            "quantity" : 10,
             "unit" : "ml",
             "unit_price_eur" : 1.51
           }
         ],
-        "kcal" : 741,
+        "kcal" : 696,
         "name" : "Repas 40-lunch",
         "prep_minutes" : 20,
         "protein_g" : 45,
@@ -12143,13 +12143,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 1 g de Gracilaire ou ogonori (Gracilaria verrucosa)  séchée ou déshydratée, 95 g de haricots blancs, 100 g de Oignon jaune, 15 ml de Huile de colza."
+            "Mélanger 1 g de Gracilaire ou ogonori (Gracilaria verrucosa)  séchée ou déshydratée, 95 g de haricots blancs, 100 g de Oignon jaune, 10 ml de Huile de colza."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 1 g de Gracilaire ou ogonori (Gracilaria verrucosa)  séchée ou déshydratée puis 96 g de haricots blancs puis 100 g de Oignon jaune puis 15 ml de Huile de colza"
+            "Cuire 1 g de Gracilaire ou ogonori (Gracilaria verrucosa)  séchée ou déshydratée puis 96 g de haricots blancs puis 100 g de Oignon jaune puis 10 ml de Huile de colza"
           ]
         },
         {
@@ -12237,9 +12237,9 @@
     {
       "main_protein" : "boeuf",
       "meal" : {
-        "carbs_g" : 51,
-        "cost_eur" : 4.9000000000000004,
-        "fat_g" : 44,
+        "carbs_g" : 53,
+        "cost_eur" : 5.6699999999999999,
+        "fat_g" : 43,
         "ingredients" : [
           {
             "aisle" : "boulangerie",
@@ -12270,10 +12270,10 @@
           },
           {
             "aisle" : "boulangerie",
-            "cost_eur" : 3.2599999999999998,
+            "cost_eur" : 4.0300000000000002,
             "food_code" : 20904,
             "name" : "Tofu ferme",
-            "quantity" : 190,
+            "quantity" : 235,
             "unit" : "ml",
             "unit_price_eur" : 17.149999999999999
           },
@@ -12282,15 +12282,15 @@
             "cost_eur" : 0.02,
             "food_code" : 17130,
             "name" : "Huile de colza",
-            "quantity" : 15,
+            "quantity" : 10,
             "unit" : "ml",
             "unit_price_eur" : 1.51
           }
         ],
-        "kcal" : 802,
+        "kcal" : 823,
         "name" : "Repas 40-dinner",
         "prep_minutes" : 20,
-        "protein_g" : 47,
+        "protein_g" : 53,
         "type" : "dinner"
       },
       "signature" : [
@@ -12303,13 +12303,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 60 g de Crêpe  nature, 35 ml de Viande en sauce (aliment moyen), 60 g de Boeuf  tende de tranche crue, 190 ml de Tofu ferme, 15 ml de Huile de colza."
+            "Mélanger 60 g de Crêpe  nature, 35 ml de Viande en sauce (aliment moyen), 60 g de Boeuf  tende de tranche crue, 235 ml de Tofu ferme, 10 ml de Huile de colza."
           ]
         },
         {
           "match" : true,
           "steps" : [
-            "Cuire 61 g de Crêpe  nature puis 35 ml de Viande en sauce (aliment moyen) puis 60 g de Boeuf  tende de tranche crue puis 190 ml de Tofu ferme puis 15 ml de Huile de colza"
+            "Cuire 61 g de Crêpe  nature puis 35 ml de Viande en sauce (aliment moyen) puis 60 g de Boeuf  tende de tranche crue puis 235 ml de Tofu ferme puis 10 ml de Huile de colza"
           ]
         },
         {
@@ -13521,7 +13521,7 @@
       "main_protein" : "",
       "meal" : {
         "carbs_g" : 33,
-        "cost_eur" : 5.8600000000000003,
+        "cost_eur" : 5.8799999999999999,
         "fat_g" : 20,
         "ingredients" : [
           {
@@ -13554,10 +13554,10 @@
           },
           {
             "aisle" : "cremerie",
-            "cost_eur" : 0.29999999999999999,
+            "cost_eur" : 0.32000000000000001,
             "food_code" : 19860,
             "name" : "yaourt grec",
-            "quantity" : 75,
+            "quantity" : 80,
             "unit" : "ml",
             "unit_price_eur" : 3.98
           },
@@ -13571,7 +13571,7 @@
             "unit_price_eur" : 65.769999999999996
           }
         ],
-        "kcal" : 392,
+        "kcal" : 398,
         "name" : "Repas 45-breakfast",
         "prep_minutes" : 20,
         "protein_g" : 15,
@@ -13585,13 +13585,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 150g de Eau minérale Spa-Reine  embouteillée, 3g de Café  non instantané, 170ml de Potimarron  chair sans peau, 75ml de yaourt grec, 60g de Cumin."
+            "Mélanger 150g de Eau minérale Spa-Reine  embouteillée, 3g de Café  non instantané, 170ml de Potimarron  chair sans peau, 80ml de yaourt grec, 60g de Cumin."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 151 g de Eau minérale Spa-Reine  embouteillée puis 3g de Café  non instantané puis 170ml de Potimarron  chair sans peau puis 75ml de yaourt grec puis 60g de Cumin"
+            "Cuire 151 g de Eau minérale Spa-Reine  embouteillée puis 3g de Café  non instantané puis 170ml de Potimarron  chair sans peau puis 80ml de yaourt grec puis 60g de Cumin"
           ]
         },
         {
@@ -13692,9 +13692,9 @@
     {
       "main_protein" : "gibier",
       "meal" : {
-        "carbs_g" : 56,
-        "cost_eur" : 4.5899999999999999,
-        "fat_g" : 54,
+        "carbs_g" : 57,
+        "cost_eur" : 4.6500000000000004,
+        "fat_g" : 57,
         "ingredients" : [
           {
             "aisle" : "cremerie",
@@ -13708,10 +13708,10 @@
           },
           {
             "aisle" : "epicerie",
-            "cost_eur" : 1.01,
+            "cost_eur" : 1.0700000000000001,
             "food_code" : 15202,
             "name" : "Beurre de cacahuète",
-            "quantity" : 85,
+            "quantity" : 90,
             "unit" : "g",
             "unit_price_eur" : 11.85
           },
@@ -13725,10 +13725,10 @@
             "unit_price_eur" : 14.94
           }
         ],
-        "kcal" : 947,
+        "kcal" : 979,
         "name" : "Repas 45-snack",
         "prep_minutes" : 20,
-        "protein_g" : 49,
+        "protein_g" : 50,
         "type" : "snack"
       },
       "signature" : [
@@ -13739,13 +13739,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 2 g de concentre tomate, 85 g de Beurre de cacahuète, 80 g de Gibier à plumes  viande."
+            "Mélanger 2 g de concentre tomate, 90 g de Beurre de cacahuète, 80 g de Gibier à plumes  viande."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 2 g de concentre tomate puis 86 g de Beurre de cacahuète puis 80 g de Gibier à plumes  viande"
+            "Cuire 2 g de concentre tomate puis 91 g de Beurre de cacahuète puis 80 g de Gibier à plumes  viande"
           ]
         },
         {
@@ -16696,15 +16696,15 @@
       "main_protein" : "orphie",
       "meal" : {
         "carbs_g" : 28,
-        "cost_eur" : 5.0800000000000001,
+        "cost_eur" : 5.1200000000000001,
         "fat_g" : 32,
         "ingredients" : [
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.76000000000000001,
+            "cost_eur" : 0.80000000000000004,
             "food_code" : 26257,
             "name" : "Salade de carottes râpées  avec sauce",
-            "quantity" : 95,
+            "quantity" : 100,
             "unit" : "g",
             "unit_price_eur" : 8
           },
@@ -16736,7 +16736,7 @@
             "unit_price_eur" : 3.9900000000000002
           }
         ],
-        "kcal" : 672,
+        "kcal" : 676,
         "name" : "Repas 55-snack",
         "prep_minutes" : 20,
         "protein_g" : 60,
@@ -16752,13 +16752,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 95g de Salade de carottes râpées  avec sauce, 50g de Crème ou spécialité à base de crème légère  sans précision sur la teneur en matière grasse, 240g de Orphie commune  crue, 100g de Haricot coco  bouilli/cuit à l'eau."
+            "Mélanger 100g de Salade de carottes râpées  avec sauce, 50g de Crème ou spécialité à base de crème légère  sans précision sur la teneur en matière grasse, 240g de Orphie commune  crue, 100g de Haricot coco  bouilli/cuit à l'eau."
           ]
         },
         {
-          "match" : false,
+          "match" : true,
           "steps" : [
-            "Cuire 96 g de Salade de carottes râpées  avec sauce puis 50g de Crème ou spécialité à base de crème légère  sans précision sur la teneur en matière grasse puis 240g de Orphie commune  crue puis 100g de Haricot coco  bouilli/cuit à l'eau"
+            "Cuire 101 g de Salade de carottes râpées  avec sauce puis 50g de Crème ou spécialité à base de crème légère  sans précision sur la teneur en matière grasse puis 240g de Orphie commune  crue puis 100g de Haricot coco  bouilli/cuit à l'eau"
           ]
         },
         {
@@ -19903,16 +19903,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 46,
-          "cost_eur" : 3.7999999999999998,
+          "carbs_g" : 43,
+          "cost_eur" : 3.6400000000000001,
           "fat_g" : 14,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.40999999999999998,
+              "cost_eur" : 0.25,
               "food_code" : 19644,
               "name" : "Fromage blanc 0%",
-              "quantity" : 170,
+              "quantity" : 102,
               "unit" : "g",
               "unit_price_eur" : 2.0600000000000001
             },
@@ -19935,18 +19935,18 @@
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 556,
+          "kcal" : 517,
           "name" : "Repas 4-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 61,
+          "protein_g" : 55,
           "steps" : [
             "Déjà écrit"
           ],
           "type" : "lunch"
         },
         {
-          "carbs_g" : 121,
-          "cost_eur" : 3.75,
+          "carbs_g" : 120,
+          "cost_eur" : 3.6600000000000001,
           "fat_g" : 44,
           "ingredients" : [
             {
@@ -19969,10 +19969,10 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.20999999999999999,
+              "cost_eur" : 0.12,
               "food_code" : 19644,
               "name" : "fromage blanc 0",
-              "quantity" : 85,
+              "quantity" : 51,
               "unit" : "ml",
               "unit_price_eur" : 2.0600000000000001
             },
@@ -19997,10 +19997,10 @@
               "unit_price_eur" : 0.87
             }
           ],
-          "kcal" : 1107,
+          "kcal" : 1088,
           "name" : "Repas 4-snack",
           "prep_minutes" : 20,
-          "protein_g" : 45,
+          "protein_g" : 42,
           "steps" : [
 
           ],
@@ -20118,16 +20118,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 46,
-          "cost_eur" : 3.7999999999999998,
+          "carbs_g" : 43,
+          "cost_eur" : 3.6400000000000001,
           "fat_g" : 14,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.40999999999999998,
+              "cost_eur" : 0.25,
               "food_code" : 19644,
               "name" : "Fromage blanc 0%",
-              "quantity" : 200,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 2.0600000000000001
             },
@@ -20150,10 +20150,10 @@
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 556,
+          "kcal" : 517,
           "name" : "Repas 4-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 61,
+          "protein_g" : 55,
           "steps" : [
             "Étape Repas 4-lunch",
             "Servir"
@@ -21172,16 +21172,16 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 7,
-          "cost_eur" : 1.7,
+          "carbs_g" : 6,
+          "cost_eur" : 1.6599999999999999,
           "fat_g" : 31,
           "ingredients" : [
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.11,
+              "cost_eur" : 0.070000000000000034,
               "food_code" : 19663,
               "name" : "Fromage frais type petit suisse  aux fruits",
-              "quantity" : 36,
+              "quantity" : 21.599999999999998,
               "unit" : "g",
               "unit_price_eur" : 3.8199999999999998
             },
@@ -21222,10 +21222,10 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 397,
+          "kcal" : 390,
           "name" : "Repas 8-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 24,
+          "protein_g" : 23,
           "steps" : [
 
           ],
@@ -23720,7 +23720,7 @@
         },
         {
           "carbs_g" : 237,
-          "cost_eur" : 6.8200000000000003,
+          "cost_eur" : 6.79,
           "fat_g" : 30,
           "ingredients" : [
             {
@@ -23753,18 +23753,18 @@
             },
             {
               "aisle" : "cremerie",
-              "cost_eur" : 0.080000000000000002,
+              "cost_eur" : 0.050000000000000003,
               "food_code" : 19644,
               "name" : "fromage blanc",
-              "quantity" : 42,
+              "quantity" : 26.25,
               "unit" : "g",
               "unit_price_eur" : 2.0600000000000001
             }
           ],
-          "kcal" : 1450,
+          "kcal" : 1443,
           "name" : "Repas 16-snack",
           "prep_minutes" : 20,
-          "protein_g" : 50,
+          "protein_g" : 49,
           "steps" : [
 
           ],
@@ -25157,7 +25157,7 @@
             },
             {
               "carbs_g" : 237,
-              "cost_eur" : 6.8200000000000003,
+              "cost_eur" : 6.79,
               "fat_g" : 30,
               "ingredients" : [
                 {
@@ -25190,18 +25190,18 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.080000000000000002,
+                  "cost_eur" : 0.050000000000000003,
                   "food_code" : 19644,
                   "name" : "fromage blanc",
-                  "quantity" : 40,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 }
               ],
-              "kcal" : 1450,
+              "kcal" : 1443,
               "name" : "Repas 16-snack",
               "prep_minutes" : 20,
-              "protein_g" : 50,
+              "protein_g" : 49,
               "type" : "snack"
             },
             {
@@ -25931,7 +25931,7 @@
             },
             {
               "carbs_g" : 237,
-              "cost_eur" : 6.8200000000000003,
+              "cost_eur" : 6.79,
               "fat_g" : 30,
               "ingredients" : [
                 {
@@ -25964,18 +25964,18 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.080000000000000002,
+                  "cost_eur" : 0.050000000000000003,
                   "food_code" : 19644,
                   "name" : "fromage blanc",
-                  "quantity" : 40,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 }
               ],
-              "kcal" : 1450,
+              "kcal" : 1443,
               "name" : "Repas 16-snack",
               "prep_minutes" : 20,
-              "protein_g" : 50,
+              "protein_g" : 49,
               "type" : "snack"
             },
             {
@@ -26577,7 +26577,7 @@
             },
             {
               "carbs_g" : 31,
-              "cost_eur" : 2.9399999999999999,
+              "cost_eur" : 3.02,
               "fat_g" : 2,
               "ingredients" : [
                 {
@@ -26591,10 +26591,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 2.3900000000000001,
+                  "cost_eur" : 2.4700000000000002,
                   "food_code" : 10031,
                   "name" : "Écrevisse  cuite",
-                  "quantity" : 160,
+                  "quantity" : 165,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
@@ -26608,10 +26608,10 @@
                   "unit_price_eur" : 3.7799999999999998
                 }
               ],
-              "kcal" : 294,
+              "kcal" : 298,
               "name" : "Repas 29-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 34,
+              "protein_g" : 35,
               "type" : "lunch"
             },
             {
@@ -26672,7 +26672,7 @@
             },
             {
               "carbs_g" : 30,
-              "cost_eur" : 5.9900000000000002,
+              "cost_eur" : 6.0899999999999999,
               "fat_g" : 31,
               "ingredients" : [
                 {
@@ -26704,10 +26704,10 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 2.5600000000000001,
+                  "cost_eur" : 2.6600000000000001,
                   "food_code" : 6250,
                   "name" : "Steak haché 5%",
-                  "quantity" : 130,
+                  "quantity" : 135,
                   "unit" : "g",
                   "unit_price_eur" : 19.719999999999999
                 },
@@ -26721,10 +26721,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 632,
+              "kcal" : 639,
               "name" : "Repas 29-dinner",
               "prep_minutes" : 20,
-              "protein_g" : 53,
+              "protein_g" : 55,
               "type" : "dinner"
             }
           ]
@@ -29003,16 +29003,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 7,
-              "cost_eur" : 1.7,
+              "carbs_g" : 6,
+              "cost_eur" : 1.6599999999999999,
               "fat_g" : 31,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.11,
+                  "cost_eur" : 0.070000000000000034,
                   "food_code" : 19663,
                   "name" : "Fromage frais type petit suisse  aux fruits",
-                  "quantity" : 30,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 3.8199999999999998
                 },
@@ -29053,10 +29053,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 397,
+              "kcal" : 390,
               "name" : "Repas 8-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 23,
               "type" : "lunch"
             },
             {
@@ -29648,25 +29648,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -29682,27 +29682,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -30039,25 +30039,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -30073,27 +30073,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -30447,25 +30447,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -30481,27 +30481,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -34548,7 +34548,7 @@
             },
             {
               "carbs_g" : 31,
-              "cost_eur" : 2.9399999999999999,
+              "cost_eur" : 3.02,
               "fat_g" : 2,
               "ingredients" : [
                 {
@@ -34562,10 +34562,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 2.3900000000000001,
+                  "cost_eur" : 2.4700000000000002,
                   "food_code" : 10031,
                   "name" : "Écrevisse  cuite",
-                  "quantity" : 160,
+                  "quantity" : 165,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
@@ -34579,10 +34579,10 @@
                   "unit_price_eur" : 3.7799999999999998
                 }
               ],
-              "kcal" : 294,
+              "kcal" : 298,
               "name" : "Repas 29-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 34,
+              "protein_g" : 35,
               "type" : "lunch"
             },
             {
@@ -34643,7 +34643,7 @@
             },
             {
               "carbs_g" : 30,
-              "cost_eur" : 5.9900000000000002,
+              "cost_eur" : 6.0899999999999999,
               "fat_g" : 31,
               "ingredients" : [
                 {
@@ -34675,10 +34675,10 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 2.5600000000000001,
+                  "cost_eur" : 2.6600000000000001,
                   "food_code" : 6250,
                   "name" : "Steak haché 5%",
-                  "quantity" : 130,
+                  "quantity" : 135,
                   "unit" : "g",
                   "unit_price_eur" : 19.719999999999999
                 },
@@ -34692,10 +34692,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 632,
+              "kcal" : 639,
               "name" : "Repas 29-dinner",
               "prep_minutes" : 20,
-              "protein_g" : 53,
+              "protein_g" : 55,
               "type" : "dinner"
             }
           ]
@@ -35700,16 +35700,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 46,
-              "cost_eur" : 3.7999999999999998,
+              "carbs_g" : 43,
+              "cost_eur" : 3.6400000000000001,
               "fat_g" : 14,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.40999999999999998,
+                  "cost_eur" : 0.25,
                   "food_code" : 19644,
                   "name" : "Fromage blanc 0%",
-                  "quantity" : 200,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -35732,15 +35732,15 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 556,
+              "kcal" : 517,
               "name" : "Repas 4-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 61,
+              "protein_g" : 55,
               "type" : "lunch"
             },
             {
-              "carbs_g" : 121,
-              "cost_eur" : 3.75,
+              "carbs_g" : 120,
+              "cost_eur" : 3.6600000000000001,
               "fat_g" : 44,
               "ingredients" : [
                 {
@@ -35763,10 +35763,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.20999999999999999,
+                  "cost_eur" : 0.12,
                   "food_code" : 19644,
                   "name" : "fromage blanc 0",
-                  "quantity" : 100,
+                  "quantity" : 60,
                   "unit" : "ml",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -35791,10 +35791,10 @@
                   "unit_price_eur" : 0.87
                 }
               ],
-              "kcal" : 1107,
+              "kcal" : 1088,
               "name" : "Repas 4-snack",
               "prep_minutes" : 20,
-              "protein_g" : 45,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -35897,25 +35897,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -35931,27 +35931,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -36092,25 +36092,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -36126,27 +36126,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -38976,16 +38976,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 46,
-              "cost_eur" : 3.7999999999999998,
+              "carbs_g" : 43,
+              "cost_eur" : 3.6400000000000001,
               "fat_g" : 14,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.40999999999999998,
+                  "cost_eur" : 0.25,
                   "food_code" : 19644,
                   "name" : "Fromage blanc 0%",
-                  "quantity" : 200,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -39008,15 +39008,15 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 556,
+              "kcal" : 517,
               "name" : "Repas 4-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 61,
+              "protein_g" : 55,
               "type" : "lunch"
             },
             {
-              "carbs_g" : 121,
-              "cost_eur" : 3.75,
+              "carbs_g" : 120,
+              "cost_eur" : 3.6600000000000001,
               "fat_g" : 44,
               "ingredients" : [
                 {
@@ -39039,10 +39039,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.20999999999999999,
+                  "cost_eur" : 0.12,
                   "food_code" : 19644,
                   "name" : "fromage blanc 0",
-                  "quantity" : 100,
+                  "quantity" : 60,
                   "unit" : "ml",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -39067,10 +39067,10 @@
                   "unit_price_eur" : 0.87
                 }
               ],
-              "kcal" : 1107,
+              "kcal" : 1088,
               "name" : "Repas 4-snack",
               "prep_minutes" : 20,
-              "protein_g" : 45,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -40187,7 +40187,7 @@
             {
               "carbs_g" : 76,
               "cost_eur" : 3.1099999999999999,
-              "fat_g" : 18,
+              "fat_g" : 13,
               "ingredients" : [
                 {
                   "aisle" : "viande_poisson",
@@ -40222,12 +40222,12 @@
                   "cost_eur" : 0.02,
                   "food_code" : 17130,
                   "name" : "Huile de colza",
-                  "quantity" : 15,
+                  "quantity" : 10,
                   "unit" : "ml",
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 741,
+              "kcal" : 696,
               "name" : "Repas 40-lunch",
               "prep_minutes" : 20,
               "protein_g" : 45,
@@ -40282,9 +40282,9 @@
               "type" : "snack"
             },
             {
-              "carbs_g" : 51,
-              "cost_eur" : 4.9000000000000004,
-              "fat_g" : 44,
+              "carbs_g" : 53,
+              "cost_eur" : 5.6699999999999999,
+              "fat_g" : 43,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
@@ -40315,10 +40315,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 3.2599999999999998,
+                  "cost_eur" : 4.0300000000000002,
                   "food_code" : 20904,
                   "name" : "Tofu ferme",
-                  "quantity" : 190,
+                  "quantity" : 235,
                   "unit" : "ml",
                   "unit_price_eur" : 17.149999999999999
                 },
@@ -40327,15 +40327,15 @@
                   "cost_eur" : 0.02,
                   "food_code" : 17130,
                   "name" : "Huile de colza",
-                  "quantity" : 15,
+                  "quantity" : 10,
                   "unit" : "ml",
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 802,
+              "kcal" : 823,
               "name" : "Repas 40-dinner",
               "prep_minutes" : 20,
-              "protein_g" : 47,
+              "protein_g" : 53,
               "type" : "dinner"
             }
           ]
@@ -41441,7 +41441,7 @@
           "meals" : [
             {
               "carbs_g" : 33,
-              "cost_eur" : 5.8600000000000003,
+              "cost_eur" : 5.8799999999999999,
               "fat_g" : 20,
               "ingredients" : [
                 {
@@ -41474,10 +41474,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.32000000000000001,
                   "food_code" : 19860,
                   "name" : "yaourt grec",
-                  "quantity" : 75,
+                  "quantity" : 80,
                   "unit" : "ml",
                   "unit_price_eur" : 3.98
                 },
@@ -41491,7 +41491,7 @@
                   "unit_price_eur" : 65.769999999999996
                 }
               ],
-              "kcal" : 392,
+              "kcal" : 398,
               "name" : "Repas 45-breakfast",
               "prep_minutes" : 20,
               "protein_g" : 15,
@@ -41556,9 +41556,9 @@
               "type" : "lunch"
             },
             {
-              "carbs_g" : 56,
-              "cost_eur" : 4.5899999999999999,
-              "fat_g" : 54,
+              "carbs_g" : 57,
+              "cost_eur" : 4.6500000000000004,
+              "fat_g" : 57,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
@@ -41572,10 +41572,10 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.01,
+                  "cost_eur" : 1.0700000000000001,
                   "food_code" : 15202,
                   "name" : "Beurre de cacahuète",
-                  "quantity" : 85,
+                  "quantity" : 90,
                   "unit" : "g",
                   "unit_price_eur" : 11.85
                 },
@@ -41589,10 +41589,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 947,
+              "kcal" : 979,
               "name" : "Repas 45-snack",
               "prep_minutes" : 20,
-              "protein_g" : 49,
+              "protein_g" : 50,
               "type" : "snack"
             },
             {
@@ -42026,7 +42026,7 @@
           "meals" : [
             {
               "carbs_g" : 33,
-              "cost_eur" : 5.8600000000000003,
+              "cost_eur" : 5.8799999999999999,
               "fat_g" : 20,
               "ingredients" : [
                 {
@@ -42059,10 +42059,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.32000000000000001,
                   "food_code" : 19860,
                   "name" : "yaourt grec",
-                  "quantity" : 75,
+                  "quantity" : 80,
                   "unit" : "ml",
                   "unit_price_eur" : 3.98
                 },
@@ -42076,7 +42076,7 @@
                   "unit_price_eur" : 65.769999999999996
                 }
               ],
-              "kcal" : 392,
+              "kcal" : 398,
               "name" : "Repas 45-breakfast",
               "prep_minutes" : 20,
               "protein_g" : 15,
@@ -42141,9 +42141,9 @@
               "type" : "lunch"
             },
             {
-              "carbs_g" : 56,
-              "cost_eur" : 4.5899999999999999,
-              "fat_g" : 54,
+              "carbs_g" : 57,
+              "cost_eur" : 4.6500000000000004,
+              "fat_g" : 57,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
@@ -42157,10 +42157,10 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.01,
+                  "cost_eur" : 1.0700000000000001,
                   "food_code" : 15202,
                   "name" : "Beurre de cacahuète",
-                  "quantity" : 85,
+                  "quantity" : 90,
                   "unit" : "g",
                   "unit_price_eur" : 11.85
                 },
@@ -42174,10 +42174,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 947,
+              "kcal" : 979,
               "name" : "Repas 45-snack",
               "prep_minutes" : 20,
-              "protein_g" : 49,
+              "protein_g" : 50,
               "type" : "snack"
             },
             {
@@ -42494,16 +42494,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 7,
-              "cost_eur" : 1.7,
+              "carbs_g" : 6,
+              "cost_eur" : 1.6599999999999999,
               "fat_g" : 31,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.11,
+                  "cost_eur" : 0.070000000000000034,
                   "food_code" : 19663,
                   "name" : "Fromage frais type petit suisse  aux fruits",
-                  "quantity" : 30,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 3.8199999999999998
                 },
@@ -42544,10 +42544,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 397,
+              "kcal" : 390,
               "name" : "Repas 8-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 23,
               "type" : "lunch"
             },
             {
@@ -42701,7 +42701,7 @@
             {
               "carbs_g" : 76,
               "cost_eur" : 3.1099999999999999,
-              "fat_g" : 18,
+              "fat_g" : 13,
               "ingredients" : [
                 {
                   "aisle" : "viande_poisson",
@@ -42736,12 +42736,12 @@
                   "cost_eur" : 0.02,
                   "food_code" : 17130,
                   "name" : "Huile de colza",
-                  "quantity" : 15,
+                  "quantity" : 10,
                   "unit" : "ml",
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 741,
+              "kcal" : 696,
               "name" : "Repas 40-lunch",
               "prep_minutes" : 20,
               "protein_g" : 45,
@@ -42796,9 +42796,9 @@
               "type" : "snack"
             },
             {
-              "carbs_g" : 51,
-              "cost_eur" : 4.9000000000000004,
-              "fat_g" : 44,
+              "carbs_g" : 53,
+              "cost_eur" : 5.6699999999999999,
+              "fat_g" : 43,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
@@ -42829,10 +42829,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 3.2599999999999998,
+                  "cost_eur" : 4.0300000000000002,
                   "food_code" : 20904,
                   "name" : "Tofu ferme",
-                  "quantity" : 190,
+                  "quantity" : 235,
                   "unit" : "ml",
                   "unit_price_eur" : 17.149999999999999
                 },
@@ -42841,15 +42841,15 @@
                   "cost_eur" : 0.02,
                   "food_code" : 17130,
                   "name" : "Huile de colza",
-                  "quantity" : 15,
+                  "quantity" : 10,
                   "unit" : "ml",
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 802,
+              "kcal" : 823,
               "name" : "Repas 40-dinner",
               "prep_minutes" : 20,
-              "protein_g" : 47,
+              "protein_g" : 53,
               "type" : "dinner"
             }
           ]
@@ -43112,25 +43112,25 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 65,
-              "cost_eur" : 2.48,
-              "fat_g" : 23,
+              "carbs_g" : 72,
+              "cost_eur" : 3.0499999999999998,
+              "fat_g" : 29,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.34000000000000002,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 20525,
                   "name" : "Haricots rouges secs",
-                  "quantity" : 95,
+                  "quantity" : 110,
                   "unit" : "g",
                   "unit_price_eur" : 3.5600000000000001
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.28000000000000003,
+                  "cost_eur" : 0.39000000000000001,
                   "food_code" : 12110,
                   "name" : "Comté",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "ml",
                   "unit_price_eur" : 15.529999999999999
                 },
@@ -43146,27 +43146,27 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.27000000000000002,
+                  "cost_eur" : 0.37,
                   "food_code" : 22050,
                   "name" : "Oeuf de caille  cru",
-                  "quantity" : 18,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.4399999999999999,
                   "food_code" : 26096,
                   "name" : "Maquereau  filet sauce moutarde",
-                  "quantity" : 90,
+                  "quantity" : 115,
                   "unit" : "g",
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 747,
+              "kcal" : 888,
               "name" : "Repas 31-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 60,
+              "protein_g" : 71,
               "type" : "lunch"
             },
             {
@@ -43736,15 +43736,15 @@
             },
             {
               "carbs_g" : 28,
-              "cost_eur" : 5.0800000000000001,
+              "cost_eur" : 5.1200000000000001,
               "fat_g" : 32,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.76000000000000001,
+                  "cost_eur" : 0.80000000000000004,
                   "food_code" : 26257,
                   "name" : "Salade de carottes râpées  avec sauce",
-                  "quantity" : 95,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 8
                 },
@@ -43776,7 +43776,7 @@
                   "unit_price_eur" : 3.9900000000000002
                 }
               ],
-              "kcal" : 672,
+              "kcal" : 676,
               "name" : "Repas 55-snack",
               "prep_minutes" : 20,
               "protein_g" : 60,
@@ -43963,15 +43963,15 @@
             },
             {
               "carbs_g" : 28,
-              "cost_eur" : 5.0800000000000001,
+              "cost_eur" : 5.1200000000000001,
               "fat_g" : 32,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.76000000000000001,
+                  "cost_eur" : 0.80000000000000004,
                   "food_code" : 26257,
                   "name" : "Salade de carottes râpées  avec sauce",
-                  "quantity" : 95,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 8
                 },
@@ -44003,7 +44003,7 @@
                   "unit_price_eur" : 3.9900000000000002
                 }
               ],
-              "kcal" : 672,
+              "kcal" : 676,
               "name" : "Repas 55-snack",
               "prep_minutes" : 20,
               "protein_g" : 60,
@@ -48332,16 +48332,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 7,
-              "cost_eur" : 1.7,
+              "carbs_g" : 6,
+              "cost_eur" : 1.6599999999999999,
               "fat_g" : 31,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.11,
+                  "cost_eur" : 0.070000000000000034,
                   "food_code" : 19663,
                   "name" : "Fromage frais type petit suisse  aux fruits",
-                  "quantity" : 30,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 3.8199999999999998
                 },
@@ -48382,10 +48382,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 397,
+              "kcal" : 390,
               "name" : "Repas 8-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 23,
               "type" : "lunch"
             },
             {
@@ -49685,16 +49685,16 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 46,
-              "cost_eur" : 3.7999999999999998,
+              "carbs_g" : 43,
+              "cost_eur" : 3.6400000000000001,
               "fat_g" : 14,
               "ingredients" : [
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.40999999999999998,
+                  "cost_eur" : 0.25,
                   "food_code" : 19644,
                   "name" : "Fromage blanc 0%",
-                  "quantity" : 200,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -49717,15 +49717,15 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 556,
+              "kcal" : 517,
               "name" : "Repas 4-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 61,
+              "protein_g" : 55,
               "type" : "lunch"
             },
             {
-              "carbs_g" : 121,
-              "cost_eur" : 3.75,
+              "carbs_g" : 120,
+              "cost_eur" : 3.6600000000000001,
               "fat_g" : 44,
               "ingredients" : [
                 {
@@ -49748,10 +49748,10 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.20999999999999999,
+                  "cost_eur" : 0.12,
                   "food_code" : 19644,
                   "name" : "fromage blanc 0",
-                  "quantity" : 100,
+                  "quantity" : 60,
                   "unit" : "ml",
                   "unit_price_eur" : 2.0600000000000001
                 },
@@ -49776,10 +49776,10 @@
                   "unit_price_eur" : 0.87
                 }
               ],
-              "kcal" : 1107,
+              "kcal" : 1088,
               "name" : "Repas 4-snack",
               "prep_minutes" : 20,
-              "protein_g" : 45,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -52568,7 +52568,7 @@
             },
             {
               "carbs_g" : 237,
-              "cost_eur" : 6.8200000000000003,
+              "cost_eur" : 6.79,
               "fat_g" : 30,
               "ingredients" : [
                 {
@@ -52601,18 +52601,18 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.080000000000000002,
+                  "cost_eur" : 0.050000000000000003,
                   "food_code" : 19644,
                   "name" : "fromage blanc",
-                  "quantity" : 40,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 }
               ],
-              "kcal" : 1450,
+              "kcal" : 1443,
               "name" : "Repas 16-snack",
               "prep_minutes" : 20,
-              "protein_g" : 50,
+              "protein_g" : 49,
               "type" : "snack"
             },
             {
@@ -52755,7 +52755,7 @@
             },
             {
               "carbs_g" : 237,
-              "cost_eur" : 6.8200000000000003,
+              "cost_eur" : 6.79,
               "fat_g" : 30,
               "ingredients" : [
                 {
@@ -52788,18 +52788,18 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.080000000000000002,
+                  "cost_eur" : 0.050000000000000003,
                   "food_code" : 19644,
                   "name" : "fromage blanc",
-                  "quantity" : 40,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 }
               ],
-              "kcal" : 1450,
+              "kcal" : 1443,
               "name" : "Repas 16-snack",
               "prep_minutes" : 20,
-              "protein_g" : 50,
+              "protein_g" : 49,
               "type" : "snack"
             },
             {
@@ -53133,7 +53133,7 @@
             },
             {
               "carbs_g" : 237,
-              "cost_eur" : 6.8200000000000003,
+              "cost_eur" : 6.79,
               "fat_g" : 30,
               "ingredients" : [
                 {
@@ -53166,18 +53166,18 @@
                 },
                 {
                   "aisle" : "cremerie",
-                  "cost_eur" : 0.080000000000000002,
+                  "cost_eur" : 0.050000000000000003,
                   "food_code" : 19644,
                   "name" : "fromage blanc",
-                  "quantity" : 40,
+                  "quantity" : 25,
                   "unit" : "g",
                   "unit_price_eur" : 2.0600000000000001
                 }
               ],
-              "kcal" : 1450,
+              "kcal" : 1443,
               "name" : "Repas 16-snack",
               "prep_minutes" : 20,
-              "protein_g" : 50,
+              "protein_g" : 49,
               "type" : "snack"
             },
             {

@@ -70,9 +70,11 @@ class NutritionResolver(
         var verified = true
         val ingredients = meal.ingredients.map { original ->
             supplement(original.name)?.let { supplement ->
-                val macros = supplement.macros(original.grams)
+                // Doses écrites en g ou en pièces (« Whey | 1 g ») : ramenées en g (spec 007, FR-605).
+                val normalized = supplement.normalized(original)
+                val macros = supplement.macros(normalized.grams)
                 if (macros != null) total += macros else verified = false
-                return@map original
+                return@map normalized
             }
             val key = key(original.name)
             val chosen = if (keepCodes) original.foodCode else null
