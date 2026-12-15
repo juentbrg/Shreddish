@@ -50,13 +50,12 @@ public final class HouseholdMember {
         return ProfileInput(sex: sex, age: age, heightCm: heightCm, weightKg: weightKg, activity: activity, goal: goal)
     }
 
-    /// Activité du membre sur l'échelle de l'onboarding ; ancien niveau unique converti au plus proche.
+    /// Activité du membre sur l'échelle de l'onboarding ; ancien niveau unique converti au plus proche pour
+    /// l'affichage. Écrire la même activité que celle affichée garde la valeur enregistrée (un ancien niveau reste
+    /// tel quel, donc ses kcal et sa portion ne changent pas tant que l'activité n'est pas modifiée).
     public var activity: MemberActivity? {
-        get {
-            guard let activityRaw else { return nil }
-            return MemberActivity(raw: activityRaw) ?? ActivityLevel(rawValue: activityRaw).map(MemberActivity.init(legacy:))
-        }
-        set { activityRaw = newValue?.raw }
+        get { MemberActivity.decode(activityRaw) }
+        set { activityRaw = newValue.map { MemberActivity.encode($0, keeping: activityRaw) } }
     }
 
     public func targets(clock: any AppClock) -> NutritionTargets? {
@@ -111,6 +110,18 @@ public struct MemberActivity: Sendable, Equatable {
         case .active: self.init(daily: .light, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 60, intensity: .moderate))
         case .veryActive: self.init(daily: .active, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 60, intensity: .intense))
         }
+    }
+
+    /// Activité affichée : codée, sinon ancien niveau converti.
+    public static func decode(_ raw: String?) -> MemberActivity? {
+        guard let raw else { return nil }
+        return MemberActivity(raw: raw) ?? ActivityLevel(rawValue: raw).map(MemberActivity.init(legacy:))
+    }
+
+    /// Valeur à enregistrer : l'ancienne si elle s'affiche déjà ainsi (activité non modifiée), sinon le codage.
+    public static func encode(_ value: MemberActivity, keeping previousRaw: String?) -> String {
+        if let previousRaw, decode(previousRaw) == value { return previousRaw }
+        return value.raw
     }
 
     public var raw: String {

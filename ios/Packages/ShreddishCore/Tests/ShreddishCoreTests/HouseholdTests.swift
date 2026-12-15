@@ -80,6 +80,36 @@ struct MemberActivityTests {
         #expect(member.activityRaw == value.raw)
     }
 
+    /// Ancien membre ré-enregistré sans toucher à l'activité : valeur, kcal et portion inchangés.
+    @Test func unchangedLegacyActivityIsKeptExactly() throws {
+        let clock = HouseholdTests.FixedClock()
+        for level in ActivityLevel.allCases {
+            let member = HouseholdMember(name: "Léa")
+            member.sexRaw = Sex.female.rawValue
+            member.birthDate = Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: clock.now)
+            member.heightCm = 165
+            member.weightKg = 60
+            member.goalRaw = Goal.recomp.rawValue
+            member.activityRaw = level.rawValue
+            let before = try #require(member.targets(clock: clock))
+            member.refreshPortion(mainKcal: 2400, clock: clock)
+            let portion = member.portion
+            // Formulaire : activité affichée puis réécrite telle quelle.
+            let shown = try #require(member.activity)
+            member.activity = shown
+            #expect(member.activityRaw == level.rawValue)
+            #expect(member.targets(clock: clock) == before)
+            member.refreshPortion(mainKcal: 2400, clock: clock)
+            #expect(member.portion == portion)
+            // Activité modifiée : nouvelle valeur codée.
+            var changed = shown
+            changed.training.sessionsPerWeek = shown.training.sessionsPerWeek == 0 ? 1 : 0
+            member.activity = changed
+            #expect(member.activityRaw == changed.raw)
+            #expect(MemberActivity.encode(changed, keeping: changed.raw) == changed.raw)
+        }
+    }
+
     @Test func detailedActivityFeedsTheCalculator() throws {
         let member = HouseholdMember(name: "Léa")
         member.sexRaw = Sex.female.rawValue

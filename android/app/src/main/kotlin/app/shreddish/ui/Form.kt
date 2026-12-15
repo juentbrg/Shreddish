@@ -77,13 +77,11 @@ fun PushedScreen(
     inline: Boolean = false,
     /** Feuille : libellé du bouton de fermeture (« Fermer » ou « Annuler »). */
     closeLabel: String? = null,
-    /** Feuille de saisie à deux boutons : croix et coche, comme iOS. */
-    closeIcon: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Écran poussé iOS : retour rond, grand titre qui se replie au défilement.
-    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon, content = content)
-    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon) { scroll -> Column(scroll.fillMaxSize(), content = content) }
+    if (scrolls) LargeTitleColumn(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel, content = content)
+    else LargeTitleLayout(title, modifier, back = back, actions = { actions() }, inline = inline, closeLabel = closeLabel) { scroll -> Column(scroll.fillMaxSize(), content = content) }
 }
 
 /** En-tête de page : pictogramme, titre, message (`PageHero` iOS). */

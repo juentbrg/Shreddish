@@ -394,6 +394,9 @@ extension View {
         navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
     }
 
+    /// Texte déjà traduit (variable). Moins prioritaire qu'une clé : un littéral passe par le catalogue (QA 2026-12-14,
+    /// titres de feuille restés en français en allemand).
+    @_disfavoredOverload
     func sheetTitle(_ title: String) -> some View {
         navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
     }
@@ -404,10 +407,12 @@ private struct SheetTitle: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
+            // Deux lignes au plus, réduit ensuite : jamais coupé (« Zum Vorrat hinzufügen » entre deux boutons texte).
             text
                 .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -453,6 +458,26 @@ struct FittingPicker<Selection: Hashable, Content: View>: View {
             .pickerStyle(.menu)
             .tint(Theme.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Compteur : libellé à côté des boutons s'il tient sur une ligne, sinon au-dessus d'eux (très grande taille),
+/// jamais un mot coupé (« préparatio/n »).
+struct FittingStepper<Value: Strideable>: View {
+    let label: Text
+    @Binding var value: Value
+    let range: ClosedRange<Value>
+    var step: Value.Stride = 1
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Stepper(value: $value, in: range, step: step) { label.fixedSize() }
+            VStack(alignment: .leading, spacing: 6) {
+                label.accessibilityHidden(true)
+                Stepper(value: $value, in: range, step: step) { label }
+                    .labelsHidden()
+            }
+        }
     }
 }
 

@@ -370,7 +370,7 @@ fun MeasurementScreen(save: (MeasurementEntity) -> Unit, back: () -> Unit) {
     var values by remember { mutableStateOf(List(5) { "" }) }
     fun parse(text: String) = Format.parse(text)?.takeIf { it in 10.0..250.0 }
     val can = values.any { parse(it) != null }
-    PushedScreen(stringResource(R.string.mensurations), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.mensurations), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMeasurement"), enabled = can) {
             save(MeasurementEntity(dayKey = LocalDate.now().key, waistCm = parse(values[0]), hipsCm = parse(values[1]), chestCm = parse(values[2]), armCm = parse(values[3]), thighCm = parse(values[4])))
             back()

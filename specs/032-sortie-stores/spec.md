@@ -46,7 +46,35 @@ Décisions :
   promo Google Play », « Politique de confidentialité » pour le texte juridique.
 - Barre des feuilles iOS : « Annuler » ou « Fermer » en texte à gauche, titre centré réduit plutôt que coupé,
   action en texte à droite. Android garde croix et coche (règle constante dans l'app Android).
+  Note du 2026-12-14 (suite) : écart levé, Android aligné sur iOS (texte « Annuler »/« Fermer », titre centré,
+  action en texte).
 - Économie de l'abonnement annuel arrondie à l'inférieur (−47 %), jamais au-dessus de l'économie réelle.
+
+Note du 2026-12-14 (dernière passe) :
+- Corrigé : tuiles de macros (Semaine, Journal, bilan, Profil) côte à côte ou empilées selon la place, titre réduit
+  de 30 % au plus en taille normale, jamais coupé (`testAccessibilityAudit` vert) ; lignes de « D'où vient ta
+  cible » avec le détail sous le titre quand la ligne ne tient pas ; compteurs « min de préparation », « repas par
+  jour », « min max par repas » avec le libellé au-dessus en très grande taille.
+- Corrigé : après un remplacement, fiche du nouveau repas ouverte à la fin de la fermeture (feuille, puis fiche),
+  plus de délai fixe (iOS ; Android déjà enchaîné sur le résultat).
+- Corrigé : activité d'un membre du foyer réécrite seulement si elle change ; un ancien niveau ré-enregistré
+  garde exactement ses kcal et sa portion (iOS et Android, tests).
+- Corrigé : titres de feuille écrits en littéral restés en français dans les autres langues (« Régénérer la
+  journée », « Ajouter au journal », « Écart », « Aliment »…) ; titre sur deux lignes au plus avant réduction.
+- Corrigé (Android) : barres de feuille en texte, très grandes polices (bande des jours, « Peser », tuiles du
+  profil, kcal du jour, cible), bandeau des repas bannis affiché sans relancer l'app, écran du code d'invitation
+  aligné sur iOS ; astuce allemande « zerlege es in Stücke » (impératif comme le reste de la phrase).
+- Parcourus (fr clair, fr sombre, de) : batch cooking, stock, historique, repas bannis, « Des ingrédients à
+  écouler ? », « Réduire le coût », foyer et journal d'un membre, code d'invitation (sans serveur : « Connexion
+  impossible »), suppression des données, confidentialité et conditions.
+- Laissé : bilan de la semaine rempli non vu en test (journée close à 21 h seulement) ; captures iOS en très
+  grande taille après correctifs non refaites (Xcode mis à jour pendant la passe, simulateur inutilisable sans
+  installation des composants par un administrateur).
+- À décider : « Réduire le coût » qui laisse les courses au-dessus du budget mais sous le plafond affiche toujours
+  un bandeau rouge d'alerte ; ton et couleur d'information plutôt qu'avertissement ?
+- À décider : plafond des courses inchangé avec un foyer de plusieurs personnes (« 130,21 €, au-dessus du plafond
+  de 66,00 € » à deux) ; le budget doit-il suivre le nombre de portions ?
+- Laissé : correction d'un article du stock en dialogue sur Android, en feuille sur iOS (avant cette passe).
 
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).

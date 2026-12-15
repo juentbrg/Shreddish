@@ -1,5 +1,6 @@
 package app.shreddish.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,7 +9,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -32,7 +33,6 @@ import app.shreddish.R
 import app.shreddish.core.RedeemFailure
 import app.shreddish.ui.FormRow
 import app.shreddish.ui.FormSection
-import app.shreddish.ui.PageHero
 import app.shreddish.ui.PillButton
 import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.theme.Theme
@@ -65,17 +65,25 @@ fun InviteScreen(accessEnd: Instant?, redeem: suspend (String) -> RedeemFailure?
             if (failure == null) code = ""
         }
     }
-    PushedScreen(stringResource(R.string.code_d_invitation), back) {
-        PageHero(Icons.Outlined.ConfirmationNumber, Theme.palette.wheatInk, stringResource(R.string.code_d_invitation), stringResource(R.string.saisis_le_code_recu_pour_activer_l))
+    // Mise en page d'`InviteCodeView` iOS : titre en ligne, consigne, champ, erreur, « Activer », rappel.
+    val focusField = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (active == null) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focusField.requestFocus() } }
+    PushedScreen(stringResource(R.string.code_d_invitation), back, inline = true) {
         active?.let { end ->
             FormSection {
                 FormRow(stringResource(R.string.acces_a_l_ia_jusqu_au, date(end)), Modifier.testTag("inviteAccess"), leading = Icons.Outlined.CheckCircle)
             }
         }
-        FormSection(footer = stringResource(R.string.un_code_par_personne_valable_sur_un)) {
+        FormSection {
+            Text(
+                stringResource(R.string.saisis_le_code_recu_pour_activer_l), Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink,
+            )
             val style = MaterialTheme.typography.titleMedium.copy(color = Theme.palette.ink, fontFamily = FontFamily.Monospace)
             BasicTextField(
-                code, { code = it.uppercase() }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).testTag("inviteCodeField"),
+                code, { code = it.uppercase() }, Modifier.fillMaxWidth().focusRequester(focusField).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp)
+                    // Champ sur fond papier dans la carte, comme iOS.
+                    .background(Theme.palette.paper, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp).testTag("inviteCodeField"),
                 singleLine = true, textStyle = style, cursorBrush = SolidColor(Theme.palette.accent),
                 // Capitales, ni correction ni suggestions : le code se tape tel quel.
                 keyboardOptions = KeyboardOptions(
@@ -90,24 +98,29 @@ fun InviteScreen(accessEnd: Instant?, redeem: suspend (String) -> RedeemFailure?
                     }
                 },
             )
-        }
-        // Code complet (12 caractères au moins) avant d'activer, comme iOS.
-        PillButton(stringResource(R.string.activer), Modifier.testTag("redeemInvite"), enabled = code.trim().length >= 12 && !busy) { activate() }
-        failure?.let {
+            // Erreur, « Activer » et rappel dans la même carte que le champ, comme iOS.
+            failure?.let {
+                Text(
+                    stringResource(
+                        when (it) {
+                            RedeemFailure.INVALID -> R.string.code_invalide_ou_deja_utilise
+                            RedeemFailure.TOO_MANY_ATTEMPTS -> R.string.trop_de_tentatives_reessaie_dans_une_heure
+                            RedeemFailure.UNREACHABLE -> R.string.connexion_impossible_reessaie_plus_tard
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomatoInk, modifier = Modifier.padding(horizontal = 16.dp).testTag("inviteError"),
+                )
+            }
+            // Code complet (12 caractères au moins) avant d'activer, comme iOS.
+            PillButton(stringResource(R.string.activer), Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("redeemInvite"), enabled = code.trim().length >= 12 && !busy) { activate() }
             Text(
-                stringResource(
-                    when (it) {
-                        RedeemFailure.INVALID -> R.string.code_invalide_ou_deja_utilise
-                        RedeemFailure.TOO_MANY_ATTEMPTS -> R.string.trop_de_tentatives_reessaie_dans_une_heure
-                        RedeemFailure.UNREACHABLE -> R.string.connexion_impossible_reessaie_plus_tard
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato, modifier = Modifier.testTag("inviteError"),
+                stringResource(R.string.un_code_par_personne_valable_sur_un), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
             )
         }
     }
 }
 
-/** Date de fin d'accès, dans la langue de l'appareil (« 3 janv. 2027 »). */
+/** Date de fin d'accès, dans la langue de l'appareil (« 3 janvier 2027 », `.long` iOS). */
 private fun date(end: Instant): String =
-    end.atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    end.atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))

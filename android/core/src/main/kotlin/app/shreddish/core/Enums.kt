@@ -167,5 +167,12 @@ data class MemberActivity(val daily: DailyActivity, val training: TrainingLoad) 
 
         /** Activité affichée : codée, sinon ancien niveau converti. */
         fun decode(raw: String?) = raw?.let { of(it) ?: ActivityLevel.of(it)?.let(::legacy) }
+
+        /**
+         * Valeur à enregistrer : l'ancienne si elle s'affiche déjà ainsi (activité non modifiée), sinon le codage. Un
+         * ancien niveau ré-enregistré tel quel garde donc ses kcal et sa portion (`MemberActivity.encode` iOS).
+         */
+        fun encode(value: MemberActivity, previousRaw: String?): String =
+            if (previousRaw != null && decode(previousRaw) == value) previousRaw else value.raw
     }
 }

@@ -216,7 +216,7 @@ struct JournalHeroCard: View {
                 ProgressBar(value: actual.kcal / target, fill: actual.kcal > target * 1.1 ? Theme.tomato : Theme.ink,
                     track: Theme.line, height: 8)
             }
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroProgressTile(title: "Protéines", value: actual.proteinG, target: targets.map { Double($0.proteinG) },
                     palette: Theme.protein)
                 MacroProgressTile(title: "Glucides", value: actual.carbsG, target: targets.map { Double($0.carbsG) },
@@ -224,7 +224,6 @@ struct JournalHeroCard: View {
                 MacroProgressTile(title: "Lipides", value: actual.fatG, target: targets.map { Double($0.fatG) },
                     palette: Theme.fat)
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Theme.ink)
         .padding(18)
@@ -266,12 +265,14 @@ struct MacroProgressTile: View {
     let value: Double
     let target: Double?
     let palette: MacroPalette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            // Une ligne, rétréci plutôt que coupé en plein mot (« Kohlenhydrate », grande police).
+            // Texte jamais coupé : la rangée (`MacroTileRow`) empile les tuiles trop larges ; titre un peu réduit
+            // seulement en taille de texte normale (`MacroTileScale`).
             Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(MacroTileScale.title(typeSize))
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Format.number(value, digits: 0)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
                     .rollingNumber(value)
@@ -279,7 +280,6 @@ struct MacroProgressTile: View {
                     Text("/ \(Format.grams(target))").font(Theme.text(.caption2)).foregroundStyle(Theme.muted)
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
             if let target, target > 0 {
                 ProgressBar(value: value / target, fill: palette.bar, track: palette.ink.opacity(0.15), height: 5)
             }

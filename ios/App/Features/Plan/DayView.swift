@@ -160,7 +160,7 @@ struct DayHeroCard: View {
                 }
             }
             MacroSplitBar(proteinG: totals.proteinG, carbsG: totals.carbsG, fatG: totals.fatG)
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroTile(
                     title: "Protéines", value: totals.proteinG, target: targets.map { Double($0.proteinG) },
                     palette: Theme.protein
@@ -170,7 +170,6 @@ struct DayHeroCard: View {
                 )
                 MacroTile(title: "Lipides", value: totals.fatG, target: targets.map { Double($0.fatG) }, palette: Theme.fat)
             }
-            .fixedSize(horizontal: false, vertical: true)
             DayBadges(day: day, targets: targets)
         }
         .foregroundStyle(Theme.ink)
@@ -180,28 +179,94 @@ struct DayHeroCard: View {
     }
 }
 
-/// Titre sur une ligne, rétréci plutôt que coupé (« Kohlenhydrate » en allemand, grande police) ; tuiles d'une
-/// rangée à la même hauteur (`.fixedSize` vertical sur la rangée).
+/// Tuile de macro (titre, grammes, cible). Texte jamais coupé : la rangée (`MacroTileRow`) empile les tuiles quand
+/// l'une d'elles ne tient pas dans sa part ; titre un peu réduit seulement en taille de texte normale (`MacroTileScale`).
 struct MacroTile: View {
     let title: LocalizedStringKey
     let value: Double
     let target: Double?
     let palette: MacroPalette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(MacroTileScale.title(typeSize))
             Text(Format.grams(value)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
-                .lineLimit(1).minimumScaleFactor(0.7)
             if let target {
                 Text("cible \(Int(target.rounded()))").font(Theme.text(.caption2, .medium)).foregroundStyle(Theme.muted)
-                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(10)
         .background(palette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Réduction admise du titre d'une tuile : jusqu'à 70 % en taille de texte normale ou plus petite (« Kohlenhydrate »
+/// côte à côte), aucune au-delà : la rangée s'empile plutôt (grande police, audit d'accessibilité).
+enum MacroTileScale {
+    static func title(_ size: DynamicTypeSize) -> CGFloat { size <= .large ? 0.7 : 1 }
+}
+
+/// Rangée de tuiles de macros (`MacroTileLayout`), réduction du titre selon la taille de texte.
+struct MacroTileRow<Content: View>: View {
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        MacroTileLayout(minimumScale: MacroTileScale.title(typeSize)) { content }
+    }
+}
+
+/// Tuiles de même largeur et de même hauteur ; empilées sur toute la largeur si la plus large ne tient pas sur une
+/// ligne dans sa part, même réduite de `minimumScale` (grande police, allemand), plutôt qu'un texte coupé.
+struct MacroTileLayout: Layout {
+    var spacing: CGFloat = 8
+    var minimumScale: CGFloat = 1
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width ?? idealRowWidth(subviews)
+        if let share = share(in: width, subviews: subviews) {
+            return CGSize(width: width, height: rowHeight(share: share, subviews: subviews))
+        }
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(subviews.count - 1))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        if let share = share(in: bounds.width, subviews: subviews) {
+            let height = rowHeight(share: share, subviews: subviews)
+            for (index, subview) in subviews.enumerated() {
+                let x = bounds.minX + CGFloat(index) * (share + spacing)
+                subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: share, height: height))
+            }
+        } else {
+            var y = bounds.minY
+            for subview in subviews {
+                let height = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+                subview.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: bounds.width, height: height))
+                y += height + spacing
+            }
+        }
+    }
+
+    /// Part de chaque tuile côte à côte, nil si la plus large n'y tient pas sur une ligne.
+    private func share(in width: CGFloat, subviews: Subviews) -> CGFloat? {
+        let share = (width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * minimumScale <= share ? share : nil
+    }
+
+    private func rowHeight(share: CGFloat, subviews: Subviews) -> CGFloat {
+        subviews.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).height }.max() ?? 0
+    }
+
+    private func idealRowWidth(_ subviews: Subviews) -> CGFloat {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
     }
 }
 
@@ -393,12 +458,10 @@ enum MealReplacement {
         }
     }
 
-    /// Fiche du nouveau repas, une fois la fiche remplacée refermée (navigation finie : jamais deux en même temps).
+    /// Fiche du nouveau repas. Appelé une fois la fiche remplacée refermée (`MealDetailView.onDisappear`) : jamais
+    /// deux fiches en même temps.
     private static func open(_ ref: MealRef, model: AppModel) {
-        Task {
-            try? await Task.sleep(for: .milliseconds(700))
-            model.deepLink = .meal(ref)
-        }
+        model.deepLink = .meal(ref)
     }
 
     /// Remet le repas d'avant le dernier remplacement, recette et statut compris.

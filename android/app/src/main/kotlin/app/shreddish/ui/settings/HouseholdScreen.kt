@@ -104,12 +104,12 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
     val today = LocalDate.now()
     fun filled(target: MemberEntity) = target.copy(
         sexRaw = sex.raw, birthEpochDay = birth, heightCm = Format.parse(height), weightKg = Format.parse(weight),
-        activityRaw = app.shreddish.core.MemberActivity(daily, training).raw, goalRaw = goal.raw,
+        activityRaw = app.shreddish.core.MemberActivity.encode(app.shreddish.core.MemberActivity(daily, training), base.activityRaw), goalRaw = goal.raw,
     )
     val draft = filled(base).takeIf { it.targets(today) != null }
     val canSave = name.isNotBlank() && (!useProfile || draft != null)
     PushedScreen(
-        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true, closeIcon = true,
+        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true,
         actions = {
             app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMember"), enabled = canSave) {
                 val named = base.copy(name = name.trim()).withAllergies(allergies)

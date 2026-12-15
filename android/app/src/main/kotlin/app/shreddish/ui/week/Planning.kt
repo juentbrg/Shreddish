@@ -136,7 +136,7 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
 fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<IngredientDTO>) -> Unit, back: () -> Unit) {
     var hasPantry by rememberSaveable { mutableStateOf(false) }
     var rows by remember { mutableStateOf(emptyList<PantryRow>()) }
-    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.regenerer), Modifier.testTag("confirmRegenerateDay")) { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }
     }) {
         Text(stringResource(R.string.seule_cette_journee_change), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)

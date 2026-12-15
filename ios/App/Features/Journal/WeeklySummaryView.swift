@@ -63,7 +63,7 @@ struct WeeklySummaryView: View {
                 value: average.kcal / Double(max(targets.targetKcal, 1)),
                 fill: average.kcal > Double(targets.targetKcal) * 1.1 ? Theme.tomato : Theme.ink, height: 8
             )
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroProgressTile(title: "Protéines", value: average.proteinG, target: Double(targets.proteinG),
                     palette: Theme.protein)
                 MacroProgressTile(title: "Glucides", value: average.carbsG, target: Double(targets.carbsG),

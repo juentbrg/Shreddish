@@ -591,15 +591,17 @@ extension OnboardingUITests {
         XCTAssertFalse(app.buttons["undoReplacement"].exists)
     }
 
-    /// Bouton « Remettre l'ancien repas » de la fiche du nouveau repas, ouverte juste après le remplacement : pendant
-    /// l'ouverture, la carte de la journée et celle de la fiche existent ensemble, on attend qu'il n'en reste qu'une.
+    /// Bouton « Remettre l'ancien repas » de la fiche du nouveau repas, ouverte une fois la fiche remplacée refermée :
+    /// pendant l'ouverture, la carte de la journée et celle de la fiche existent ensemble, on attend qu'il n'en reste
+    /// qu'une et que la fiche soit en place (bouton touchable).
     private static func undoInNewMealDetail(_ app: XCUIApplication, timeout: TimeInterval) -> XCUIElement {
         let undo = app.buttons.matching(identifier: "undoReplacement")
         XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: timeout))
         let single = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: undo)
         XCTAssertEqual(XCTWaiter().wait(for: [single], timeout: 5), .completed)
-        _ = app.buttons["replaceMeal"].waitForExistence(timeout: 5)
-        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(app.buttons["replaceMeal"].waitForExistence(timeout: 5))
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: undo.firstMatch)
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 5), .completed)
         return undo.firstMatch
     }
 

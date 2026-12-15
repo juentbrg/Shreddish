@@ -2,8 +2,6 @@ package app.shreddish.ui
 
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
@@ -197,8 +195,6 @@ fun LargeTitleLayout(
     inline: Boolean = false,
     /** Libellé du bouton de fermeture dans une feuille (« Annuler » par défaut). */
     closeLabel: String? = null,
-    /** Feuille de saisie à deux boutons : croix à la place d'« Annuler », la place reste au titre (comme iOS). */
-    closeIcon: Boolean = false,
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -211,19 +207,29 @@ fun LargeTitleLayout(
     val fraction = if (inline) 1f else state.fraction
     Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
         // Feuille sans titre (abonnement) : pas de barre, le contenu commence en haut.
-        Box(Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp)) {
-            if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
-                if (closeIcon) CircleButton(Icons.Outlined.Close, closeLabel ?: stringResource(R.string.annuler), Modifier.align(Alignment.CenterStart).testTag("back"), onClick = sheetClose ?: cancel)
-                else ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
-                    Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
-                }
-            } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
-            Text(
-                title, Modifier.align(Alignment.Center).widthIn(max = 240.dp).graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-                color = Theme.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // Barre : bouton de gauche, titre centré, actions à droite. Comme les barres iOS, texte plafonné à 1,3× en très
+        // grande police (les boutons garderaient sinon toute la largeur).
+        val base = LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale.coerceAtMost(1.3f))) {
+            ToolbarBar(
+                Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp),
+                leading = {
+                    // Feuille (QA 2026-12-14, comme iOS) : « Annuler » (ou « Fermer ») en texte à gauche, jamais de croix.
+                    if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
+                        ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.testTag("back")) {
+                            Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1)
+                        }
+                    } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.testTag("back"), tint = Theme.palette.ink, onClick = it) }
+                },
+                title = {
+                    // Titre réduit plutôt que coupé (« Ajouter au stock » entier), comme `sheetTitle` iOS.
+                    FitText(
+                        title, MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontSize = 18.sp), Modifier.graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
+                        color = Theme.palette.ink, fontWeight = FontWeight.Bold, minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                },
+                trailing = { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions) },
             )
-            Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
         }
         if (titleHeight > 0.dp) {
             val visible = with(density) { (state.max + state.offset).coerceAtLeast(0f).toDp() }
@@ -243,10 +249,10 @@ fun LargeTitleLayout(
 @Composable
 fun LargeTitleColumn(
     title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
-    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null, closeIcon: Boolean = false,
+    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon) { scroll ->
+    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { scroll ->
         Column(
             scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()
                 // Feuille ajustée au contenu : hauteur naturelle (marges comprises) remontée à la feuille.
@@ -439,7 +445,8 @@ fun PillButton(
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 icon?.let { Icon(it, null, tint = content, modifier = Modifier.size(20.dp)) }
-                Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, maxLines = 1)
+                // Très grande police : texte sur deux lignes plutôt que coupé (« Remplacer les 18 repas »).
+                Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), fontWeight = FontWeight.Normal, color = content) }
         }
@@ -473,17 +480,46 @@ fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
 }
 
 /**
- * Validation d'une feuille de saisie : coche blanche sur rond plein couleur de l'app, grise une fois désactivée (bouton
- * de confirmation iOS 26) ; `label` pour TalkBack.
+ * Validation d'une feuille de saisie : texte en gras couleur de l'app, gris une fois désactivé (`SheetConfirmLabel` iOS,
+ * QA 2026-12-14 : plus de coche).
  */
 @Composable
 fun ToolbarConfirmButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(if (enabled) Theme.palette.accent else Theme.palette.card, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Outlined.Check, label, tint = if (enabled) Theme.palette.onAccent else Theme.palette.muted.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+    ToolbarTextButton(onClick, modifier, enabled = enabled) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (enabled) Theme.palette.accent else Theme.palette.muted, maxLines = 1)
+    }
+}
+
+/**
+ * Barre d'outils : bouton de gauche, titre centré sur l'écran dans la place laissée par le plus large des deux côtés
+ * (titre décalé seulement si cette place manque), actions à droite.
+ */
+@Composable
+fun ToolbarBar(modifier: Modifier, leading: @Composable () -> Unit, title: @Composable () -> Unit, trailing: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(listOf(leading, title, trailing), modifier) { (lead, mid, trail), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val l = lead.firstOrNull()?.measure(loose)
+        val t = trail.firstOrNull()?.measure(loose)
+        val gap = 8.dp.roundToPx()
+        val lw = l?.width ?: 0
+        val tw = t?.width ?: 0
+        val side = maxOf(lw, tw)
+        val centered = constraints.maxWidth - 2 * (side + gap)
+        // Place centrée trop étroite : titre entre les deux boutons.
+        val between = constraints.maxWidth - lw - tw - 2 * gap
+        val isCentered = centered >= 80.dp.roundToPx()
+        val titleWidth = if (isCentered) centered else between.coerceAtLeast(0)
+        val m = mid.firstOrNull()?.measure(loose.copy(maxWidth = titleWidth.coerceAtLeast(0)))
+        val height = constraints.maxHeight
+        layout(constraints.maxWidth, height) {
+            l?.placeRelative(0, (height - l.height) / 2)
+            t?.placeRelative(constraints.maxWidth - t.width, (height - t.height) / 2)
+            m?.let {
+                val x = if (isCentered) (constraints.maxWidth - it.width) / 2 else lw + gap + (titleWidth - it.width) / 2
+                it.placeRelative(x, (height - it.height) / 2)
+            }
+        }
+    }
 }
 
 /** Toucher d'une carte : enfoncement léger (`PressableStyle` iOS) et action. */

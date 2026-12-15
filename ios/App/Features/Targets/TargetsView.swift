@@ -234,12 +234,11 @@ struct TargetsHeroCard: View {
             MacroSplitBar(
                 proteinG: Double(targets.proteinG), carbsG: Double(targets.carbsG), fatG: Double(targets.fatG)
             )
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroTile(title: "Protéines", value: Double(targets.proteinG), target: nil, palette: Theme.protein)
                 MacroTile(title: "Glucides", value: Double(targets.carbsG), target: nil, palette: Theme.carbs)
                 MacroTile(title: "Lipides", value: Double(targets.fatG), target: nil, palette: Theme.fat)
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Theme.ink)
         .padding(18)

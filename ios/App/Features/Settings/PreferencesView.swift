@@ -43,13 +43,13 @@ private struct MealsSection: View {
 
     var body: some View {
         Section {
-            Stepper(
-                "\(preferences.mealsPerDay) repas par jour", value: $preferences.mealsPerDay,
-                in: Preferences.mealsPerDayRange
+            FittingStepper(
+                label: Text("\(preferences.mealsPerDay) repas par jour"), value: $preferences.mealsPerDay,
+                range: Preferences.mealsPerDayRange
             )
-            Stepper(
-                "\(preferences.maxPrepMinutes) min max par repas", value: $preferences.maxPrepMinutes,
-                in: Preferences.maxPrepMinutesRange, step: 5
+            FittingStepper(
+                label: Text("\(preferences.maxPrepMinutes) min max par repas"), value: $preferences.maxPrepMinutes,
+                range: Preferences.maxPrepMinutesRange, step: 5
             )
             Toggle("Batch cooking", isOn: $preferences.batchCooking)
                 .accessibilityIdentifier("batchCookingToggle")

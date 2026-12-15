@@ -239,7 +239,7 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
     }) {
         FormSection {

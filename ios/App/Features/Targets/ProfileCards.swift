@@ -160,17 +160,29 @@ struct CalculationLadder: View {
     }
 
     private func row(_ title: Text, detail: String?, value: String, strong: Bool = false) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                title.font(Theme.text(.subheadline, strong ? .bold : .regular))
-                if let detail {
-                    Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+        let title = title.font(Theme.text(.subheadline, strong ? .bold : .regular))
+        let detail = detail.map { Text($0).font(Theme.text(.caption)).foregroundStyle(Theme.muted) }
+        let value = Text(value)
+            .font(Theme.text(.subheadline, strong ? .bold : .medium))
+            .monospacedDigit()
+            .foregroundStyle(strong ? Theme.ink : Theme.muted)
+        return VStack(spacing: 0) {
+            // Une ligne si tout tient ; sinon le détail passe sous le titre (très grande taille), jamais un mot coupé.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    title.fixedSize()
+                    detail?.fixedSize()
+                    Spacer(minLength: 8)
+                    value.fixedSize()
                 }
-                Spacer(minLength: 8)
-                Text(value)
-                    .font(Theme.text(.subheadline, strong ? .bold : .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(strong ? Theme.ink : Theme.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        detail
+                    }
+                    Spacer(minLength: 0)
+                    value.fixedSize()
+                }
             }
             .padding(.vertical, 9)
             .accessibilityElement(children: .combine)

@@ -79,7 +79,7 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
     }
     val conflict = AllergyGuard.conflict(draft, allergies)
     val canSave = draft.name.isNotBlank() && draft.ingredients.isNotEmpty()
-    PushedScreen(title, back, inline = true, closeIcon = true, actions = {
+    PushedScreen(title, back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMealEdit"), enabled = canSave) { if (conflict != null) confirmAllergy = true else done() }
     }) {
         conflict?.let { AllergyWarningCard(it) }

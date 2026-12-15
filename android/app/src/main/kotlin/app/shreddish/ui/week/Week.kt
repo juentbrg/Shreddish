@@ -131,6 +131,8 @@ class DayExtras(
     val warningPlanId: String? = null,
     /** Planning visé par une alerte (budget, allergène, jour hors cible) : affiché à la fin de la génération. */
     val alertPlanId: String? = null,
+    /** Aliments bannis : le bandeau des repas concernés se met à jour dès qu'un aliment est banni (`@Query` iOS). */
+    val excludedFoods: List<String> = emptyList(),
 )
 
 /** Onglet Semaine (portage de `WeekView` iOS) : semaines parcourables, planning du jour, ou invitation à planifier. */
@@ -340,7 +342,7 @@ fun PlanContent(
                 IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
             }
         }
-        if (inWeekTab) BannedMealsBanner(plan, busy, actions)
+        if (inWeekTab) BannedMealsBanner(plan, busy, extras.excludedFoods, actions)
         if (inWeekTab) tip()
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
@@ -440,8 +442,9 @@ fun SectionTitle(title: String, trailing: String? = null) {
 
 /** Repas à venir qui contiennent un aliment banni, avec un bouton pour tous les remplacer. */
 @Composable
-private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, actions: WeekActions) {
-    val meals by androidx.compose.runtime.produceState(emptyList<MealEntity>(), plan) { value = actions.bannedMeals() }
+private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, excludedFoods: List<String>, actions: WeekActions) {
+    // Relu à chaque changement des plannings, des aliments bannis ou de fin d'un remplacement.
+    val meals by androidx.compose.runtime.produceState(emptyList<MealEntity>(), plan, busy, excludedFoods) { value = actions.bannedMeals() }
     if (meals.isEmpty()) return
     Card {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -472,8 +475,9 @@ fun DayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select:
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
-                Text(Format.weekdayShort(date), style = MaterialTheme.typography.labelSmall, color = ink)
-                Text("${date.dayOfMonth}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                // Une ligne, réduite plutôt que coupée en très grande police (« MA / R »).
+                app.shreddish.ui.FitText(Format.weekdayShort(date), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 2.dp), color = ink, minScale = 0.5f)
+                app.shreddish.ui.FitText("${date.dayOfMonth}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = FontWeight.Bold, minScale = 0.5f)
                 Box(
                     Modifier.size(5.dp).background(
                         if (date == today) (if (isSelected) Theme.palette.onAccent else Theme.palette.accent) else Color.Transparent, CircleShape,

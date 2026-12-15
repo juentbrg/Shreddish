@@ -146,7 +146,9 @@ private fun WeightCard(profile: ProfileEntity, entries: List<app.shreddish.data.
         Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(24.dp)).padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column {
+        // « Peser » mesuré en premier (largeur de son texte, jamais une lettre par ligne en très grande police), le poids
+        // et la courbe se partagent le reste.
+        Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.poids), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             Text("${Format.number(current)}\u00A0kg", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink)
             val first = recent.firstOrNull()
@@ -160,9 +162,9 @@ private fun WeightCard(profile: ProfileEntity, entries: List<app.shreddish.data.
                 Text(stringResource(R.string.pas_de_pesee_aujourd_hui), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
         }
-        Sparkline(recent.map { it.weightKg }, Modifier.weight(1f).height(48.dp))
+        Sparkline(recent.map { it.weightKg }, Modifier.weight(0.8f).height(48.dp))
         androidx.compose.material3.TextButton(onClick = weighIn, modifier = Modifier.background(Theme.palette.accent, RoundedCornerShape(50)).testTag("weighIn")) {
-            Text(stringResource(R.string.peser), color = Theme.palette.onAccent, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.peser), color = Theme.palette.onAccent, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -210,8 +212,9 @@ private fun androidx.compose.foundation.layout.RowScope.Tile(title: String, deta
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(36.dp).background(soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp)) }
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-        Text(detail, style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+        // Coupé entre les mots seulement (« Kalibrierun / g » en allemand, très grande police).
+        app.shreddish.ui.WordFitText(title, MaterialTheme.typography.bodyMedium, color = Theme.palette.ink, fontWeight = FontWeight.Bold)
+        app.shreddish.ui.WordFitText(detail, MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
     }
 }
 
@@ -247,7 +250,7 @@ private fun Hero(goal: Goal, targets: NutritionTargets) {
 @Composable
 private fun Macro(label: String, grams: Int, soft: Color, ink: Color, modifier: Modifier) {
     Column(modifier.background(soft, RoundedCornerShape(14.dp)).padding(10.dp)) {
-        app.shreddish.ui.FitText(label, MaterialTheme.typography.labelMedium, color = ink)
+        app.shreddish.ui.FitText(label, MaterialTheme.typography.labelMedium, color = ink, minScale = 0.4f)
         Text("$grams\u00A0g", color = Theme.palette.ink, style = MaterialTheme.typography.titleLarge)
     }
 }
@@ -292,14 +295,21 @@ private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
 @Composable
 private fun Step(title: String, detail: String?, value: String, strong: Boolean = false) {
     // Libellé, détail gris sur la même ligne, valeur à droite ; filet sous chaque étape (`CalculationLadder` iOS).
+    // Ligne trop longue (grande police, allemand) : détail sous le libellé, jamais coupé au milieu (« Mifflin-St / Jeor »).
+    var stacked by androidx.compose.runtime.remember(title, detail) { androidx.compose.runtime.mutableStateOf(false) }
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            val weight = if (strong) FontWeight.Bold else FontWeight.Normal
+            if (stacked && detail != null) Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, fontWeight = weight)
+                Text(detail, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.sp), color = Theme.palette.muted)
+            } else Text(
                 androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)) { append(title) }
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = weight)) { append(title) }
                     if (detail != null) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 13.sp, color = Theme.palette.muted)) { append("  $detail") }
                 },
                 Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink,
+                onTextLayout = { if (detail != null && it.lineCount > 1) stacked = true },
             )
             Text(value, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
         }

@@ -48,4 +48,16 @@ class MemberActivityTest {
         assertEquals(MemberActivity.legacy(ActivityLevel.SEDENTARY), MemberActivity.decode("sedentary"))
         assertEquals(value, MemberActivity.decode(value.raw))
     }
+
+    @Test
+    fun unchangedLegacyActivityIsKeptExactly() {
+        for (level in ActivityLevel.entries) {
+            val shown = MemberActivity.decode(level.raw)!!
+            assertEquals(level.raw, MemberActivity.encode(shown, level.raw))
+            val changed = shown.copy(training = shown.training.copy(sessionsPerWeek = if (shown.training.sessionsPerWeek == 0) 1 else 0))
+            assertEquals(changed.raw, MemberActivity.encode(changed, level.raw))
+            assertEquals(changed.raw, MemberActivity.encode(changed, null))
+            assertEquals(changed.raw, MemberActivity.encode(changed, changed.raw))
+        }
+    }
 }

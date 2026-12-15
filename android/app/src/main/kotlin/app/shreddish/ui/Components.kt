@@ -52,6 +52,31 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
+ * Texte sur plusieurs lignes, coupé entre les mots seulement : réduit juste assez pour que le mot le plus long tienne
+ * sur une ligne (« Kalibrierung » dans une tuile, très grande police), jusqu'à `minScale`.
+ */
+@Composable
+fun WordFitText(
+    text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    fontWeight: androidx.compose.ui.text.font.FontWeight? = null, minScale: Float = 0.6f,
+) {
+    // Réduction pas à pas tant qu'une ligne se termine au milieu d'un mot (sans sous-composition : les rangées de
+    // tuiles mesurent leur hauteur intrinsèque).
+    var scale by androidx.compose.runtime.remember(text, style) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    Text(
+        text, modifier, color = color, fontWeight = fontWeight,
+        style = style.copy(fontSize = style.fontSize * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
+        onTextLayout = { layout ->
+            val broken = (0 until layout.lineCount - 1).any { line ->
+                val end = layout.getLineEnd(line)
+                end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()
+            }
+            if (broken && scale > minScale) scale = maxOf(minScale, scale - 0.05f)
+        },
+    )
+}
+
+/**
  * Texte sur une ligne qui rétrécit jusqu'à `minScale` plutôt que de couper un mot (`minimumScaleFactor` iOS) :
  * « Kohlenhydrate » dans une tuile étroite, « Ausgelassen » dans un bouton. Au-delà : points de suspension.
  */

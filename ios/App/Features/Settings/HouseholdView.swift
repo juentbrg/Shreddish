@@ -227,6 +227,8 @@ private struct MemberEditView: View {
     private var draft: HouseholdMember? {
         guard let heightCm = Format.parse(height), let weightKg = Format.parse(weight) else { return nil }
         let draft = HouseholdMember(name: name)
+        // Valeur enregistrée reprise : une activité non modifiée garde son calcul (ancien niveau compris).
+        draft.activityRaw = member?.activityRaw
         fill(draft, heightCm: heightCm, weightKg: weightKg)
         return draft.targets(clock: model.clock) == nil ? nil : draft
     }

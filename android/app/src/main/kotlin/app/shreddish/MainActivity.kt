@@ -607,6 +607,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         app.shreddish.ui.week.DayExtras(
                             prefs.settings(members.flatMap { m -> m.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
                             model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId,
+                            excludedFoods = prefs.excludedFoods,
                         ),
                         back,
                         tip = {
@@ -867,7 +868,8 @@ private fun Tabs(
                         history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
                     ),
                     DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
-                        model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId),
+                        model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId,
+                        excludedFoods = preferences?.excludedFoods ?: emptyList()),
                     tip = {
                         // Même astuce le même jour que sur iPhone : jour julien.
                         val day = today.toEpochDay() + 2_440_588

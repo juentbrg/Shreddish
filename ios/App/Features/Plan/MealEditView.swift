@@ -51,7 +51,10 @@ struct MealEditView: View {
                     Picker("Type", selection: $draft.type) {
                         ForEach(MealType.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                    Stepper("\(draft.prepMinutes) min de préparation", value: $draft.prepMinutes, in: 0...180, step: 5)
+                    FittingStepper(
+                        label: Text("\(draft.prepMinutes) min de préparation"), value: $draft.prepMinutes, range: 0...180,
+                        step: 5
+                    )
                 }
                 ingredientsSection
                 stepsSection
