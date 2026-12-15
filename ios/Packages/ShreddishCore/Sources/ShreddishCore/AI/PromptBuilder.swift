@@ -226,7 +226,8 @@ public enum PromptBuilder {
     }
 
     /// Retour pour un jour hors cible après ajustement des portions (spec 010), valeurs Ciqual.
-    public static func offTargetFeedback(totals: MacroTotals, targets: MacroTotals) -> String {
+    /// `elasticStarch` faux : jour sans féculent souple, glucides non ajustables (spec 033, FR-3304).
+    public static func offTargetFeedback(totals: MacroTotals, targets: MacroTotals, elasticStarch: Bool = true) -> String {
         func gap(_ value: Double, _ target: Double, _ label: String, _ unit: String) -> String? {
             let difference = Int((value - target).rounded())
             guard target > 0, abs(Double(difference)) / target > 0.1 else { return nil }
@@ -238,7 +239,13 @@ public enum PromptBuilder {
         ].compactMap(\.self)
         return "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : "
             + gaps.joined(separator: ", ") + ". Change la composition des repas pour corriger ces écarts."
+            + (elasticStarch ? "" : " " + elasticStarchFeedback)
     }
+
+    /// Jour sans féculent souple (spec 033, FR-3304) : ajouté au retour chiffré d'un jour hors cible.
+    public static let elasticStarchFeedback = "Aucun féculent souple ce jour-là : riz et pain ne sont pas ajustés par "
+        + "l'application ; mets dans au moins un repas des pâtes, pommes de terre, semoule, boulgour, quinoa, "
+        + "légumineuses ou flocons d'avoine."
 
     /// Message envoyé au nouvel essai quand l'IA a refusé à cause du budget (spec 008).
     public static func budgetRefusalFeedback(reason: String) -> String {
@@ -310,8 +317,12 @@ public enum PromptBuilder {
         - Exactement meals_per_day repas par jour, collations incluses (types : breakfast, lunch, dinner, snack). \
         day_structure présent : chaque jour suit exactement ces repas, dans cet ordre, avec ce type et ce time ; \
         il prime sur les heures conseillées et sur eating_window.
-        - Macros par jour : kcal à ±5 % de targets.kcal, protéines ≥ targets.protein_g, glucides et lipides \
-        à ±10 % de targets.carbs_g et targets.fat_g. Ne compense jamais un manque de protéines par des glucides.
+        - Macros par jour : kcal à ±5 % de targets.kcal, protéines entre targets.protein_g et 10 % de plus, \
+        glucides et lipides à ±10 % de targets.carbs_g et targets.fat_g. Ne compense jamais un manque de protéines \
+        par des glucides, ni un manque de glucides par des protéines. Compte les protéines de tous les ingrédients \
+        (féculents, pain, lait, fromage blanc, œufs, compléments), pas seulement la protéine principale. Glucides : \
+        surtout par les féculents (100 g de pâtes, riz ou semoule crus ≈ 70 g de glucides ; 100 g de pommes de \
+        terre ≈ 16 g).
         - Valeurs cohérentes : kcal ≈ 4 × protein_g + 4 × carbs_g + 9 × fat_g. L'application recalcule les \
         macros depuis la table Ciqual et ajuste les portions : nomme chaque ingrédient précisément, tel \
         qu'acheté (ex. « Riz basmati cru », « Lentilles vertes sèches », « Thon au naturel en boîte \
@@ -354,11 +365,13 @@ public enum PromptBuilder {
         - Équipement : plaques, casserole, poêle et four toujours disponibles, en plus de equipment. Riz, pâtes, \
         semoule et pommes de terre se cuisent à la casserole : aucun cuiseur nécessaire, varie les féculents \
         (riz au moins 2 fois par semaine sauf si exclu).
+        \(starchRules)
         - owned_supplements : compléments déjà possédés, coût 0. kind "macro" (whey, gainer…) : utilise-le pour \
-        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g. \
-        Si serving_g et les valeurs par dose sont présents, \
-        macros du complément = quantité ÷ serving_g × kcal_per_serving, protein_g_per_serving, \
-        carbs_g_per_serving, fat_g_per_serving ; indique la dose en scoops (ex. « 1 scoop de 30 g »). \
+        atteindre les protéines quand c'est pertinent (collation, après l'entraînement), comme ingrédient en g : \
+        quantité = nombre de doses × serving_g, jamais le nombre de doses (ex. « Whey | 30 g » pour une dose de \
+        30 g, « Whey | 15 g » pour une demi-dose ; sans serving_g, une dose = 30 g). Si serving_g et les valeurs \
+        par dose sont présents, macros du complément = quantité ÷ serving_g × kcal_per_serving, \
+        protein_g_per_serving, carbs_g_per_serving, fat_g_per_serving. \
         kind "dose" (créatine, vitamines, oméga-3…) : ni macro ni ingrédient, la prise est ajoutée par \
         l'application. flavor : goût du produit, à n'utiliser que là où il va (ex. chocolat : sucré, jamais salé).
         - training_time et training_sessions_per_week : place la collation ou le repas protéiné autour de \
@@ -397,6 +410,18 @@ public enum PromptBuilder {
         """
     }
 
+    /// Féculents rigides (spec 033, FR-3305) : riz et pain jamais ajustés par l'application.
+    static let starchRules = """
+    - Féculents : 2 ou 3 féculents de base sur la période, réutilisés. L'application ajuste les quantités des \
+    féculents souples (pâtes, pommes de terre, semoule, boulgour, quinoa, légumineuses, flocons d'avoine), jamais \
+    celles du riz ni du pain : chaque jour, au moins un repas avec un féculent souple. Riz : au moins 40 g cru par \
+    repas (un minimum, pas une cible : la portion suit les glucides du jour), de préférence sur deux repas qui se suivent (dîner puis déjeuner du lendemain, ou déjeuner puis dîner), \
+    cuit une fois pour les deux. Pain : en g, nombre entier de tranches ou de morceaux, jamais en piece (pain de mie \
+    25 g la tranche, baguette 50 g le morceau, autre pain 40 g la tranche ; ex. « Pain de mie | 50 g » pour \
+    2 tranches) ; un seul pain sur la période, seulement s'il revient sur des jours proches pour finir l'unité \
+    achetée (paquet de pain de mie : 5 jours ; pain complet : 3 jours ; baguette : le jour même).
+    """
+
     /// Batch cooking : composition et conservation (spec 025, FR-2501, FR-2502).
     static let batchRules = """
     - batch_cooking vrai : semaine pensée pour cuisiner en avance sans perte de qualité. \
@@ -432,6 +457,8 @@ public enum PromptBuilder {
         - Utilise exactement les ingrédients et quantités de meal.ingredients, sans en ajouter d'autres que \
         sel, poivre, épices, herbes et eau. Chaque quantité citée dans les étapes est celle de meal.ingredients, \
         jamais arrondie ni modifiée. pieces renseigné : écris la part, jamais les grammes (ex. « ½ avocat »).
+        Pain : en tranches ou morceaux, avec le poids (pain de mie 25 g la tranche, baguette 50 g le morceau, \
+        autre pain 40 g la tranche ; ex. « 2 tranches de pain de mie (50 g) »).
         - Respecte meal.prep_minutes.
         - \(recipeRules)
         - supplement_doses : ajoute une étape pour chaque prise, avec la dose exacte et le moment \

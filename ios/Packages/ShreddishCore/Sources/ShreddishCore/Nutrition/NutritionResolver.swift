@@ -94,6 +94,8 @@ public struct NutritionResolver: Sendable {
         meal.ingredients = meal.ingredients.map { ingredient in
             var ingredient = ingredient
             if let supplement = supplement(for: ingredient.name) {
+                // Doses écrites en g ou en pièces (« Whey | 1 g ») : ramenées en g (spec 007, FR-605).
+                let ingredient = supplement.normalized(ingredient)
                 if let macros = supplement.macros(grams: ingredient.grams) { total += macros } else { verified = false }
                 return ingredient
             }
@@ -149,6 +151,34 @@ public struct NutritionResolver: Sendable {
 }
 
 extension OwnedSupplement {
+    /// Dose supposée d'un complément à macros sans taille de dose saisie (une mesure de whey).
+    public static let defaultServingG = 30.0
+    /// Au plus ce nombre, une quantité en g d'un complément à macros est un nombre de doses (« Whey | 1,25 g »).
+    static let maxDoseCount = 4.0
+
+    /// Quantité d'un complément à macros en g (spec 007, FR-605) : l'IA écrit parfois le nombre de doses
+    /// (« Whey | 1 g », « 1,5 g (45 g) ») ou des pièces (« 1 piece (30 g) ») ; ramenée à doses × taille de dose,
+    /// au gramme. Quantité plausible en g, ou complément « dose simple » : inchangé.
+    public func normalized(_ ingredient: IngredientDTO) -> IngredientDTO {
+        guard kind == .macro, ingredient.quantity > 0 else { return ingredient }
+        let serving = servingG.flatMap { $0 > 0 ? $0 : nil } ?? Self.defaultServingG
+        let grams: Double
+        switch ingredient.measureUnit {
+        // Pièce = dose ; le poids entre parenthèses est parfois celui du total (« 1.5 piece (45 g) ») : taille de
+        // dose saisie d'abord.
+        case .piece: grams = ingredient.quantity * (servingG.flatMap { $0 > 0 ? $0 : nil } ?? ingredient.pieceG ?? serving)
+        case .g, .ml:
+            guard ingredient.quantity <= Self.maxDoseCount, ingredient.quantity < serving / 4 else { return ingredient }
+            grams = ingredient.quantity * serving
+        case nil: return ingredient
+        }
+        var result = ingredient
+        result.quantity = max(1, grams.rounded())
+        result.unit = MeasureUnit.g.rawValue
+        result.pieceG = nil
+        return result
+    }
+
     /// Macros pour `grams` g d'après la dose saisie ; `nil` sans valeurs saisies.
     func macros(grams: Double?) -> MacroTotals? {
         guard kind == .macro, let grams, let serving = servingG, serving > 0, let protein = proteinGPerServing else { return nil }

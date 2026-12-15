@@ -67,7 +67,33 @@ data class OwnedSupplement(
         return MacroTotals(kcal * factor, protein * factor, carbs * factor, fat * factor)
     }
 
+    /**
+     * Quantité d'un complément à macros en g (spec 007, FR-605) : l'IA écrit parfois le nombre de doses (« Whey | 1 g »,
+     * « 1,5 g (45 g) ») ou des pièces (« 1 piece (30 g) ») ; ramenée à doses × taille de dose, au gramme. Quantité
+     * plausible en g, ou complément « dose simple » : inchangé. Portage de `OwnedSupplement.normalized`.
+     */
+    fun normalized(ingredient: IngredientDTO): IngredientDTO {
+        if (kind != SupplementKind.MACRO || ingredient.quantity <= 0) return ingredient
+        val serving = servingG?.takeIf { it > 0 } ?: DEFAULT_SERVING_G
+        val grams = when (ingredient.measureUnit) {
+            // Pièce = dose ; le poids entre parenthèses est parfois celui du total (« 1.5 piece (45 g) ») : taille de dose
+            // saisie d'abord.
+            MeasureUnit.PIECE -> ingredient.quantity * (servingG?.takeIf { it > 0 } ?: ingredient.pieceG ?: serving)
+            MeasureUnit.G, MeasureUnit.ML -> {
+                if (ingredient.quantity > MAX_DOSE_COUNT || ingredient.quantity >= serving / 4) return ingredient
+                ingredient.quantity * serving
+            }
+            null -> return ingredient
+        }
+        return ingredient.copy(quantity = maxOf(1.0, grams.roundedSwift()), unit = MeasureUnit.G.raw, pieceG = null)
+    }
+
     companion object {
+        /** Dose supposée d'un complément à macros sans taille de dose saisie (une mesure de whey). */
+        const val DEFAULT_SERVING_G = 30.0
+        /** Au plus ce nombre, une quantité en g d'un complément à macros est un nombre de doses. */
+        const val MAX_DOSE_COUNT = 4.0
+
         fun of(name: String, info: SupplementInfo = SupplementInfo()): OwnedSupplement {
             val flavor = info.flavor?.trim()?.ifEmpty { null }
             return when (val kind = info.resolvedKind(name)) {

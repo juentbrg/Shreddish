@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
@@ -171,6 +172,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         LaunchedEffect(plan.plan.id, logged, plan.days.flatMap { it.meals }.map { it.ingredientsJson }.hashCode()) { store.rebuildIfStale(plan) }
         val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }, accepted = accepted), plan, data.items, data.level, revision) { value = store.fullSummary(plan) }
         val validation = data.validations.firstOrNull { it.planId == plan.plan.id }
+        // Jours du planning pour l'astuce du pain (spec 033, FR-3308).
+        val planDays = remember(plan) { plan.days.map { it.dto } }
         // Stock montré : repas mangés retirés (FR-2728), relu quand un repas change.
         val carried by produceState(emptyList<app.shreddish.core.StockEntry>(), plan, data.items) { value = store.shownStock(store.stockEntries(plan.plan), plan) }
         val checked = items.count { it.isChecked }
@@ -192,7 +195,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             }
             for ((aisle, group) in items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex })) {
                 // Courses validées : liste figée, coches comprises (spec 019).
-                AisleCard(aisle, group, hacks, toggle = { if (validation == null) actions.toggle(it, plan) }, ban = { food ->
+                AisleCard(aisle, group, hacks, planDays, toggle = { if (validation == null) actions.toggle(it, plan) }, ban = { food ->
                     scope.launch { banned = food to actions.ban(food) }
                 }, revert = { actions.decide(plan.plan.id, it.original.id, false) })
             }
@@ -515,7 +518,7 @@ private fun StockButton(count: Int, modifier: Modifier = Modifier, open: () -> U
 
 /** Carte d'un rayon avec ses articles (`AisleCard`). */
 @Composable
-private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemEntity>, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, toggle: (ShoppingItemEntity) -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemEntity>, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, planDays: List<app.shreddish.core.DayPlanDTO>, toggle: (ShoppingItemEntity) -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
     val sorted = items.sortedWith(compareBy(java.text.Collator.getInstance()) { it.name })
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) {
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -524,7 +527,7 @@ private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemE
             Text(stringResource(R.string.sur, items.count { it.isChecked }, items.size), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
         sorted.forEachIndexed { index, item ->
-            ShoppingRow(item, hacks, { toggle(item) }, ban, revert)
+            ShoppingRow(item, hacks, planDays, { toggle(item) }, ban, revert)
             if (index < sorted.size - 1) HorizontalDivider(color = Theme.palette.line)
         }
     }
@@ -549,7 +552,7 @@ internal fun prepText(smartBuy: SmartBuy): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, toggle: () -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
+private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddish.core.PlanHacks.Use>, planDays: List<app.shreddish.core.DayPlanDTO>, toggle: () -> Unit, ban: (String) -> Unit, revert: (SmartBuy) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val use = hacks[item.productId]
     val smartBuy = item.productId.takeIf { use != null && use != app.shreddish.core.PlanHacks.Use.DECLINED }?.let { PriceCatalog.shared.smartBuy(it) }
@@ -590,6 +593,20 @@ private fun ShoppingRow(item: ShoppingItemEntity, hacks: Map<String, app.shreddi
                         },
                         style = MaterialTheme.typography.labelSmall, color = if (packing.perishable) Theme.palette.tomato else Theme.palette.muted,
                     )
+                }
+                // Pain à la semaine (spec 033, FR-3308) : jours du planning lus seulement pour le pain.
+                val tip = if (item.totalQuantity > 0 && app.shreddish.core.RigidStarch.isBreadLine(item.key)) {
+                    app.shreddish.core.RigidStarch.freezeTip(item.key, packing.leftover, packing.keepsDays, planDays, app.shreddish.core.PlanHacks.accepted(hacks))
+                } else null
+                if (tip != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("breadFreezeTip")) {
+                        Icon(Icons.Outlined.AcUnit, null, tint = Theme.palette.muted, modifier = Modifier.size(14.dp))
+                        Text(
+                            if (tip == app.shreddish.core.RigidStarch.BreadTip.BAGUETTE) stringResource(R.string.congele_le_reste_en_morceaux_5_min)
+                            else stringResource(R.string.congele_le_reste_les_tranches_passent_directement),
+                            style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
+                        )
+                    }
                 }
             }
         }

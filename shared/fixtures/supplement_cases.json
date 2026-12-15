@@ -1,0 +1,37 @@
+{
+  "_comment": "Spec 007 (FR-605, FR-606) et spec 033 : compléments à macros en g, posés par demi-dose ; laitages maigres dans le levier protéines. Écrit à la main, joué par SupplementDoseTests (iOS) et SupplementCasesTest (Android).",
+  "supplement": { "name": "Whey", "serving_g": 30, "kcal": 118, "protein_g": 24, "carbs_g": 2, "fat_g": 1.5 },
+  "normalize": [
+    { "label": "dose écrite en g", "line": "Whey | 1 g", "expected": { "quantity": 30, "unit": "g" } },
+    { "label": "dose et quart, virgule", "line": "Whey | 1,25 g (1,25 g)", "expected": { "quantity": 38, "unit": "g" } },
+    { "label": "dose et demie, poids entre parenthèses", "line": "Whey | 1.5 g (45 g)", "expected": { "quantity": 45, "unit": "g" } },
+    { "label": "pièce avec poids", "line": "Whey | 1 piece (30 g)", "expected": { "quantity": 30, "unit": "g" } },
+    { "label": "demi-pièce, poids du total", "line": "Whey | 0.5 piece (15 g)", "expected": { "quantity": 15, "unit": "g" } },
+    { "label": "pièce et demie, poids du total", "line": "Whey | 1.5 piece (45 g)", "expected": { "quantity": 45, "unit": "g" } },
+    { "label": "pièce sans poids : une dose", "line": "Whey | 2 piece", "expected": { "quantity": 60, "unit": "g" } },
+    { "label": "demi-dose en g, inchangée", "line": "Whey | 15 g", "expected": { "quantity": 15, "unit": "g" } },
+    { "label": "dose en g, inchangée", "line": "Whey | 30 g", "expected": { "quantity": 30, "unit": "g" } },
+    { "label": "petite quantité au-dessus de 4 g, inchangée", "line": "Whey | 5 g", "expected": { "quantity": 5, "unit": "g" } },
+    { "label": "autre ingrédient, inchangé", "line": "Lait demi-écrémé | 1 g", "expected": { "quantity": 1, "unit": "g" } }
+  ],
+  "normalize_without_serving": [
+    { "label": "sans taille de dose : 30 g par dose", "line": "Whey | 1 g", "expected": { "quantity": 30, "unit": "g" } },
+    { "label": "sans taille de dose : poids de la pièce", "line": "Whey | 1 piece (25 g)", "expected": { "quantity": 25, "unit": "g" } }
+  ],
+  "doses": [
+    { "label": "dose et quart arrondie à la demi-dose", "quantity": 38, "factor": 1.0, "expected": 45 },
+    { "label": "facteur bas : demi-dose", "quantity": 30, "factor": 0.6, "expected": 15 },
+    { "label": "au moins une demi-dose", "quantity": 15, "factor": 0.6, "expected": 15 },
+    { "label": "facteur haut", "quantity": 30, "factor": 1.6, "expected": 45 },
+    { "label": "dose gardée", "quantity": 30, "factor": 0.8, "expected": 30 }
+  ],
+  "lever": [
+    { "label": "fromage blanc 0 %", "food_code": 19644, "expected": "protein" },
+    { "label": "petit-suisse 0 %", "food_code": 19663, "expected": "protein" },
+    { "label": "blanc d'œuf", "food_code": 22001, "expected": "protein" },
+    { "label": "sauce soja : condiment", "food_code": 11104, "expected": null },
+    { "label": "crosne : légume", "food_code": 20231, "expected": null },
+    { "label": "lait demi-écrémé : peu de protéines", "food_code": 19042, "expected": null },
+    { "label": "courgette", "food_code": 20020, "expected": null }
+  ]
+}

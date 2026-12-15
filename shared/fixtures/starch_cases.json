@@ -1,0 +1,146 @@
+{
+  "about": "Féculents rigides (spec 033, RigidStarch) : classification, quantités pratiques, portions ajustées, restes de riz prévus, astuce de congélation du pain. Écrit à la main, joué par les tests iOS et Android.",
+  "classification": [
+    { "name": "Riz basmati cru", "food_code": null, "expected": "rice" },
+    { "name": "Riz thaï ou basmati, cru", "food_code": 9119, "expected": "rice" },
+    { "name": "Riz complet", "food_code": 9102, "expected": "rice" },
+    { "name": "Riz rouge cru", "food_code": 9109, "expected": "rice" },
+    { "name": "Riz basmati cuit", "food_code": 9125, "expected": "rice" },
+    { "name": "Riz au lait", "food_code": 39212, "expected": null },
+    { "name": "Riz soufflé", "food_code": 32006, "expected": null },
+    { "name": "Galettes de riz", "food_code": null, "expected": null },
+    { "name": "Nouilles de riz", "food_code": null, "expected": null },
+    { "name": "Vermicelles de riz", "food_code": null, "expected": null },
+    { "name": "Riz cantonais", "food_code": null, "expected": null },
+    { "name": "Quinoa cru", "food_code": 9340, "expected": null },
+    { "name": "Pâtes crues", "food_code": null, "expected": null },
+    { "name": "Pain de mie", "food_code": 7200, "expected": "bread:25" },
+    { "name": "Pain de mie complet", "food_code": 7111, "expected": "bread:25" },
+    { "name": "Tranches de pain de mie", "food_code": null, "expected": "bread:25" },
+    { "name": "Baguette", "food_code": 7001, "expected": "bread:50" },
+    { "name": "Baguette tradition", "food_code": null, "expected": "bread:50" },
+    { "name": "Pain complet", "food_code": 7110, "expected": "bread:40" },
+    { "name": "Pain de campagne", "food_code": 7100, "expected": "bread:40" },
+    { "name": "Pain d'épices", "food_code": 23200, "expected": null },
+    { "name": "Pain grillé", "food_code": 7400, "expected": null },
+    { "name": "Pain pita", "food_code": 7180, "expected": null },
+    { "name": "Pain au chocolat", "food_code": null, "expected": null },
+    { "name": "Sandwich baguette jambon emmental", "food_code": null, "expected": null },
+    { "name": "Sandwich baguette, jambon, emmental", "food_code": 25521, "expected": null },
+    { "name": "Sandwich pain de mie complet, poulet", "food_code": null, "expected": null }
+  ],
+  "practical": [
+    { "label": "riz sous le plancher", "ingredient": { "name": "Riz basmati cru", "quantity": 20, "unit": "g", "food_code": 9119 }, "expected": { "quantity": 40, "unit": "g" } },
+    { "label": "riz au pas de 10 g", "ingredient": { "name": "Riz basmati cru", "quantity": 44, "unit": "g", "food_code": 9119 }, "expected": { "quantity": 40, "unit": "g" } },
+    { "label": "riz à mi-pas : au-dessus", "ingredient": { "name": "Riz basmati cru", "quantity": 45, "unit": "g", "food_code": 9119 }, "expected": { "quantity": 50, "unit": "g" } },
+    { "label": "riz au pas de 10 g (haut)", "ingredient": { "name": "Riz basmati cru", "quantity": 87, "unit": "g", "food_code": 9119 }, "expected": { "quantity": 90, "unit": "g" } },
+    { "label": "riz cuit : 60 g cru", "ingredient": { "name": "Riz basmati cuit", "quantity": 150, "unit": "g", "food_code": 9125 }, "expected": { "quantity": 150, "unit": "g" } },
+    { "label": "riz cuit sous le plancher : 100 g cuit", "ingredient": { "name": "Riz basmati cuit", "quantity": 90, "unit": "g", "food_code": 9125 }, "expected": { "quantity": 100, "unit": "g" } },
+    { "label": "riz cuit sans code : nom", "ingredient": { "name": "Riz rouge cuit", "quantity": 60, "unit": "g", "food_code": null }, "expected": { "quantity": 100, "unit": "g" } },
+    { "label": "riz basmati cuit sans code : nom", "ingredient": { "name": "Riz basmati cuit", "quantity": 130, "unit": "g", "food_code": null }, "expected": { "quantity": 125, "unit": "g" } },
+    { "label": "pain de mie : une tranche au moins", "ingredient": { "name": "Pain de mie", "quantity": 10, "unit": "g", "food_code": 7200 }, "expected": { "quantity": 25, "unit": "g" } },
+    { "label": "pain de mie : tranches entières", "ingredient": { "name": "Pain de mie", "quantity": 40, "unit": "g", "food_code": 7200 }, "expected": { "quantity": 50, "unit": "g" } },
+    { "label": "pain en pièces pesées : ramené en g", "ingredient": { "name": "Pain de mie", "quantity": 2, "unit": "piece", "piece_g": 30, "food_code": 7200 }, "expected": { "quantity": 50, "unit": "g" } },
+    { "label": "pain en pièces sans poids : une tranche par pièce", "ingredient": { "name": "Pain complet", "quantity": 3, "unit": "piece", "food_code": 7110 }, "expected": { "quantity": 120, "unit": "g" } },
+    { "label": "baguette : morceaux de 50 g", "ingredient": { "name": "Baguette", "quantity": 80, "unit": "g", "food_code": 7001 }, "expected": { "quantity": 100, "unit": "g" } },
+    { "label": "pâtes : élastiques, inchangées", "ingredient": { "name": "Pâtes crues", "quantity": 37, "unit": "g", "food_code": null }, "expected": { "quantity": 37, "unit": "g" } },
+    { "label": "quinoa : élastique, inchangé", "ingredient": { "name": "Quinoa cru", "quantity": 23, "unit": "g", "food_code": 9340 }, "expected": { "quantity": 23, "unit": "g" } }
+  ],
+  "adjust": [
+    {
+      "label": "sèche : riz deux fois par jour, jamais sous 40 g ni hors pas de 10 g ; pâtes ajustées",
+      "targets": { "kcal": 1500, "protein_g": 140, "carbs_g": 120, "fat_g": 45 },
+      "meals": [
+        { "type": "lunch", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 150, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 50, "unit": "g", "food_code": 9119 },
+          { "name": "Huile de colza", "quantity": 10, "unit": "ml", "food_code": 17130 } ] },
+        { "type": "dinner", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 150, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 45, "unit": "g", "food_code": 9119 },
+          { "name": "Pâtes crues", "quantity": 60, "unit": "g", "food_code": 9810 } ] }
+      ],
+      "expect": { "rice_min_g": 40, "rice_step_g": 10, "bread_unit_g": null }
+    },
+    {
+      "label": "jour sans féculent élastique : pain en tranches entières, riz au pas de 10 g",
+      "targets": { "kcal": 2000, "protein_g": 150, "carbs_g": 220, "fat_g": 60 },
+      "meals": [
+        { "type": "breakfast", "ingredients": [
+          { "name": "Pain de mie", "quantity": 60, "unit": "g", "food_code": 7200 },
+          { "name": "Fromage blanc 0 %", "quantity": 250, "unit": "g", "food_code": 19644 } ] },
+        { "type": "lunch", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 150, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 70, "unit": "g", "food_code": 9119 } ] },
+        { "type": "dinner", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 150, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 30, "unit": "g", "food_code": 9119 } ] }
+      ],
+      "expect": { "rice_min_g": 40, "rice_step_g": 10, "bread_unit_g": 25 }
+    }
+  ],
+  "leftovers": [
+    {
+      "label": "dîner puis déjeuner du lendemain : une paire ; troisième repas à riz seul",
+      "days": [
+        { "day_offset": 0, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 0 },
+          { "type": "dinner", "time": "19:30", "rice_g": 70 } ] },
+        { "day_offset": 1, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 60 },
+          { "type": "dinner", "time": "19:30", "rice_g": 80 } ] }
+      ],
+      "expected": [ { "cook": [0, 1], "reuse": [1, 0], "cook_g": 70, "reuse_g": 60 } ]
+    },
+    {
+      "label": "plus de 24 h d'écart : aucune paire",
+      "days": [
+        { "day_offset": 0, "meals": [ { "type": "lunch", "time": "12:00", "rice_g": 60 } ] },
+        { "day_offset": 1, "meals": [ { "type": "dinner", "time": "19:00", "rice_g": 60 } ] }
+      ],
+      "expected": []
+    },
+    {
+      "label": "repas de batch cooking exclus ; sans heure : heure habituelle",
+      "days": [
+        { "day_offset": 2, "meals": [
+          { "type": "lunch", "time": null, "rice_g": 60, "prep_session_ref": 0 },
+          { "type": "dinner", "time": null, "rice_g": 50 } ] },
+        { "day_offset": 3, "meals": [ { "type": "lunch", "time": null, "rice_g": 40 } ] }
+      ],
+      "expected": [ { "cook": [2, 1], "reuse": [3, 0], "cook_g": 50, "reuse_g": 40 } ]
+    }
+  ],
+  "freeze_tip": [
+    {
+      "label": "pain de mie fini dans ses 5 jours, sans reste : pas d'astuce",
+      "line_key": "pain de mie|g", "leftover": 0, "keeps_days": 5,
+      "uses": [ { "day_offset": 0, "name": "Pain de mie", "food_code": 7200, "quantity": 100 }, { "day_offset": 4, "name": "Pain de mie", "food_code": 7200, "quantity": 100 } ],
+      "expected": null
+    },
+    {
+      "label": "pain de mie : reste d'une tranche ou plus",
+      "line_key": "pain de mie|g", "leftover": 150, "keeps_days": 5,
+      "uses": [ { "day_offset": 0, "name": "Pain de mie", "food_code": 7200, "quantity": 50 } ],
+      "expected": "slices"
+    },
+    {
+      "label": "pain complet sur 7 jours (3 jours entamé) : astuce même sans reste",
+      "line_key": "pain complet|g", "leftover": 0, "keeps_days": 3,
+      "uses": [ { "day_offset": 0, "name": "Pain complet", "food_code": 7110, "quantity": 80 }, { "day_offset": 6, "name": "Pain complet", "food_code": 7110, "quantity": 80 } ],
+      "expected": "slices"
+    },
+    {
+      "label": "baguette entamée",
+      "line_key": "baguette|g", "leftover": 150, "keeps_days": 1,
+      "uses": [ { "day_offset": 2, "name": "Baguette", "food_code": 7001, "quantity": 100 } ],
+      "expected": "baguette"
+    },
+    {
+      "label": "pas du pain : riz",
+      "line_key": "riz blanc|g", "leftover": 420, "keeps_days": 365,
+      "uses": [ { "day_offset": 0, "name": "Riz basmati cru", "food_code": 9119, "quantity": 80 } ],
+      "expected": null
+    }
+  ]
+}
