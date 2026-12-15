@@ -8,6 +8,8 @@ struct ShoppingListView: View {
     @Query(filter: #Predicate<WeeklyPlan> { $0.isCurrent }, sort: \WeeklyPlan.createdAt, order: .reverse)
     var plans: [WeeklyPlan]
     @Query var allPreferences: [Preferences]
+    /// Foyer : budget saisi par portion × portions (2026-12-15).
+    @Query var members: [HouseholdMember]
     /// Courses validées (spec 019) : observées pour rafraîchir l'écran à la validation.
     @Query var validations: [ShoppingValidation]
     @State private var selectedPlanID: UUID?
@@ -171,6 +173,7 @@ struct ShoppingListView: View {
                 subtitle(plan, count: items.count)
                 ShoppingBudgetCard(
                     summary: summary, preferences: allPreferences.first, days: plan.days.count,
+                    portions: Household.portions(members),
                     progress: validation == nil
                         ? ShoppingProgress(remaining: plan.remainingShoppingEur, checked: boughtCount, total: toBuy.count) : nil
                 )
@@ -208,7 +211,7 @@ struct ShoppingListView: View {
                     }
                     .buttonStyle(PillButtonStyle(prominent: false))
                 }
-                ReceiptSection(plan: plan, budget: allPreferences.first?.budget(days: plan.days.count) ?? 0)
+                ReceiptSection(plan: plan, budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0)
                     .id(plan.id)
             }
             .padding(.horizontal, 20)

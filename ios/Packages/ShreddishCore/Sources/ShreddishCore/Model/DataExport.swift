@@ -16,7 +16,9 @@ public enum DataExport {
             "prices": [
                 "region": prices.region.code, "currency": prices.region.currency, "factor": prices.factor,
                 "calibratedOnReceipts": prices.receiptCount,
-                "note": "Plan costs: euros at French prices; multiply by factor for local currency. Budget and receipts: local currency.",
+                // Budget saisi par portion (2026-12-15) : total du foyer = weeklyBudget × (1 + somme des portions des membres).
+                "note": "Plan costs: euros at French prices; multiply by factor for local currency. Budget and receipts: local currency. "
+                    + "preferences.weeklyBudget is per serving (one adult) per week; household budget = weeklyBudget × (1 + sum of household[].portion).",
             ] as [String: Any],
             "profile": fetch(Profile.self).map(profile),
             "preferences": fetch(Preferences.self).map(preferences),

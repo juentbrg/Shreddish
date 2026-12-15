@@ -3,7 +3,8 @@ import ShreddishCore
 import SwiftData
 
 /// Coût minimum estimé d'une période pour le profil (spec 027, FR-2709), dans la devise et pour le foyer :
-/// montré avant de générer quand le plafond est en dessous.
+/// montré avant de générer quand le plafond est en dessous. Toujours comparé au plafond du foyer (budget saisi par
+/// portion × portions) ; le réglage le montre par portion (÷ portions), à l'échelle du budget saisi (2026-12-15).
 enum BudgetFloor {
     /// Dernier guide calculé (le corps des vues est recalculé à chaque glissement du curseur).
     @MainActor private static var cache: [String: BudgetGuide] = [:]
@@ -41,6 +42,8 @@ enum BudgetFloor {
         guard let minimum = minimum(
             days: days, profile: profile, preferences: preferences, clock: clock, in: context, withCuts: withCuts
         ) else { return nil }
-        return PlanHacks.isTight(ceilingEur: preferences.budgetCeiling * Double(days) / 7, minimumEur: minimum) ? minimum : nil
+        // Plafond et minimum à l'échelle du foyer (budget saisi par portion × portions, minimum × portions).
+        let ceiling = preferences.budgetCeiling(days: days, portions: Household.portions(in: context))
+        return PlanHacks.isTight(ceilingEur: ceiling, minimumEur: minimum) ? minimum : nil
     }
 }

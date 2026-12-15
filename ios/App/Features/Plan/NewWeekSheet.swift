@@ -142,7 +142,7 @@ struct NewWeekSheet: View {
                         if tight, let eaten = BudgetFloor.minimum(
                             days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context,
                             basis: .eaten
-                        ), preferences.budgetCeiling * Double(dayCount) / 7 < eaten { BudgetFloorNote(minimum: eaten) }
+                        ), preferences.budgetCeiling(days: dayCount, portions: Household.portions(in: context)) < eaten { BudgetFloorNote(minimum: eaten) }
                         // Liste figée : cocher une astuce ne fait pas disparaître les autres.
                         if tight || hackOffers?.isEmpty == false {
                             HackOffers(

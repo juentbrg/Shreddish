@@ -181,7 +181,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (active.size > 1) WeekSwitcher(active, plan, today) { selectedId = it }
             Subtitle(plan, items.size)
-            BudgetCard(summary, data.preferences, plan.days.size, if (validation == null) Progress(store.remaining(items), bought, toBuy.size) else null)
+            BudgetCard(summary, data.preferences, plan.days.size, data.portions, if (validation == null) Progress(store.remaining(items), bought, toBuy.size) else null)
             Status(validation, logged, reopen = { actions.reopen(plan.plan.id) })
             StockButton(carried.size) { actions.openStock(plan.plan.id) }
             if (validation == null) {
@@ -204,7 +204,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                     Text(stringResource(R.string.tout_decocher), color = Theme.palette.ink, modifier = Modifier.padding(vertical = 8.dp))
                 }
             }
-            ReceiptSection(plan, data, (data.preferences?.let { it.weeklyBudget * plan.days.size.coerceIn(1, 7) / 7 } ?: 0.0), items, actions)
+            ReceiptSection(plan, data, (data.preferences?.let { budget(it, plan.days.size, data.portions) } ?: 0.0), items, actions)
         }
     }
     }
@@ -291,28 +291,31 @@ private data class Progress(val remaining: Double, val checked: Int, val total: 
 /** Carte de tête : ticket estimé, coût de la semaine face au budget (`ShoppingBudgetCard`). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, progress: Progress?) {
+private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, portions: Double, progress: Progress?) {
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.courses_estimees), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-            preferences?.let { BudgetBadge(summary.checkoutEur, it, days, summary.keptEur) }
+            preferences?.let { BudgetBadge(summary.checkoutEur, it, days, portions, summary.keptEur) }
         }
         app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
         if (Format.pricesAreForeign) Text(stringResource(R.string.prix_estimation_france), Modifier.testTag("francePriceNote"), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         preferences?.let { p ->
-            BudgetBar(summary, p, days)
+            BudgetBar(summary, p, days, portions)
             // Légende de la barre : plein, ce que l'on mange cette semaine ; clair, le stock pour la suite.
             if (summary.keptEur >= 0.5) {
-                val fill = budgetFill(summary, p, days)
+                val fill = budgetFill(summary, p, days, portions)
                 androidx.compose.foundation.layout.FlowRow(Modifier.testTag("budgetLegendStock"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Legend(fill, stringResource(R.string.pour_les_repas_de_la_semaine, Format.cost(summary.weekCostEur)))
                     Legend(fill.copy(alpha = 0.45f), stringResource(R.string.en_reserve_pour_la_suite, Format.cost(summary.keptEur)))
                 }
             }
             // Repères de la barre : trait du budget, zone de tolérance close par le trait du plafond (au moins 3:1, comme iOS).
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MarkerLegend(null, Theme.palette.ink, stringResource(R.string.budget_655f, Format.money(budget(p, days), whole = true)))
-                MarkerLegend(Theme.palette.wheat, Theme.palette.wheatInk, stringResource(R.string.plafond_c5cb, Format.money(budget(p, days) * (1 + p.tolerance), whole = true)))
+            // Foyer de plusieurs portions : total du foyer, avec le nombre de portions (2026-12-15).
+            val total = Format.money(budget(p, days, portions), whole = true)
+            androidx.compose.foundation.layout.FlowRow(Modifier.testTag("budgetLegend"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MarkerLegend(null, Theme.palette.ink,
+                    if (portions > 1) stringResource(R.string.budget_pour, total, Format.portion(portions)) else stringResource(R.string.budget_655f, total))
+                MarkerLegend(Theme.palette.wheat, Theme.palette.wheatInk, stringResource(R.string.plafond_c5cb, Format.money(budget(p, days, portions) * (1 + p.tolerance), whole = true)))
             }
         }
         if (summary.wastedEur >= 0.5) Text(stringResource(R.string.dont_de_restes_a_finir_vite_paquets, Format.cost(summary.wastedEur)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.tomatoInk)
@@ -330,7 +333,8 @@ private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?
     }
 }
 
-private fun budget(p: PreferencesEntity, days: Int) = p.weeklyBudget * days.coerceIn(1, 7) / 7
+/** Budget du foyer pour la période : budget saisi par portion × portions, au prorata (2026-12-15). */
+internal fun budget(p: PreferencesEntity, days: Int, portions: Double) = p.settings().budget(days, portions)
 
 /** Légende d'un repère : trait vertical comme sur la barre, précédé de sa zone s'il y en a une. */
 @Composable
@@ -356,13 +360,15 @@ private fun Legend(color: Color, text: String) {
  * Position du coût face au budget et à la tolérance (`BudgetStatus` iOS). `stock` : restes gardés pour la suite compris
  * dans le coût (euros France), 0 si le budget porte sur le mangé ; dépassement qu'ils expliquent seuls : ambre (FR-2723).
  */
-private class BudgetState(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double) {
+internal class BudgetState(franceCost: Double, preferences: PreferencesEntity, days: Int, portions: Double, stock: Double) {
     private val cost = Format.level.local(franceCost)
-    private val ceiling = budget(preferences, days) * (1 + preferences.tolerance)
-    val gap = cost - budget(preferences, days)
-    val inBudget = gap <= 0.005
-    val stockOverCeiling = cost > ceiling + 0.005 && Format.level.local(franceCost - stock) <= ceiling + 0.005
-    val over = cost > ceiling + 0.005 && !stockOverCeiling
+    /** Budget et plafond du foyer pour la période, devise locale. */
+    val budget = budget(preferences, days, portions)
+    val ceiling = budget * (1 + preferences.tolerance)
+    val standing = app.shreddish.core.BudgetStanding.of(cost, Format.level.local(franceCost - stock), budget, ceiling)
+    val inBudget = standing == app.shreddish.core.BudgetStanding.IN_BUDGET
+    val stockOverCeiling = standing == app.shreddish.core.BudgetStanding.STOCK_OVER_CEILING
+    val over = standing == app.shreddish.core.BudgetStanding.OVER_CEILING
 
     @Composable
     fun text() = when {
@@ -375,8 +381,8 @@ private class BudgetState(franceCost: Double, preferences: PreferencesEntity, da
 }
 
 @Composable
-fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double = 0.0) {
-    val state = BudgetState(franceCost, preferences, days, stock)
+fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int, portions: Double, stock: Double = 0.0) {
+    val state = BudgetState(franceCost, preferences, days, portions, stock)
     Text(
         state.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
         color = if (state.inBudget) Theme.palette.success else if (state.over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
@@ -389,8 +395,8 @@ fun BudgetBadge(franceCost: Double, preferences: PreferencesEntity, days: Int, s
 
 /** Position face au budget en texte gras coloré (carte semaine, `BudgetStatus.text` iOS). */
 @Composable
-fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: Int, stock: Double = 0.0) {
-    val state = BudgetState(franceCost, preferences, days, stock)
+fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: Int, portions: Double, stock: Double = 0.0) {
+    val state = BudgetState(franceCost, preferences, days, portions, stock)
     Text(
         state.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
         color = if (state.inBudget) Theme.palette.success else if (state.over) Theme.palette.tomatoInk else Theme.palette.wheatInk,
@@ -403,9 +409,9 @@ fun BudgetStatusText(franceCost: Double, preferences: PreferencesEntity, days: I
  */
 /** Couleur de la barre : vert si le ticket tient dans le budget, ambre si le mangé tient sous le plafond, rouge sinon. */
 @Composable
-private fun budgetFill(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int): Color {
+private fun budgetFill(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int, portions: Double): Color {
     val level = Format.level
-    val budget = maxOf(budget(preferences, days), 1.0)
+    val budget = maxOf(budget(preferences, days, portions), 1.0)
     val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
     return when {
         level.local(summary.checkoutEur) <= budget + 0.005 -> Theme.palette.success
@@ -415,14 +421,14 @@ private fun budgetFill(summary: ShoppingSummary, preferences: PreferencesEntity,
 }
 
 @Composable
-fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int) {
+fun BudgetBar(summary: ShoppingSummary, preferences: PreferencesEntity, days: Int, portions: Double) {
     val level = Format.level
     val cost = level.local(summary.weekCostEur)
     val checkout = maxOf(level.local(summary.checkoutEur), cost)
-    val budget = maxOf(budget(preferences, days), 1.0)
+    val budget = maxOf(budget(preferences, days, portions), 1.0)
     val ceiling = maxOf(budget * (1 + preferences.tolerance), budget)
     val scale = maxOf(ceiling, checkout) * 1.04
-    val fill = budgetFill(summary, preferences, days)
+    val fill = budgetFill(summary, preferences, days, portions)
     // Jauge posée, remplie sur place depuis zéro à l'affichage (MotionKit).
     val reduce = app.shreddish.ui.reduceMotion()
     var shown by remember { mutableStateOf(reduce) }

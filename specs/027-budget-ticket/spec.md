@@ -240,6 +240,25 @@ dans le prompt.
   données). Accepté : ligne recalculée (libellé, quantité ramenée à la part gardée, paquets et prix de
   l'équivalent, coches gardées ; reste d'un produit frais congelé : stock gardé, pas perdu), note sous la ligne, appui long « Revenir à : … ». Le ticket et le budget
   (génération comprise) suivent. La recette garde son nom.
+- FR-2726 Budget par portion (2026-12-15, QA 032) : le budget saisi vaut pour une semaine et une portion (une personne
+  adulte du foyer). Budget et plafond du foyer = montant saisi × portions (`Household.portions` : 1 + portions des
+  membres) × jours ÷ 7, × (1 + tolérance) pour le plafond (`Preferences.budget(days:portions:)`,
+  `GenerationSettings.budget(days, portions)`). L'IA prévoit une portion avec le montant saisi (÷ facteur de prix) ;
+  le coût du planning (une portion) est contrôlé face au budget du foyer ÷ portions. Réglage : « Par semaine et par
+  portion », bornes et raccourcis d'une portion (FR-2409 ne multiplie plus les bornes par les portions), plafond
+  par portion, note « Pour ton foyer de N portions : budget de X par semaine, plafond Y » (seul : le montant vaut
+  pour une personne). Minimum pour les cibles (FR-2709) : comparé au plafond du foyer (les deux × portions),
+  montré par portion dans le réglage, pour le foyer avant de générer. Carte des courses et de la semaine,
+  partage, ticket réel : montants du foyer, « Budget X pour N portions » quand N > 1. Montant enregistré avant ce
+  changement gardé tel quel, lu par portion (pas de migration ; un ancien total au-dessus du maximum par portion
+  n'est pas ramené). Export : `preferences.weeklyBudget` par portion, unité écrite dans `prices.note`.
+- FR-2727 Bandeau du budget (2026-12-15, QA 032) : calculé à l'ouverture du planning d'après les courses du foyer
+  (comme la pastille, `BudgetStanding`), plus dans l'avertissement de la dernière action (montants d'une portion) :
+  au-dessus du budget mais sous le plafond, information neutre « Courses estimées à X, un peu au-dessus de ton
+  budget de Y (plafond Z). » ; au-dessus du plafond par le seul stock, information ; au-dessus du plafond, alerte
+  tomate avec « Réduire le coût » (FR-2703b). Tous effaçables (« Masquer ce message ») : position effacée gardée par
+  planning (`BudgetNotice`, réglage de l'appareil, effacé avec les données), bandeau de nouveau montré quand la
+  position change. Courses au-dessus du plafond : toujours une alerte de fin d'action (planning montré).
 
 ## Hors champ
 - Consigne à l'IA sur le ticket (partage d'ingrédients entre jours) : la règle « finis le paquet » existe déjà.

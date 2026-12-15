@@ -7,7 +7,10 @@ package app.shreddish.core
 data class GenerationSettings(
     val mealsPerDay: Int = 4,
     val maxPrepMinutes: Int = 20,
-    /** Budget courses de la semaine, devise locale. */
+    /**
+     * Budget courses de la semaine POUR UNE PORTION (ce que mange une personne adulte du foyer), tel que saisi, devise
+     * locale (2026-12-15). Le budget du foyer suit le nombre de portions (`budget(days, portions)`).
+     */
     val weeklyBudget: Double = 60.0,
     /** Dépassement toléré, 0 à 0,20. */
     val tolerance: Double = 0.10,
@@ -33,8 +36,14 @@ data class GenerationSettings(
     /** Nombre de repas : celui de la structure choisie, sinon le réglage. */
     val effectiveMealsPerDay get() = dayStructure?.size ?: mealsPerDay
 
-    /** Budget d'une période de 1 à 7 jours, au prorata (spec 021). */
-    fun budget(days: Int) = weeklyBudget * days.coerceIn(1, 7) / 7
+    /**
+     * Budget du foyer pour une période de 1 à 7 jours : budget saisi × portions du foyer, au prorata des jours
+     * (spec 021 ; 2026-12-15). `portions` : `Household.portions` (1 = utilisateur seul).
+     */
+    fun budget(days: Int, portions: Double) = weeklyBudget * maxOf(portions, 1.0) * days.coerceIn(1, 7) / 7
+
+    /** Plafond du foyer pour une période : budget de la période × (1 + tolérance). */
+    fun budgetCeiling(days: Int, portions: Double) = budget(days, portions) * (1 + tolerance)
 
     /** `language` : langue des plats, null en français (spec 017, FR-1712). */
     fun promptPreferences(trainingSessionsPerWeek: Int?, language: String?) = PromptPreferences(
@@ -55,9 +64,9 @@ data class GenerationSettings(
         dayStructure = dayStructure,
     )
 
-    /** Contexte de génération d'une portion (foyer et niveau de prix : 1 tant qu'ils ne sont pas portés). */
-    fun context(targets: MacroTotals, goal: Goal, trainingSessionsPerWeek: Int?, language: String?, cache: FoodMatchCache, budgetShare: Double = 1.0) =
-        GenerationContext.of(targets, goal, promptPreferences(trainingSessionsPerWeek, language), constraints(targets), budgetShare, cache)
+    /** Contexte de génération d'une portion : budget saisi (une portion) ramené en euros France par `priceFactor`. */
+    fun context(targets: MacroTotals, goal: Goal, trainingSessionsPerWeek: Int?, language: String?, cache: FoodMatchCache, priceFactor: Double = 1.0) =
+        GenerationContext.of(targets, goal, promptPreferences(trainingSessionsPerWeek, language), constraints(targets), priceFactor, cache)
 
     companion object {
         /** Langue des plats : celle de l'appareil, null en français. */

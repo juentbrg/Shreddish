@@ -396,14 +396,19 @@ struct WarningBanner: View {
     let text: String
     var actionTitle: LocalizedStringKey?
     var action: (() -> Void)?
+    /// Bouton fermer (bandeau du budget, 2026-12-15) ; `nil` : pas effaçable.
+    var dismiss: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(text, systemImage: "exclamationmark.triangle.fill")
-                .font(Theme.text(.subheadline, .semibold))
-                .foregroundStyle(Theme.tomatoInk)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 8) {
+                Label(text, systemImage: "exclamationmark.triangle.fill")
+                    .font(Theme.text(.subheadline, .semibold))
+                    .foregroundStyle(Theme.tomatoInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let dismiss { BannerCloseButton(action: dismiss, tint: Theme.tomatoInk) }
+            }
             if let actionTitle, let action {
                 Button(actionTitle, systemImage: "arrow.triangle.2.circlepath", action: action)
                     .buttonStyle(PillButtonStyle())
@@ -413,6 +418,45 @@ struct WarningBanner: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// Information au ton neutre, effaçable (courses un peu au-dessus du budget mais sous le plafond, 2026-12-15) :
+/// jamais en tomate, réservée aux alertes.
+struct InfoBanner: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Label(text, systemImage: "info.circle.fill")
+                .font(Theme.text(.subheadline))
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("budgetInfoBanner")
+            BannerCloseButton(action: dismiss, tint: Theme.muted)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.sky, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// Croix d'un bandeau effaçable, cible de 44 points, libellé lu par VoiceOver.
+private struct BannerCloseButton: View {
+    let action: () -> Void
+    let tint: Color
+
+    var body: some View {
+        Button(String(localized: "Masquer ce message"), systemImage: "xmark", action: action)
+            .labelStyle(.iconOnly)
+            .font(Theme.text(.subheadline, .semibold))
+            .foregroundStyle(tint)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dismissBudgetNotice")
     }
 }
 

@@ -76,6 +76,16 @@ Note du 2026-12-14 (dernière passe) :
   de 66,00 € » à deux) ; le budget doit-il suivre le nombre de portions ?
 - Laissé : correction d'un article du stock en dialogue sur Android, en feuille sur iOS (avant cette passe).
 
+Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détail : spec 027, FR-2726 et FR-2727) :
+- Décidé : budget saisi par semaine et par portion (une portion : ce que mange une personne adulte du foyer).
+  Budget et plafond de la semaine = montant saisi × portions du foyer (1 + portions des membres), au prorata des
+  jours. Montant déjà enregistré gardé et lu par portion (pas de migration). Constat levé : à deux portions,
+  60 € donnent 120 € de budget et 132 € de plafond ; 130,21 € de courses passent sous le plafond.
+- Décidé : courses au-dessus du budget mais sous le plafond (après « Réduire le coût » ou à l'ouverture) :
+  bandeau d'information neutre (fond bleu clair, icône d'information), effaçable ; au-dessus du plafond : alerte
+  tomate avec « Réduire le coût », effaçable aussi. Effacé pour un planning, il reste caché tant que la position
+  des courses (sous le plafond, au-dessus, au-dessus par le seul stock) ne change pas ; gardé au redémarrage.
+
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
 - S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le

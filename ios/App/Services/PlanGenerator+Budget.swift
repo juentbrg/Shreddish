@@ -207,7 +207,7 @@ extension PlanGenerator {
         _ plan: WeeklyPlan, preferences: Preferences, macros: MacroTotals, portions: Double, in store: ModelContext
     ) -> [ValidationIssue] {
         var constraints = preferences.constraints(targets: macros)
-        constraints.weeklyBudgetEur = periodBudget(preferences, plan: plan) / portions
+        constraints.weeklyBudgetEur = periodBudget(preferences, plan: plan, in: store) / portions
         constraints.dayCount = plan.days.count
         let accepted = Set(PlanHacks.uses(planId: plan.id).filter { $0.value != .declined }.keys)
         let summary = weekSummary(

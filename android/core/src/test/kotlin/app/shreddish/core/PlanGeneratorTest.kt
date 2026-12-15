@@ -35,7 +35,7 @@ class PlanGeneratorTest {
     private fun context(budget: Double = 300.0, allergies: List<String> = emptyList()) = GenerationContext.of(
         targets, Goal.CUT, preferences(budget).copy(allergies = allergies),
         GenerationConstraints(targets, 4, 30, budget, 0.1, false, allergies, emptyList()),
-        budgetShare = 1.0, cache = InMemoryFoodMatchCache(),
+        priceFactor = 1.0, cache = InMemoryFoodMatchCache(),
     )
 
     /** Requête reçue : type de réponse et entrée JSON. */

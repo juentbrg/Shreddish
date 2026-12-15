@@ -227,16 +227,25 @@ private fun FastingSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
 /** Budget courses de la semaine et dépassement toléré (FR-201, FR-202). */
 @Composable
 internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Unit, level: app.shreddish.core.PriceLevel, resetPrices: () -> Unit, minimum: Double?, portions: Double = 1.0) {
-    val BUDGET_RANGE = level.budgetRange(portions)
-    val BUDGET_PRESETS = level.budgetPresets(portions)
+    // Budget saisi pour une portion (2026-12-15) : bornes et raccourcis d'une portion, quel que soit le foyer.
+    val BUDGET_RANGE = level.budgetRange(1.0)
+    val BUDGET_PRESETS = level.budgetPresets(1.0)
+    val settings = p.settings()
     // Budget sous le minimum du pays (ancien réglage, foyer agrandi) : remonté au minimum (FR-2409).
     androidx.compose.runtime.LaunchedEffect(BUDGET_RANGE.start) { if (p.weeklyBudget < BUDGET_RANGE.start) save(p.copy(weeklyBudget = BUDGET_RANGE.start)) }
     fun budget(value: Double) = save(p.copy(weeklyBudget = value.coerceIn(BUDGET_RANGE)))
     FormSection(stringResource(R.string.budget_courses), footerContent = {
         val note = androidx.compose.material3.MaterialTheme.typography.bodySmall
-        Text(stringResource(R.string.plafond_minimum_pour_tes_proteines, Format.money(p.budgetCeiling), Format.money(BUDGET_RANGE.start, whole = true)), style = note, color = Theme.palette.muted)
-        if (minimum != null && p.budgetCeiling < minimum) {
-            Text(stringResource(R.string.minimum_estime_pour_tes_cibles_environ_par, Format.money(minimum, whole = true)), style = note, color = Theme.palette.tomato, modifier = Modifier.testTag("budgetFloorNote"))
+        Text(stringResource(R.string.plafond_par_portion_minimum_pour_tes_proteines, Format.money(p.budgetCeilingPerPortion), Format.money(BUDGET_RANGE.start, whole = true)), style = note, color = Theme.palette.muted)
+        // Budget du foyer : le montant saisi vaut pour une portion, le total suit le nombre de portions.
+        Text(
+            if (portions > 1) stringResource(R.string.pour_ton_foyer_de_budget_de_par, Format.portion(portions), Format.money(settings.budget(7, portions)), Format.money(settings.budgetCeiling(7, portions)))
+            else stringResource(R.string.montant_pour_une_personne_si_ton_foyer),
+            style = note, color = Theme.palette.muted, modifier = Modifier.testTag("budgetHouseholdNote"),
+        )
+        // Minimum du foyer comparé au plafond du foyer, montré par portion comme le budget saisi.
+        if (minimum != null && settings.budgetCeiling(7, portions) < minimum) {
+            Text(stringResource(R.string.minimum_estime_pour_tes_cibles_environ_par, Format.money(minimum / maxOf(portions, 1.0), whole = true)), style = note, color = Theme.palette.tomato, modifier = Modifier.testTag("budgetFloorNote"))
         }
         Text(stringResource(R.string.paquets_entiers_une_semaine_peut_depasser_la), style = note, color = Theme.palette.muted)
         Text(
@@ -252,7 +261,7 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
         }
     }) {
         var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
-        FormRow(stringResource(R.string.par_semaine)) {
+        FormRow(stringResource(R.string.par_semaine_et_par_portion)) {
             // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »), comme iOS.
             val symbol = java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault())
             val leads = Format.currencyLeads

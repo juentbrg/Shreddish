@@ -153,6 +153,7 @@ fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<Ingredien
 fun NewWeekScreen(
     today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
+    /** Plafond hebdo du foyer (budget saisi par portion × portions, 2026-12-15), comparé au minimum du foyer. */
     budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null }, floorNote: suspend (Int) -> Double? = { null },
     offers: suspend (Int) -> Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? = { null },
     checkHack: suspend (String, Boolean) -> Unit = { _, _ -> },

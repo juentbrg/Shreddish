@@ -602,10 +602,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                             replaceOptions = model::replaceOptions, placeRecipe = model::placeRecipe, regenerateDay = { d -> nav.navigate("day/$d/regenerate") },
                             undo = model::undoReplacement, dismissUndo = model::dismissUndo,
                             openPrep = { p, s -> nav.navigate("prep/$p" + (s?.let { i -> "?session=$i" } ?: "")) }, budget = model::weekBudget,
-                            reduceCost = model::reduceCost, overCeiling = model::overCeilingText, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll,
+                            reduceCost = model::reduceCost, budgetNotice = model::budgetNoticeText, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll,
                         ),
                         app.shreddish.ui.week.DayExtras(
-                            prefs.settings(members.flatMap { m -> m.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
+                            prefs.settings(members.flatMap { m -> m.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members),
                             model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId,
                             excludedFoods = prefs.excludedFoods,
                         ),
@@ -637,7 +637,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 NewWeekScreen(today, plans, saved, start = { start, days, pantry, recipes ->
                     back()
                     model.generateWeek(start, days, pantry, recipes)
-                }, back, budgetCeiling = prefs.budgetCeiling, minimum = { model.budgetMinimum(it) }, floorNote = { model.budgetMinimum(it, basis = app.shreddish.core.BudgetBasis.EATEN) }, offers = model::hackOffers, checkHack = model::checkHack,
+                }, back, budgetCeiling = prefs.budgetCeilingPerPortion * app.shreddish.data.Household.portions(members), minimum = { model.budgetMinimum(it) }, floorNote = { model.budgetMinimum(it, basis = app.shreddish.core.BudgetBasis.EATEN) }, offers = model::hackOffers, checkHack = model::checkHack,
                     stock = { from, to -> model.shopping.stockEntries(from, to, emptyList()) }, openStock = { nav.navigate("shopping/stock?plan=") })
             }
         }
@@ -839,7 +839,7 @@ private fun Tabs(
         val budget by androidx.compose.runtime.produceState<app.shreddish.ui.week.WeekBudget?>(null, plan) { value = model.weekBudget(plan) }
         budget?.let { b ->
             val cost = b.summary.checkoutEur
-            val limit = b.preferences.settings().budget(plan.days.size)
+            val limit = b.preferences.settings().budget(plan.days.size, b.portions)
             app.shreddish.ui.share.ShareCardDialog(
                 stringResource(R.string.ma_semaine),
                 app.shreddish.ui.share.WeekCardStyle.entries.map { style -> { app.shreddish.ui.share.WeekShareCard(plan, cost, limit, profile.goal, style) } },
@@ -864,10 +864,10 @@ private fun Tabs(
                     WeekActions(
                         plan = plan, delete = model::deletePlan, openMeal = openMeal, replaceMeal = model::replaceMeal, replaceOptions = model::replaceOptions, placeRecipe = model::placeRecipe,
                         regenerateDay = regenerate, undo = model::undoReplacement, dismissUndo = model::dismissUndo, openPrep = openPrep,
-                        reduceCost = model::reduceCost, overCeiling = model::overCeilingText,
+                        reduceCost = model::reduceCost, budgetNotice = model::budgetNoticeText,
                         history = openHistory, share = { sharing = it }, bannedMeals = model::bannedMeals, replaceAll = model::replaceAll, budget = model::weekBudget,
                     ),
-                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members), state.canReduceCost,
+                    DayExtras(preferences.settings(members.flatMap { it.allergies }).allergies, state.undoable, app.shreddish.data.Household.portions(members),
                         model.calibrationMessage.collectAsState().value, model::dismissCalibration, warningPlanId = state.warningPlanId, alertPlanId = state.alertPlanId,
                         excludedFoods = preferences?.excludedFoods ?: emptyList()),
                     tip = {

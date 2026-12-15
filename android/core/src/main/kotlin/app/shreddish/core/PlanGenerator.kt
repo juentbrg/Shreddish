@@ -58,18 +58,18 @@ data class GenerationContext(
 
     companion object {
         /**
-         * `preferences` et `constraints` : réglages du foyer, budget en devise locale. `budgetShare` : portions du
-         * foyer × facteur de prix ; le budget est divisé pour une portion en euros France (specs 017, 024).
+         * `preferences` et `constraints` : réglages, budget saisi pour une portion en devise locale (2026-12-15) ;
+         * `priceFactor` le ramène en euros France (spec 024). L'IA prévoit une portion (spec 017).
          */
         fun of(
             targets: MacroTotals, goal: Goal, preferences: PromptPreferences, constraints: GenerationConstraints,
-            budgetShare: Double, cache: FoodMatchCache, supplements: List<OwnedSupplement> = preferences.ownedSupplements,
+            priceFactor: Double, cache: FoodMatchCache, supplements: List<OwnedSupplement> = preferences.ownedSupplements,
         ) = GenerationContext(
             targets = targets,
             goal = goal,
             // Arrondi au centime : 137 CHF ÷ 1,37 = 99,999… sinon (spec 024).
-            preferences = preferences.copy(weeklyBudgetEur = BudgetMath.cents(preferences.weeklyBudgetEur / budgetShare)),
-            constraints = constraints.copy(weeklyBudgetEur = constraints.weeklyBudgetEur / budgetShare),
+            preferences = preferences.copy(weeklyBudgetEur = BudgetMath.cents(preferences.weeklyBudgetEur / priceFactor)),
+            constraints = constraints.copy(weeklyBudgetEur = constraints.weeklyBudgetEur / priceFactor),
             resolver = NutritionResolver(cache = cache, supplements = supplements),
             oil = PlanGenerator.allowedOil(constraints),
         )

@@ -7,6 +7,8 @@ struct ShoppingBudgetCard: View {
     let preferences: Preferences?
     /// Jours du planning : budget au prorata (spec 021, FR-2101).
     var days = 7
+    /// Portions du foyer : budget saisi par portion × portions (2026-12-15).
+    var portions = 1.0
     /// Avancement des courses ; `nil` une fois validées.
     var progress: ShoppingProgress?
 
@@ -25,12 +27,12 @@ struct ShoppingBudgetCard: View {
                 .accessibilityIdentifier("weekCost")
             FrancePriceNote()
             if let preferences {
-                BudgetBar(summary: summary, preferences: preferences, days: days)
+                BudgetBar(summary: summary, preferences: preferences, days: days, portions: portions)
                     .frame(height: 10)
                     .padding(.vertical, 4)
                 // Légende de la barre : plein, ce que l'on mange cette semaine ; clair, le stock pour la suite.
                 if summary.keptEur >= 0.5 {
-                    let fill = BudgetBar.fill(summary: summary, preferences: preferences, days: days)
+                    let fill = BudgetBar.fill(summary: summary, preferences: preferences, days: days, portions: portions)
                     let eaten = legend(fill, String(localized: "\(Format.cost(cost)) pour les repas de la semaine"))
                     let stock = legend(fill.opacity(0.45), String(localized: "\(Format.cost(summary.keptEur)) en réserve pour la suite"))
                     ViewThatFits(in: .horizontal) {
@@ -42,13 +44,25 @@ struct ShoppingBudgetCard: View {
                     .accessibilityIdentifier("budgetLegendStock")
                 }
                 // Repères de la barre : trait du budget, zone de tolérance close par le trait du plafond (au moins 3:1).
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    markerLegend(zone: nil, tick: Theme.ink, String(localized: "Budget \(Format.money(preferences.budget(days: days), whole: true))"))
-                    let ceiling = Format.money(preferences.budgetCeiling(days: days), whole: true)
-                    markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
+                // Foyer de plusieurs portions : total du foyer, avec le nombre de portions (2026-12-15).
+                let budget = Format.money(preferences.budget(days: days, portions: portions), whole: true)
+                let budgetText = portions > 1
+                    ? String(localized: "Budget \(budget) pour \(Format.portion(portions))")
+                    : String(localized: "Budget \(budget)")
+                let ceiling = Format.money(preferences.budgetCeiling(days: days, portions: portions), whole: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        markerLegend(zone: nil, tick: Theme.ink, budgetText)
+                        markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        markerLegend(zone: nil, tick: Theme.ink, budgetText)
+                        markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
+                    }
                 }
                 .font(Theme.text(.caption))
                 .foregroundStyle(Theme.muted)
+                .accessibilityIdentifier("budgetLegend")
             }
             if summary.wastedEur >= 0.5 {
                 Text("Dont \(Format.cost(summary.wastedEur)) de restes à finir vite (paquets entamés)")
@@ -84,7 +98,7 @@ struct ShoppingBudgetCard: View {
     }
 
     private func badge(cost: Double, stock: Double, preferences: Preferences) -> some View {
-        let status = BudgetStatus(cost: cost, preferences: preferences, days: days, stock: stock)
+        let status = BudgetStatus(cost: cost, preferences: preferences, days: days, portions: portions, stock: stock)
         return Text(status.text)
             .font(Theme.text(.caption, .bold))
             .foregroundStyle(status.ink)
@@ -141,22 +155,31 @@ private struct ProgressSection: View {
 /// Position du coût face au budget et à la tolérance. `cost` : euros France (catalogue), budget : devise locale.
 @MainActor
 struct BudgetStatus {
+    let standing: BudgetStanding
     let inBudget: Bool
     /// Au-dessus du plafond seulement à cause du stock gardé pour la suite (spec 027, FR-2723).
     let stockOverCeiling: Bool
     /// Au-dessus du plafond (hors cas du stock) : rouge ; entre budget et plafond : ambre (FR-2704).
     let overCeiling: Bool
     let text: String
+    /// Budget et plafond du foyer pour la période, devise locale.
+    let budget: Double
+    let ceiling: Double
 
     /// `stock` : restes gardés pour la suite compris dans `cost` (euros France), 0 si le budget porte sur le mangé.
-    init(cost franceCost: Double, preferences: Preferences, days: Int, stock: Double = 0) {
+    /// `portions` : foyer, budget saisi par portion × portions (2026-12-15).
+    init(cost franceCost: Double, preferences: Preferences, days: Int, portions: Double, stock: Double = 0) {
         let level = Prices.shared.level
         let cost = level.local(franceCost)
-        let gap = cost - preferences.budget(days: days)
-        let ceiling = preferences.budgetCeiling(days: days)
-        inBudget = gap <= 0.005
-        stockOverCeiling = cost > ceiling + 0.005 && level.local(franceCost - stock) <= ceiling + 0.005
-        overCeiling = cost > ceiling + 0.005 && !stockOverCeiling
+        budget = preferences.budget(days: days, portions: portions)
+        let ceiling = preferences.budgetCeiling(days: days, portions: portions)
+        self.ceiling = ceiling
+        standing = BudgetStanding.of(
+            checkout: cost, eaten: level.local(franceCost - stock), budget: budget, ceiling: ceiling
+        )
+        inBudget = standing == .inBudget
+        stockOverCeiling = standing == .stockOverCeiling
+        overCeiling = standing == .overCeiling
         // Dépassement compté depuis le plafond, comme l'avertissement de la semaine : une seule référence.
         text = if inBudget {
             String(localized: "Dans le budget")
@@ -182,15 +205,17 @@ struct BudgetBar: View {
     let summary: ShoppingSummary
     let preferences: Preferences
     let days: Int
+    /// Portions du foyer (2026-12-15).
+    let portions: Double
 
     var body: some View {
         let level = Prices.shared.level
         let cost = level.local(summary.weekCostEur)
         let checkout = max(level.local(summary.checkoutEur), cost)
-        let budget = max(preferences.budget(days: days), 1)
-        let ceiling = max(preferences.budgetCeiling(days: days), budget)
+        let budget = max(preferences.budget(days: days, portions: portions), 1)
+        let ceiling = max(preferences.budgetCeiling(days: days, portions: portions), budget)
         let scale = max(ceiling, checkout) * 1.04
-        let fill = Self.fill(summary: summary, preferences: preferences, days: days)
+        let fill = Self.fill(summary: summary, preferences: preferences, days: days, portions: portions)
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
@@ -221,10 +246,10 @@ struct BudgetBar: View {
     }
 
     /// Couleur de la barre : vert si le ticket tient dans le budget, ambre si le mangé tient sous le plafond, rouge sinon.
-    static func fill(summary: ShoppingSummary, preferences: Preferences, days: Int) -> Color {
+    static func fill(summary: ShoppingSummary, preferences: Preferences, days: Int, portions: Double) -> Color {
         let level = Prices.shared.level
-        let budget = max(preferences.budget(days: days), 1)
-        let ceiling = max(preferences.budgetCeiling(days: days), budget)
+        let budget = max(preferences.budget(days: days, portions: portions), 1)
+        let ceiling = max(preferences.budgetCeiling(days: days, portions: portions), budget)
         if level.local(summary.checkoutEur) <= budget + 0.005 { return Theme.success }
         return level.local(summary.weekCostEur) <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
     }

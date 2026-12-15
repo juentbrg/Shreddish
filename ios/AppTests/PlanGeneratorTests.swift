@@ -395,15 +395,17 @@ struct PlanGeneratorTests {
         #expect(!input.contains("Faire revenir"))
     }
 
-    /// Foyer (spec 017) : l'IA prévoit une portion avec la part du budget, les courses couvrent le foyer.
-    @Test func householdSplitsTheBudgetAndScalesShopping() async throws {
+    /// Foyer (spec 017) : l'IA prévoit une portion avec le budget saisi, qui vaut pour une portion (2026-12-15) ;
+    /// les courses et le budget couvrent le foyer.
+    @Test func householdKeepsTheBudgetPerPortionAndScalesShopping() async throws {
         preferences.weeklyBudgetEUR = 100
         context.insert(HouseholdMember(name: "Léa", portion: 1))
         let transport = ScriptedTransport([.output(try weekText())])
         try await generator(transport).generateWeek(profile: profile, preferences: preferences, in: context)
         let body = try #require(try JSONSerialization.jsonObject(with: transport.requests[0].httpBody ?? Data()) as? [String: Any])
         let input = try #require(body["input"] as? String)
-        #expect(input.contains("\"weekly_budget_eur\":50"))
+        #expect(input.contains("\"weekly_budget_eur\":100"))
+        #expect(PlanGenerator.periodBudget(preferences, plan: try #require(PlanStore.currentPlan(in: context)), in: context) == 200)
         let plan = try #require(PlanStore.currentPlan(in: context))
         let perPortion = plan.days.flatMap(\.meals).reduce(0) { $0 + $1.costEUR }
         #expect(plan.shoppingSummary.checkoutEur > perPortion * 1.5)

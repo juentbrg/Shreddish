@@ -75,7 +75,9 @@ public final class Preferences {
         budgetTolerance = Self.defaultTolerance
     }
 
-    /// Budget courses de la semaine (FR-201).
+    /// Budget courses de la semaine POUR UNE PORTION (FR-201 ; 2026-12-15), tel que saisi, devise locale. Une portion :
+    /// ce que mange une personne adulte du foyer. Le budget du foyer suit le nombre de portions (`budget(days:portions:)`).
+    /// Valeur des anciennes versions gardée telle quelle et lue comme par portion (pas de migration).
     public var weeklyBudget: Double {
         get { weeklyBudgetEUR ?? dailyBudgetEUR * 7 }
         set { weeklyBudgetEUR = newValue }
@@ -87,14 +89,17 @@ public final class Preferences {
         set { budgetTolerance = newValue }
     }
 
-    /// Plafond : budget × (1 + tolérance).
-    public var budgetCeiling: Double { weeklyBudget * (1 + tolerance) }
+    /// Plafond hebdo d'une portion : budget saisi × (1 + tolérance), montré dans le réglage.
+    public var budgetCeilingPerPortion: Double { weeklyBudget * (1 + tolerance) }
 
-    /// Budget d'une période de 1 à 7 jours : budget hebdo au prorata (spec 021, FR-2101).
-    public func budget(days: Int) -> Double { weeklyBudget * Double(min(max(days, 1), 7)) / 7 }
+    /// Budget du foyer pour une période de 1 à 7 jours : budget saisi × portions du foyer, au prorata des jours
+    /// (spec 021, FR-2101). `portions` : `Household.portions` (1 = utilisateur seul).
+    public func budget(days: Int, portions: Double) -> Double {
+        weeklyBudget * max(portions, 1) * Double(min(max(days, 1), 7)) / 7
+    }
 
-    /// Plafond d'une période : budget de la période × (1 + tolérance).
-    public func budgetCeiling(days: Int) -> Double { budget(days: days) * (1 + tolerance) }
+    /// Plafond du foyer pour une période : budget de la période × (1 + tolérance).
+    public func budgetCeiling(days: Int, portions: Double) -> Double { budget(days: days, portions: portions) * (1 + tolerance) }
 
     public var allergyList: [String] {
         get { allergies ?? [] }
@@ -179,6 +184,7 @@ public final class Preferences {
         return Household.allergies(user: allergyList, members: members)
     }
 
+    /// Réglages pour l'IA, budget d'une portion (devise locale) : l'IA prévoit une portion.
     public var promptPreferences: PromptPreferences {
         var preferences = PromptPreferences(
             mealsPerDay: mealsPerDay, maxPrepMinutes: maxPrepMinutes, weeklyBudgetEur: weeklyBudget,
@@ -193,6 +199,7 @@ public final class Preferences {
         return preferences
     }
 
+    /// Contraintes de validation d'une portion : budget saisi (devise locale), ramené en euros France par l'appelant.
     public func constraints(targets: MacroTotals, costLimitEur: Double? = nil) -> GenerationConstraints {
         var constraints = GenerationConstraints(
             targets: targets, mealsPerDay: mealsPerDay, maxPrepMinutes: maxPrepMinutes,

@@ -3,6 +3,7 @@ package app.shreddish.ui.week
 import app.shreddish.ui.zoom
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.Refresh
@@ -106,8 +107,11 @@ class WeekActions(
     val openPrep: (String, Int?) -> Unit = { _, _ -> },
     /** « Réduire le coût » (spec 027) d'un planning. */
     val reduceCost: (String) -> Unit = {},
-    /** Courses au-dessus du plafond, vues à chaque ouverture et pas seulement après la génération. */
-    val overCeiling: suspend (PlanWithDays) -> String? = { null },
+    /**
+     * Bandeau du budget d'un planning (courses du foyer), vu à chaque ouverture et pas seulement après une action :
+     * alerte au-dessus du plafond, information sous le plafond (2026-12-15) ; null : rien à montrer ou effacé.
+     */
+    val budgetNotice: suspend (PlanWithDays) -> BudgetNoticeText? = { null },
     val history: () -> Unit = {},
     val share: (PlanWithDays) -> Unit = {},
     /** Repas à venir qui contiennent un aliment banni. */
@@ -118,12 +122,14 @@ class WeekActions(
 )
 
 /** Ticket estimé d'un planning face au budget. */
-class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity)
+class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity, val portions: Double = 1.0)
+
+/** Bandeau du budget : position des courses du foyer et texte (`budgetNotice` iOS). */
+data class BudgetNoticeText(val standing: app.shreddish.core.BudgetStanding, val text: String)
 
 /** Données de la journée affichée en plus du planning. */
 class DayExtras(
     val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0,
-    val canReduceCost: Boolean = false,
     /** Ajustement auto des cibles (spec 002, US2), vu à l'ouverture et pas seulement dans Profil. */
     val calibrationMessage: String? = null,
     val dismissCalibration: () -> Unit = {},
@@ -326,12 +332,16 @@ fun PlanContent(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         if (showHeader) WeekHeader(plan, today)
-        val overCeiling by androidx.compose.runtime.produceState<String?>(null, plan, busy) { value = actions.overCeiling(plan) }
-        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) {
-            // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
-            val canReduce = extras.canReduceCost && extras.warningPlanId == plan.plan.id && !busy
-            WarningBanner(warning, if (canReduce) ({ actions.reduceCost(plan.plan.id) }) else null)
-        } else overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
+        // Bandeau effacé : recalculé (réglage de l'appareil).
+        val noticeRevision by app.shreddish.data.BudgetNoticeStore.revision.collectAsState()
+        val notice by androidx.compose.runtime.produceState<BudgetNoticeText?>(null, plan, busy, noticeRevision) { value = actions.budgetNotice(plan) }
+        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) WarningBanner(warning)
+        // Budget : d'après les courses du foyer, jamais dans l'avertissement de la dernière action.
+        notice?.let { n ->
+            val dismiss = { app.shreddish.data.BudgetNoticeStore.notice.dismiss(n.standing, plan.plan.id) }
+            if (n.standing.isAlert) WarningBanner(n.text, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null, dismiss)
+            else InfoBanner(n.text, dismiss)
+        }
         if (inWeekTab) extras.calibrationMessage?.let { message ->
             Row(
                 Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -414,17 +424,43 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
 }
 
 @Composable
-private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null) {
-    // `WarningBanner` iOS : alerte en tomate, action en bouton plein.
+private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null, dismiss: (() -> Unit)? = null) {
+    // `WarningBanner` iOS : alerte en tomate, action en bouton plein ; bandeau du budget effaçable (2026-12-15).
     Column(
-        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp))
+            .padding(start = 16.dp, top = if (dismiss != null) 4.dp else 16.dp, bottom = 16.dp, end = if (dismiss != null) 4.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomatoInk, modifier = Modifier.size(18.dp).padding(top = 2.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
+            Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomatoInk, modifier = Modifier.padding(top = if (dismiss != null) 14.dp else 0.dp).size(18.dp).padding(top = 2.dp))
+            Text(text, Modifier.weight(1f).padding(top = if (dismiss != null) 12.dp else 0.dp).testTag("warningBanner"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.tomatoInk)
+            dismiss?.let { BannerClose(Theme.palette.tomatoInk, it) }
         }
         reduceCost?.let { PillButton(stringResource(R.string.reduire_le_cout), Modifier.testTag("reduceCost"), icon = Icons.Outlined.Autorenew, onClick = it) }
+    }
+}
+
+/**
+ * Information au ton neutre, effaçable (courses un peu au-dessus du budget mais sous le plafond, 2026-12-15 ;
+ * `InfoBanner` iOS) : jamais en tomate, réservée aux alertes.
+ */
+@Composable
+private fun InfoBanner(text: String, dismiss: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.sky, RoundedCornerShape(22.dp)).padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.Info, null, tint = Theme.palette.ink, modifier = Modifier.padding(top = 14.dp).size(18.dp))
+        Text(text, Modifier.weight(1f).padding(vertical = 12.dp).testTag("budgetInfoBanner"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
+        BannerClose(Theme.palette.muted, dismiss)
+    }
+}
+
+/** Croix d'un bandeau effaçable, cible de 48 dp, libellé lu par TalkBack. */
+@Composable
+private fun BannerClose(tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.testTag("dismissBudgetNotice")) {
+        Icon(Icons.Outlined.Close, stringResource(R.string.masquer_ce_message), tint = tint)
     }
 }
 
@@ -651,9 +687,9 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.courses_estimees), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         Text(Format.cost(b.summary.checkoutEur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, maxLines = 1)
-                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size)
+                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size, b.portions)
                         Spacer(Modifier.height(4.dp))
-                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.checkoutEur, b.preferences, plan.days.size, b.summary.keptEur)
+                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.checkoutEur, b.preferences, plan.days.size, b.portions, b.summary.keptEur)
                     }
                 }
             }

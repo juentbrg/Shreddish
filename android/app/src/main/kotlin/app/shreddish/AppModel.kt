@@ -65,8 +65,6 @@ data class AIState(
     val needsPaywall: Boolean = false,
     /** Dernier repas remplacé à la main : on peut le remettre. */
     val undoable: ReplacedMeal? = null,
-    /** Courses au-dessus du plafond après la génération : « Réduire le coût » proposé. */
-    val canReduceCost: Boolean = false,
     /**
      * Planning de la dernière action : avertissement et « Réduire le coût » affichés sur lui seul, montré à la fin d'une
      * génération ; null : action sans planning (avertissement montré partout).
@@ -153,7 +151,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 prefs?.let { p ->
                     val settings = p.settings(members.flatMap { it.allergies })
                     app.shreddish.core.BudgetProtein.Budget(
-                        p.budgetCeiling / (app.shreddish.data.Household.portions(members) * level.factor), app.shreddish.core.BudgetBasis.CHECKOUT,
+                        // Budget saisi par portion (2026-12-15) : seul le niveau de prix le ramène en euros France.
+                        p.budgetCeilingPerPortion / level.factor, app.shreddish.core.BudgetBasis.CHECKOUT,
                         settings.excludedFoods, app.shreddish.core.AllergyGuard.promptAllergies(settings.allergies), settings.diets,
                         choices.filter { it.accepted }.map { it.productId }.toSet(), variety ?: app.shreddish.core.Variety.BALANCED, variety == null,
                     )
@@ -397,6 +396,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             setAppearance(app.shreddish.data.DeviceSettings.Appearance.SYSTEM)
             setVariety(null)
             app.shreddish.data.PlanHackStore.clear()
+            app.shreddish.data.BudgetNoticeStore.clear()
             app.shreddish.data.ManualStockStore.clear()
             _state.value = AIState()
             // Serveur (spec 032 S-10) : jeton, fin d'accès, preuve envoyée et identifiant d'achat oubliés d'abord ;
@@ -434,10 +434,11 @@ class AppModel(private val context: Context, private val database: ShreddishData
         // Astuces (FR-2718) : achats malins déjà acceptés appliqués d'office seulement en budget serré sans eux.
         val minimum = budgetMinimum(dayCount.coerceIn(1, 7), preferences, withCuts = false)
         val hackUses = app.shreddish.core.PlanHacks.atGeneration(
-            shopping.choices(), minimum != null && app.shreddish.core.PlanHacks.isTight(preferences.budgetCeiling * dayCount.coerceIn(1, 7) / 7, minimum),
+            // Plafond et minimum à l'échelle du foyer (budget saisi par portion × portions, minimum × portions).
+            shopping.choices(), minimum != null && app.shreddish.core.PlanHacks.isTight(
+                settings.budgetCeiling(dayCount, app.shreddish.data.Household.portions(members)), minimum,
+            ),
         )
-        // Budget local d'une portion en euros France : portions × facteur de prix (spec 024).
-        val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
         val start = maxOf(startDay, today)
         val live = LiveWeek(start, dayCount.coerceIn(1, 7), settings.effectiveMealsPerDay, targets.targetKcal)
         val reader = LiveMeals.Reader()
@@ -446,7 +447,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
         return run(message, live, queued) {
             val ctx = settings.context(
                 targets.macros, profile.goal, profile.training?.sessionsPerWeek,
-                app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
+                app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache,
+                priceFactor = prices.level.value.factor,
             ).copy(carried = shopping.carriedStock(start, start.plusDays(live.dayCount - 1L), pantry)).withHacks(hackUses)
             val result = PlanGenerator(aiClient(queued.quotaKind)).generateWeek(ctx, live.dayCount, pantry, recipes.map { it.dto }, onText = { text ->
                 // Lecture incrémentale, publiée tous les ~400 caractères : des milliers de deltas par semaine.
@@ -534,7 +536,6 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 AIState(
                     warnings = warnings, undoable = it.undoable, warningPlanId = actionPlanId,
                     alertPlanId = alertPlanId(warnings, actionPlanId),
-                    canReduceCost = warnings.any { w -> w is ValidationIssue.WeekOverBudget },
                 )
             }
             recipes.fillMissing()
@@ -665,30 +666,25 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun warningMessage(state: AIState, context: Context = this.context): String? =
         state.offlineAction?.let { context.getString(R.string.hors_ligne_reprendra_au_retour_du_reseau, it) } ?: describe(state.warnings, context)
 
+    /**
+     * Budget à part (2026-12-15) : le bandeau du planning le montre d'après les courses du foyer (alerte au-dessus du
+     * plafond, information sous le plafond), les montants de ces avertissements étant ceux d'une portion.
+     */
     fun describe(warnings: List<ValidationIssue>, context: Context = this.context): String? {
         var offTarget = 0
         var unverified = 0
         var allergyFlagged = 0
-        var overBudget: Pair<Double, Double>? = null
-        var overCeiling: Pair<Double, Double>? = null
-        var stockOver: ValidationIssue.WeekStockOverCeiling? = null
         for (warning in warnings) when (warning) {
             is ValidationIssue.DayOffTarget -> offTarget += 1
             is ValidationIssue.UnverifiedMeals -> unverified += warning.count
             is ValidationIssue.AllergyFlagged -> allergyFlagged += warning.count
-            is ValidationIssue.WeekOverBudgetWithinTolerance -> overBudget = warning.costEur to warning.budgetEur
-            is ValidationIssue.WeekOverBudget -> overCeiling = warning.costEur to warning.ceilingEur
-            is ValidationIssue.WeekStockOverCeiling -> stockOver = warning
-            // Plafond de la part restante (repas, jour) : jamais présenté comme les courses de la semaine.
+            // Budget (bandeau du planning) et plafond de la part restante (repas, jour) : pas ici.
             else -> Unit
         }
         val parts = buildList {
             if (allergyFlagged > 0) add(context.resources.getQuantityString(R.plurals.repas_a_verifier_allergene_possible, allergyFlagged, allergyFlagged))
             if (offTarget > 0) add(context.resources.getQuantityString(R.plurals.jours_a_plus_de_10_de_ta, offTarget, offTarget))
             if (unverified > 0) add(context.resources.getQuantityString(R.plurals.repas_aux_macros_estimees_par_l_ia, unverified, unverified))
-            overCeiling?.let { (cost, limit) -> add(context.getString(R.string.courses_estimees_a_au_dessus_du_plafond_0c4c, Format.cost(cost), Format.cost(limit))) }
-                ?: overBudget?.let { (cost, budget) -> add(context.getString(R.string.courses_estimees_a_pour_de_budget_sous, Format.cost(cost), Format.cost(budget))) }
-                ?: stockOver?.let { add(context.getString(R.string.courses_estimees_a_dont_de_reserve_pour, Format.cost(it.costEur), Format.cost(it.stockEur), Format.cost(it.ceilingEur))) }
             if (ValidationIssue.BatchCookingSkipped in warnings) add(context.getString(R.string.pas_de_batch_cooking_cette_semaine_planning))
         }
         if (parts.isEmpty()) return null
@@ -699,34 +695,40 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     companion object {
         /**
-         * Planning à afficher à la fin d'une action : le sien dès qu'une alerte le concerne (mêmes cas que `describe` :
-         * budget, allergène, jour hors cible…), sinon null et la semaine affichée ne bouge pas (2026-12-08).
+         * Planning à afficher à la fin d'une action : le sien dès qu'une alerte le concerne (courses au-dessus du plafond,
+         * allergène, jour hors cible…), sinon null et la semaine affichée ne bouge pas (2026-12-08). Courses sous le
+         * plafond (ou au-delà par le seul stock) : information, pas une alerte (2026-12-15).
          */
         fun alertPlanId(warnings: List<ValidationIssue>, planId: String?): String? = planId.takeIf { warnings.any(::isShownAlert) }
 
         private fun isShownAlert(warning: ValidationIssue) = when (warning) {
-            is ValidationIssue.DayOffTarget, is ValidationIssue.WeekOverBudgetWithinTolerance, is ValidationIssue.WeekOverBudget,
-            is ValidationIssue.WeekStockOverCeiling, is ValidationIssue.OverCostLimit, ValidationIssue.BatchCookingSkipped -> true
+            is ValidationIssue.DayOffTarget, is ValidationIssue.WeekOverBudget,
+            is ValidationIssue.OverCostLimit, ValidationIssue.BatchCookingSkipped -> true
             is ValidationIssue.UnverifiedMeals -> warning.count > 0
             is ValidationIssue.AllergyFlagged -> warning.count > 0
             else -> false
         }
     }
 
-    /** Contexte de génération pour un planning existant : ses cibles, budget d'une portion. */
-    private suspend fun planContext(plan: app.shreddish.data.PlanWithDays): Triple<app.shreddish.core.GenerationContext, app.shreddish.core.GenerationSettings, Double>? {
+    /**
+     * Contexte de génération pour un planning existant : ses cibles, budget d'une portion ; seconde valeur : budget du
+     * foyer pour les jours du planning ramené à une portion en euros France (÷ portions × facteur de prix).
+     */
+    private suspend fun planContext(plan: app.shreddish.data.PlanWithDays): Pair<app.shreddish.core.GenerationContext, Double>? {
         val profile = database.profiles().observe().first() ?: return null
         val today = LocalDate.now()
         val targets = plan.plan.targets ?: profile.targets(today) ?: return null
         val members = database.members().all()
         val settings = (database.preferences().read() ?: PreferencesEntity()).settings(members.flatMap { it.allergies })
             .copy(acceptedSmartBuys = shopping.accepted(), variety = profile.variety(today))
-        val share = app.shreddish.data.Household.portions(members) * prices.level.value.factor
+        val portions = app.shreddish.data.Household.portions(members)
+        val share = portions * prices.level.value.factor
         val ctx = settings.context(
             targets.macros, profile.goal, profile.training?.sessionsPerWeek,
-            app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache, budgetShare = share,
+            app.shreddish.core.GenerationSettings.outputLanguage(Locale.getDefault().language), matchCache,
+            priceFactor = prices.level.value.factor,
         ).copy(pantry = plan.plan.pantry, carried = shopping.carriedStock(plan.plan)).withHacks(app.shreddish.data.PlanHackStore.uses(plan.plan.id))
-        return Triple(ctx, settings, share)
+        return ctx to settings.budget(plan.days.size, portions) / share
     }
 
     /** Astuces d'un planning dans le contexte : repères de l'IA, réécriture des recettes, ticket (FR-2718). */
@@ -766,10 +768,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
         plan: app.shreddish.data.PlanWithDays, day: app.shreddish.data.DayWithMeals, meal: app.shreddish.data.MealEntity,
         quotaKind: QuotaKind, cravings: List<app.shreddish.core.Craving> = emptyList(),
     ): Pair<List<ValidationIssue>, ReplacedMeal?> {
-        val (ctx, settings, share) = planContext(plan) ?: return emptyList<ValidationIssue>() to null
+        val (ctx, periodBudget) = planContext(plan) ?: return emptyList<ValidationIssue>() to null
         val result = PlanGenerator(aiClient(quotaKind)).replaceMeal(
             ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), plan.plan.prepSessions.map { it.index }.toSet(),
-            settings.budget(plan.days.size) / share, cravings,
+            periodBudget, cravings,
         )
         val newId = store.replaceMeal(meal.id, result.meal) ?: return result.warnings to null
         return result.warnings to ReplacedMeal(day.day.id, newId, meal.dto, meal.statusRaw, meal.eatenFraction, meal.statusChangedAtMillis)
@@ -804,11 +806,11 @@ class AppModel(private val context: Context, private val database: ShreddishData
             val day = plan.days.first { d -> d.meals.any { it.id == mealId } }
             val meal = day.meals.first { it.id == mealId }
             val recipe = database.recipes().all().firstOrNull { it.id == recipeId } ?: return@launch
-            val (ctx, settings, share) = planContext(plan) ?: return@launch
+            val (ctx, periodBudget) = planContext(plan) ?: return@launch
             try {
                 // Sans appel à l'IA : aucun ticket consommé.
                 val result = PlanGenerator { _, _, _, _ -> throw AIError.MissingKey }.placeRecipe(
-                    ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), recipe.dto, settings.budget(plan.days.size) / share,
+                    ctx, plan.days.map { it.dto }, day.day.offset, day.meals.indexOf(meal), recipe.dto, periodBudget,
                 )
                 val newId = store.replaceMeal(meal.id, result.meal) ?: return@launch
                 val replaced = ReplacedMeal(day.day.id, newId, meal.dto, meal.statusRaw, meal.eatenFraction, meal.statusChangedAtMillis)
@@ -903,10 +905,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
     ): Outcome {
         val queued = PendingAIAction.RegenerateDay(plan.plan.id, day.day.dayKey, pantry)
         return run(message, queued = queued) {
-            val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+            val (ctx, periodBudget) = planContext(plan) ?: return@run emptyList()
             val result = PlanGenerator(aiClient(queued.quotaKind)).regenerateDay(
                 ctx, plan.days.map { it.dto }, day.day.offset, plan.plan.prepSessions.map { it.index }.toSet(),
-                settings.budget(plan.days.size) / share, pantry,
+                periodBudget, pantry,
             )
             store.replaceDay(day.day.id, result.day)
             result.warnings
@@ -949,7 +951,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
     private suspend fun reduceCostNow(plan: app.shreddish.data.PlanWithDays, message: String): Outcome {
         val queued = PendingAIAction.ReduceCost(plan.plan.id)
         return run(message, queued = queued) {
-            val (ctx, settings, share) = planContext(plan) ?: return@run emptyList()
+            val (ctx, periodBudget) = planContext(plan) ?: return@run emptyList()
             // Jours passés et repas cochés gardés (BudgetReduction.isReplaceable).
             val today = LocalDate.now()
             val locked = plan.days.flatMap { day ->
@@ -958,7 +960,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
             }.toSet()
             val before = plan.days.map { it.dto }
             // Ticket pris avant le premier appel : les appels de la réduction ne lèvent pas leurs erreurs.
-            val result = PlanGenerator(aiClient(queued.quotaKind)).reduceCost(ctx, before, locked, settings.budget(plan.days.size) / share)
+            val result = PlanGenerator(aiClient(queued.quotaKind)).reduceCost(ctx, before, locked, periodBudget)
             // Relu après les appels : repas coché, modifié ou jour passé entre-temps, gardé tel quel.
             val fresh = store.active().firstOrNull { it.plan.id == plan.plan.id }?.days?.flatMap { it.meals }?.associateBy { it.id } ?: emptyMap()
             for ((day, change) in plan.days.zip(before.zip(result.days))) {
@@ -994,23 +996,41 @@ class AppModel(private val context: Context, private val database: ShreddishData
     suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
         store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
 
-    /** Ticket d'un planning (tous les repas, mangés compris) face au budget. */
+    /** Ticket d'un planning (tous les repas, mangés compris) face au budget du foyer. */
     suspend fun weekBudget(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.WeekBudget? {
         val preferences = database.preferences().read() ?: return null
-        return app.shreddish.ui.week.WeekBudget(shopping.fullSummary(plan), preferences)
+        return app.shreddish.ui.week.WeekBudget(shopping.fullSummary(plan), preferences, app.shreddish.data.Household.portions(database.members().all()))
     }
 
-    /** Courses estimées au-dessus du plafond, tant qu'elles ne sont pas validées (planning en cours ou à venir). */
-    suspend fun overCeilingText(plan: app.shreddish.data.PlanWithDays): String? {
+    /**
+     * Bandeau du budget, tant que les courses ne sont pas validées (planning en cours ou à venir), vu à chaque ouverture
+     * (spec 027) : au-dessus du plafond, alerte avec « Réduire le coût » ; au-dessus du budget mais sous le plafond (ou
+     * au-delà par le seul stock), information neutre (2026-12-15). Montants du foyer, comme la carte des courses.
+     * Effaçable, par planning, jusqu'au changement de position (`budgetNotice` iOS).
+     */
+    suspend fun budgetNoticeText(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.BudgetNoticeText? {
         if (plan.endDay.isBefore(LocalDate.now())) return null
         val preferences = database.preferences().read() ?: return null
         if (shopping.isValidated(plan.plan.id)) return null
         val summary = shopping.fullSummary(plan)
-        val cost = summary.checkoutEur
-        val ceiling = preferences.settings().budget(plan.days.size) * (1 + preferences.tolerance)
-        // Dépassement dû au seul stock pour la suite : pas d'alerte (FR-2723), la carte l'indique.
-        if (prices.level.value.local(summary.weekCostEur) <= ceiling + 0.005) return null
-        return context.getString(R.string.courses_estimees_a_au_dessus_du_plafond_1df4, Format.cost(cost), Format.money(ceiling))
+        val level = prices.level.value
+        val settings = preferences.settings()
+        val portions = app.shreddish.data.Household.portions(database.members().all())
+        val budget = settings.budget(plan.days.size, portions)
+        val ceiling = settings.budgetCeiling(plan.days.size, portions)
+        val standing = app.shreddish.core.BudgetStanding.of(level.local(summary.checkoutEur), level.local(summary.weekCostEur), budget, ceiling)
+        if (!app.shreddish.data.BudgetNoticeStore.notice.isShown(standing, plan.plan.id)) return null
+        val cost = Format.cost(summary.checkoutEur)
+        val text = when (standing) {
+            app.shreddish.core.BudgetStanding.IN_BUDGET -> return null
+            app.shreddish.core.BudgetStanding.OVER_BUDGET ->
+                context.getString(R.string.courses_estimees_a_un_peu_au_dessus, cost, Format.money(budget), Format.money(ceiling))
+            app.shreddish.core.BudgetStanding.STOCK_OVER_CEILING ->
+                context.getString(R.string.courses_estimees_a_dont_de_reserve_pour, cost, Format.cost(summary.keptEur), Format.money(ceiling))
+            app.shreddish.core.BudgetStanding.OVER_CEILING ->
+                context.getString(R.string.courses_estimees_a_au_dessus_du_plafond, cost, Format.money(ceiling))
+        }
+        return app.shreddish.ui.week.BudgetNoticeText(standing, text)
     }
 
     /** Bannit un aliment ; renvoie les repas à venir qui le contiennent. */

@@ -29,6 +29,8 @@ data class Palette(
     val fatSoft: Color, val fatInk: Color, val fatBar: Color,
     /** Dîner (`Theme.plum` iOS). */
     val plumSoft: Color = Color.Unspecified, val plumInk: Color = Color.Unspecified,
+    /** Information au ton neutre (`Theme.sky` iOS), jamais une alerte. */
+    val sky: Color = Color.Unspecified,
 )
 
 private fun c(hex: Long) = Color(0xFF000000 or hex)
@@ -37,13 +39,13 @@ val LightPalette = Palette(
     c(0xF5F1E8), c(0xFFFFFF), c(0x1E2A22), c(0x4F5B53), c(0xEFEAE0), c(0xC8461F), c(0xF7DCD2), c(0x9A3214),
     c(0xF3E3C3), c(0x8A5A12), c(0xB9471F), c(0xFFF8F0), c(0x1D5536), c(0xDDEFE2),
     c(0xFBE3D9), c(0x8E2E12), c(0xD9532B), c(0xFCEFCF), c(0x7A5205), c(0xE0A021), c(0xDEE8F5), c(0x234C7E), c(0x4A7FC1),
-    plumSoft = c(0xEBE3F6), plumInk = c(0x5B3E86),
+    plumSoft = c(0xEBE3F6), plumInk = c(0x5B3E86), sky = c(0xDCE6F0),
 )
 val DarkPalette = Palette(
     c(0x131514), c(0x1F2220), c(0xEFEEEA), c(0xAEB2AE), c(0x2C2F2D), c(0xF08A63), c(0x45281E), c(0xF7B094),
     c(0x40341C), c(0xE9C27A), c(0xF08A63), c(0x1E0F08), c(0x8ED1A8), c(0x22382A),
     c(0x3A2420), c(0xF7B094), c(0xF08A63), c(0x3A3020), c(0xE9C27A), c(0xE9C27A), c(0x1F2E3D), c(0xA9C9F2), c(0x8FB8EC),
-    plumSoft = c(0x2E2540), plumInk = c(0xC4AEEA),
+    plumSoft = c(0x2E2540), plumInk = c(0xC4AEEA), sky = c(0x1F2E3D),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

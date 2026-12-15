@@ -90,7 +90,8 @@ struct OfflineTests {
             [.weekOverBudget(costEur: 90, ceilingEur: 60)]
         }
         #expect(model.warningPlanID == plan)
-        #expect(model.canReduceCost)
+        // Au-dessus du plafond : planning montré ; « Réduire le coût » dans le bandeau du budget (2026-12-15).
+        #expect(model.alertPlanID == plan)
     }
 }
 

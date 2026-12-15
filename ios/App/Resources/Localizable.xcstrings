@@ -18989,40 +18989,6 @@
         }
       }
     },
-    "Minimum estimé pour tes cibles : environ %@ par semaine. En dessous, les courses dépasseront probablement le plafond.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschätztes Minimum für deine Ziele: etwa %@ pro Woche. Darunter wird der Einkauf die Obergrenze wahrscheinlich überschreiten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated minimum for your targets: about %@ per week. Below that, groceries will probably exceed the cap."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mínimo estimado para tus objetivos: unos %@ por semana. Por debajo, la compra probablemente superará el tope."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum estimé pour tes cibles : environ %@ par semaine. En dessous, les courses dépasseront probablement le plafond."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimo stimato per i tuoi obiettivi: circa %@ a settimana. Sotto questa cifra, la spesa probabilmente supererà il tetto."
-          }
-        }
-      }
-    },
     "Mode cuisine": {
       "localizations": {
         "de": {
@@ -20432,34 +20398,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per assunzione"
-          }
-        }
-      }
-    },
-    "Par semaine": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro Woche"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per week"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por semana"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A settimana"
           }
         }
       }
@@ -29926,74 +29864,6 @@
         }
       }
     },
-    "courses estimées à %@ pour %@ de budget (sous le plafond)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einkauf geschätzt auf %1$@ bei %2$@ Budget (unter der Obergrenze)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "groceries estimated at %1$@ for a %2$@ budget (under the cap)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "compra estimada en %1$@ para %2$@ de presupuesto (bajo el tope)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "courses estimées à %1$@ pour %2$@ de budget (sous le plafond)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "spesa stimata a %1$@ per %2$@ di budget (sotto il tetto)"
-          }
-        }
-      }
-    },
-    "courses estimées à %@, au-dessus du plafond de %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einkauf geschätzt auf %@, über der Obergrenze von %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "groceries estimated at %@, above the %@ cap"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "compra estimada en %@, por encima del tope de %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "courses estimées à %1$@, au-dessus du plafond de %2$@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "spesa stimata a %@, oltre il tetto di %@"
-          }
-        }
-      }
-    },
     "de courses pour %lld repas": {
       "localizations": {
         "de": {
@@ -36254,40 +36124,6 @@
         }
       }
     },
-    "courses estimées à %@, dont %@ de réserve pour les semaines suivantes : ce qui est mangé reste sous le plafond de %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einkauf geschätzt auf %1$@, davon %2$@ als Reserve für die folgenden Wochen: was du isst, bleibt unter der Obergrenze von %3$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "groceries estimated at %1$@, including %2$@ in reserve for the following weeks: what you eat stays under the %3$@ cap"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "compra estimada en %1$@, de los que %2$@ son reserva para las semanas siguientes: lo que comes queda bajo el tope de %3$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "courses estimées à %1$@, dont %2$@ de réserve pour les semaines suivantes : ce qui est mangé reste sous le plafond de %3$@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "spesa stimata a %1$@, di cui %2$@ di riserva per le settimane successive: ciò che mangi resta sotto il tetto di %3$@"
-          }
-        }
-      }
-    },
     "pièces": {
       "localizations": {
         "de": {
@@ -36463,40 +36299,6 @@
       },
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
-    },
-    "Plafond %@ · minimum %@ pour tes protéines.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plafond %1$@ · minimum %2$@ pour tes protéines."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obergrenze %1$@ · mindestens %2$@ für deine Proteine."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cap %1$@ · minimum %2$@ for your protein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tope %1$@ · mínimo %2$@ para tus proteínas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tetto %1$@ · minimo %2$@ per le tue proteine."
-          }
-        }
-      }
     },
     "Paquets entiers : une semaine peut dépasser, la réserve allège les suivantes.": {
       "localizations": {
@@ -38042,6 +37844,300 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valeurs des aliments : table Ciqual 2025 de l'ANSES."
+          }
+        }
+      }
+    },
+    "Par semaine et par portion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Woche und Portion"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per week, per serving"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por semana y por ración"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A settimana e per porzione"
+          }
+        }
+      }
+    },
+    "Plafond %@ par portion · minimum %@ pour tes protéines.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obergrenze %1$@ pro Portion · mindestens %2$@ für deine Proteine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cap %1$@ per serving · minimum %2$@ for your protein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tope %1$@ por ración · mínimo %2$@ para tus proteínas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plafond %1$@ par portion · minimum %2$@ pour tes protéines."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetto %1$@ per porzione · minimo %2$@ per le tue proteine."
+          }
+        }
+      }
+    },
+    "Montant pour une personne : si ton foyer compte plusieurs portions, le budget de la semaine est multiplié d'autant.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betrag für eine Person: Zählt dein Haushalt mehrere Portionen, wird das Wochenbudget entsprechend multipliziert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount for one person: if your household has several servings, the weekly budget is multiplied accordingly."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importe para una persona: si tu hogar cuenta varias raciones, el presupuesto semanal se multiplica en consecuencia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montant pour une personne : si ton foyer compte plusieurs portions, le budget de la semaine est multiplié d'autant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importo per una persona: se la tua famiglia conta più porzioni, il budget settimanale viene moltiplicato di conseguenza."
+          }
+        }
+      }
+    },
+    "Pour ton foyer de %@ : budget de %@ par semaine, plafond %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für deinen Haushalt mit %1$@: Budget von %2$@ pro Woche, Obergrenze %3$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For your household of %1$@: budget of %2$@ per week, cap %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para tu hogar de %1$@: presupuesto de %2$@ por semana, tope %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour ton foyer de %1$@ : budget de %2$@ par semaine, plafond %3$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per la tua famiglia di %1$@: budget di %2$@ a settimana, tetto %3$@."
+          }
+        }
+      }
+    },
+    "Minimum estimé pour tes cibles : environ %@ par semaine et par portion. En dessous, les courses dépasseront probablement le plafond.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes Minimum für deine Ziele: etwa %@ pro Woche und Portion. Darunter wird der Einkauf die Obergrenze wahrscheinlich überschreiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated minimum for your targets: about %@ per week per serving. Below that, groceries will probably exceed the cap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mínimo estimado para tus objetivos: unos %@ por semana y por ración. Por debajo, la compra probablemente superará el tope."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum estimé pour tes cibles : environ %@ par semaine et par portion. En dessous, les courses dépasseront probablement le plafond."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimo stimato per i tuoi obiettivi: circa %@ a settimana e per porzione. Sotto questa cifra, la spesa probabilmente supererà il tetto."
+          }
+        }
+      }
+    },
+    "Budget %@ pour %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget %1$@ für %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget %1$@ for %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presupuesto %1$@ para %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget %1$@ pour %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget %1$@ per %2$@"
+          }
+        }
+      }
+    },
+    "Courses estimées à %@, un peu au-dessus de ton budget de %@ (plafond %@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf geschätzt auf %1$@, etwas über deinem Budget von %2$@ (Obergrenze %3$@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groceries estimated at %1$@, a little over your %2$@ budget (cap %3$@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra estimada en %1$@, un poco por encima de tu presupuesto de %2$@ (tope %3$@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courses estimées à %1$@, un peu au-dessus de ton budget de %2$@ (plafond %3$@)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spesa stimata a %1$@, un po' sopra il tuo budget di %2$@ (tetto %3$@)."
+          }
+        }
+      }
+    },
+    "Courses estimées à %@, dont %@ de réserve pour les semaines suivantes : ce qui est mangé reste sous le plafond de %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf geschätzt auf %1$@, davon %2$@ als Reserve für die folgenden Wochen: Was du isst, bleibt unter der Obergrenze von %3$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groceries estimated at %1$@, including %2$@ in reserve for the following weeks: what you eat stays under the %3$@ cap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra estimada en %1$@, de los que %2$@ son reserva para las semanas siguientes: lo que comes queda bajo el tope de %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courses estimées à %1$@, dont %2$@ de réserve pour les semaines suivantes : ce qui est mangé reste sous le plafond de %3$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spesa stimata a %1$@, di cui %2$@ di riserva per le settimane successive: ciò che mangi resta sotto il tetto di %3$@."
+          }
+        }
+      }
+    },
+    "Masquer ce message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Meldung ausblenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide this message"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar este mensaje"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi questo messaggio"
           }
         }
       }

@@ -53,22 +53,23 @@ final class PlanGenerator {
         var onText: (@Sendable (String) -> Void)?
     }
 
-    /// `portions` : foyer (spec 017) ; l'IA prévoit une portion, avec la part du budget correspondante.
-    /// Budget divisé aussi par `priceFactor` : `portions` est la part de budget (voir `budgetShare`).
-    /// `kind` : type d'action côté serveur ; accès demandé en dernier (quota consommé seulement si l'action part).
+    /// L'IA prévoit une portion (spec 017) avec le budget d'une portion : le budget saisi (2026-12-15), ramené en euros
+    /// France par `priceFactor`. `kind` : type d'action côté serveur ; accès demandé en dernier (quota consommé
+    /// seulement si l'action part).
     private func context(
-        profile: Profile, preferences: Preferences, portions: Double, kind: AIActionKind
+        profile: Profile, preferences: Preferences, kind: AIActionKind
     ) async throws(AIError) -> Context {
+        let factor = priceFactor()
         guard let targets = profile.targets(clock: clock) else { throw .unexpected("Profil invalide") }
         var promptPreferences = preferences.promptPreferences
         promptPreferences.trainingSessionsPerWeek = profile.training?.sessionsPerWeek
         // Arrondi au centime : 137 CHF ÷ 1,37 = 99,999… sinon (spec 024).
-        promptPreferences.weeklyBudgetEur = BudgetMath.cents(promptPreferences.weeklyBudgetEur / portions)
+        promptPreferences.weeklyBudgetEur = BudgetMath.cents(promptPreferences.weeklyBudgetEur / factor)
         promptPreferences.language = Self.outputLanguage
         // Variété : réglage, sinon adaptée au budget (FR-2720).
         promptPreferences.variety = profile.variety(clock: clock)
         var constraints = preferences.constraints(targets: targets.macros)
-        constraints.weeklyBudgetEur /= portions
+        constraints.weeklyBudgetEur /= factor
         let access = try await access.access(for: kind)
         return Context(
             access: access, targets: targets, goal: profile.goal, preferences: promptPreferences,
@@ -92,15 +93,16 @@ final class PlanGenerator {
         return code == "fr" ? nil : code
     }
 
-    /// Diviseur du budget saisi : portions du foyer × facteur de prix (budget local → euros France d'une portion).
+    /// Diviseur d'un budget du foyer (`periodBudget`) : portions du foyer × facteur de prix (budget local du foyer →
+    /// euros France d'une portion).
     private func budgetShare(in store: ModelContext) -> Double {
         Household.portions(in: store) * priceFactor()
     }
 
-    /// Budget d'une portion : budget du foyer ÷ portions.
-    static func perPortion(_ constraints: GenerationConstraints, _ portions: Double) -> GenerationConstraints {
+    /// Contraintes d'une portion en euros France : budget saisi (une portion) ÷ facteur de prix.
+    func perPortion(_ constraints: GenerationConstraints) -> GenerationConstraints {
         var constraints = constraints
-        constraints.weeklyBudgetEur /= portions
+        constraints.weeklyBudgetEur /= priceFactor()
         return constraints
     }
 
@@ -117,8 +119,7 @@ final class PlanGenerator {
         if let kcal = profile.targets(clock: clock)?.targetKcal {
             Household.refreshPortions(in: store, mainKcal: kcal, clock: clock)
         }
-        let portions = budgetShare(in: store)
-        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .week)
+        var ctx = try await context(profile: profile, preferences: preferences, kind: .week)
         let dayCount = min(max(dayCount, 1), 7)
         ctx.preferences.weeklyBudgetEur *= Double(dayCount) / 7
         ctx.constraints.weeklyBudgetEur *= Double(dayCount) / 7
@@ -272,10 +273,10 @@ final class PlanGenerator {
     ) async throws(AIError) -> [ValidationIssue] {
         guard let plan = day.plan else { throw .unexpected("Jour sans planning") }
         let portions = budgetShare(in: store)
-        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .day)
+        var ctx = try await context(profile: profile, preferences: preferences, kind: .day)
         ctx = Context(
             access: ctx.access, targets: plan.targets ?? ctx.targets, goal: ctx.goal, preferences: ctx.preferences,
-            constraints: Self.perPortion(preferences.constraints(targets: (plan.targets ?? ctx.targets).macros), portions),
+            constraints: perPortion(preferences.constraints(targets: (plan.targets ?? ctx.targets).macros)),
             model: ctx.model,
             resolver: ctx.resolver, oil: ctx.oil,
             // Ingrédients à écouler choisis pour ce jour, sinon ceux de la semaine.
@@ -287,7 +288,7 @@ final class PlanGenerator {
         let avoid = plan.days.flatMap(\.meals).map(\.name)
         let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
         let limit = BudgetMath.dayLimit(
-            weeklyBudget: Self.periodBudget(preferences, plan: plan) / portions, tolerance: preferences.tolerance,
+            weeklyBudget: Self.periodBudget(preferences, plan: plan, in: store) / portions, tolerance: preferences.tolerance,
             otherDaysCost: otherDaysCost
         )
         let result = try await requestDay(
@@ -315,19 +316,19 @@ final class PlanGenerator {
     ) async throws(AIError) -> [ValidationIssue] {
         guard let day = meal.day, let plan = day.plan else { throw .unexpected("Repas sans planning") }
         let portions = budgetShare(in: store)
-        var planContext = try await context(profile: profile, preferences: preferences, portions: portions, kind: .meal)
+        var planContext = try await context(profile: profile, preferences: preferences, kind: .meal)
         applyHacks(PlanHacks.uses(planId: plan.id), to: &planContext)
         let base = planContext
         let targets = plan.targets ?? base.targets
         let others = day.sortedMeals.filter { $0.persistentModelID != meal.persistentModelID }.map(\.dto)
         let otherDaysCost = plan.days.filter { $0.persistentModelID != day.persistentModelID }.reduce(0) { $0 + $1.plannedCostEUR }
         let dayLimit = BudgetMath.dayLimit(
-            weeklyBudget: Self.periodBudget(preferences, plan: plan) / portions, tolerance: preferences.tolerance,
+            weeklyBudget: Self.periodBudget(preferences, plan: plan, in: store) / portions, tolerance: preferences.tolerance,
             otherDaysCost: otherDaysCost
         )
         let mealLimit = BudgetMath.mealLimit(dayLimit: dayLimit, otherMealsCost: others.reduce(0) { $0 + $1.costEur })
         let avoid = plan.days.flatMap(\.meals).map(\.name)
-        let constraints = Self.perPortion(preferences.constraints(targets: targets.macros, costLimitEur: mealLimit), portions)
+        let constraints = perPortion(preferences.constraints(targets: targets.macros, costLimitEur: mealLimit))
         let sessionIndexes = Set(plan.prepSessions.map(\.index))
         let slotTime = meal.time
         let type = meal.type
@@ -392,11 +393,11 @@ final class PlanGenerator {
         of plan: WeeklyPlan, profile: Profile, preferences: Preferences, in store: ModelContext
     ) async throws(AIError) -> [ValidationIssue] {
         let portions = budgetShare(in: store)
-        var ctx = try await context(profile: profile, preferences: preferences, portions: portions, kind: .meal)
+        var ctx = try await context(profile: profile, preferences: preferences, kind: .meal)
         let targets = plan.targets ?? ctx.targets
-        let budget = Self.periodBudget(preferences, plan: plan) / portions
+        let budget = Self.periodBudget(preferences, plan: plan, in: store) / portions
         ctx.preferences.weeklyBudgetEur = BudgetMath.cents(budget)
-        ctx.constraints = Self.perPortion(preferences.constraints(targets: targets.macros), portions)
+        ctx.constraints = perPortion(preferences.constraints(targets: targets.macros))
         ctx.constraints.weeklyBudgetEur = budget
         ctx.constraints.dayCount = plan.days.count
         ctx = Context(
@@ -433,8 +434,8 @@ final class PlanGenerator {
     }
 
     /// Budget hebdo ramené aux jours du planning (planning de 3 jours : 3/7 du budget).
-    static func periodBudget(_ preferences: Preferences, plan: WeeklyPlan) -> Double {
-        preferences.budget(days: plan.days.count)
+    static func periodBudget(_ preferences: Preferences, plan: WeeklyPlan, in store: ModelContext) -> Double {
+        preferences.budget(days: plan.days.count, portions: Household.portions(in: store))
     }
 
     // MARK: Retry
