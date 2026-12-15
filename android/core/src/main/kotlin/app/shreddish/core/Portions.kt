@@ -79,7 +79,10 @@ object Totals {
     ).fold(0.0) { acc, (v, t) -> acc + if (t > 0) abs(v - t) / t else 0.0 }
 }
 
-/** Portions ajustées pour atteindre les cibles (portage de `PortionAdjuster.swift`). */
+/**
+ * Portions ajustées pour atteindre les cibles (portage de `PortionAdjuster.swift`). Féculents rigides (`RigidStarch`,
+ * spec 033) posés d'abord à leur quantité pratique, puis fixes.
+ */
 object PortionAdjuster {
     val FACTOR = 0.6..1.6
     val FAT_FACTOR = 0.5..3.0
@@ -93,21 +96,60 @@ object PortionAdjuster {
     val COOKING_OIL = IngredientDTO("Huile de colza", 0.0, "ml", Aisle.EPICERIE, 0.0, unitPriceEur = 3.5, foodCode = 17130)
 
     fun adjust(meals: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver, oil: IngredientDTO? = COOKING_OIL): List<MealDTO> {
-        val scaled = scale(meals, targets, resolver)
+        val scaled = scale(meals.map { RigidStarch.snap(it, resolver) }, targets, resolver)
         return if (oil == null) scaled else topUpFat(scaled, targets, oil, resolver)
     }
 
-    private fun scale(meals: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver): List<MealDTO> {
+    /** Rigides d'abord (FR-3303) : facteur des féculents riz et pain compris, rigides posés, puis élastiques recalculés. */
+    private fun scale(input: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver): List<MealDTO> {
+        var meals = input
+        val first = split(meals, resolver)
+        if (first.rigid.kcal > 0) {
+            val levers = first.levers.toMutableList()
+            levers[Lever.CARBS.ordinal] = levers[Lever.CARBS.ordinal] + first.rigid
+            val factor = solve(first.fixed, levers, targets)[Lever.CARBS.ordinal]
+            meals = meals.map { placeRigid(factor, it, resolver) }
+        }
+        val second = split(meals, resolver)
+        val factors = solve(second.fixed + second.rigid, second.levers, targets)
+        if (factors.none { abs(it - 1) > 0.02 }) return meals
+        return meals.map { apply(factors, it, resolver) }
+    }
+
+    private class Split(val fixed: MacroTotals, val levers: List<MacroTotals>, val rigid: MacroTotals)
+
+    private fun split(meals: List<MealDTO>, resolver: NutritionResolver): Split {
         var fixed = MacroTotals.ZERO
+        var rigid = MacroTotals.ZERO
         val levers = MutableList(Lever.entries.size) { MacroTotals.ZERO }
         for (meal in meals) {
             val parts = parts(meal, resolver)
             if (parts == null) { fixed += meal.macros; continue }
-            for ((macros, lever) in parts) if (lever != null) levers[lever.ordinal] = levers[lever.ordinal] + macros else fixed += macros
+            for (part in parts) {
+                when {
+                    part.rigid -> rigid += part.macros
+                    part.lever != null -> levers[part.lever.ordinal] = levers[part.lever.ordinal] + part.macros
+                    else -> fixed += part.macros
+                }
+            }
         }
-        val factors = solve(fixed, levers, targets)
-        if (factors.none { abs(it - 1) > 0.02 }) return meals
-        return meals.map { apply(factors, it, resolver) }
+        return Split(fixed, levers, rigid)
+    }
+
+    /** Rigide posé par le solveur : riz et pain en g (pièces déjà ramenées en g par `RigidStarch.snap`). */
+    private fun isPlaced(ingredient: IngredientDTO) = ingredient.measureUnit != MeasureUnit.PIECE && RigidStarch.isRigid(ingredient)
+
+    private fun placeRigid(factor: Double, meal: MealDTO, resolver: NutritionResolver): MealDTO {
+        if (parts(meal, resolver) == null || meal.ingredients.none(::isPlaced)) return meal
+        var total = MacroTotals.ZERO
+        val ingredients = meal.ingredients.map { original ->
+            var ingredient = original
+            if (isPlaced(ingredient)) ingredient = Pricing.withUnitPrice(RigidStarch.practical(ingredient.copy(quantity = ingredient.quantity * factor)))
+            total += (resolver.macrosPerGram(ingredient) ?: MacroTotals.ZERO) * (ingredient.grams ?: 0.0)
+            ingredient
+        }
+        return meal.copy(ingredients = ingredients).withMacros(total.rounded)
+            .copy(costEur = BudgetMath.cents(ingredients.fold(0.0) { acc, i -> acc + i.costEur }))
     }
 
     private fun topUpFat(meals: List<MealDTO>, targets: MacroTotals, oil: IngredientDTO, resolver: NutritionResolver): List<MealDTO> {
@@ -136,13 +178,25 @@ object PortionAdjuster {
         return result
     }
 
+    /** Élastique : ni pièce, ni complément, ni fruit ou légume par moitié, ni féculent rigide. */
     private fun adjustable(ingredient: IngredientDTO, resolver: NutritionResolver) =
-        ingredient.measureUnit != MeasureUnit.PIECE && resolver.supplement(ingredient.name) == null && !WholeProduce.isWhole(ingredient)
+        ingredient.measureUnit != MeasureUnit.PIECE && resolver.supplement(ingredient.name) == null && !WholeProduce.isWhole(ingredient) &&
+            !RigidStarch.isRigid(ingredient)
 
-    private fun parts(meal: MealDTO, resolver: NutritionResolver): List<Pair<MacroTotals, Lever?>>? = meal.ingredients.map { ingredient ->
+    /** Au moins un féculent élastique dans ces repas (FR-3304). */
+    fun hasElasticStarch(meals: List<MealDTO>, resolver: NutritionResolver) = meals.any { meal ->
+        meal.ingredients.any { ingredient ->
+            val perGram = resolver.macrosPerGram(ingredient)
+            adjustable(ingredient, resolver) && perGram != null && lever(perGram) == Lever.CARBS
+        }
+    }
+
+    private class Part(val macros: MacroTotals, val lever: Lever?, val rigid: Boolean)
+
+    private fun parts(meal: MealDTO, resolver: NutritionResolver): List<Part>? = meal.ingredients.map { ingredient ->
         val perGram = resolver.macrosPerGram(ingredient) ?: return null
         val grams = ingredient.grams ?: return null
-        (perGram * grams) to (if (adjustable(ingredient, resolver)) lever(perGram) else null)
+        Part(perGram * grams, if (adjustable(ingredient, resolver)) lever(perGram) else null, isPlaced(ingredient))
     }
 
     private fun lever(perGram: MacroTotals): Lever? {

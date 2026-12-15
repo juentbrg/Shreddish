@@ -7572,8 +7572,8 @@
               "cost_eur" : 0,
               "food_code" : 7111,
               "name" : "Pain complet",
-              "quantity" : 2,
-              "unit" : "piece"
+              "quantity" : 50,
+              "unit" : "g"
             },
             {
               "aisle" : "surgeles",
@@ -14668,8 +14668,8 @@
           "type" : "breakfast"
         },
         {
-          "carbs_g" : 262,
-          "cost_eur" : 3.96,
+          "carbs_g" : 273,
+          "cost_eur" : 4.04,
           "fat_g" : 27,
           "ingredients" : [
             {
@@ -14684,10 +14684,10 @@
             },
             {
               "aisle" : "boulangerie",
-              "cost_eur" : 1.1299999999999999,
+              "cost_eur" : 1.21,
               "food_code" : 7000,
               "name" : "Pain (aliment moyen)",
-              "quantity" : 300,
+              "quantity" : 320,
               "unit" : "g",
               "unit_price_eur" : 3.7799999999999998
             },
@@ -14728,10 +14728,10 @@
               "unit_price_eur" : 1.51
             }
           ],
-          "kcal" : 1507,
+          "kcal" : 1562,
           "name" : "Repas 12-lunch",
           "prep_minutes" : 20,
-          "protein_g" : 41,
+          "protein_g" : 42,
           "type" : "lunch"
         },
         {
@@ -14854,7 +14854,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1252 kcal, protéines -20 g, glucides +202 g, lipides +11 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1307 kcal, protéines -19 g, glucides +213 g, lipides +11 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 83.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : gluten ble 3.64 €, Rond de jambon cuit 2.09 €, riz blanc 1.89 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -14974,7 +14974,7 @@
               },
               {
                 "name" : "Pain (aliment moyen)",
-                "quantity" : 300,
+                "quantity" : 320,
                 "unit" : "g"
               },
               {
@@ -15243,11 +15243,11 @@
             "type" : "breakfast"
           },
           {
-            "carbs_g" : 262,
+            "carbs_g" : 273,
             "fat_g" : 27,
-            "kcal" : 1507,
+            "kcal" : 1562,
             "name" : "Repas 12-lunch",
-            "protein_g" : 41,
+            "protein_g" : 42,
             "type" : "lunch"
           },
           {
@@ -15338,7 +15338,7 @@
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 20
+          "protein_g" : 19
         },
         "targets" : {
           "carbs_g" : 210,
@@ -15913,16 +15913,16 @@
           "type" : "lunch"
         },
         {
-          "carbs_g" : 50,
-          "cost_eur" : 6.9800000000000004,
+          "carbs_g" : 55,
+          "cost_eur" : 7.0099999999999998,
           "fat_g" : 15,
           "ingredients" : [
             {
               "aisle" : "boulangerie",
-              "cost_eur" : 0.68999999999999995,
+              "cost_eur" : 0.71999999999999997,
               "food_code" : 7200,
               "name" : "pain de mie",
-              "quantity" : 190,
+              "quantity" : 200,
               "unit" : "g",
               "unit_price_eur" : 3.6099999999999999
             },
@@ -15961,10 +15961,10 @@
               "unit_price_eur" : 12.539999999999999
             }
           ],
-          "kcal" : 500,
+          "kcal" : 528,
           "name" : "Repas 13-snack",
           "prep_minutes" : 20,
-          "protein_g" : 30,
+          "protein_g" : 31,
           "type" : "snack"
         },
         {
@@ -16016,7 +16016,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1285 kcal, protéines +23 g, lipides +83 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1313 kcal, protéines +24 g, lipides +83 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 84.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Chocolat noir fourré praliné  tablette 4.19 €, Cerf  viande rôtie/cuite au four 3.14 €, saumon 2.69 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -16305,11 +16305,11 @@
             "type" : "lunch"
           },
           {
-            "carbs_g" : 50,
+            "carbs_g" : 55,
             "fat_g" : 15,
-            "kcal" : 500,
+            "kcal" : 528,
             "name" : "Repas 13-snack",
-            "protein_g" : 30,
+            "protein_g" : 31,
             "type" : "snack"
           },
           {
@@ -16356,7 +16356,7 @@
         },
         "previous_attempt_feedback" : "Proposition précédente : 84.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Chocolat noir fourré praliné  tablette 4.19 €, Cerf  viande rôtie/cuite au four 3.14 €, saumon 2.69 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
         "remaining_targets" : {
-          "carbs_g" : 13,
+          "carbs_g" : 8,
           "fat_g" : 0,
           "kcal" : 0,
           "protein_g" : 0

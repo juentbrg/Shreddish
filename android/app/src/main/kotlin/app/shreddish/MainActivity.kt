@@ -433,6 +433,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
                         replaceable = plan.plan.isCurrent && plan.days.firstOrNull { d -> d.meals.any { it.id == id } }?.day?.day?.isBefore(today) == false,
                         undoable = state.undoable, undo = model::undoReplacement, dismissUndo = model::dismissUndo,
+                        plan = plan,
                     )
                 }
             }

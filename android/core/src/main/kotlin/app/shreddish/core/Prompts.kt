@@ -193,7 +193,8 @@ object PromptBuilder {
             " Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques."
     }
 
-    fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals): String {
+    /** `elasticStarch` faux : jour sans féculent souple, glucides non ajustables (spec 033, FR-3304). */
+    fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals, elasticStarch: Boolean = true): String {
         fun gap(value: Double, target: Double, label: String, unit: String): String? {
             val difference = (value - target).roundedSwift().toInt()
             if (target <= 0 || abs(difference.toDouble()) / target <= 0.1) return null
@@ -204,8 +205,14 @@ object PromptBuilder {
             gap(totals.carbsG, targets.carbsG, "glucides", "g"), gap(totals.fatG, targets.fatG, "lipides", "g"),
         )
         return "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : " +
-            gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts."
+            gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts." +
+            (if (elasticStarch) "" else " $ELASTIC_STARCH_FEEDBACK")
     }
+
+    /** Jour sans féculent souple (spec 033, FR-3304) : ajouté au retour chiffré d'un jour hors cible. */
+    const val ELASTIC_STARCH_FEEDBACK = "Aucun féculent souple ce jour-là : riz et pain ne sont pas ajustés par " +
+        "l'application ; mets dans au moins un repas des pâtes, pommes de terre, semoule, boulgour, quinoa, " +
+        "légumineuses ou flocons d'avoine."
 
     fun varietyFeedback(signatures: List<List<String>>, times: Int = 2): String {
         val combos = signatures.joinToString(", ") { it.joinToString(" + ") }

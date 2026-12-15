@@ -3348,8 +3348,8 @@
                   "cost_eur" : 0,
                   "food_code" : 7111,
                   "name" : "Pain complet",
-                  "quantity" : 2,
-                  "unit" : "piece"
+                  "quantity" : 50,
+                  "unit" : "g"
                 },
                 {
                   "aisle" : "surgeles",
@@ -3387,7 +3387,7 @@
           ]
         }
       ],
-      "excess" : 17.237999999999996,
+      "excess" : 17.436999999999994,
       "locked" : [
 
       ],
@@ -4815,8 +4815,8 @@
                   "cost_eur" : 0,
                   "food_code" : 7111,
                   "name" : "Pain complet",
-                  "quantity" : 2,
-                  "unit" : "piece"
+                  "quantity" : 50,
+                  "unit" : "g"
                 },
                 {
                   "aisle" : "surgeles",
@@ -4854,7 +4854,7 @@
           ]
         }
       ],
-      "excess" : 60.332999999999977,
+      "excess" : 61.029499999999977,
       "locked" : [
         "0-0",
         "1-1"
@@ -6321,8 +6321,8 @@
                   "cost_eur" : 0,
                   "food_code" : 7111,
                   "name" : "Pain complet",
-                  "quantity" : 2,
-                  "unit" : "piece"
+                  "quantity" : 50,
+                  "unit" : "g"
                 },
                 {
                   "aisle" : "surgeles",
@@ -6360,7 +6360,7 @@
           ]
         }
       ],
-      "excess" : 120.66599999999995,
+      "excess" : 122.05899999999995,
       "locked" : [
 
       ],
@@ -7421,8 +7421,8 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 262,
-              "cost_eur" : 3.96,
+              "carbs_g" : 273,
+              "cost_eur" : 4.04,
               "fat_g" : 27,
               "ingredients" : [
                 {
@@ -7437,10 +7437,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.21,
                   "food_code" : 7000,
                   "name" : "Pain (aliment moyen)",
-                  "quantity" : 300,
+                  "quantity" : 320,
                   "unit" : "g",
                   "unit_price_eur" : 3.7799999999999998
                 },
@@ -7481,10 +7481,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 1507,
+              "kcal" : 1562,
               "name" : "Repas 12-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 41,
+              "protein_g" : 42,
               "type" : "lunch"
             },
             {
@@ -7697,16 +7697,16 @@
               "type" : "lunch"
             },
             {
-              "carbs_g" : 50,
-              "cost_eur" : 6.9800000000000004,
+              "carbs_g" : 55,
+              "cost_eur" : 7.0099999999999998,
               "fat_g" : 15,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.68999999999999995,
+                  "cost_eur" : 0.71999999999999997,
                   "food_code" : 7200,
                   "name" : "pain de mie",
-                  "quantity" : 190,
+                  "quantity" : 200,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -7745,10 +7745,10 @@
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 500,
+              "kcal" : 528,
               "name" : "Repas 13-snack",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 31,
               "type" : "snack"
             },
             {
@@ -7802,7 +7802,7 @@
           ]
         }
       ],
-      "excess" : 17.936999999999998,
+      "excess" : 17.945,
       "locked" : [
 
       ],
@@ -8816,8 +8816,8 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 262,
-              "cost_eur" : 3.96,
+              "carbs_g" : 273,
+              "cost_eur" : 4.04,
               "fat_g" : 27,
               "ingredients" : [
                 {
@@ -8832,10 +8832,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.21,
                   "food_code" : 7000,
                   "name" : "Pain (aliment moyen)",
-                  "quantity" : 300,
+                  "quantity" : 320,
                   "unit" : "g",
                   "unit_price_eur" : 3.7799999999999998
                 },
@@ -8876,10 +8876,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 1507,
+              "kcal" : 1562,
               "name" : "Repas 12-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 41,
+              "protein_g" : 42,
               "type" : "lunch"
             },
             {
@@ -9092,16 +9092,16 @@
               "type" : "lunch"
             },
             {
-              "carbs_g" : 50,
-              "cost_eur" : 6.9800000000000004,
+              "carbs_g" : 55,
+              "cost_eur" : 7.0099999999999998,
               "fat_g" : 15,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.68999999999999995,
+                  "cost_eur" : 0.71999999999999997,
                   "food_code" : 7200,
                   "name" : "pain de mie",
-                  "quantity" : 190,
+                  "quantity" : 200,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -9140,10 +9140,10 @@
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 500,
+              "kcal" : 528,
               "name" : "Repas 13-snack",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 31,
               "type" : "snack"
             },
             {
@@ -9197,7 +9197,7 @@
           ]
         }
       ],
-      "excess" : 62.779499999999985,
+      "excess" : 62.80749999999999,
       "locked" : [
         "0-0",
         "1-1"
@@ -9252,7 +9252,7 @@
           "offset" : 3
         },
         {
-          "cost" : 3.96,
+          "cost" : 4.04,
           "drop" : [
             "Filets de cabillaud"
           ],
@@ -10257,8 +10257,8 @@
               "type" : "breakfast"
             },
             {
-              "carbs_g" : 262,
-              "cost_eur" : 3.96,
+              "carbs_g" : 273,
+              "cost_eur" : 4.04,
               "fat_g" : 27,
               "ingredients" : [
                 {
@@ -10273,10 +10273,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 1.1299999999999999,
+                  "cost_eur" : 1.21,
                   "food_code" : 7000,
                   "name" : "Pain (aliment moyen)",
-                  "quantity" : 300,
+                  "quantity" : 320,
                   "unit" : "g",
                   "unit_price_eur" : 3.7799999999999998
                 },
@@ -10317,10 +10317,10 @@
                   "unit_price_eur" : 1.51
                 }
               ],
-              "kcal" : 1507,
+              "kcal" : 1562,
               "name" : "Repas 12-lunch",
               "prep_minutes" : 20,
-              "protein_g" : 41,
+              "protein_g" : 42,
               "type" : "lunch"
             },
             {
@@ -10533,16 +10533,16 @@
               "type" : "lunch"
             },
             {
-              "carbs_g" : 50,
-              "cost_eur" : 6.9800000000000004,
+              "carbs_g" : 55,
+              "cost_eur" : 7.0099999999999998,
               "fat_g" : 15,
               "ingredients" : [
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.68999999999999995,
+                  "cost_eur" : 0.71999999999999997,
                   "food_code" : 7200,
                   "name" : "pain de mie",
-                  "quantity" : 190,
+                  "quantity" : 200,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -10581,10 +10581,10 @@
                   "unit_price_eur" : 12.539999999999999
                 }
               ],
-              "kcal" : 500,
+              "kcal" : 528,
               "name" : "Repas 13-snack",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 31,
               "type" : "snack"
             },
             {
@@ -10638,7 +10638,7 @@
           ]
         }
       ],
-      "excess" : 125.55899999999997,
+      "excess" : 125.61499999999998,
       "locked" : [
 
       ],
@@ -10692,7 +10692,7 @@
           "offset" : 3
         },
         {
-          "cost" : 3.96,
+          "cost" : 4.04,
           "drop" : [
             "Filets de cabillaud"
           ],
@@ -24716,9 +24716,9 @@
           "day_offset" : 6,
           "meals" : [
             {
-              "carbs_g" : 42,
-              "cost_eur" : 2.0299999999999998,
-              "fat_g" : 21,
+              "carbs_g" : 34,
+              "cost_eur" : 1.98,
+              "fat_g" : 20,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
@@ -24731,10 +24731,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.23000000000000001,
+                  "cost_eur" : 0.17999999999999999,
                   "food_code" : 7210,
                   "name" : "Pain de mie brioché  préemballé",
-                  "quantity" : 65,
+                  "quantity" : 50,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -24748,10 +24748,10 @@
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 468,
+              "kcal" : 421,
               "name" : "Repas 41-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 26,
+              "protein_g" : 25,
               "type" : "breakfast"
             },
             {
@@ -26099,9 +26099,9 @@
           "day_offset" : 6,
           "meals" : [
             {
-              "carbs_g" : 42,
-              "cost_eur" : 2.0299999999999998,
-              "fat_g" : 21,
+              "carbs_g" : 34,
+              "cost_eur" : 1.98,
+              "fat_g" : 20,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
@@ -26114,10 +26114,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.23000000000000001,
+                  "cost_eur" : 0.17999999999999999,
                   "food_code" : 7210,
                   "name" : "Pain de mie brioché  préemballé",
-                  "quantity" : 65,
+                  "quantity" : 50,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -26131,10 +26131,10 @@
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 468,
+              "kcal" : 421,
               "name" : "Repas 41-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 26,
+              "protein_g" : 25,
               "type" : "breakfast"
             },
             {
@@ -27511,9 +27511,9 @@
           "day_offset" : 6,
           "meals" : [
             {
-              "carbs_g" : 42,
-              "cost_eur" : 2.0299999999999998,
-              "fat_g" : 21,
+              "carbs_g" : 34,
+              "cost_eur" : 1.98,
+              "fat_g" : 20,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
@@ -27526,10 +27526,10 @@
                 },
                 {
                   "aisle" : "boulangerie",
-                  "cost_eur" : 0.23000000000000001,
+                  "cost_eur" : 0.17999999999999999,
                   "food_code" : 7210,
                   "name" : "Pain de mie brioché  préemballé",
-                  "quantity" : 65,
+                  "quantity" : 50,
                   "unit" : "g",
                   "unit_price_eur" : 3.6099999999999999
                 },
@@ -27543,10 +27543,10 @@
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 468,
+              "kcal" : 421,
               "name" : "Repas 41-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 26,
+              "protein_g" : 25,
               "type" : "breakfast"
             },
             {

@@ -402,6 +402,15 @@ struct ShoppingRow: View {
         return PriceCatalog.shared.smartBuy(productId: id)
     }
 
+    /// Astuce de congélation d'une ligne de pain (spec 033, FR-3308) ; jours du planning lus seulement pour le pain.
+    private func breadTip(_ packing: Packing) -> BreadTip? {
+        guard RigidStarch.isBreadLine(key: item.key), let plan = item.plan else { return nil }
+        return RigidStarch.freezeTip(
+            lineKey: item.key, leftover: packing.leftover, keepsDays: packing.keepsDays, days: plan.sortedDays.map(\.dto),
+            accepted: PlanHacks.accepted(planId: plan.id)
+        )
+    }
+
     /// Accepté sur la carte : la ligne dit ce qu'elle remplace ; appliqué d'office, les recettes le nomment déjà.
     private var replaces: Bool {
         item.key.split(separator: "|").first.map { hacks[String($0)] == .accepted } ?? false
@@ -452,6 +461,16 @@ struct ShoppingRow: View {
                             : String(localized: "Reste \(rest), se garde \(packing.keepsDays) jours"))
                             .font(Theme.text(.caption))
                             .foregroundStyle(packing.perishable ? Theme.tomato : Theme.muted)
+                    }
+                    if item.totalQuantity > 0, let tip = breadTip(packing) {
+                        // Pain à la semaine (spec 033, FR-3308).
+                        Label(tip == .baguette
+                            ? String(localized: "Congèle le reste en morceaux : 5 min au four chaud, elle redevient croustillante.")
+                            : String(localized: "Congèle le reste : les tranches passent directement du congélateur au grille-pain."),
+                            systemImage: "snowflake")
+                            .font(Theme.text(.caption))
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityIdentifier("breadFreezeTip")
                     }
                 }
             }

@@ -2,7 +2,8 @@ import Foundation
 
 /// Ajuste les portions d'un jour (ou d'un repas) pour atteindre les cibles, avec les macros Ciqual (spec 010).
 /// Trois leviers : sources de protéines, féculents, matières grasses, chacun multiplié par un facteur borné.
-/// Légumes, pièces, fruits et légumes par moitié (`WholeProduce`) et compléments ne bougent pas.
+/// Légumes, pièces, fruits et légumes par moitié (`WholeProduce`) et compléments ne bougent pas. Féculents rigides
+/// (`RigidStarch`, spec 033 : riz, pain) posés d'abord à leur quantité pratique, puis fixes : le calcul en tient compte.
 public enum PortionAdjuster {
     public static let factorRange = 0.6...1.6
     /// Matières grasses (huile, beurre, oléagineux) : petites quantités, marge plus large.
@@ -27,13 +28,41 @@ public enum PortionAdjuster {
     public static func adjust(
         _ meals: [MealDTO], to targets: MacroTotals, resolver: NutritionResolver, oil: IngredientDTO? = cookingOil
     ) -> [MealDTO] {
+        let meals = meals.map { RigidStarch.snap($0, resolver: resolver) }
         let scaled = scale(meals, to: targets, resolver: resolver)
         guard let oil else { return scaled }
         return topUpFat(scaled, to: targets, oil: oil, resolver: resolver)
     }
 
+    /// Rigides d'abord (FR-3303) : facteur des féculents calculé riz et pain compris, rigides posés à la quantité
+    /// pratique la plus proche (riz ≥ 40 g par pas de 10 g, pain en tranches entières), puis fixes ; les élastiques
+    /// sont recalculés autour d'eux.
     static func scale(_ meals: [MealDTO], to targets: MacroTotals, resolver: NutritionResolver) -> [MealDTO] {
+        var meals = meals
+        let first = split(meals, resolver: resolver)
+        if first.rigid.kcal > 0 {
+            var levers = first.levers
+            levers[Lever.carbs.rawValue] += first.rigid
+            let factor = solve(fixed: first.fixed, levers: levers, targets: targets)[Lever.carbs.rawValue]
+            meals = meals.map { meal in placeRigid(factor, in: meal, resolver: resolver) }
+        }
+        let second = split(meals, resolver: resolver)
+        let factors = solve(fixed: second.fixed + second.rigid, levers: second.levers, targets: targets)
+        guard factors.contains(where: { abs($0 - 1) > 0.02 }) else { return meals }
+        return meals.map { meal in apply(factors, to: meal, resolver: resolver) }
+    }
+
+    /// Macros fixes, par levier, et des féculents rigides.
+    struct Split {
+        var fixed: MacroTotals
+        var levers: [MacroTotals]
+        var rigid: MacroTotals
+    }
+
+    /// Macros fixes, par levier, et des féculents rigides (repas entièrement rapprochés seulement).
+    static func split(_ meals: [MealDTO], resolver: NutritionResolver) -> Split {
         var fixed = MacroTotals.zero
+        var rigid = MacroTotals.zero
         var levers = Array(repeating: MacroTotals.zero, count: Lever.allCases.count)
         for meal in meals {
             guard let parts = parts(of: meal, resolver: resolver) else {
@@ -41,14 +70,38 @@ public enum PortionAdjuster {
                 continue
             }
             for part in parts {
-                if let lever = part.lever { levers[lever.rawValue] += part.macros } else {
+                if part.rigid {
+                    rigid += part.macros
+                } else if let lever = part.lever {
+                    levers[lever.rawValue] += part.macros
+                } else {
                     fixed += part.macros
                 }
             }
         }
-        let factors = solve(fixed: fixed, levers: levers, targets: targets)
-        guard factors.contains(where: { abs($0 - 1) > 0.02 }) else { return meals }
-        return meals.map { meal in apply(factors, to: meal, resolver: resolver) }
+        return Split(fixed: fixed, levers: levers, rigid: rigid)
+    }
+
+    /// Féculents rigides d'un repas rapproché multipliés par `factor`, ramenés à leur quantité pratique ; macros
+    /// recalculées.
+    static func placeRigid(_ factor: Double, in meal: MealDTO, resolver: NutritionResolver) -> MealDTO {
+        guard parts(of: meal, resolver: resolver) != nil, meal.ingredients.contains(where: isPlaced) else { return meal }
+        var meal = meal
+        var total = MacroTotals.zero
+        meal.ingredients = meal.ingredients.map { ingredient in
+            var ingredient = ingredient
+            if isPlaced(ingredient) {
+                var scaled = ingredient
+                scaled.quantity *= factor
+                ingredient = RigidStarch.practical(scaled)
+                AIOutputValidator.applyUnitPrice(&ingredient)
+            }
+            total += (resolver.macrosPerGram(of: ingredient) ?? .zero) * (ingredient.grams ?? 0)
+            return ingredient
+        }
+        meal.macros = total.rounded
+        meal.costEur = BudgetMath.cents(meal.ingredients.reduce(0) { $0 + $1.costEur })
+        return meal
     }
 
     /// Lipides encore trop bas : huile répartie sur les déjeuners et dîners (sinon tous les repas cuisinés).
@@ -84,6 +137,13 @@ public enum PortionAdjuster {
     struct Part {
         var macros: MacroTotals
         var lever: Lever?
+        /// Féculent rigide (spec 033) : posé avant les élastiques.
+        var rigid = false
+    }
+
+    /// Rigide posé par le solveur : riz et pain en g (pièces déjà ramenées en g par `RigidStarch.snap`).
+    static func isPlaced(_ ingredient: IngredientDTO) -> Bool {
+        ingredient.measureUnit != .piece && RigidStarch.isRigid(ingredient)
     }
 
     /// Macros de chaque ingrédient et levier associé ; `nil` si le repas n'est pas entièrement rapproché.
@@ -92,11 +152,29 @@ public enum PortionAdjuster {
         for ingredient in meal.ingredients {
             guard let perGram = resolver.macrosPerGram(of: ingredient), let grams = ingredient.grams else { return nil }
             let macros = perGram * grams
-            let adjustable = ingredient.measureUnit != .piece && resolver.supplement(for: ingredient.name) == nil
-                && !WholeProduce.isWhole(ingredient)
-            parts.append(Part(macros: macros, lever: adjustable ? lever(perGram) : nil))
+            parts.append(Part(
+                macros: macros, lever: adjustable(ingredient, resolver: resolver) ? lever(perGram) : nil, rigid: isPlaced(ingredient)
+            ))
         }
         return parts
+    }
+
+    /// Ingrédient élastique : ni pièce, ni complément, ni fruit ou légume par moitié, ni féculent rigide.
+    static func adjustable(_ ingredient: IngredientDTO, resolver: NutritionResolver) -> Bool {
+        ingredient.measureUnit != .piece && resolver.supplement(for: ingredient.name) == nil
+            && !WholeProduce.isWhole(ingredient) && !RigidStarch.isRigid(ingredient)
+    }
+
+    /// Au moins un féculent élastique dans ces repas (FR-3304) : sinon les glucides ne s'ajustent pas.
+    public static func hasElasticStarch(_ meals: [MealDTO], resolver: NutritionResolver) -> Bool {
+        meals.contains { meal in
+            meal.ingredients.contains { ingredient in
+                guard adjustable(ingredient, resolver: resolver), let perGram = resolver.macrosPerGram(of: ingredient) else {
+                    return false
+                }
+                return lever(perGram) == .carbs
+            }
+        }
     }
 
     /// Levier dominant d'après la part d'énergie ; `nil` pour un aliment peu énergétique.
@@ -146,9 +224,7 @@ public enum PortionAdjuster {
         meal.ingredients = meal.ingredients.map { ingredient in
             var ingredient = ingredient
             guard let perGram = resolver.macrosPerGram(of: ingredient) else { return ingredient }
-            let adjustable = ingredient.measureUnit != .piece && resolver.supplement(for: ingredient.name) == nil
-                && !WholeProduce.isWhole(ingredient)
-            if adjustable, let lever = lever(perGram) {
+            if adjustable(ingredient, resolver: resolver), let lever = lever(perGram) {
                 ingredient.quantity = roundedQuantity(ingredient.quantity * factors[lever.rawValue])
                 AIOutputValidator.applyUnitPrice(&ingredient)
             }

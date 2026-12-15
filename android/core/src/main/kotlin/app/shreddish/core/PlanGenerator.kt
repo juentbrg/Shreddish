@@ -339,7 +339,7 @@ class PlanGenerator(private val client: AIClient) {
                 val avoid = days.filter { it.dayOffset != day.dayOffset }.flatMap { it.meals }.map { it.name }
                 val feedback = buildList {
                     allRepeats.filter { it.dayOffset == day.dayOffset }.forEach { add(PromptBuilder.varietyFeedback(it, days, variety, guide)) }
-                    add(PromptBuilder.offTargetFeedback(Totals.planned(day.meals), targets))
+                    add(PromptBuilder.offTargetFeedback(Totals.planned(day.meals), targets, PortionAdjuster.hasElasticStarch(day.meals, ctx.resolver)))
                 }
                 async { attempt { requestDay(ctx, day.dayOffset, avoid, costLimit = dayLimit, correction = feedback.joinToString(" ")).sanitized } }
             }

@@ -77,7 +77,8 @@ extension PlanGenerator {
                 let avoid = days.filter { $0.dayOffset != day.dayOffset }.flatMap(\.meals).map(\.name)
                 var feedback = allRepeats.filter { $0.dayOffset == day.dayOffset }
                     .map { PromptBuilder.varietyFeedback($0, days: days, variety: variety, guide: guide) }
-                feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets))
+                let starch = PortionAdjuster.hasElasticStarch(day.meals, resolver: ctx.resolver) // Spec 033.
+                feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets, elasticStarch: starch))
                 let correction = feedback.joined(separator: " ")
                 group.addTask {
                     guard let result = try? await self.requestDay(

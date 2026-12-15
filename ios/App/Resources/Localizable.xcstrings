@@ -38046,6 +38046,74 @@
         }
       }
     },
+    "Congèle le reste : les tranches passent directement du congélateur au grille-pain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friere den Rest ein: Die Scheiben kommen direkt aus dem Gefrierfach in den Toaster."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze the rest: the slices go straight from the freezer into the toaster."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela el resto: las rebanadas pasan directamente del congelador a la tostadora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congèle le reste : les tranches passent directement du congélateur au grille-pain."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela il resto: le fette passano direttamente dal congelatore al tostapane."
+          }
+        }
+      }
+    },
+    "Congèle le reste en morceaux : 5 min au four chaud, elle redevient croustillante.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friere den Rest in Stücken ein: 5 Min. im heißen Ofen, und es ist wieder knusprig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze the rest in pieces: 5 min in a hot oven and it is crusty again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela el resto en trozos: 5 min en el horno caliente y vuelve a estar crujiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congèle le reste en morceaux : 5 min au four chaud, elle redevient croustillante."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congela il resto a pezzi: 5 min in forno caldo e torna croccante."
+          }
+        }
+      }
+    },
     "Courses estimées à %@, un peu au-dessus de ton budget de %@ (plafond %@).": {
       "localizations": {
         "de": {
@@ -38138,6 +38206,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nascondi questo messaggio"
+          }
+        }
+      }
+    },
+    "Restes prévus : cuis aussi le riz de %@ (%@ cru, %@ en tout). Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Reste: Koche den Reis für %1$@ gleich mit (%2$@ roh, insgesamt %3$@). Kühle den Rest in weniger als 1 Std. ab, bewahre ihn im Kühlschrank auf und iss ihn innerhalb von 24 Std., nur einmal aufgewärmt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned leftovers: also cook the rice for %1$@ (%2$@ uncooked, %3$@ in total). Cool the extra within 1 h, keep it in the fridge and eat it within 24 h, reheated only once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobras previstas: cuece también el arroz de %1$@ (%2$@ en crudo, %3$@ en total). Enfría lo que sobre en menos de 1 h, guárdalo en la nevera y cómelo en 24 h, recalentado una sola vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restes prévus : cuis aussi le riz de %1$@ (%2$@ cru, %3$@ en tout). Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzi previsti: cuoci anche il riso di %1$@ (%2$@ crudo, %3$@ in tutto). Raffredda l'avanzo in meno di 1 h, tienilo in frigo e mangialo entro 24 h, riscaldato una sola volta."
+          }
+        }
+      }
+    },
+    "Riz cuit en plus %@ ? Réchauffe-le bien chaud à cœur, une seule fois, au lieu d'en cuire.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reis von %@ übrig? Erhitze ihn einmal, bis er durch und durch heiß ist, statt neuen zu kochen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra rice from %@? Reheat it until piping hot, only once, instead of cooking more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Arroz de más de %@? Recaliéntalo hasta que esté bien caliente, una sola vez, en lugar de cocer más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riz cuit en plus %@ ? Réchauffe-le bien chaud à cœur, une seule fois, au lieu d'en cuire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riso in più da %@? Riscaldalo finché è ben caldo, una sola volta, invece di cuocerne altro."
           }
         }
       }

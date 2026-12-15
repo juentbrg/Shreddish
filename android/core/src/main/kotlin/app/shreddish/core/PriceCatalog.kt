@@ -124,6 +124,9 @@ class PriceCatalog(
 
     fun product(id: String) = productsById[id]
 
+    /** Produit rattaché à un code Ciqual, sans repli par nom (spec 033, `RigidStarch`). */
+    internal fun link(code: Int): PurchaseLink? = links[code]
+
     /** Codes Ciqual rattachés à un produit et leur part comestible, par code croissant. */
     internal fun links(productId: String): List<Pair<Int, Double>> =
         links.filterValues { it.product.id == productId }.toSortedMap().map { (code, link) -> code to link.edibleYield }

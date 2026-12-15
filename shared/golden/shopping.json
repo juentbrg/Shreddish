@@ -4348,12 +4348,12 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0,
+          "cost_eur" : 1.99,
           "from_pantry" : 0,
-          "key" : "pain complet|piece",
+          "key" : "pain complet|g",
           "name" : "Pain complet",
-          "total" : 2,
-          "unit" : "piece"
+          "total" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "boulangerie",
@@ -4500,8 +4500,8 @@
           "cost_eur" : 0,
           "food_code" : 7111,
           "name" : "Pain complet",
-          "quantity" : 2,
-          "unit" : "piece"
+          "quantity" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "surgeles",
@@ -5269,7 +5269,7 @@
         1,
         90,
         90,
-        90,
+        3,
         90,
         90,
         90
@@ -5898,12 +5898,12 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0,
+          "cost_eur" : 1.99,
           "from_pantry" : 0,
-          "key" : "pain complet|piece",
+          "key" : "pain complet|g",
           "name" : "Pain complet",
-          "total" : 2,
-          "unit" : "piece"
+          "total" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "boulangerie",
@@ -6772,15 +6772,18 @@
           "perishable" : false
         },
         {
-          "bought" : 2,
-          "cost" : null,
-          "leftover" : 0,
-          "leftover_value" : 0,
+          "bought" : 500,
+          "cost" : 1.99,
+          "leftover" : 450,
+          "leftover_value" : 1.7909999999999999,
           "loose_pieces" : null,
           "packs" : [
-
+            [
+              500,
+              1
+            ]
           ],
-          "perishable" : false
+          "perishable" : true
         },
         {
           "bought" : 2,
@@ -7030,9 +7033,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 128.49000000000001,
+        "checkout" : 130.48000000000002,
         "kept" : 22.674659999999999,
-        "wasted" : 14.32762
+        "wasted" : 16.11862
       },
       "usable" : [
         [
@@ -7547,11 +7550,11 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.8100000000000001,
+          "cost_eur" : 3.6099999999999999,
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 495,
+          "total" : 505,
           "unit" : "g"
         },
         {
@@ -7673,11 +7676,11 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "from_pantry" : 0,
           "key" : "pain (aliment moyen)|g",
           "name" : "Pain (aliment moyen)",
-          "total" : 300,
+          "total" : 320,
           "unit" : "g"
         },
         {
@@ -7773,10 +7776,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "food_code" : 7000,
           "name" : "Pain (aliment moyen)",
-          "quantity" : 300,
+          "quantity" : 320,
           "unit" : "g",
           "unit_price_eur" : 3.7799999999999998
         },
@@ -7974,10 +7977,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0.68999999999999995,
+          "cost_eur" : 0.71999999999999997,
           "food_code" : 7200,
           "name" : "pain de mie",
-          "quantity" : 190,
+          "quantity" : 200,
           "unit" : "g",
           "unit_price_eur" : 3.6099999999999999
         },
@@ -9145,11 +9148,11 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.8100000000000001,
+          "cost_eur" : 3.6099999999999999,
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 495,
+          "total" : 505,
           "unit" : "g"
         },
         {
@@ -9271,11 +9274,11 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "from_pantry" : 0,
           "key" : "pain (aliment moyen)|g",
           "name" : "Pain (aliment moyen)",
-          "total" : 300,
+          "total" : 320,
           "unit" : "g"
         },
         {
@@ -9958,15 +9961,15 @@
           "perishable" : false
         },
         {
-          "bought" : 500,
-          "cost" : 1.8049999999999999,
-          "leftover" : 5,
-          "leftover_value" : 0.01805,
+          "bought" : 1000,
+          "cost" : 3.6099999999999999,
+          "leftover" : 495,
+          "leftover_value" : 1.78695,
           "loose_pieces" : null,
           "packs" : [
             [
               500,
-              1
+              2
             ]
           ],
           "perishable" : true
@@ -10133,7 +10136,7 @@
           "perishable" : false
         },
         {
-          "bought" : 300,
+          "bought" : 320,
           "cost" : null,
           "leftover" : 0,
           "leftover_value" : 0,
@@ -10380,9 +10383,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 141.92000000000004,
+        "checkout" : 143.80000000000004,
         "kept" : 22.255049999999997,
-        "wasted" : 15.060509999999999
+        "wasted" : 16.829409999999999
       },
       "usable" : [
         [
@@ -21807,7 +21810,7 @@
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 65,
+          "total" : 50,
           "unit" : "g"
         },
         {
@@ -22665,10 +22668,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0.23000000000000001,
+          "cost_eur" : 0.17999999999999999,
           "food_code" : 7210,
           "name" : "Pain de mie brioché  préemballé",
-          "quantity" : 65,
+          "quantity" : 50,
           "unit" : "g",
           "unit_price_eur" : 3.6099999999999999
         },
@@ -23342,7 +23345,7 @@
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 65,
+          "total" : 50,
           "unit" : "g"
         },
         {
@@ -24150,8 +24153,8 @@
         {
           "bought" : 500,
           "cost" : 1.8049999999999999,
-          "leftover" : 435,
-          "leftover_value" : 1.5703499999999999,
+          "leftover" : 450,
+          "leftover_value" : 1.6245000000000001,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -24588,7 +24591,7 @@
       "summary" : {
         "checkout" : 145.20999999999995,
         "kept" : 9.5993499999999994,
-        "wasted" : 14.95533
+        "wasted" : 15.00948
       },
       "usable" : [
         [
