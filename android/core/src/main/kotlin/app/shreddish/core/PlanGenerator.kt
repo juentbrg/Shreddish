@@ -339,7 +339,11 @@ class PlanGenerator(private val client: AIClient) {
                 val avoid = days.filter { it.dayOffset != day.dayOffset }.flatMap { it.meals }.map { it.name }
                 val feedback = buildList {
                     allRepeats.filter { it.dayOffset == day.dayOffset }.forEach { add(PromptBuilder.varietyFeedback(it, days, variety, guide)) }
-                    add(PromptBuilder.offTargetFeedback(Totals.planned(day.meals), targets, PortionAdjuster.hasElasticStarch(day.meals, ctx.resolver)))
+                    val totals = Totals.planned(day.meals)
+                    add(PromptBuilder.offTargetFeedback(totals, targets, PortionAdjuster.hasElasticStarch(day.meals, ctx.resolver)))
+                    // Spec 033 (2026-12-16) : protéines en trop expliquées, variété de la période rappelée.
+                    PromptBuilder.proteinExcessFeedback(ProteinLoad.of(day.meals, ctx.resolver), totals, targets)?.let(::add)
+                    PromptBuilder.dayVarietyFeedback(days, day.dayOffset, variety)?.let(::add)
                 }
                 async { attempt { requestDay(ctx, day.dayOffset, avoid, costLimit = dayLimit, correction = feedback.joinToString(" ")).sanitized } }
             }
@@ -355,22 +359,29 @@ class PlanGenerator(private val client: AIClient) {
         val dayCandidates = dayDrafts.mapNotNull { finish(listOf(it), ctx).first.firstOrNull() }
         val mealCandidates = mealDrafts.map { (repeat, draft) -> repeat to finishMeal(draft, repeat.index, days.first { it.dayOffset == repeat.dayOffset }, ctx) }
         var result = days
-        fun accept(trial: List<DayPlanDTO>, index: Int) {
+        fun accept(trial: List<DayPlanDTO>, index: Int, day: Boolean = false) {
             val before = Totals.targetDistance(Totals.planned(result[index].meals), targets)
             val after = Totals.targetDistance(Totals.planned(trial[index].meals), targets)
             val repeatsBefore = VarietyCheck.repeatedMeals(result, variety).size
             val repeatsAfter = VarietyCheck.repeatedMeals(trial, variety).size
             // Santé, puis prix, puis variété (FR-2720) : poisson en conserve en trop retiré quel que soit le prix ; une
             // reprise de variété ne fait ni passer ni monter le ticket au-dessus du plafond.
-            val fixesHealth = VarietyCheck.healthRepeats(trial, variety) < VarietyCheck.healthRepeats(result, variety)
+            val healthAfter = VarietyCheck.healthRepeats(trial, variety)
+            val healthBefore = VarietyCheck.healthRepeats(result, variety)
+            val fixesHealth = healthAfter < healthBefore
             val affordable = fixesHealth || weekCost(trial, ctx) <= maxOf(ctx.constraints.budgetCeilingEur, weekCost(result, ctx) + 0.01)
             val fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15 && affordable
             val fixesTargets = after < before && repeatsAfter <= repeatsBefore
-            if (fixesVariety || fixesTargets) result = trial
+            // Jour régénéré revenu dans la cible (spec 033, 2026-12-16) : nutrition avant variété, une répétition de plus
+            // tolérée, jamais de santé (poisson en conserve).
+            val rescuesDay = day && after < before && repeatsAfter <= repeatsBefore + 1 && healthAfter <= healthBefore &&
+                Totals.needsRegeneration(Totals.planned(result[index].meals), targets) &&
+                !Totals.needsRegeneration(Totals.planned(trial[index].meals), targets)
+            if (fixesVariety || fixesTargets || rescuesDay) result = trial
         }
         for (candidate in dayCandidates.sortedBy { it.dayOffset }) {
             val index = result.indexOfFirst { it.dayOffset == candidate.dayOffset }
-            if (index >= 0) accept(result.toMutableList().also { it[index] = candidate }, index)
+            if (index >= 0) accept(result.toMutableList().also { it[index] = candidate }, index, day = true)
         }
         for ((repeat, meal) in mealCandidates.sortedWith(compareBy({ it.first.dayOffset }, { it.first.index }))) {
             val index = result.indexOfFirst { it.dayOffset == repeat.dayOffset }
