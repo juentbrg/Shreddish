@@ -323,6 +323,14 @@ public enum PromptBuilder {
         (féculents, pain, lait, fromage blanc, œufs, compléments), pas seulement la protéine principale. Glucides : \
         surtout par les féculents (100 g de pâtes, riz ou semoule crus ≈ 70 g de glucides ; 100 g de pommes de \
         terre ≈ 16 g).
+        - Glucides élevés (targets.carbs_g au moins 3,5 fois targets.protein_g, prise de masse surtout) : les \
+        féculents apportent déjà 50 à 100 g de protéines par jour (pâtes, pain, flocons d'avoine ≈ 1 g de protéines \
+        pour 5 g de glucides ; riz, pommes de terre ≈ 1 pour 10 ; légumineuses ≈ 1 pour 2). Le reste : 3 sources \
+        denses par jour au plus (viande, poisson, œufs, fromage blanc, skyr, whey), whey une fois par jour, \
+        fromage blanc ou skyr une fois par jour ; collations glucidiques sans source dense (fruit, pain, compote, \
+        céréales, miel) ; féculents surtout riz, pâtes, semoule, pommes de terre ; légumineuses dans 2 repas de la \
+        période au plus, en accompagnement. Prime sur budget_guide (protéine principale de chaque repas, laitages \
+        aux collations, légumineuses).
         - Valeurs cohérentes : kcal ≈ 4 × protein_g + 4 × carbs_g + 9 × fat_g. L'application recalcule les \
         macros depuis la table Ciqual et ajuste les portions : nomme chaque ingrédient précisément, tel \
         qu'acheté (ex. « Riz basmati cru », « Lentilles vertes sèches », « Thon au naturel en boîte \

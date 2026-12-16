@@ -62,7 +62,35 @@ final class BenchTransport: AITransport, @unchecked Sendable {
             queues[kind, default: []].append(data)
         }
         self.queues = queues
+        for (rank, data) in (queues["DayPlanResponse"] ?? []).enumerated() {
+            if let offset = Self.dayOffset(in: String(bytes: data, encoding: .utf8) ?? "") { arrival[offset] = rank }
+        }
     }
+
+    /// Réponses rejouées sans enregistrement (appels qu'un vrai essai aurait faits en plus).
+    private(set) var missing: [String: Int] = [:]
+
+    /// `day_offset` d'une requête ou d'une réponse « jour » (rejeu dans l'ordre des jours, pas de l'arrivée).
+    static func dayOffset(in text: String) -> Int? {
+        guard let range = text.range(of: #"day_offset\\?"\s*:\s*(\d+)"#, options: .regularExpression) else { return nil }
+        return Int(text[range].filter(\.isNumber))
+    }
+
+    private func next(kind: String, request: String) -> Data? {
+        guard var queue = queues[kind], !queue.isEmpty else { return nil }
+        var index = 0
+        if kind == "DayPlanResponse", let offset = Self.dayOffset(in: request) {
+            guard let found = queue.firstIndex(where: { Self.dayOffset(in: String(bytes: $0, encoding: .utf8) ?? "") == offset })
+            else { return nil }
+            index = found
+        }
+        let data = queue.remove(at: index)
+        queues[kind] = queue
+        return data
+    }
+
+    /// Rang d'arrivée enregistré d'une réponse « jour » : le rejeu la rend dans le même ordre (reprises parallèles).
+    private var arrival: [Int: Int] = [:]
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
@@ -73,7 +101,13 @@ final class BenchTransport: AITransport, @unchecked Sendable {
         if let base {
             (data, response) = try await base.send(request)
         } else {
-            guard let next = lock.withLock({ queues[kind]?.isEmpty == false ? queues[kind]?.removeFirst() : nil }) else {
+            let input = (body?["input"] as? String) ?? ""
+            let arrival = lock.withLock { self.arrival }
+            if kind == "DayPlanResponse", let rank = Self.dayOffset(in: input).flatMap({ arrival[$0] }) {
+                try? await Task.sleep(for: .milliseconds(300 * rank))
+            }
+            guard let next = lock.withLock({ next(kind: kind, request: input) }) else {
+                lock.withLock { missing[kind, default: 0] += 1 }
                 throw URLError(.cannotConnectToHost)
             }
             data = next
@@ -155,6 +189,7 @@ enum StarchBench {
         }
         report["seconds"] = Int(Date().timeIntervalSince(started))
         report["requests"] = transport.kinds
+        if replay != nil { report["missing"] = transport.missing }
         write(report, to: "\(out)/\(bench.id).json")
         if replay == nil { write(transport.records, to: "\(out)/\(bench.id).responses.json") }
         print("BENCH \(bench.id) \(report["error"] ?? "ok") \(transport.kinds)")

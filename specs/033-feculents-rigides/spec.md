@@ -207,3 +207,77 @@ Mesure (banc réel, mode clé, mêmes 6 profils ; écart moyen kcal / P / G / L 
 - Coût : 11 semaines réelles pour cette passe (3 essais intermédiaires de prise de masse avec le prompt corrigé sans
   le poids 3 : 8,6, 5,1 et 5,4 de moyenne ; puis 6 profils et 2 semaines de prise de masse avec la version finale).
 
+## Notes du 2026-12-16 : prise de masse robuste à une composition riche en protéines
+Cause (rejeu sans appel des semaines enregistrées ; transport du banc corrigé : réponses « jour » rendues par
+`day_offset` et dans l'ordre d'arrivée enregistré, sinon les rapprochements Ciqual du second appel groupé se mélangent) :
+- Semaine 2 (P 18,8 / G 17,9, pire jour 29) : jours 1, 4 et 6 déjà régénérés (glucides à plus de 25 %) ; les reprises
+  étaient bonnes (protéines 125 à 129 g, glucides 513 à 528 g) mais celles des jours 1 et 4 écartées : chacune ajoutait
+  une répétition (bœuf + pâtes une 3e fois, poulet au-delà du plafond), et une reprise de cible ne devait ajouter aucune
+  répétition. L'IA ne connaissait pas les compositions des autres jours.
+- Jours 0, 2, 3 et 5 (protéines + 16 à + 21 %, glucides - 14 à - 18 %) jamais régénérés : pas de seuil haut sur les
+  protéines. Composition en cause : féculents porteurs de protéines (59 à 74 g par jour : flocons, pâtes et pain
+  complets, lentilles) et 5 sources denses par jour (fromage blanc 3 fois, whey 2 fois, viande) ; le levier protéines
+  au plancher (viande à 60 g) ne pouvait plus rien retirer sans couper les féculents.
+
+Correctifs (iOS, Android, prompt serveur régénéré) :
+- Prompt `system` : règle « glucides élevés » (targets.carbs_g au moins 3,5 fois targets.protein_g : seule la prise de
+  masse du banc, 4,4 ; budget serré 3,4 non concerné) : protéines déjà apportées par les féculents chiffrées, 3 sources
+  denses par jour au plus, whey et fromage blanc ou skyr une fois par jour chacun, collations glucidiques, féculents
+  surtout riz, pâtes, semoule, pommes de terre, légumineuses dans 2 repas de la période au plus ; prime sur les consignes
+  de budget_guide sur la protéine de chaque repas, les laitages aux collations et les légumineuses. Aucune clé
+  d'entrée ni champ de réponse nouveau.
+- Régénération (spec 010, FR-1005) : jour aux protéines au-dessus de 120 % de la cible après ajustement = hors cible
+  (`Totals.proteinExcessRatio`). Toujours une seule régénération par jour, en parallèle, sans appel de plus que ceux des
+  jours concernés.
+- Retour chiffré (`previous_attempt_feedback`) : au-delà de 110 % de protéines, d'où elles viennent (`ProteinLoad` :
+  protéines des féculents, 4 sources denses les plus chargées avec repas et grammes, légumineuses à remplacer par riz,
+  pâtes, semoule ou pommes de terre, glucides manquants) ; pour tout jour régénéré, compositions et protéines principales
+  déjà au maximum sur les autres jours (`PromptBuilder.dayVarietyFeedback`).
+- Acceptation : un jour régénéré qui ne serait plus à régénérer et se rapproche des cibles est gardé même avec une
+  répétition de plus (nutrition avant variété), jamais avec du poisson en conserve en trop. Sinon règle inchangée.
+- Cas partagés : `shared/fixtures/protein_excess_cases.json` (seuil 120 %, retour chiffré exact, rappel de variété),
+  joués par `ProteinExcessTests` (iOS) et `ProteinExcessCasesTest` (Android). Goldens inchangés (aucun cas au-delà
+  de 120 %), `backend/prompts/system.txt` régénéré.
+
+Variantes écartées (rejeu des semaines « finales » 1 à 3, même code sinon) :
+- Plancher du levier protéines abaissé quand les protéines dépassent la cible de plus de 10 % : 0,4 → semaine 2
+  P 14,3 / G 16,4, pire jour 23,8 ; 0,3 → P 12,1 / G 15,3, pire 20,6 ; semaine 1 6,42 → 4,48. Mais viande à 30-45 g
+  par repas pour une prise de masse (60 g au plancher actuel) : portions absurdes, et la semaine 2 reste hors critères.
+- Seuil de régénération à 115 % : + 1 jour régénéré en semaine 1, + 4 en semaine 2 (contre 0 et + 1 à 120 %) ; sur la
+  2e semaine exploratoire, P 7,4 / G 7,0 à 115 % contre 9,0 / 10,4 à 120 % : gain réel mais 2 appels de plus, pour une
+  semaine déjà dans les critères. 120 % rejoint le critère « pire jour ≤ 20 % ».
+- Sans l'acceptation assouplie (règle seule de variété), semaine 2 rejouée inchangée (18,8 / 17,9 / pire 29,4) ;
+  avec : P 10,9 / G 11,4 / pire 21,4 (le jour 3, désormais régénéré, n'a pas de réponse enregistrée : jour gardé tel
+  quel dans le rejeu).
+
+Mesure (banc réel, mode clé, 11 semaines au total pour cette passe dont 2 exploratoires ; écarts moyens kcal / P / G / L
+en %, moyenne des 4, pire jour) :
+
+| Semaine | Avant (1a39f9a) | Maintenant |
+|---|---|---|
+| prise de masse 1 | 1,2 / 11,2 / 12,2 / 1,0 = 6,42 (15,9) | 0,6 / 1,7 / 4,9 / 1,8 = 2,25 (9,6) |
+| prise de masse 2 | 3,8 / 18,8 / 17,9 / 4,3 = 11,22 (29,4) | 0,5 / 4,0 / 6,2 / 1,3 = 2,97 (7,4) |
+| prise de masse 3 | 0,8 / 4,1 / 8,7 / 2,0 = 3,91 (10,5) | 1,0 / 1,7 / 4,9 / 0,8 = 2,07 (6,9) |
+| prise de masse 4 | | 1,5 / 4,7 / 6,6 / 3,3 = 4,02 (9,2) |
+| sèche homme | 2,36 (6,9) | 2,66 (7,8) |
+| maintien femme | 2,64 (7,3) | 2,83 (6,8) |
+| foyer de 2 | 2,89 (7,4) | 2,75 (7,3) |
+| budget serré | 3,50 (13,0) | 2,51 (6,6) |
+| batch cooking | 2,79 (8,3) | 3,04 (7,8) |
+| 6 profils (1re semaine) | 3,43 | 2,67 |
+
+- Semaines exploratoires (prise de masse, avant la version finale) : règle de prompt moins directive et seuil 115 % :
+  3,55 (pire 14,3, 2 jours régénérés, gardés) ; règle finale et seuil 115 % : 4,26 (pire 11,1, 2 jours régénérés, gardés).
+- Composition proposée par l'IA (prise de masse, version finale) : fromage blanc ou skyr 0 à 7 fois par semaine (14 à
+  21 avant), whey 7 (7 à 14), légumineuses 0 (0 à 3). Protéines déclarées encore 132 à 171 g : l'IA garde un excès
+  déclaré, mais porté par des sources que le solveur ajuste.
+- Acquis : 0 riz sous 40 g cru (min 40, médiane 160 g sur 44 repas), pain en unités entières (53/53 lignes), aucun pain
+  orphelin sans astuce (7 sans compter l'astuce), aucun jour sans féculent souple, whey toujours à 15 ou 30 g.
+- Appels par semaine (avant → maintenant) : prise de masse 3,3 → 6,5, autres profils 6,6 → 6,4 ; sur 4 prises de masse
+  et 5 autres profils, 5,15 → 6,44 (+ 1,3). Le seuil des protéines n'a déclenché aucune régénération dans les 9
+  semaines finales (2 par semaine exploratoire) ; la hausse vient des remplacements de variété des prises de masse (0, 0
+  et 0 repas avant ; 3, 1, 4 et 6 maintenant) : moins de sources de protéines par jour, l'IA concentre les déjeuners et
+  dîners sur poulet et dinde (6 à 8 repas de poulet sur 14). Piste non mesurée : borner la préséance de la règle
+  « glucides élevés » sur budget_guide aux trois consignes citées en rappelant que main_protein_max_meals et la variété
+  restent dues. Durée d'une semaine : 21 à 36 s avant, 31 à 41 s maintenant (prise de masse).
+

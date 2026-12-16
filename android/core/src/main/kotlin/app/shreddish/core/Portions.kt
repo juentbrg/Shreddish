@@ -68,9 +68,17 @@ object Totals {
 
     fun isOffTarget(deviation: Double) = abs(deviation) > OFF_TARGET_THRESHOLD + 1e-9
 
+    /** Protéines au-delà de cette part de la cible après ajustement : jour régénéré (spec 033, notes du 2026-12-16). */
+    const val PROTEIN_EXCESS_RATIO = 1.2
+
+    /**
+     * Jour à régénérer après ajustement (spec 010) : kcal à plus de 10 %, protéines sous 90 % ou au-dessus de 120 %
+     * (spec 033 : excès porté par la composition), ou glucides ou lipides à plus de 25 %.
+     */
     fun needsRegeneration(totals: MacroTotals, targets: MacroTotals): Boolean {
         fun far(value: Double, target: Double) = target > 0 && abs(value - target) / target > 0.25
         return isOffTarget(deviation(totals, targets.kcal)) || totals.proteinG < 0.9 * targets.proteinG ||
+            (targets.proteinG > 0 && totals.proteinG > PROTEIN_EXCESS_RATIO * targets.proteinG) ||
             far(totals.carbsG, targets.carbsG) || far(totals.fatG, targets.fatG)
     }
 
@@ -150,7 +158,7 @@ object PortionAdjuster {
     }
 
     /** Rigide posé par le solveur : riz et pain en g (pièces déjà ramenées en g par `RigidStarch.snap`). */
-    private fun isPlaced(ingredient: IngredientDTO) = ingredient.measureUnit != MeasureUnit.PIECE && RigidStarch.isRigid(ingredient)
+    internal fun isPlaced(ingredient: IngredientDTO) = ingredient.measureUnit != MeasureUnit.PIECE && RigidStarch.isRigid(ingredient)
 
     private fun placeRigid(factor: Double, meal: MealDTO, resolver: NutritionResolver): MealDTO {
         if (parts(meal, resolver) == null || meal.ingredients.none(::isPlaced)) return meal
@@ -182,7 +190,7 @@ object PortionAdjuster {
     }
 
     /** Taille de dose d'un complément à macros posé par demi-dose ; null pour tout autre ingrédient. */
-    private fun servingG(ingredient: IngredientDTO, resolver: NutritionResolver): Double? {
+    internal fun servingG(ingredient: IngredientDTO, resolver: NutritionResolver): Double? {
         if (ingredient.measureUnit != MeasureUnit.G) return null
         val supplement = resolver.supplement(ingredient.name) ?: return null
         val serving = supplement.servingG ?: return null
@@ -217,7 +225,7 @@ object PortionAdjuster {
     }
 
     /** Élastique : ni pièce, ni complément, ni fruit ou légume par moitié, ni féculent rigide. */
-    private fun adjustable(ingredient: IngredientDTO, resolver: NutritionResolver) =
+    internal fun adjustable(ingredient: IngredientDTO, resolver: NutritionResolver) =
         ingredient.measureUnit != MeasureUnit.PIECE && resolver.supplement(ingredient.name) == null && !WholeProduce.isWhole(ingredient) &&
             !RigidStarch.isRigid(ingredient)
 

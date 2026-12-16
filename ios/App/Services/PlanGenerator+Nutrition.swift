@@ -78,7 +78,12 @@ extension PlanGenerator {
                 var feedback = allRepeats.filter { $0.dayOffset == day.dayOffset }
                     .map { PromptBuilder.varietyFeedback($0, days: days, variety: variety, guide: guide) }
                 let starch = PortionAdjuster.hasElasticStarch(day.meals, resolver: ctx.resolver) // Spec 033.
-                feedback.append(PromptBuilder.offTargetFeedback(totals: Totals.planned(day.meals), targets: targets, elasticStarch: starch))
+                let totals = Totals.planned(day.meals)
+                feedback.append(PromptBuilder.offTargetFeedback(totals: totals, targets: targets, elasticStarch: starch))
+                // Spec 033 (2026-12-16) : protéines en trop expliquées, variété de la période rappelée.
+                let load = ProteinLoad.of(day.meals, resolver: ctx.resolver)
+                feedback += [PromptBuilder.proteinExcessFeedback(load, totals: totals, targets: targets),
+                             PromptBuilder.dayVarietyFeedback(days, dayOffset: day.dayOffset, variety: variety)].compactMap(\.self)
                 let correction = feedback.joined(separator: " ")
                 group.addTask {
                     guard let result = try? await self.requestDay(
@@ -117,26 +122,33 @@ extension PlanGenerator {
             return (duplicate, finishMeal(draft, at: duplicate.index, in: day, ctx: ctx))
         }
         var result = days
-        func accept(_ trial: [DayPlanDTO], at index: Int) {
+        func accept(_ trial: [DayPlanDTO], at index: Int, day: Bool = false) {
             let before = Totals.targetDistance(Totals.planned(result[index].meals), targets: targets)
             let after = Totals.targetDistance(Totals.planned(trial[index].meals), targets: targets)
             let repeatsBefore = VarietyCheck.repeatedMeals(result, variety: variety).count
             let repeatsAfter = VarietyCheck.repeatedMeals(trial, variety: variety).count
             // Santé, puis prix, puis variété (FR-2720) : poisson en conserve en trop retiré quel que soit le prix ; une
             // reprise de variété ne fait ni passer ni monter le ticket au-dessus du plafond.
-            let fixesHealth = VarietyCheck.healthRepeats(trial, variety: variety) < VarietyCheck.healthRepeats(result, variety: variety)
+            let healthAfter = VarietyCheck.healthRepeats(trial, variety: variety)
+            let healthBefore = VarietyCheck.healthRepeats(result, variety: variety)
+            let fixesHealth = healthAfter < healthBefore
             let costAfter = Self.weekCost(of: trial, ctx: ctx)
             let affordable = fixesHealth
                 || costAfter <= max(ctx.constraints.budgetCeilingEur, Self.weekCost(of: result, ctx: ctx) + 0.01)
             let fixesVariety = repeatsAfter < repeatsBefore && after <= before + 0.15 && affordable
             let fixesTargets = after < before && repeatsAfter <= repeatsBefore
-            if fixesVariety || fixesTargets { result = trial }
+            // Jour régénéré revenu dans la cible (spec 033, 2026-12-16) : nutrition avant variété, une répétition de
+            // plus tolérée, jamais de santé (poisson en conserve).
+            let rescuesDay = day && after < before && repeatsAfter <= repeatsBefore + 1 && healthAfter <= healthBefore
+                && Totals.needsRegeneration(Totals.planned(result[index].meals), targets: targets)
+                && !Totals.needsRegeneration(Totals.planned(trial[index].meals), targets: targets)
+            if fixesVariety || fixesTargets || rescuesDay { result = trial }
         }
         for (offset, candidate) in dayCandidates.sorted(by: { $0.key < $1.key }) {
             guard let index = result.firstIndex(where: { $0.dayOffset == offset }) else { continue }
             var trial = result
             trial[index] = candidate
-            accept(trial, at: index)
+            accept(trial, at: index, day: true)
         }
         for (duplicate, meal) in mealCandidates.sorted(by: { ($0.0.dayOffset, $0.0.index) < ($1.0.dayOffset, $1.0.index) }) {
             guard let index = result.firstIndex(where: { $0.dayOffset == duplicate.dayOffset }) else { continue }
