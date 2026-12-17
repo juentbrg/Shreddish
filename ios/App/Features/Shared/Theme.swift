@@ -173,12 +173,13 @@ struct ReadableMargins: ViewModifier {
 
 /// Titre de section dans un écran défilant.
 struct SectionTitle: View {
-    let title: String
+    /// Clé traduite : une `String` passée à `Text` s'affichait telle quelle (« Au menu » en allemand).
+    let title: LocalizedStringKey
     var trailing: String?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(Theme.display(20, .bold, relativeTo: .title3))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -364,29 +365,56 @@ struct ThemedSection<Content: View>: View {
     }
 }
 
-/// Fermeture d'une feuille de saisie à deux boutons : croix (iOS 26), la place reste au titre même long (« Régénérer la
-/// journée », « Nouvelle personne »). Libellé « Annuler » gardé pour VoiceOver et les tests.
+/// Barre des feuilles, règle unique (QA 2026-12-14) : « Annuler » (saisie) ou « Fermer » (consultation) en texte à
+/// gauche, titre centré (`sheetTitle`, réduit plutôt que coupé), action en texte à droite (`SheetConfirmLabel`).
 struct SheetCancelButton: View {
+    var title: LocalizedStringKey = "Annuler"
     let action: () -> Void
 
     var body: some View {
-        Button(role: .cancel, action: action) {
-            Label("Annuler", systemImage: "xmark")
-                .labelStyle(.iconOnly)
-        }
+        Button(title, role: .cancel, action: action)
     }
 }
 
-/// Validation d'une feuille de saisie : coche couleur de l'app (grise si désactivée) ; libellé lu par VoiceOver.
+/// Validation d'une feuille de saisie : texte en gras couleur de l'app (gris si désactivé).
 struct SheetConfirmLabel: View {
     let title: LocalizedStringKey
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Label(title, systemImage: "checkmark")
-            .labelStyle(.iconOnly)
-            .fontWeight(.bold)
+        Text(title)
+            .fontWeight(.semibold)
             .foregroundStyle(isEnabled ? Theme.accent : Theme.muted)
+    }
+}
+
+extension View {
+    /// Titre d'une feuille entre deux boutons texte : une ligne, réduite si besoin (« Ajouter au stock » entier).
+    func sheetTitle(_ title: LocalizedStringKey) -> some View {
+        navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
+    }
+
+    /// Texte déjà traduit (variable). Moins prioritaire qu'une clé : un littéral passe par le catalogue (QA 2026-12-14,
+    /// titres de feuille restés en français en allemand).
+    @_disfavoredOverload
+    func sheetTitle(_ title: String) -> some View {
+        navigationTitle(title).toolbar { SheetTitle(text: Text(title)) }
+    }
+}
+
+private struct SheetTitle: ToolbarContent {
+    let text: Text
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            // Deux lignes au plus, réduit ensuite : jamais coupé (« Zum Vorrat hinzufügen » entre deux boutons texte).
+            text
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
@@ -404,11 +432,60 @@ struct EmptyLabel: View {
     }
 }
 
+/// Choix en segments quand tous les libellés tiennent en entier, sinon menu : jamais de segment tronqué
+/// (« Abwechs… » en allemand, filtres en anglais, grande police). Tailles d'accessibilité : menu, car le contrôle
+/// segmenté ne grossit pas avec Dynamic Type.
+struct FittingPicker<Selection: Hashable, Content: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Selection
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            menu
+        } else {
+            ViewThatFits(in: .horizontal) {
+                Picker(title, selection: $selection, content: content)
+                    .pickerStyle(.segmented)
+                menu
+            }
+        }
+    }
+
+    private var menu: some View {
+        Picker(title, selection: $selection, content: content)
+            .pickerStyle(.menu)
+            .tint(Theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Compteur : libellé à côté des boutons s'il tient sur une ligne, sinon au-dessus d'eux (très grande taille),
+/// jamais un mot coupé (« préparatio/n »).
+struct FittingStepper<Value: Strideable>: View {
+    let label: Text
+    @Binding var value: Value
+    let range: ClosedRange<Value>
+    var step: Value.Stride = 1
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Stepper(value: $value, in: range, step: step) { label.fixedSize() }
+            VStack(alignment: .leading, spacing: 6) {
+                label.accessibilityHidden(true)
+                Stepper(value: $value, in: range, step: step) { label }
+                    .labelsHidden()
+            }
+        }
+    }
+}
+
 /// État vide aux couleurs du thème (contraste AA, contrairement au gris système de ContentUnavailableView).
 struct EmptyState: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
-    let message: String
+    let message: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 10) {
@@ -416,7 +493,7 @@ struct EmptyState: View {
                 .font(.system(size: 44))
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(Theme.display(22, .bold, relativeTo: .title2))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)

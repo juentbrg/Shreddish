@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ (spec 030, spec 032 S-12). Sauvegarde cloud désactivée (allowBackup="false") ; le transfert d'appareil à
+  appareil l'ignore : jeton d'installation (préférences backend, chiffré par une clé Keystore non transférable) et
+  identifiant d'achat (préférences subscription) n'en font jamais partie, une installation = un appareil.
+  Exclusions seulement (un include ferait de la liste une liste blanche).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="backend.xml" />
+        <exclude domain="sharedpref" path="subscription.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="backend.xml" />
+        <exclude domain="sharedpref" path="subscription.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -30,6 +30,7 @@ data class PreferencesEntity(
     @PrimaryKey val id: Int = 1,
     val mealsPerDay: Int = 4,
     val maxPrepMinutes: Int = 20,
+    /** Budget de la semaine pour une portion (2026-12-15) ; valeur des anciennes versions lue telle quelle, par portion. */
     val weeklyBudget: Double = 60.0,
     val tolerance: Double = 0.10,
     val excludedFoodsJson: String = "[]",
@@ -86,8 +87,8 @@ data class PreferencesEntity(
 
     val availability get() = IngredientAvailability.entries.firstOrNull { it.name.lowercase() == availabilityRaw } ?: IngredientAvailability.EVERYWHERE
 
-    /** Plafond : budget × (1 + tolérance). */
-    val budgetCeiling get() = weeklyBudget * (1 + tolerance)
+    /** Plafond hebdo d'une portion : budget saisi × (1 + tolérance), montré dans le réglage (2026-12-15). */
+    val budgetCeilingPerPortion get() = weeklyBudget * (1 + tolerance)
 
     private fun list(json: String) = runCatching { storeJson.decodeFromString(ListSerializer(String.serializer()), json) }.getOrDefault(emptyList())
 

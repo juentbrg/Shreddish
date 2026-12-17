@@ -10,17 +10,19 @@ struct MacroSettingsView: View {
     var body: some View {
         Form {
             if let profile = profiles.first {
+                let budgetProtein = profile.budgetProteinPerKg(clock: model.clock)
                 if let targets = profile.targets(clock: model.clock) {
                     Section {
                         PageHero(
                             symbol: "chart.pie.fill", tint: Theme.protein.ink,
                             title: String(localized: "\(Format.kcal(Double(targets.targetKcal))) par jour"),
-                            message: "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g · "
-                                + String(localized: "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.")
+                            message: Format.macros(
+                                protein: Format.grams(Double(targets.proteinG)), carbs: Format.grams(Double(targets.carbsG)),
+                                fat: Format.grams(Double(targets.fatG))
+                            ) + " · " + Self.origin(profile, budgetAdjusted: budgetProtein != nil)
                         )
                     }
                 }
-                let budgetProtein = profile.budgetProteinPerKg(clock: model.clock)
                 overrideSection(
                     title: "Protéines", unit: "g/kg",
                     value: Binding(get: { profile.proteinPerKg }, set: { profile.proteinPerKg = $0 }),
@@ -56,6 +58,17 @@ struct MacroSettingsView: View {
         .navigationTitle("Macros")
     }
 
+    /// D'où viennent les valeurs affichées : jamais « par défaut » quand le budget ou un réglage les a changées.
+    private static func origin(_ profile: Profile, budgetAdjusted: Bool) -> String {
+        if profile.proteinPerKg != nil || profile.fatPerKg != nil || profile.calorieAdjustment != nil {
+            return String(localized: "avec tes réglages, modifiables ci-dessous.")
+        }
+        if budgetAdjusted {
+            return String(localized: "calculées pour ton objectif, protéines ajustées à ton budget.")
+        }
+        return String(localized: "valeurs par défaut calculées pour ton objectif, à personnaliser si besoin.")
+    }
+
     /// Protéines (FR-2717) : sèche sous 1,6 g/kg, réduites par le budget, ou réglage manuel au-dessus du budget.
     private func proteinNote(_ profile: Profile, adjusted: Double?) -> LocalizedStringKey? {
         if BudgetProtein.risksMuscleLoss(goal: profile.goal, manualPerKg: profile.proteinPerKg) {
@@ -80,7 +93,7 @@ struct MacroSettingsView: View {
     }
 
     private func overrideSection(
-        title: String, unit: String, value: Binding<Double?>, defaultValue: Double,
+        title: LocalizedStringKey, unit: String, value: Binding<Double?>, defaultValue: Double,
         range: ClosedRange<Double>, step: Double, format: @escaping (Double) -> String,
         adjusted: Double? = nil, note: LocalizedStringKey? = nil
     ) -> some View {
@@ -104,7 +117,9 @@ struct MacroSettingsView: View {
             Text(title)
         } footer: {
             if let note {
-                Text(note).foregroundStyle(adjusted == nil ? Theme.tomato : Theme.muted)
+                Text(note)
+                    .font(Theme.text(.caption))
+                    .foregroundStyle(adjusted == nil ? Theme.tomato : Theme.muted)
             }
         }
     }

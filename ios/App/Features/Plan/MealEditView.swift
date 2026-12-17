@@ -9,6 +9,8 @@ struct MealEditView: View {
     @Environment(\.dismiss) private var dismiss
     @Query var allPreferences: [Preferences]
     let title: String
+    /// « Nom de la recette » pour une recette, « Nom du repas » pour un repas du planning.
+    let namePlaceholder: LocalizedStringKey
     let onSave: (MealDTO) -> Void
 
     @State private var draft: MealDTO
@@ -18,9 +20,13 @@ struct MealEditView: View {
     /// Enregistrement d'un plat qui touche une allergie du foyer : confirmation demandée.
     @State private var confirmAllergy = false
 
-    init(meal: MealDTO, title: String = "Modifier le repas", onSave: @escaping (MealDTO) -> Void) {
+    init(
+        meal: MealDTO, title: String = "Modifier le repas", namePlaceholder: LocalizedStringKey = "Nom du repas",
+        onSave: @escaping (MealDTO) -> Void
+    ) {
         _draft = State(initialValue: meal)
         self.title = title
+        self.namePlaceholder = namePlaceholder
         self.onSave = onSave
     }
 
@@ -40,19 +46,22 @@ struct MealEditView: View {
                     Section { AllergyWarning(conflict: conflict) }
                 }
                 Section {
-                    TextField("Nom du repas", text: $draft.name)
+                    TextField(namePlaceholder, text: $draft.name)
                         .accessibilityIdentifier("editMealName")
                     Picker("Type", selection: $draft.type) {
                         ForEach(MealType.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                    Stepper("\(draft.prepMinutes) min de préparation", value: $draft.prepMinutes, in: 0...180, step: 5)
+                    FittingStepper(
+                        label: Text("\(draft.prepMinutes) min de préparation"), value: $draft.prepMinutes, range: 0...180,
+                        step: 5
+                    )
                 }
                 ingredientsSection
                 stepsSection
                 totalsSection
             }
             .themedList()
-            .navigationTitle(LocalizedStringKey(title))
+            .sheetTitle(LocalizedStringKey(title))
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
@@ -135,7 +144,10 @@ struct MealEditView: View {
         return Section {
             LabeledContent("Calories", value: Format.kcal(meal.kcal))
                 .accessibilityIdentifier("editMealKcal")
-            MacroLine(macros: meal.macros)
+            // Une ligne par macro : jamais les calories répétées sous la ligne « Calories ».
+            LabeledContent("Protéines", value: Format.grams(meal.macros.proteinG))
+            LabeledContent("Glucides", value: Format.grams(meal.macros.carbsG))
+            LabeledContent("Lipides", value: Format.grams(meal.macros.fatG))
             LabeledContent("Coût", value: Format.cost(meal.costEur))
         } header: {
             ListHeader {
@@ -184,12 +196,11 @@ private struct IngredientEditRow: View {
                     .frame(maxWidth: 90)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("quantity-\(ingredient.name)")
-                Picker("Unité", selection: $ingredient.unit) {
+                FittingPicker(title: "Unité", selection: $ingredient.unit) {
                     Text("g").tag(MeasureUnit.g.rawValue)
                     Text("ml").tag(MeasureUnit.ml.rawValue)
                     Text("pièce").tag(MeasureUnit.piece.rawValue)
                 }
-                .pickerStyle(.segmented)
             }
             if ingredient.measureUnit == .piece {
                 HStack {
@@ -242,10 +253,10 @@ struct FoodSearchView: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "ex. riz basmati")
-            .navigationTitle("Aliment")
+            .sheetTitle("Aliment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
             }
         }
     }

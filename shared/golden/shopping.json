@@ -341,11 +341,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.0600000000000001,
+          "cost_eur" : 1.03,
           "from_pantry" : 0,
           "key" : "fromage blanc 0|g",
           "name" : "Fromage blanc 0 %",
-          "total" : 550,
+          "total" : 430,
           "unit" : "g"
         },
         {
@@ -1412,10 +1412,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.40999999999999998,
+          "cost_eur" : 0.25,
           "food_code" : 19644,
           "name" : "Fromage blanc 0%",
-          "quantity" : 200,
+          "quantity" : 120,
           "unit" : "g",
           "unit_price_eur" : 2.0600000000000001
         },
@@ -1457,10 +1457,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.20999999999999999,
+          "cost_eur" : 0.12,
           "food_code" : 19644,
           "name" : "fromage blanc 0",
-          "quantity" : 100,
+          "quantity" : 60,
           "unit" : "ml",
           "unit_price_eur" : 2.0600000000000001
         },
@@ -2087,11 +2087,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.0600000000000001,
+          "cost_eur" : 1.03,
           "from_pantry" : 0,
           "key" : "fromage blanc 0|g",
           "name" : "Fromage blanc 0 %",
-          "total" : 550,
+          "total" : 430,
           "unit" : "g"
         },
         {
@@ -2919,14 +2919,14 @@
           "perishable" : true
         },
         {
-          "bought" : 1000,
-          "cost" : 2.0600000000000001,
-          "leftover" : 450,
-          "leftover_value" : 0.92700000000000005,
+          "bought" : 500,
+          "cost" : 1.03,
+          "leftover" : 70,
+          "leftover_value" : 0.14420000000000002,
           "loose_pieces" : null,
           "packs" : [
             [
-              1000,
+              500,
               1
             ]
           ],
@@ -3684,9 +3684,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 136.65999999999997,
+        "checkout" : 135.63,
         "kept" : 13.7102,
-        "wasted" : 13.3607
+        "wasted" : 12.577899999999998
       },
       "usable" : [
         [
@@ -4100,7 +4100,7 @@
           "from_pantry" : 0,
           "key" : "petit suisse|g",
           "name" : "Petits-suisses",
-          "total" : 30,
+          "total" : 18,
           "unit" : "g"
         },
         {
@@ -4348,12 +4348,12 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0,
+          "cost_eur" : 1.99,
           "from_pantry" : 0,
-          "key" : "pain complet|piece",
+          "key" : "pain complet|g",
           "name" : "Pain complet",
-          "total" : 2,
-          "unit" : "piece"
+          "total" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "boulangerie",
@@ -4500,8 +4500,8 @@
           "cost_eur" : 0,
           "food_code" : 7111,
           "name" : "Pain complet",
-          "quantity" : 2,
-          "unit" : "piece"
+          "quantity" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "surgeles",
@@ -4680,10 +4680,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.11,
+          "cost_eur" : 0.070000000000000034,
           "food_code" : 19663,
           "name" : "Fromage frais type petit suisse  aux fruits",
-          "quantity" : 30,
+          "quantity" : 18,
           "unit" : "g",
           "unit_price_eur" : 3.8199999999999998
         },
@@ -5269,7 +5269,7 @@
         1,
         90,
         90,
-        90,
+        3,
         90,
         90,
         90
@@ -5650,7 +5650,7 @@
           "from_pantry" : 0,
           "key" : "petit suisse|g",
           "name" : "Petits-suisses",
-          "total" : 30,
+          "total" : 18,
           "unit" : "g"
         },
         {
@@ -5898,12 +5898,12 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0,
+          "cost_eur" : 1.99,
           "from_pantry" : 0,
-          "key" : "pain complet|piece",
+          "key" : "pain complet|g",
           "name" : "Pain complet",
-          "total" : 2,
-          "unit" : "piece"
+          "total" : 50,
+          "unit" : "g"
         },
         {
           "aisle" : "boulangerie",
@@ -6409,8 +6409,8 @@
         {
           "bought" : 360,
           "cost" : 1.3752,
-          "leftover" : 330,
-          "leftover_value" : 1.2605999999999999,
+          "leftover" : 342,
+          "leftover_value" : 1.30644,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -6772,15 +6772,18 @@
           "perishable" : false
         },
         {
-          "bought" : 2,
-          "cost" : null,
-          "leftover" : 0,
-          "leftover_value" : 0,
+          "bought" : 500,
+          "cost" : 1.99,
+          "leftover" : 450,
+          "leftover_value" : 1.7909999999999999,
           "loose_pieces" : null,
           "packs" : [
-
+            [
+              500,
+              1
+            ]
           ],
-          "perishable" : false
+          "perishable" : true
         },
         {
           "bought" : 2,
@@ -7030,9 +7033,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 128.49000000000001,
+        "checkout" : 130.48000000000002,
         "kept" : 22.674659999999999,
-        "wasted" : 14.32762
+        "wasted" : 16.164459999999998
       },
       "usable" : [
         [
@@ -7371,7 +7374,7 @@
           "from_pantry" : 0,
           "key" : "fromage blanc 0|g",
           "name" : "Fromage blanc 0 %",
-          "total" : 40,
+          "total" : 25,
           "unit" : "g"
         },
         {
@@ -7547,11 +7550,11 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.8100000000000001,
+          "cost_eur" : 3.6099999999999999,
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 495,
+          "total" : 505,
           "unit" : "g"
         },
         {
@@ -7673,11 +7676,11 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "from_pantry" : 0,
           "key" : "pain (aliment moyen)|g",
           "name" : "Pain (aliment moyen)",
-          "total" : 300,
+          "total" : 320,
           "unit" : "g"
         },
         {
@@ -7773,10 +7776,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "food_code" : 7000,
           "name" : "Pain (aliment moyen)",
-          "quantity" : 300,
+          "quantity" : 320,
           "unit" : "g",
           "unit_price_eur" : 3.7799999999999998
         },
@@ -7974,10 +7977,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0.68999999999999995,
+          "cost_eur" : 0.71999999999999997,
           "food_code" : 7200,
           "name" : "pain de mie",
-          "quantity" : 190,
+          "quantity" : 200,
           "unit" : "g",
           "unit_price_eur" : 3.6099999999999999
         },
@@ -8422,10 +8425,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.080000000000000002,
+          "cost_eur" : 0.050000000000000003,
           "food_code" : 19644,
           "name" : "fromage blanc",
-          "quantity" : 40,
+          "quantity" : 25,
           "unit" : "g",
           "unit_price_eur" : 2.0600000000000001
         },
@@ -8969,7 +8972,7 @@
           "from_pantry" : 0,
           "key" : "fromage blanc 0|g",
           "name" : "Fromage blanc 0 %",
-          "total" : 40,
+          "total" : 25,
           "unit" : "g"
         },
         {
@@ -9145,11 +9148,11 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.8100000000000001,
+          "cost_eur" : 3.6099999999999999,
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 495,
+          "total" : 505,
           "unit" : "g"
         },
         {
@@ -9271,11 +9274,11 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.21,
           "from_pantry" : 0,
           "key" : "pain (aliment moyen)|g",
           "name" : "Pain (aliment moyen)",
-          "total" : 300,
+          "total" : 320,
           "unit" : "g"
         },
         {
@@ -9698,8 +9701,8 @@
         {
           "bought" : 500,
           "cost" : 1.03,
-          "leftover" : 460,
-          "leftover_value" : 0.9476,
+          "leftover" : 475,
+          "leftover_value" : 0.97850000000000004,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -9958,15 +9961,15 @@
           "perishable" : false
         },
         {
-          "bought" : 500,
-          "cost" : 1.8049999999999999,
-          "leftover" : 5,
-          "leftover_value" : 0.01805,
+          "bought" : 1000,
+          "cost" : 3.6099999999999999,
+          "leftover" : 495,
+          "leftover_value" : 1.78695,
           "loose_pieces" : null,
           "packs" : [
             [
               500,
-              1
+              2
             ]
           ],
           "perishable" : true
@@ -10133,7 +10136,7 @@
           "perishable" : false
         },
         {
-          "bought" : 300,
+          "bought" : 320,
           "cost" : null,
           "leftover" : 0,
           "leftover_value" : 0,
@@ -10380,9 +10383,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 141.92000000000004,
+        "checkout" : 143.80000000000004,
         "kept" : 22.255049999999997,
-        "wasted" : 15.060509999999999
+        "wasted" : 16.860310000000002
       },
       "usable" : [
         [
@@ -14379,7 +14382,7 @@
           "from_pantry" : 0,
           "key" : "boeuf hache 5|g",
           "name" : "Steak haché 5 %",
-          "total" : 130,
+          "total" : 135,
           "unit" : "g"
         },
         {
@@ -14420,11 +14423,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.3900000000000001,
+          "cost_eur" : 2.4700000000000002,
           "from_pantry" : 0,
           "key" : "ecrevisse cuite|g",
           "name" : "Écrevisse cuite",
-          "total" : 160,
+          "total" : 165,
           "unit" : "g"
         },
         {
@@ -15636,10 +15639,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.3900000000000001,
+          "cost_eur" : 2.4700000000000002,
           "food_code" : 10031,
           "name" : "Écrevisse  cuite",
-          "quantity" : 160,
+          "quantity" : 165,
           "unit" : "g",
           "unit_price_eur" : 14.94
         },
@@ -15725,10 +15728,10 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 2.5600000000000001,
+          "cost_eur" : 2.6600000000000001,
           "food_code" : 6250,
           "name" : "Steak haché 5%",
-          "quantity" : 130,
+          "quantity" : 135,
           "unit" : "g",
           "unit_price_eur" : 19.719999999999999
         },
@@ -16104,7 +16107,7 @@
           "from_pantry" : 0,
           "key" : "boeuf hache 5|g",
           "name" : "Steak haché 5 %",
-          "total" : 130,
+          "total" : 135,
           "unit" : "g"
         },
         {
@@ -16145,11 +16148,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 2.3900000000000001,
+          "cost_eur" : 2.4700000000000002,
           "from_pantry" : 0,
           "key" : "ecrevisse cuite|g",
           "name" : "Écrevisse cuite",
-          "total" : 160,
+          "total" : 165,
           "unit" : "g"
         },
         {
@@ -16923,8 +16926,8 @@
         {
           "bought" : 250,
           "cost" : 4.9299999999999997,
-          "leftover" : 120,
-          "leftover_value" : 2.3663999999999996,
+          "leftover" : 115,
+          "leftover_value" : 2.2677999999999998,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -16985,7 +16988,7 @@
           "perishable" : true
         },
         {
-          "bought" : 160,
+          "bought" : 165,
           "cost" : null,
           "leftover" : 0,
           "leftover_value" : 0,
@@ -17649,7 +17652,7 @@
             "cost_eur" : 0,
             "food_code" : 6250,
             "name" : "Steak haché 5 %",
-            "quantity" : 120,
+            "quantity" : 115,
             "unit" : "g"
           }
         },
@@ -17798,9 +17801,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 157.79999999999998,
+        "checkout" : 157.88,
         "kept" : 24.516100000000002,
-        "wasted" : 19.263100000000001
+        "wasted" : 19.164500000000004
       },
       "usable" : [
         [
@@ -18083,7 +18086,7 @@
           "from_pantry" : 0,
           "key" : "comte|g",
           "name" : "Comté",
-          "total" : 138,
+          "total" : 145,
           "unit" : "g"
         },
         {
@@ -18272,7 +18275,7 @@
           "from_pantry" : 0,
           "key" : "haricots rouges secs|g",
           "name" : "Haricots rouges secs",
-          "total" : 95,
+          "total" : 110,
           "unit" : "g"
         },
         {
@@ -18290,7 +18293,7 @@
           "from_pantry" : 0,
           "key" : "maquereau|g",
           "name" : "Maquereau en boîte",
-          "total" : 640,
+          "total" : 665,
           "unit" : "g"
         },
         {
@@ -18708,19 +18711,19 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0.34000000000000002,
+          "cost_eur" : 0.39000000000000001,
           "food_code" : 20525,
           "name" : "Haricots rouges secs",
-          "quantity" : 95,
+          "quantity" : 110,
           "unit" : "g",
           "unit_price_eur" : 3.5600000000000001
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.28000000000000003,
+          "cost_eur" : 0.39000000000000001,
           "food_code" : 12110,
           "name" : "Comté",
-          "quantity" : 18,
+          "quantity" : 25,
           "unit" : "ml",
           "unit_price_eur" : 15.529999999999999
         },
@@ -18736,19 +18739,19 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.27000000000000002,
+          "cost_eur" : 0.37,
           "food_code" : 22050,
           "name" : "Oeuf de caille  cru",
-          "quantity" : 18,
+          "quantity" : 25,
           "unit" : "g",
           "unit_price_eur" : 14.94
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.1299999999999999,
+          "cost_eur" : 1.4399999999999999,
           "food_code" : 26096,
           "name" : "Maquereau  filet sauce moutarde",
-          "quantity" : 90,
+          "quantity" : 115,
           "unit" : "g",
           "unit_price_eur" : 12.539999999999999
         },
@@ -19699,7 +19702,7 @@
           "from_pantry" : 0,
           "key" : "comte|g",
           "name" : "Comté",
-          "total" : 138,
+          "total" : 145,
           "unit" : "g"
         },
         {
@@ -19888,7 +19891,7 @@
           "from_pantry" : 0,
           "key" : "haricots rouges secs|g",
           "name" : "Haricots rouges secs",
-          "total" : 95,
+          "total" : 110,
           "unit" : "g"
         },
         {
@@ -19906,7 +19909,7 @@
           "from_pantry" : 0,
           "key" : "maquereau|g",
           "name" : "Maquereau en boîte",
-          "total" : 640,
+          "total" : 665,
           "unit" : "g"
         },
         {
@@ -20452,8 +20455,8 @@
         {
           "bought" : 250,
           "cost" : 3.8824999999999998,
-          "leftover" : 112,
-          "leftover_value" : 1.7393599999999998,
+          "leftover" : 105,
+          "leftover_value" : 1.6306499999999999,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -20722,8 +20725,8 @@
         {
           "bought" : 500,
           "cost" : 1.78,
-          "leftover" : 405,
-          "leftover_value" : 1.4418,
+          "leftover" : 390,
+          "leftover_value" : 1.3884000000000001,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -20750,8 +20753,8 @@
         {
           "bought" : 676,
           "cost" : 8.4770399999999988,
-          "leftover" : 36,
-          "leftover_value" : 0.45143999999999995,
+          "leftover" : 11,
+          "leftover_value" : 0.13794000000000001,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -21169,7 +21172,7 @@
             "cost_eur" : 0,
             "food_code" : 12110,
             "name" : "Comté",
-            "quantity" : 112,
+            "quantity" : 105,
             "unit" : "g"
           }
         },
@@ -21298,8 +21301,8 @@
       ],
       "summary" : {
         "checkout" : 164.82999999999993,
-        "kept" : 23.897629999999999,
-        "wasted" : 14.911
+        "kept" : 23.735520000000001,
+        "wasted" : 14.597500000000002
       },
       "usable" : [
         [
@@ -21668,11 +21671,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 3.4300000000000002,
+          "cost_eur" : 6.8600000000000003,
           "from_pantry" : 0,
           "key" : "tofu|g",
           "name" : "Tofu",
-          "total" : 190,
+          "total" : 235,
           "unit" : "g"
         },
         {
@@ -21807,7 +21810,7 @@
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 65,
+          "total" : 50,
           "unit" : "g"
         },
         {
@@ -22569,7 +22572,7 @@
           "cost_eur" : 0.02,
           "food_code" : 17130,
           "name" : "Huile de colza",
-          "quantity" : 15,
+          "quantity" : 10,
           "unit" : "ml",
           "unit_price_eur" : 1.51
         },
@@ -22638,10 +22641,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 3.2599999999999998,
+          "cost_eur" : 4.0300000000000002,
           "food_code" : 20904,
           "name" : "Tofu ferme",
-          "quantity" : 190,
+          "quantity" : 235,
           "unit" : "ml",
           "unit_price_eur" : 17.149999999999999
         },
@@ -22650,7 +22653,7 @@
           "cost_eur" : 0.02,
           "food_code" : 17130,
           "name" : "Huile de colza",
-          "quantity" : 15,
+          "quantity" : 10,
           "unit" : "ml",
           "unit_price_eur" : 1.51
         },
@@ -22665,10 +22668,10 @@
         },
         {
           "aisle" : "boulangerie",
-          "cost_eur" : 0.23000000000000001,
+          "cost_eur" : 0.17999999999999999,
           "food_code" : 7210,
           "name" : "Pain de mie brioché  préemballé",
-          "quantity" : 65,
+          "quantity" : 50,
           "unit" : "g",
           "unit_price_eur" : 3.6099999999999999
         },
@@ -23203,11 +23206,11 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 3.4300000000000002,
+          "cost_eur" : 6.8600000000000003,
           "from_pantry" : 0,
           "key" : "tofu|g",
           "name" : "Tofu",
-          "total" : 190,
+          "total" : 235,
           "unit" : "g"
         },
         {
@@ -23342,7 +23345,7 @@
           "from_pantry" : 0,
           "key" : "pain de mie|g",
           "name" : "Pain de mie",
-          "total" : 65,
+          "total" : 50,
           "unit" : "g"
         },
         {
@@ -23953,14 +23956,14 @@
           "perishable" : false
         },
         {
-          "bought" : 200,
-          "cost" : 3.4299999999999997,
-          "leftover" : 10,
-          "leftover_value" : 0.17150000000000001,
+          "bought" : 400,
+          "cost" : 6.8599999999999994,
+          "leftover" : 165,
+          "leftover_value" : 2.8297499999999998,
           "loose_pieces" : null,
           "packs" : [
             [
-              200,
+              400,
               1
             ]
           ],
@@ -24150,8 +24153,8 @@
         {
           "bought" : 500,
           "cost" : 1.8049999999999999,
-          "leftover" : 435,
-          "leftover_value" : 1.5703499999999999,
+          "leftover" : 450,
+          "leftover_value" : 1.6245000000000001,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -24524,7 +24527,7 @@
             "cost_eur" : 0,
             "food_code" : 20904,
             "name" : "Tofu",
-            "quantity" : 10,
+            "quantity" : 165,
             "unit" : "g"
           }
         },
@@ -24586,9 +24589,9 @@
         }
       ],
       "summary" : {
-        "checkout" : 145.20999999999995,
+        "checkout" : 148.63999999999993,
         "kept" : 9.5993499999999994,
-        "wasted" : 14.95533
+        "wasted" : 17.667729999999999
       },
       "usable" : [
         [
@@ -24984,7 +24987,7 @@
           "from_pantry" : 0,
           "key" : "yaourt grec|g",
           "name" : "Yaourt grec",
-          "total" : 75,
+          "total" : 80,
           "unit" : "g"
         },
         {
@@ -24993,7 +24996,7 @@
           "from_pantry" : 0,
           "key" : "beurre cacahuete|g",
           "name" : "Beurre de cacahuète",
-          "total" : 275,
+          "total" : 280,
           "unit" : "g"
         },
         {
@@ -25824,10 +25827,10 @@
         },
         {
           "aisle" : "cremerie",
-          "cost_eur" : 0.29999999999999999,
+          "cost_eur" : 0.32000000000000001,
           "food_code" : 19860,
           "name" : "yaourt grec",
-          "quantity" : 75,
+          "quantity" : 80,
           "unit" : "ml",
           "unit_price_eur" : 3.98
         },
@@ -25898,10 +25901,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 1.01,
+          "cost_eur" : 1.0700000000000001,
           "food_code" : 15202,
           "name" : "Beurre de cacahuète",
-          "quantity" : 85,
+          "quantity" : 90,
           "unit" : "g",
           "unit_price_eur" : 11.85
         },
@@ -26690,7 +26693,7 @@
           "from_pantry" : 0,
           "key" : "yaourt grec|g",
           "name" : "Yaourt grec",
-          "total" : 75,
+          "total" : 80,
           "unit" : "g"
         },
         {
@@ -26699,7 +26702,7 @@
           "from_pantry" : 0,
           "key" : "beurre cacahuete|g",
           "name" : "Beurre de cacahuète",
-          "total" : 275,
+          "total" : 280,
           "unit" : "g"
         },
         {
@@ -27531,8 +27534,8 @@
         {
           "bought" : 600,
           "cost" : 2.3879999999999999,
-          "leftover" : 525,
-          "leftover_value" : 2.0895000000000001,
+          "leftover" : 520,
+          "leftover_value" : 2.0695999999999999,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -27545,8 +27548,8 @@
         {
           "bought" : 350,
           "cost" : 4.1475,
-          "leftover" : 75,
-          "leftover_value" : 0.88875000000000004,
+          "leftover" : 70,
+          "leftover_value" : 0.82950000000000002,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -28151,7 +28154,7 @@
             "cost_eur" : 0,
             "food_code" : 19550,
             "name" : "Yaourt grec",
-            "quantity" : 525,
+            "quantity" : 520,
             "unit" : "g"
           }
         },
@@ -28268,8 +28271,8 @@
       ],
       "summary" : {
         "checkout" : 123.68000000000001,
-        "kept" : 17.14282,
-        "wasted" : 9.4806400000000011
+        "kept" : 17.083570000000002,
+        "wasted" : 9.4607400000000013
       },
       "usable" : [
         [
@@ -32179,7 +32182,7 @@
           "from_pantry" : 0,
           "key" : "salade|g",
           "name" : "Salade",
-          "total" : 525,
+          "total" : 530,
           "unit" : "g"
         },
         {
@@ -32993,10 +32996,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.76000000000000001,
+          "cost_eur" : 0.80000000000000004,
           "food_code" : 26257,
           "name" : "Salade de carottes râpées  avec sauce",
-          "quantity" : 95,
+          "quantity" : 100,
           "unit" : "g",
           "unit_price_eur" : 8
         },
@@ -33834,10 +33837,10 @@
         {
           "aisle" : "fruits_legumes",
           "cost_eur" : 4.7999999999999998,
-          "from_pantry" : 75,
+          "from_pantry" : 70,
           "key" : "salade|g",
           "name" : "Salade",
-          "total" : 450,
+          "total" : 460,
           "unit" : "g"
         },
         {
@@ -34576,8 +34579,8 @@
         {
           "bought" : 600,
           "cost" : 4.7999999999999998,
-          "leftover" : 150,
-          "leftover_value" : 1.2,
+          "leftover" : 140,
+          "leftover_value" : 1.1200000000000001,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -35395,7 +35398,7 @@
           "cost_eur" : 0,
           "food_code" : 8406,
           "name" : "Salade",
-          "quantity" : 75,
+          "quantity" : 70,
           "unit" : "g"
         },
         {
@@ -35563,7 +35566,7 @@
       "summary" : {
         "checkout" : 142.32999999999998,
         "kept" : 12.270200000000003,
-        "wasted" : 19.113810000000001
+        "wasted" : 19.033810000000003
       },
       "usable" : [
         [

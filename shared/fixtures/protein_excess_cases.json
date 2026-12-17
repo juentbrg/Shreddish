@@ -1,0 +1,547 @@
+{
+ "_comment": "Spec 033 (notes du 2026-12-16) : jour aux protéines en trop régénéré au-delà de 120 % de la cible, retour chiffré (sources des protéines, légumineuses, glucides manquants) et rappel de la variété des autres jours. Écrit à la main (jour 1 d'une semaine réelle de prise de masse), joué par ProteinExcessTests (iOS) et ProteinExcessCasesTest (Android).",
+ "supplement": {
+  "name": "Whey",
+  "serving_g": 30,
+  "kcal": 118,
+  "protein_g": 24,
+  "carbs_g": 2,
+  "fat_g": 1.5
+ },
+ "targets": {
+  "kcal": 3221,
+  "protein_g": 126,
+  "carbs_g": 553,
+  "fat_g": 56
+ },
+ "regeneration": [
+  {
+   "label": "dans la cible",
+   "totals": {
+    "kcal": 3221,
+    "protein_g": 130,
+    "carbs_g": 540,
+    "fat_g": 56
+   },
+   "expected": false
+  },
+  {
+   "label": "protéines à 120 % pile : gardé",
+   "totals": {
+    "kcal": 3221,
+    "protein_g": 151.2,
+    "carbs_g": 540,
+    "fat_g": 56
+   },
+   "expected": false
+  },
+  {
+   "label": "protéines au-dessus de 120 %",
+   "totals": {
+    "kcal": 3221,
+    "protein_g": 151.5,
+    "carbs_g": 540,
+    "fat_g": 56
+   },
+   "expected": true
+  },
+  {
+   "label": "protéines +16 %, glucides -15 % : gardé",
+   "totals": {
+    "kcal": 3151,
+    "protein_g": 146,
+    "carbs_g": 475,
+    "fat_g": 56
+   },
+   "expected": false
+  },
+  {
+   "label": "protéines sous 90 % (inchangé)",
+   "totals": {
+    "kcal": 3221,
+    "protein_g": 113,
+    "carbs_g": 553,
+    "fat_g": 56
+   },
+   "expected": true
+  },
+  {
+   "label": "glucides à -26 % (inchangé)",
+   "totals": {
+    "kcal": 3221,
+    "protein_g": 126,
+    "carbs_g": 409,
+    "fat_g": 56
+   },
+   "expected": true
+  }
+ ],
+ "day": {
+  "totals": {
+   "kcal": 2983,
+   "protein_g": 163,
+   "carbs_g": 391,
+   "fat_g": 62
+  },
+  "meals": [
+   {
+    "type": "breakfast",
+    "ingredients": [
+     {
+      "name": "Flocons d'avoine",
+      "quantity": 115,
+      "unit": "g",
+      "food_code": 32140
+     },
+     {
+      "name": "Fromage blanc 0 %",
+      "quantity": 150,
+      "unit": "g",
+      "food_code": 19644
+     },
+     {
+      "name": "Pomme",
+      "quantity": 1,
+      "unit": "piece",
+      "food_code": 13039,
+      "piece_g": 150
+     },
+     {
+      "name": "Whey",
+      "quantity": 15,
+      "unit": "g"
+     }
+    ]
+   },
+   {
+    "type": "lunch",
+    "ingredients": [
+     {
+      "name": "Filet de poulet",
+      "quantity": 60,
+      "unit": "g",
+      "food_code": 36017
+     },
+     {
+      "name": "Lentilles vertes sèches",
+      "quantity": 115,
+      "unit": "g",
+      "food_code": 20585
+     },
+     {
+      "name": "Carottes",
+      "quantity": 100,
+      "unit": "g",
+      "food_code": 20009
+     },
+     {
+      "name": "Huile de colza",
+      "quantity": 15,
+      "unit": "g",
+      "food_code": 17130
+     }
+    ]
+   },
+   {
+    "type": "snack",
+    "ingredients": [
+     {
+      "name": "Pain complet",
+      "quantity": 160,
+      "unit": "g",
+      "food_code": 7110
+     },
+     {
+      "name": "Fromage blanc 0 %",
+      "quantity": 90,
+      "unit": "g",
+      "food_code": 19644
+     },
+     {
+      "name": "Banane",
+      "quantity": 1,
+      "unit": "piece",
+      "food_code": 13005,
+      "piece_g": 120
+     }
+    ]
+   },
+   {
+    "type": "dinner",
+    "ingredients": [
+     {
+      "name": "Escalopes de dinde",
+      "quantity": 70,
+      "unit": "g",
+      "food_code": 36304
+     },
+     {
+      "name": "Pommes de terre",
+      "quantity": 460,
+      "unit": "g",
+      "food_code": 4008
+     },
+     {
+      "name": "Mélange de légumes surgelés",
+      "quantity": 280,
+      "unit": "g",
+      "food_code": 20101
+     },
+     {
+      "name": "Huile de colza",
+      "quantity": 15,
+      "unit": "g",
+      "food_code": 17130
+     }
+    ]
+   },
+   {
+    "type": "snack",
+    "ingredients": [
+     {
+      "name": "Fromage blanc 0 %",
+      "quantity": 120,
+      "unit": "g",
+      "food_code": 19644
+     },
+     {
+      "name": "Flocons d'avoine",
+      "quantity": 75,
+      "unit": "g",
+      "food_code": 32140
+     },
+     {
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "piece",
+      "food_code": 13034,
+      "piece_g": 150
+     },
+     {
+      "name": "Whey",
+      "quantity": 15,
+      "unit": "g"
+     }
+    ]
+   }
+  ],
+  "expected_load": {
+   "starch_protein_g": 72,
+   "dense": [
+    {
+     "name": "Fromage blanc 0 %",
+     "meals": 3,
+     "protein_g": 26
+    },
+    {
+     "name": "Whey",
+     "meals": 2,
+     "protein_g": 24
+    },
+    {
+     "name": "Escalopes de dinde",
+     "meals": 1,
+     "protein_g": 17
+    },
+    {
+     "name": "Filet de poulet",
+     "meals": 1,
+     "protein_g": 14
+    }
+   ],
+   "protein_rich_starches": [
+    "Lentilles vertes sèches"
+   ]
+  },
+  "expected_feedback": "Protéines en trop : 163 g pour 126 g, dont 72 g déjà apportés par les féculents. Sources denses : fromage blanc 0 % (3 repas, 26 g), whey (2 repas, 24 g), escalopes de dinde (1 repas, 17 g), filet de poulet (1 repas, 14 g). Garde une seule source dense par déjeuner et dîner ; retire d'abord celles du petit-déjeuner et des collations (fruit, pain, compote, céréales à la place). Remplace lentilles vertes sèches par riz, pâtes, semoule ou pommes de terre. Ajoute 162 g de glucides par des féculents pauvres en protéines (riz, pâtes, semoule, pommes de terre) et des fruits."
+ },
+ "day_in_target": {
+  "totals": {
+   "kcal": 3221,
+   "protein_g": 138,
+   "carbs_g": 540,
+   "fat_g": 56
+  },
+  "_comment": "protéines à moins de 110 % de la cible : pas de retour sur les protéines"
+ },
+ "variety": {
+  "variety": "balanced",
+  "day_offset": 6,
+  "days": [
+   {
+    "day_offset": 0,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Riz basmati cru",
+        "quantity": 100,
+        "unit": "g",
+        "food_code": 9119
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Steak haché 5 %",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 6250
+       },
+       {
+        "name": "Pâtes complètes crues",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9810
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 1,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Riz basmati cru",
+        "quantity": 100,
+        "unit": "g",
+        "food_code": 9119
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Escalopes de dinde",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36304
+       },
+       {
+        "name": "Pommes de terre",
+        "quantity": 400,
+        "unit": "g",
+        "food_code": 4008
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 2,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Pâtes complètes crues",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9810
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Steak haché 5 %",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 6250
+       },
+       {
+        "name": "Pâtes complètes crues",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9810
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 3,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Pommes de terre",
+        "quantity": 400,
+        "unit": "g",
+        "food_code": 4008
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Escalopes de dinde",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36304
+       },
+       {
+        "name": "Riz basmati cru",
+        "quantity": 100,
+        "unit": "g",
+        "food_code": 9119
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 4,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Semoule de blé crue",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9610
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Escalopes de dinde",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36304
+       },
+       {
+        "name": "Pâtes complètes crues",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9810
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 5,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Escalopes de dinde",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36304
+       },
+       {
+        "name": "Semoule de blé crue",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9610
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Steak haché 5 %",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 6250
+       },
+       {
+        "name": "Riz basmati cru",
+        "quantity": 100,
+        "unit": "g",
+        "food_code": 9119
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "day_offset": 6,
+    "meals": [
+     {
+      "type": "lunch",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Riz basmati cru",
+        "quantity": 100,
+        "unit": "g",
+        "food_code": 9119
+       }
+      ]
+     },
+     {
+      "type": "dinner",
+      "ingredients": [
+       {
+        "name": "Filet de poulet",
+        "quantity": 150,
+        "unit": "g",
+        "food_code": 36017
+       },
+       {
+        "name": "Pâtes complètes crues",
+        "quantity": 120,
+        "unit": "g",
+        "food_code": 9810
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "expected": "Variété (autres jours de la période) : compositions déjà 2 fois, à éviter : boeuf + pate, poulet + riz ; protéines principales au maximum, à éviter : poulet ; dans un seul déjeuner ou dîner au plus : dinde."
+ }
+}

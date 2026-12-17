@@ -87,7 +87,7 @@ final class RecipeGenerator {
     }
 
     /// Moment du repas dans l'étiquette d'une boîte : « samedi midi ».
-    private static func mealPart(_ type: MealType) -> String {
+    static func mealPart(_ type: MealType) -> String {
         switch type {
         case .breakfast: String(localized: "matin")
         case .lunch: String(localized: "midi")

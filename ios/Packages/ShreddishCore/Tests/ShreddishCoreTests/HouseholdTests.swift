@@ -66,3 +66,62 @@ struct HouseholdTests {
         #expect(abs(extra - max(0, alone * 3 - bought)) < 0.01)
     }
 }
+
+/// Activité d'un membre sur l'échelle de l'onboarding (QA 2026-12-14).
+struct MemberActivityTests {
+    @Test func rawRoundTripAndLegacy() {
+        let value = MemberActivity(daily: .active, training: TrainingLoad(sessionsPerWeek: 5, minutesPerSession: 45, intensity: .light))
+        #expect(MemberActivity(raw: value.raw) == value)
+        #expect(MemberActivity(raw: "moderate") == nil)
+        let member = HouseholdMember(name: "Léa")
+        member.activityRaw = ActivityLevel.sedentary.rawValue
+        #expect(member.activity == MemberActivity(legacy: .sedentary))
+        member.activity = value
+        #expect(member.activityRaw == value.raw)
+    }
+
+    /// Ancien membre ré-enregistré sans toucher à l'activité : valeur, kcal et portion inchangés.
+    @Test func unchangedLegacyActivityIsKeptExactly() throws {
+        let clock = HouseholdTests.FixedClock()
+        for level in ActivityLevel.allCases {
+            let member = HouseholdMember(name: "Léa")
+            member.sexRaw = Sex.female.rawValue
+            member.birthDate = Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: clock.now)
+            member.heightCm = 165
+            member.weightKg = 60
+            member.goalRaw = Goal.recomp.rawValue
+            member.activityRaw = level.rawValue
+            let before = try #require(member.targets(clock: clock))
+            member.refreshPortion(mainKcal: 2400, clock: clock)
+            let portion = member.portion
+            // Formulaire : activité affichée puis réécrite telle quelle.
+            let shown = try #require(member.activity)
+            member.activity = shown
+            #expect(member.activityRaw == level.rawValue)
+            #expect(member.targets(clock: clock) == before)
+            member.refreshPortion(mainKcal: 2400, clock: clock)
+            #expect(member.portion == portion)
+            // Activité modifiée : nouvelle valeur codée.
+            var changed = shown
+            changed.training.sessionsPerWeek = shown.training.sessionsPerWeek == 0 ? 1 : 0
+            member.activity = changed
+            #expect(member.activityRaw == changed.raw)
+            #expect(MemberActivity.encode(changed, keeping: changed.raw) == changed.raw)
+        }
+    }
+
+    @Test func detailedActivityFeedsTheCalculator() throws {
+        let member = HouseholdMember(name: "Léa")
+        member.sexRaw = Sex.female.rawValue
+        member.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: .now)
+        member.heightCm = 165
+        member.weightKg = 60
+        member.goalRaw = Goal.recomp.rawValue
+        member.activity = MemberActivity(daily: .light, training: TrainingLoad(sessionsPerWeek: 0, minutesPerSession: 60, intensity: .moderate))
+        let calm = try #require(member.profileInput(on: .now, calendar: .current))
+        #expect(calm.dailyActivity == .light)
+        member.activity = MemberActivity(daily: .light, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 90, intensity: .intense))
+        let active = try #require(member.profileInput(on: .now, calendar: .current))
+        #expect(try NutritionCalculator.targets(for: active).targetKcal > NutritionCalculator.targets(for: calm).targetKcal)
+    }
+}

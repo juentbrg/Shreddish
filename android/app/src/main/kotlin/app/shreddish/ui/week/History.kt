@@ -99,7 +99,7 @@ private fun HistoryCard(plan: PlanWithDays, today: LocalDate) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Format.range(plan.plan.startDay, plan.endDay), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+            Text(Format.shortRange(plan.plan.startDay, plan.endDay), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
             if (plan.plan.isCurrent && !plan.endDay.isBefore(today)) {
                 Text(
                     stringResource(if (plan.plan.startDay.isAfter(today)) R.string.a_venir_5ae4 else R.string.en_cours),
@@ -132,8 +132,11 @@ private fun Stat(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 
 /** Planning ouvert depuis l'historique : semaine passée en lecture seule, ou planning en cours. */
 @Composable
-fun HistoryPlanScreen(plan: PlanWithDays, today: LocalDate, busy: Boolean, actions: WeekActions, extras: DayExtras, back: () -> Unit) {
+fun HistoryPlanScreen(
+    plan: PlanWithDays, today: LocalDate, busy: Boolean, warning: String?, actions: WeekActions, extras: DayExtras, back: () -> Unit,
+    tip: @Composable () -> Unit = {},
+) {
     PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false, inline = true) {
-        PlanContent(plan, today, null, busy, actions, extras, null, showHeader = true)
+        PlanContent(plan, today, warning, busy, actions, extras, null, showHeader = true, tip = tip)
     }
 }

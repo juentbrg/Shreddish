@@ -41,6 +41,8 @@
 	<string>Lire ton poids et ta dépense active pour affiner tes cibles, si tu actives Apple Santé.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Enregistrer tes cartes de partage dans Photos, quand tu le demandes.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Ajouter ta liste de courses dans Rappels, quand tu le demandes.</string>
 	<key>ShreddishBackendURL</key>

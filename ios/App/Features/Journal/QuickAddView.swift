@@ -72,10 +72,10 @@ struct QuickAddView: View {
             }
             .themedList()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un aliment")
-            .navigationTitle("Ajouter au journal")
+            .sheetTitle("Ajouter au journal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { dismiss() } }
             }
             .onAppear { suggestions = QuickLog.suggestions(in: context) }
             .onChange(of: query.isEmpty) { _, empty in if !empty { detent = .large } }
@@ -240,7 +240,7 @@ private struct PortionView: View {
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Ajouter") {
                         onAdd(grams, favorite)

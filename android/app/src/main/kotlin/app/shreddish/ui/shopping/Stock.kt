@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,7 @@ fun StockScreen(actions: StockActions, back: () -> Unit) {
     val state by produceState<StockState?>(null, revision) { value = actions.load() }
     var editing by remember { mutableStateOf<StockEntry?>(null) }
     var adding by remember { mutableStateOf(false) }
-    PushedScreen(stringResource(R.string.gerer_mon_stock), back) {
+    PushedScreen(stringResource(R.string.ton_stock), back) {
         val s = state ?: return@PushedScreen
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SummaryCard(s)
@@ -139,7 +140,8 @@ private fun SummaryCard(s: StockState) {
             fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink,
         )
         Text(
-            if (s.entries.size == 1) stringResource(R.string.t_1_article_deja_chez_toi) else stringResource(R.string.articles_deja_chez_toi, s.entries.size),
+            // Pluriel de la langue (« 0 article » au singulier en français).
+            pluralStringResource(R.plurals.android_articles_at_home, s.entries.size, s.entries.size),
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
         )
         Text(stringResource(R.string.deduit_de_la_liste_de_courses_et), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
@@ -178,7 +180,7 @@ private fun StockRow(entry: StockEntry, state: StockState, edit: (() -> Unit)?, 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 52.dp).clickable(enabled = edit != null) { edit?.invoke() }.padding(vertical = 6.dp).testTag("stockRow"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ManualStock.shelfName(entry.ingredient.name, entry.ingredient.aisle), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                Text(app.shreddish.ui.FoodNames.label(ManualStock.shelfName(entry.ingredient.name, entry.ingredient.aisle)), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                 Text(stringResource(if (manual == null) R.string.reste_de_tes_courses else R.string.ajoute_a_la_main), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -239,9 +241,12 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         if (packSize !in sizes(p, on)) packSize = sizes(p, on).last()
     }
     var fill by remember { mutableStateOf(1.0) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val typed = TextNormalizer.basic(query)
     val suggestions = if (typed.isEmpty()) emptyList() else PriceCatalog.shared.productsById.values
-        .map { it to TextNormalizer.basic(it.label) }.filter { it.second.contains(typed) }
+        // Nom français ou nom affiché (traduit) : la recherche marche dans la langue de l'app (iOS `StockView`).
+        .map { it to TextNormalizer.basic(app.shreddish.ui.FoodNames.label(context, it.label)) }
+        .filter { it.second.contains(typed) || TextNormalizer.basic(it.first.label).contains(typed) }
         .sortedWith(compareBy({ if (it.second.startsWith(typed)) 0 else 1 }, { it.second })).take(6).map { it.first }
     fun quantity(p: PurchaseProduct): Double? {
         if (!estimated) return Format.parseInput(exact)?.takeIf { it > 0 }
@@ -252,16 +257,16 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
         onDismissRequest = dismiss,
         title = { Text(stringResource(if (entry == null) R.string.ajouter_au_stock else R.string.corriger_la_quantite)) },
         text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val p = product
                 if (p == null) {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("stockProductField"), placeholder = { Text(stringResource(R.string.riz_lentilles_huile)) }, singleLine = true)
                     suggestions.forEach { candidate ->
-                        Text(candidate.label, Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
+                        Text(app.shreddish.ui.FoodNames.label(candidate.label), Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+                        Text(app.shreddish.ui.FoodNames.label(p.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                         if (entry == null) TextButton(onClick = { product = null; query = "" }) { Text(stringResource(R.string.changer)) }
                     }
                     if (ManualStock.canFreeze(p)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -278,7 +283,7 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                         if (pieceG != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { if (pieces > 1) pieces-- }) { Text("−") }
-                                Text(if (pieces == 1) stringResource(R.string.t_1_piece) else stringResource(R.string.pieces_9703, pieces), color = Theme.palette.ink)
+                                Text(if (pieces == 1) stringResource(R.string.t_1_piece) else pluralStringResource(R.plurals.pieces_9703, pieces, pieces), color = Theme.palette.ink)
                                 TextButton(onClick = { if (pieces < 60) pieces++ }) { Text("+") }
                             }
                             if (p.unit != MeasureUnit.PIECE) Text(stringResource(R.string.environ, quantityText(pieces * pieceG, p.unit)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
@@ -314,7 +319,9 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
 private fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, select: () -> Unit) {
     Text(
         label,
-        modifier.background(if (selected) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(50)).clickable(onClick = select).padding(horizontal = 14.dp, vertical = 8.dp),
+        // Pastille non choisie sur la piste grise des contrôles : distincte du fond du dialogue.
+        modifier.heightIn(min = 36.dp).background(if (selected) Theme.palette.accent else app.shreddish.ui.controlTrack(), RoundedCornerShape(50)).clickable(onClick = select)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         color = if (selected) Theme.palette.onAccent else Theme.palette.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
     )
 }

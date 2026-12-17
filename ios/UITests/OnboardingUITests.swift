@@ -174,7 +174,7 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Étape 1 sur 4"].waitForExistence(timeout: 2))
     }
 
-    /// Spec 017 : écran d'achat en trois niveaux, un seul « J'ai un code » (code promo App Store), aucun code
+    /// Spec 017 : écran d'achat en trois niveaux, un seul « Code promo App Store », aucun code
     /// d'invitation ; conditions et confidentialité en pied.
     func testPaywallSingleCodeEntry() {
         let app = launch()
@@ -224,7 +224,9 @@ final class OnboardingUITests: XCTestCase {
         app.back()
         let summary = app.buttons["item-Whey"]
         XCTAssertTrue(summary.waitForExistence(timeout: 3))
-        XCTAssertTrue(summary.label.contains("Dose de 30 g · 118 kcal · P 24 g · G 2 g · L 2 g"), summary.label)
+        // Espaces insécables entre nombre et unité (français) : comparées comme des espaces.
+        let plain = summary.label.replacingOccurrences(of: "\u{00A0}", with: " ")
+        XCTAssertTrue(plain.contains("Dose de 30 g · 118 kcal · P 24 g · G 2 g · L 2 g"), summary.label)
 
         // Créatine : dose simple, pas de protéines par dose.
         let creatine = app.buttons["suggestion-Créatine"]

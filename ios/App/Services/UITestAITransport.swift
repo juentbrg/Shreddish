@@ -1,6 +1,8 @@
 import Foundation
 import ShreddishCore
 
+// Spec 032 S-11 : jamais compilé en Release.
+#if DEBUG
 /// Réponses IA simulées pour les UI tests (argument `-uitest`), sur le modèle de Nowtick
 /// `UITestSortTransport` : aucun appel réseau, réponses valides construites depuis la requête.
 struct UITestAITransport: AITransport {
@@ -243,3 +245,4 @@ struct UITestAITransport: AITransport {
         var meal: MealDTO
     }
 }
+#endif

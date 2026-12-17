@@ -51,7 +51,10 @@ struct SettingsView: View {
                 eraseButton
                     .cascadeIn(4)
                 Text([
-                    String(localized: "Estimations, pas un avis médical. Tes données restent sur cet iPhone. Seules tes cibles et tes préférences partent à OpenAI."),
+                    String(localized: """
+                        Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si \
+                        elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
+                        """),
                     FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
                 ].joined(separator: " "))
                     .font(Theme.text(.caption))
@@ -143,17 +146,21 @@ struct SettingsView: View {
     }
 
     private func rowLabel<Trailing: View>(
-        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, @ViewBuilder trailing: () -> Trailing
+        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, singleLineTitle: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                // Glyphe contrasté sur toutes les pastilles : crème sur couleur foncée (clair), presque noir sur
+                // couleur claire (sombre, où Theme.ink devient clair et le blanc disparaissait).
+                .foregroundStyle(Theme.onAccent)
                 .frame(width: 32, height: 32)
                 .background(tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: singleLineTitle, vertical: false)
                 if !detail.isEmpty {
                     Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
@@ -166,16 +173,30 @@ struct SettingsView: View {
         .contentShape(Rectangle())
     }
 
+    /// Titre jamais coupé en plein mot (« Erscheinungsb/ild », « Apparenc/e » en grande police) : choix sous le
+    /// titre quand la ligne ne tient pas.
     private var appearanceRow: some View {
-        rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) {
-            Picker("Apparence", selection: $appearance) {
-                ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink, singleLineTitle: true) {
+                appearancePicker
             }
-            .labelsHidden()
-            .tint(Theme.muted)
-            .fixedSize()
+            VStack(alignment: .leading, spacing: 0) {
+                rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) { EmptyView() }
+                appearancePicker
+                    .padding(.leading, 58)
+                    .padding(.bottom, 8)
+            }
         }
         .accessibilityIdentifier("appearancePicker")
+    }
+
+    private var appearancePicker: some View {
+        Picker("Apparence", selection: $appearance) {
+            ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+        }
+        .labelsHidden()
+        .tint(Theme.muted)
+        .fixedSize()
     }
 
     private var eraseButton: some View {
@@ -193,7 +214,11 @@ struct SettingsView: View {
         .confirmationDialog("Supprimer toutes tes données ?", isPresented: $confirmErase, titleVisibility: .visible) {
             Button("Tout supprimer", role: .destructive, action: eraseAll)
         } message: {
-            Text("Irréversible.")
+            // Spec 032 S-10 : ce que l'effacement touche hors de l'appareil.
+            Text("""
+                Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur ; un accès par code \
+                d'invitation prend fin. Ton abonnement à la boutique n'est pas touché.
+                """)
         }
     }
 
@@ -263,6 +288,7 @@ extension SettingsView {
         UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
         ManualStock.clear()
         UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
+        UserDefaults.standard.removeObject(forKey: BudgetNotice.storageKey)
         UserDefaults.standard.removeObject(forKey: Variety.storageKey)
         UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)
         // Actions IA en attente et étapes cochées des séances de batch cooking.
@@ -277,6 +303,18 @@ extension SettingsView {
         model.warningMessage = nil
         model.undoableReplacement = nil
         model.selectedTab = .week
+        // Serveur (spec 032 S-10) : accès par code oublié, transaction à renvoyer, identifiant d'achat renouvelé ;
+        // installation supprimée au mieux (jamais bloquant hors réseau), jeton effacé du trousseau. Abonnement en
+        // cours renvoyé ensuite : nouvelle installation abonnée, pas de refus à la prochaine action IA.
+        model.subscriptions.setServerAccess(until: nil)
+        UserDefaults.standard.removeObject(forKey: EntitlementSync.lastSentKey)
+        UserDefaults.standard.removeObject(forKey: SubscriptionStore.accountTokenKey)
+        let server = model.server
+        let subscriptions = model.subscriptions
+        Task {
+            if let server { await server.eraseInstall() } else { KeychainInstallTokenStore().delete() }
+            await subscriptions.refresh()
+        }
         // Rappels des repas supprimés retirés.
         Task { await model.notifications.reschedule() }
     }

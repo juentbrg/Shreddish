@@ -126,11 +126,11 @@
           <ul class="ticks"><li>{% call icons::icon("check") %}Un repas ne te plaît pas : remplacé en un geste</li><li>{% call icons::icon("check") %}Recettes pas à pas ou batch cooking du week-end</li></ul>
           <ul class="chips" aria-label="Exemples de préférences">
             <li>{% call icons::icon("lock") %}Sans arachides</li>
-            <li>{% call icons::icon("clock") %}30 min max en semaine</li>
-            <li>{% call icons::icon("wallet") %}Budget 70 € par semaine</li>
+            <li>{% call icons::icon("clock") %}30 min max par repas</li>
+            <li>{% call icons::icon("wallet") %}Budget 70 € par semaine et par portion</li>
             <li>{% call icons::icon("users") %}2 adultes</li>
-            <li>{% call icons::icon("carrot") %}Végétarien le lundi</li>
-            <li>{% call icons::icon("chef") %}Batch cooking le dimanche</li>
+            <li>{% call icons::icon("carrot") %}Végétarien</li>
+            <li>{% call icons::icon("chef") %}Batch cooking</li>
           </ul>
         </div>
         <div class="phone reveal ph2" aria-hidden="true">
@@ -165,7 +165,7 @@
           <b class="num">3</b>
           <h3>Tes courses, chiffrées au centime près</h3>
           <p>Une liste par rayon, quantités en paquets entiers, coût estimé de la semaine. Tu coches en magasin, Shreddish garde le reste en stock pour la suite.</p>
-          <ul class="ticks"><li>{% call icons::icon("check") %}Budget suivi avec la marge que tu choisis</li><li>{% call icons::icon("check") %}Achats malins proposés, jamais imposés</li></ul>
+          <ul class="ticks"><li>{% call icons::icon("check") %}Budget par portion, qui suit ton foyer, avec la marge que tu choisis</li><li>{% call icons::icon("check") %}Achats malins proposés, jamais imposés</li></ul>
           <div class="spend">
             <div class="spend-row"><span>Budget de la semaine</span><b>70,00 €</b></div>
             <div class="spend-meter"><i></i><em></em></div>
@@ -211,7 +211,7 @@
       <h2 id="fonctions" class="reveal">Tout ce qu'il faut pour tenir le cap</h2>
       <div class="grid">
         <article class="reveal">{% call icons::icon("target") %}<h3>Macros respectées</h3><p>Chaque jour vérifié contre tes cibles : un repas qui déborde est corrigé avant d'arriver dans ton planning.</p></article>
-        <article class="reveal">{% call icons::icon("cart") %}<h3>Courses chiffrées</h3><p>Paquets entiers, achats malins proposés, budget de la semaine suivi avec une marge que tu choisis.</p></article>
+        <article class="reveal">{% call icons::icon("cart") %}<h3>Courses chiffrées</h3><p>Paquets entiers, achats malins proposés, budget par portion de la semaine suivi pour tout le foyer, avec une marge que tu choisis.</p></article>
         <article class="reveal">{% call icons::icon("chef") %}<h3>Recettes et batch cooking</h3><p>Pas à pas pour chaque plat, ou une séance de cuisine le week-end pour toute la semaine.</p></article>
         <article class="reveal">{% call icons::icon("users") %}<h3>Tout le foyer</h3><p>Portions et courses pour chaque membre du foyer, avec un seul abonnement.</p></article>
         <article class="reveal">{% call icons::icon("trend") %}<h3>Calibré sur tes pesées</h3><p>Tes pesées affinent ta dépense réelle : les cibles s'ajustent quand le corps ne suit pas la théorie.</p></article>
@@ -223,8 +223,8 @@
       <div class="wrap band-in reveal">
         <span class="band-icon">{% call icons::icon("lock") %}</span>
         <div>
-          <h2>Tes données restent sur ton téléphone</h2>
-          <p>Aucun compte, aucune publicité, aucun traceur. Seules tes cibles et tes préférences partent vers l'IA qui compose les menus, avec ton accord. <a href="/confidentialite">Lire la politique de confidentialité</a></p>
+          <h2>Tes données sont sur ton téléphone</h2>
+          <p>Aucun compte, aucune publicité, aucun traceur. Seuls tes cibles, tes préférences, tes repas et ton stock partent vers l'IA qui compose les menus, avec ton accord. <a href="/confidentialite">Lire la politique de confidentialité</a></p>
         </div>
       </div>
     </section>

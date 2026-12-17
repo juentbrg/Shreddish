@@ -40,7 +40,7 @@ struct RecipesView: View {
                 }
             }
             .sheet(isPresented: $creating) {
-                MealEditView(meal: Self.blank, title: "Nouvelle recette") { meal in
+                MealEditView(meal: Self.blank, title: "Nouvelle recette", namePlaceholder: "Nom de la recette") { meal in
                     context.insert(SavedRecipe(meal: meal, savedAt: model.clock.now))
                     try? context.save()
                 }
@@ -66,10 +66,9 @@ struct RecipesView: View {
                     .font(Theme.text(.subheadline))
                     .foregroundStyle(Theme.muted)
                 searchField
-                Picker("Moment du repas", selection: $filter) {
+                FittingPicker(title: "Moment du repas", selection: $filter) {
                     ForEach(RecipeFilter.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
-                .pickerStyle(.segmented)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                     ForEach(filtered) { recipe in
                         NavigationLink {
@@ -139,9 +138,9 @@ enum RecipeFilter: CaseIterable {
     var label: LocalizedStringKey {
         switch self {
         case .all: "Toutes"
-        case .morning: "Matin"
-        case .meals: "Midi, soir"
-        case .snacks: "Collations"
+        case .morning: "Petit-déjeuner"
+        case .meals: "Déjeuner, dîner"
+        case .snacks: "Collation"
         }
     }
 
@@ -170,9 +169,10 @@ struct RecipeCard: View {
     let recipe: SavedRecipe
 
     private var macros: String {
-        [("P", recipe.proteinG), ("G", recipe.carbsG), ("L", recipe.fatG)]
-            .map { "\($0.0) \(Format.number($0.1, digits: 0))" }
-            .joined(separator: " · ")
+        Format.macros(
+            protein: Format.number(recipe.proteinG, digits: 0), carbs: Format.number(recipe.carbsG, digits: 0),
+            fat: Format.number(recipe.fatG, digits: 0)
+        )
     }
 
     var body: some View {
@@ -273,7 +273,7 @@ struct SavedRecipeView: View {
             }
         }
         .sheet(isPresented: $editing) {
-            MealEditView(meal: recipe.dto, title: "Modifier la recette") { meal in
+            MealEditView(meal: recipe.dto, title: "Modifier la recette", namePlaceholder: "Nom de la recette") { meal in
                 recipe.apply(meal)
                 try? context.save()
             }

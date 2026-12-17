@@ -101,8 +101,6 @@ final class AppModel {
     var weekReady = false
     var errorMessage: String?
     var warningMessage: String?
-    /// Courses au-dessus du plafond après la dernière action : « Réduire le coût » proposé (spec 027).
-    var canReduceCost = false
     /// Planning de la dernière action : avertissement et « Réduire le coût » affichés sur lui seul, montré à la fin
     /// d'une génération ; `nil` : action sans planning (avertissement montré partout).
     var warningPlanID: UUID?
@@ -155,18 +153,22 @@ final class AppModel {
     }
 
     static func live(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppModel {
+        // Spec 032 S-11 : `-uitest` sans effet en Release (transport simulé absent du binaire).
+        #if DEBUG
         if arguments.contains("-uitest") {
             AIConsent.defaults = UserDefaults(suiteName: "uitest") ?? .standard
             if !arguments.contains("-uitest-no-consent") { AIConsent.grant() } else { AIConsent.revoke() }
             // Base vide à chaque lancement : réglages de l'appareil (structure, budget, achats malins) remis à zéro.
             DayStructure.store(nil)
             UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
+            UserDefaults.standard.removeObject(forKey: BudgetNotice.storageKey)
             ManualStock.clear()
             let key = arguments.contains("-uitest-no-key") ? nil : "sk-uitest-0000"
             return AppModel(
                 clock: SystemClock(), keyStore: InMemoryKeyStore(key: key), transport: UITestAITransport(), isUITest: true
             )
         }
+        #endif
         LegacyKeychain.deleteStoredKey()
         return AppModel(
             clock: SystemClock(), keyStore: BundledKeyStore(), transport: URLSessionTransport(),
@@ -239,7 +241,6 @@ final class AppModel {
         busyMessage = message
         errorMessage = nil
         warningMessage = nil
-        canReduceCost = false
         alertPlanID = nil
         // Semaine : planning connu une fois enregistré (posé par l'action).
         warningPlanID = queued?.planID
@@ -257,7 +258,6 @@ final class AppModel {
                 try? await Task.sleep(for: .milliseconds(1700))
             }
             warningMessage = Self.describe(warnings)
-            canReduceCost = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
             alertPlanID = Self.alertPlanID(for: warnings, planID: warningPlanID)
             if let context { recipes.fillMissing(in: context) }
             await notifications.reschedule()
@@ -357,28 +357,27 @@ final class AppModel {
         }
     }
 
-    /// Planning à afficher à la fin d'une action : le sien dès qu'une alerte le concerne (budget, allergène, jour
-    /// hors cible…), sinon `nil` et la semaine affichée ne bouge pas (2026-12-08).
+    /// Planning à afficher à la fin d'une action : le sien dès qu'une alerte le concerne (courses au-dessus du
+    /// plafond, allergène, jour hors cible…), sinon `nil` et la semaine affichée ne bouge pas (2026-12-08). Courses
+    /// sous le plafond : information, pas une alerte (2026-12-15).
     static func alertPlanID(for warnings: [ValidationIssue], planID: UUID?) -> UUID? {
-        describe(warnings) == nil ? nil : planID
+        let overCeiling = warnings.contains { if case .weekOverBudget = $0 { true } else { false } }
+        return describe(warnings) == nil && !overCeiling ? nil : planID
     }
 
+    /// Avertissements de la dernière action en une phrase. Budget à part (2026-12-15) : le bandeau du planning le
+    /// montre d'après les courses du foyer (alerte au-dessus du plafond, information sous le plafond), les montants
+    /// de ces avertissements étant ceux d'une portion.
     static func describe(_ warnings: [ValidationIssue]) -> String? {
         var offTarget = 0
         var unverified = 0
         var allergyFlagged = 0
-        var overBudget: (cost: Double, budget: Double)?
-        var overCeiling: (cost: Double, limit: Double)?
-        var stockOver: ValidationIssue?
         for warning in warnings {
             switch warning {
             case .dayOffTarget: offTarget += 1
             case let .unverifiedMeals(count): unverified += count
             case let .allergyFlagged(count): allergyFlagged += count
-            case let .weekOverBudgetWithinTolerance(cost, budget): overBudget = (cost, budget)
-            case let .weekOverBudget(cost, ceiling): overCeiling = (cost, ceiling)
-            case .weekStockOverCeiling: stockOver = warning
-            case let .overCostLimit(cost, limit): overCeiling = overCeiling ?? (cost, limit)
+            // Budget (bandeau du planning) et plafond de la part restante (repas, jour) : pas ici.
             default: break
             }
         }
@@ -386,15 +385,6 @@ final class AppModel {
         if allergyFlagged > 0 { parts.append(String(localized: "\(allergyFlagged) repas à vérifier : allergène possible")) }
         if offTarget > 0 { parts.append(String(localized: "\(offTarget) jours à plus de 10 % de ta cible")) }
         if unverified > 0 { parts.append(String(localized: "\(unverified) repas aux macros estimées par l'IA")) }
-        if let budget = budgetText(overCeiling: overCeiling, overBudget: overBudget) {
-            parts.append(budget)
-        } else if case let .weekStockOverCeiling(costEur, stockEur, ceilingEur) = stockOver {
-            let cost = Format.cost(costEur), stock = Format.cost(stockEur), limit = Format.cost(ceilingEur)
-            parts.append(String(localized: """
-                courses estimées à \(cost), dont \(stock) de réserve pour les semaines suivantes : ce qui est mangé reste \
-                sous le plafond de \(limit)
-                """))
-        }
         parts += warnings.contains(.batchCookingSkipped)
             ? [String(localized: "pas de batch cooking cette semaine (planning fait jour par jour)")] : []
         guard !parts.isEmpty else { return nil }
@@ -404,21 +394,6 @@ final class AppModel {
         return parts.count == 1
             ? String(localized: "\(sentence). Signalé dans le planning.")
             : String(localized: "\(sentence). Signalés dans le planning.")
-    }
-
-    private static func budgetText(
-        overCeiling: (cost: Double, limit: Double)?, overBudget: (cost: Double, budget: Double)?
-    ) -> String? {
-        if let overCeiling {
-            let cost = Format.cost(overCeiling.cost)
-            let limit = Format.cost(overCeiling.limit)
-            return String(localized: "courses estimées à \(cost), au-dessus du plafond de \(limit)")
-        }
-        if let overBudget {
-            let cost = Format.cost(overBudget.cost)
-            return String(localized: "courses estimées à \(cost) pour \(Format.cost(overBudget.budget)) de budget (dans la tolérance)")
-        }
-        return nil
     }
 }
 

@@ -169,6 +169,15 @@ création : pas de code sans fin) ; supprimé 25 mois après. Journal du back-of
 l'invité) : purgé à 25 mois aussi chaque jour, plus seulement à la connexion. Constantes
 `INSTALL_INACTIVE_MONTHS`, `INVITE_MONTHS`, `AUDIT_MONTHS` (`retention.rs`).
 
+## Note du 2026-12-11 (spec 032 S-10)
+Suppression à la demande de l'app : `DELETE /v1/installs/me`. Installation supprimée avec compteurs, tickets,
+liaison d'abonnement et accès offerts, même en cours (cascade). Abonnement et événements gardés, détachés, 25 mois
+après la fin (comptabilité, comme la politique de confidentialité) ; un achat renvoyé plus tard (restauration)
+les relie à la nouvelle installation. Code d'invitation activé : gardé sans installation, accès terminé à la
+suppression (`access_until` ramené à maintenant, statut « Expiré »), effacé 25 mois après ; non réactivable.
+Installation révoquée : supprimée aussi. Jeton inconnu : 204 (rejouable). Aucune ligne au journal du back-office
+(actions de l'éditeur seulement ; elle garderait l'identifiant effacé).
+
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.

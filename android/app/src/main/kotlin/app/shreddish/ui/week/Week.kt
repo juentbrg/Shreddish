@@ -3,6 +3,7 @@ package app.shreddish.ui.week
 import app.shreddish.ui.zoom
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.Refresh
@@ -106,8 +107,11 @@ class WeekActions(
     val openPrep: (String, Int?) -> Unit = { _, _ -> },
     /** « Réduire le coût » (spec 027) d'un planning. */
     val reduceCost: (String) -> Unit = {},
-    /** Courses au-dessus du plafond, vues à chaque ouverture et pas seulement après la génération. */
-    val overCeiling: suspend (PlanWithDays) -> String? = { null },
+    /**
+     * Bandeau du budget d'un planning (courses du foyer), vu à chaque ouverture et pas seulement après une action :
+     * alerte au-dessus du plafond, information sous le plafond (2026-12-15) ; null : rien à montrer ou effacé.
+     */
+    val budgetNotice: suspend (PlanWithDays) -> BudgetNoticeText? = { null },
     val history: () -> Unit = {},
     val share: (PlanWithDays) -> Unit = {},
     /** Repas à venir qui contiennent un aliment banni. */
@@ -118,12 +122,14 @@ class WeekActions(
 )
 
 /** Ticket estimé d'un planning face au budget. */
-class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity)
+class WeekBudget(val summary: app.shreddish.core.ShoppingSummary, val preferences: app.shreddish.data.PreferencesEntity, val portions: Double = 1.0)
+
+/** Bandeau du budget : position des courses du foyer et texte (`budgetNotice` iOS). */
+data class BudgetNoticeText(val standing: app.shreddish.core.BudgetStanding, val text: String)
 
 /** Données de la journée affichée en plus du planning. */
 class DayExtras(
     val allergies: List<String> = emptyList(), val undoable: app.shreddish.ReplacedMeal? = null, val portions: Double = 1.0,
-    val canReduceCost: Boolean = false,
     /** Ajustement auto des cibles (spec 002, US2), vu à l'ouverture et pas seulement dans Profil. */
     val calibrationMessage: String? = null,
     val dismissCalibration: () -> Unit = {},
@@ -131,6 +137,8 @@ class DayExtras(
     val warningPlanId: String? = null,
     /** Planning visé par une alerte (budget, allergène, jour hors cible) : affiché à la fin de la génération. */
     val alertPlanId: String? = null,
+    /** Aliments bannis : le bandeau des repas concernés se met à jour dès qu'un aliment est banni (`@Query` iOS). */
+    val excludedFoods: List<String> = emptyList(),
 )
 
 /** Onglet Semaine (portage de `WeekView` iOS) : semaines parcourables, planning du jour, ou invitation à planifier. */
@@ -172,7 +180,7 @@ fun WeekScreen(
                         )
                         shown?.let { plan ->
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.partager_ma_semaine)) },
+                                text = { Text(stringResource(R.string.partager)) },
                                 onClick = { menu = false; actions.share(plan) },
                                 modifier = Modifier.testTag("shareWeek"),
                             )
@@ -186,7 +194,7 @@ fun WeekScreen(
                     // Action destructive toujours en dernier.
                     if (active.isNotEmpty()) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.supprimer_ce_planning_3f7c), color = Theme.palette.tomatoInk) },
+                            text = { Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk) },
                             enabled = !busy && shown != null,
                             onClick = { menu = false; confirmDelete = true },
                             modifier = Modifier.testTag("deletePlan"),
@@ -225,7 +233,7 @@ fun WeekScreen(
             text = { Text(stringResource(R.string.repas_courses_et_journal_de_ces_jours)) },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; selectedId = null; actions.delete(shown.plan.id) }) {
-                    Text(stringResource(R.string.supprimer_le_planning), color = Theme.palette.tomatoInk)
+                    Text(stringResource(R.string.supprimer_le_planning), color = app.shreddish.ui.destructiveColor())
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.annuler)) } },
@@ -252,7 +260,7 @@ private fun WeekNavigator(weeks: List<PlanWithDays>, selected: PlanWithDays, tod
                 stringResource(status), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                 color = if (selected.contains(today)) Theme.palette.accent else Theme.palette.muted, modifier = Modifier.testTag("weekStatus"),
             )
-            Text("${Format.shortDate(selected.plan.startDay)} → ${Format.shortDate(selected.endDay)}", style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
+            Text(Format.shortRange(selected.plan.startDay, selected.endDay), style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
         }
         if (index == weeks.lastIndex && planNext != null) {
             IconButton(
@@ -299,36 +307,41 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
         )
         if (hasKey) {
             Spacer(Modifier.height(20.dp))
-            PillButton(stringResource(R.string.planifier_ma_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
+            PillButton(stringResource(R.string.planifier_une_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
         }
     }
 }
 
 @Composable
-/** `showHeader` : ouvert depuis l'historique, en lecture seule (ni remplacement ni régénération). */
+/** `showHeader` : ouvert depuis l'historique (en lecture seule s'il est passé). */
 fun PlanContent(
     plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?,
     showHeader: Boolean = false, tip: @Composable () -> Unit = {},
 ) {
-    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) ; bandeaux réservés à l'onglet Semaine.
+    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) : mêmes bandeaux que l'onglet Semaine
+    // (`WeekPlanList` iOS, partagée par l'historique).
     val editable = plan.plan.isCurrent
-    val inWeekTab = editable && !showHeader
+    val inWeekTab = editable
     var toReplace by remember { mutableStateOf<MealEntity?>(null) }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
     val targets = plan.plan.targets
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         if (showHeader) WeekHeader(plan, today)
-        val overCeiling by androidx.compose.runtime.produceState<String?>(null, plan, busy) { value = actions.overCeiling(plan) }
-        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) {
-            // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
-            val canReduce = extras.canReduceCost && extras.warningPlanId == plan.plan.id && !busy
-            WarningBanner(warning, if (canReduce) ({ actions.reduceCost(plan.plan.id) }) else null)
-        } else if (!showHeader) overCeiling?.let { WarningBanner(it, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null) }
+        // Bandeau effacé : recalculé (réglage de l'appareil).
+        val noticeRevision by app.shreddish.data.BudgetNoticeStore.revision.collectAsState()
+        val notice by androidx.compose.runtime.produceState<BudgetNoticeText?>(null, plan, busy, noticeRevision) { value = actions.budgetNotice(plan) }
+        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) WarningBanner(warning)
+        // Budget : d'après les courses du foyer, jamais dans l'avertissement de la dernière action.
+        notice?.let { n ->
+            val dismiss = { app.shreddish.data.BudgetNoticeStore.notice.dismiss(n.standing, plan.plan.id) }
+            if (n.standing.isAlert) WarningBanner(n.text, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null, dismiss)
+            else InfoBanner(n.text, dismiss)
+        }
         if (inWeekTab) extras.calibrationMessage?.let { message ->
             Row(
                 Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -339,7 +352,7 @@ fun PlanContent(
                 IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
             }
         }
-        if (inWeekTab) BannedMealsBanner(plan, busy, actions)
+        if (inWeekTab) BannedMealsBanner(plan, busy, extras.excludedFoods, actions)
         if (inWeekTab) tip()
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
@@ -406,43 +419,74 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
             stringResource(status), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
             color = if (plan.contains(today)) Theme.palette.accent else Theme.palette.muted, modifier = Modifier.testTag("weekStatus"),
         )
-        Text("${Format.shortDate(plan.plan.startDay)} → ${Format.shortDate(plan.endDay)}", style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
+        Text(Format.shortRange(plan.plan.startDay, plan.endDay), style = MaterialTheme.typography.titleSmall, color = Theme.palette.ink)
     }
 }
 
 @Composable
-private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null) {
-    // `WarningBanner` iOS : alerte en tomate, action en bouton plein.
+private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null, dismiss: (() -> Unit)? = null) {
+    // `WarningBanner` iOS : alerte en tomate, action en bouton plein ; bandeau du budget effaçable (2026-12-15).
     Column(
-        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp))
+            .padding(start = 16.dp, top = if (dismiss != null) 4.dp else 16.dp, bottom = 16.dp, end = if (dismiss != null) 4.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomatoInk, modifier = Modifier.size(18.dp).padding(top = 2.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.tomatoInk, modifier = Modifier.testTag("warningBanner"))
+            Icon(Icons.Filled.Warning, null, tint = Theme.palette.tomatoInk, modifier = Modifier.padding(top = if (dismiss != null) 14.dp else 0.dp).size(18.dp).padding(top = 2.dp))
+            Text(text, Modifier.weight(1f).padding(top = if (dismiss != null) 12.dp else 0.dp).testTag("warningBanner"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.tomatoInk)
+            dismiss?.let { BannerClose(Theme.palette.tomatoInk, it) }
         }
         reduceCost?.let { PillButton(stringResource(R.string.reduire_le_cout), Modifier.testTag("reduceCost"), icon = Icons.Outlined.Autorenew, onClick = it) }
     }
 }
 
+/**
+ * Information au ton neutre, effaçable (courses un peu au-dessus du budget mais sous le plafond, 2026-12-15 ;
+ * `InfoBanner` iOS) : jamais en tomate, réservée aux alertes.
+ */
+@Composable
+private fun InfoBanner(text: String, dismiss: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.sky, RoundedCornerShape(22.dp)).padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.Info, null, tint = Theme.palette.ink, modifier = Modifier.padding(top = 14.dp).size(18.dp))
+        Text(text, Modifier.weight(1f).padding(vertical = 12.dp).testTag("budgetInfoBanner"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
+        BannerClose(Theme.palette.muted, dismiss)
+    }
+}
+
+/** Croix d'un bandeau effaçable, cible de 48 dp, libellé lu par TalkBack. */
+@Composable
+private fun BannerClose(tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.testTag("dismissBudgetNotice")) {
+        Icon(Icons.Outlined.Close, stringResource(R.string.masquer_ce_message), tint = tint)
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SectionTitle(title: String, trailing: String? = null) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.weight(1f))
-        trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
+    // Le titre a priorité (jamais coupé en plein mot) ; la précision passe dessous quand la ligne ne suffit pas.
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink, modifier = Modifier.alignByBaseline().padding(end = 8.dp))
+        trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, modifier = Modifier.alignByBaseline()) }
     }
 }
 
 /** Repas à venir qui contiennent un aliment banni, avec un bouton pour tous les remplacer. */
 @Composable
-private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, actions: WeekActions) {
-    val meals by androidx.compose.runtime.produceState(emptyList<MealEntity>(), plan) { value = actions.bannedMeals() }
+private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, excludedFoods: List<String>, actions: WeekActions) {
+    // Relu à chaque changement des plannings, des aliments bannis ou de fin d'un remplacement.
+    val meals by androidx.compose.runtime.produceState(emptyList<MealEntity>(), plan, busy, excludedFoods) { value = actions.bannedMeals() }
     if (meals.isEmpty()) return
     Card {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Block, null, tint = Theme.palette.tomato)
             Text(
-                if (meals.size == 1) stringResource(R.string.t_1_repas_a_venir_contient_un_aliment) else stringResource(R.string.repas_a_venir_contiennent_un_aliment_banni, meals.size),
+                if (meals.size == 1) stringResource(R.string.t_1_repas_a_venir_contient_un_aliment) else androidx.compose.ui.res.pluralStringResource(R.plurals.repas_a_venir_contiennent_un_aliment_banni, meals.size, meals.size),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
             )
         }
@@ -467,8 +511,9 @@ fun DayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select:
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
-                Text(Format.weekdayShort(date), style = MaterialTheme.typography.labelSmall, color = ink)
-                Text("${date.dayOfMonth}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                // Une ligne, réduite plutôt que coupée en très grande police (« MA / R »).
+                app.shreddish.ui.FitText(Format.weekdayShort(date), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 2.dp), color = ink, minScale = 0.5f)
+                app.shreddish.ui.FitText("${date.dayOfMonth}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = FontWeight.Bold, minScale = 0.5f)
                 Box(
                     Modifier.size(5.dp).background(
                         if (date == today) (if (isSelected) Theme.palette.onAccent else Theme.palette.accent) else Color.Transparent, CircleShape,
@@ -527,7 +572,7 @@ private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.MacroTile(title: String, value: Double, target: Int?, soft: Color, ink: Color) {
     Column(Modifier.weight(1f).background(soft, RoundedCornerShape(14.dp)).padding(10.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
+        app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
         Text(Format.grams(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         target?.let { Text(stringResource(R.string.cible_89ab, it), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
     }
@@ -572,6 +617,15 @@ fun MealTile(type: MealType, size: Int = 44) {
     val style = tile(type)
     Box(Modifier.size(size.dp).background(style.soft(), RoundedCornerShape((size * 0.3).dp)), contentAlignment = Alignment.Center) {
         Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size((size * 0.5).dp))
+    }
+}
+
+/** Bandeau teinté du moment du repas, symbole au centre (carte de recette, `tileColors` iOS). */
+@Composable
+fun MealTypeBand(type: MealType, modifier: Modifier = Modifier) {
+    val style = tile(type)
+    Box(modifier.fillMaxWidth().heightIn(min = 76.dp).background(style.soft()), contentAlignment = Alignment.Center) {
+        Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size(30.dp))
     }
 }
 
@@ -621,7 +675,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
     val hackRevision by app.shreddish.data.PlanHackStore.revision.collectAsState()
     val budget by androidx.compose.runtime.produceState<WeekBudget?>(null, plan, hackRevision) { value = actions.budget(plan) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(stringResource(R.string.la_semaine), Format.range(plan.plan.startDay, plan.endDay))
+        SectionTitle(stringResource(R.string.la_semaine), Format.shortRange(plan.plan.startDay, plan.endDay))
         Card(padding = 16) {
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                 if (targets != null) {
@@ -631,11 +685,11 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                 }
                 budget?.let { b ->
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.ticket_estime), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+                        Text(stringResource(R.string.courses_estimees), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                         Text(Format.cost(b.summary.checkoutEur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, maxLines = 1)
-                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size)
+                        app.shreddish.ui.shopping.BudgetBar(b.summary, b.preferences, plan.days.size, b.portions)
                         Spacer(Modifier.height(4.dp))
-                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.checkoutEur, b.preferences, plan.days.size, b.summary.keptEur)
+                        app.shreddish.ui.shopping.BudgetStatusText(b.summary.checkoutEur, b.preferences, plan.days.size, b.portions, b.summary.keptEur)
                     }
                 }
             }
@@ -650,7 +704,7 @@ private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: We
                         Text(stringResource(R.string.batch_cooking_31e9), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
                         Text(sessions.map { session ->
                             val count = plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }
-                            stringResource(R.string.repas_3e8b, Format.capitalizedFirst(Format.weekdayShort(plan.plan.startDay.plusDays(session.dayOffset.toLong())).lowercase()), count)
+                            androidx.compose.ui.res.pluralStringResource(R.plurals.repas_3e8b, count, Format.capitalizedFirst(Format.weekdayShort(plan.plan.startDay.plusDays(session.dayOffset.toLong())).lowercase()), count)
                         }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
                     }
                 }

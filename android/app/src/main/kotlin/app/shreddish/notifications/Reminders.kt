@@ -1,5 +1,6 @@
 package app.shreddish.notifications
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,9 +8,11 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import app.shreddish.MainActivity
 import app.shreddish.R
 import app.shreddish.ShreddishApplication
@@ -225,7 +228,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val tap = PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val kind = intent.getStringExtra("kind")?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } } ?: ReminderKind.MEAL
         val builder = NotificationCompat.Builder(context, Reminders.channel(kind))
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(intent.getStringExtra("title")).setContentText(intent.getStringExtra("body"))
+            .setSmallIcon(R.drawable.ic_notification).setContentTitle(intent.getStringExtra("title")).setContentText(intent.getStringExtra("body"))
             .setAutoCancel(true).setContentIntent(tap)
         val dayKey = intent.getIntExtra("dayKey", -1)
         val order = intent.getIntExtra("order", -1)
@@ -235,6 +238,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 builder.addAction(0, context.getString(label), MealActionReceiver.intent(context, id, dayKey, order, status))
             }
         }
+        // Android 13+ : notifications refusées, rien à afficher.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), builder.build()) }
     }
 }
@@ -271,11 +277,19 @@ class MealActionReceiver : BroadcastReceiver() {
 /** Redémarrage, fuseau ou heure changés (app fermée) : rappels reprogrammés sur l'heure locale. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in ACTIONS) return
         val app = context.applicationContext as ShreddishApplication
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { Reminders(context, app.database).reschedule() }
             pending.finish()
         }
+    }
+
+    private companion object {
+        val ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED,
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+        )
     }
 }

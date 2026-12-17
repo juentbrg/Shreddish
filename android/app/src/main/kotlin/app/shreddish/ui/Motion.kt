@@ -175,7 +175,8 @@ fun FillingBar(value: Double, fill: Color, track: Color, height: Int, modifier: 
 /** Chiffre qui roule quand il change (`contentTransition(.numericText())`). */
 @Composable
 fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    if (reduceMotion()) { Text(text, modifier, style = style); return }
+    // Une ligne, réduite plutôt que coupée en très grande police (« 1 844 k / cal »).
+    if (reduceMotion()) { FitText(text, style, modifier, minScale = 0.5f); return }
     // Roulement d'une ligne pleine (l'ancien texte sort en haut pendant que le nouveau entre par le bas, jamais
     // superposés) ; coupé en haut et en bas seulement : un texte plus large n'est jamais rogné (« 4 690 kca »).
     AnimatedContent(
@@ -184,5 +185,5 @@ fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
             (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) using
                 androidx.compose.animation.SizeTransform(clip = false)
         },
-    ) { Text(it, style = style) }
+    ) { FitText(it, style, minScale = 0.5f) }
 }

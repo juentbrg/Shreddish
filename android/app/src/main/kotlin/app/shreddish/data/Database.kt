@@ -144,9 +144,53 @@ abstract class ShreddishDatabase : RoomDatabase() {
     abstract fun progress(): ProgressDao
 
     companion object {
+        const val NAME = "shreddish.db"
+
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
             if (inMemory) Room.inMemoryDatabaseBuilder(context, ShreddishDatabase::class.java).build()
-            else Room.databaseBuilder(context, ShreddishDatabase::class.java, "shreddish.db").addMigrations(MIGRATION_1_2).build()
+            else Room.databaseBuilder(context, ShreddishDatabase::class.java, NAME).addMigrations(MIGRATION_1_2)
+                .openHelperFactory(KeepOnCorruptionFactory(context.applicationContext)).build()
+
+        /** Fichiers de la base (journal WAL et mémoire partagée compris), exportés tels quels (StoreErrorView iOS). */
+        fun files(context: Context): List<java.io.File> {
+            val db = context.getDatabasePath(NAME)
+            return listOf(db, java.io.File(db.path + "-wal"), java.io.File(db.path + "-shm"))
+        }
+
+        /** Corruption signalée par SQLite : vérification complète au prochain lancement (`quick_check`). */
+        private const val CORRUPTION_FLAG = "databaseCorruptionSuspected"
+        private fun flags(context: Context) = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+        fun corruptionSuspected(context: Context) = flags(context).getBoolean(CORRUPTION_FLAG, false)
+        fun clearCorruptionFlag(context: Context) { flags(context).edit().remove(CORRUPTION_FLAG).commit() }
+
+        /**
+         * Gestionnaire de corruption qui n'efface rien : celui d'Android supprime la base sans prévenir. Ici le fichier
+         * reste en place (export possible depuis l'écran de reprise) et une vérification est demandée au lancement.
+         */
+        private class KeepOnCorruptionFactory(private val context: Context) : androidx.sqlite.db.SupportSQLiteOpenHelper.Factory {
+            private val delegate = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()
+            override fun create(configuration: androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration): androidx.sqlite.db.SupportSQLiteOpenHelper {
+                val callback = configuration.callback
+                val keeping = object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(callback.version) {
+                    override fun onConfigure(db: androidx.sqlite.db.SupportSQLiteDatabase) = callback.onConfigure(db)
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = callback.onCreate(db)
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = callback.onUpgrade(db, oldVersion, newVersion)
+                    override fun onDowngrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = callback.onDowngrade(db, oldVersion, newVersion)
+                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) = callback.onOpen(db)
+                    override fun onCorruption(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        android.util.Log.e("Shreddish", "Base signalée corrompue : conservée, vérifiée au prochain lancement")
+                        flags(context).edit().putBoolean(CORRUPTION_FLAG, true).commit()
+                    }
+                }
+                return delegate.create(
+                    androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(configuration.context)
+                        .name(configuration.name).callback(keeping)
+                        .noBackupDirectory(configuration.useNoBackupDirectory)
+                        // Jamais d'effacement « pour réessayer » à l'ouverture (FrameworkSQLiteOpenHelper) : écran de reprise.
+                        .allowDataLossOnRecovery(false).build(),
+                )
+            }
+        }
 
         /** Version 2 : allergènes et traces des aliments rapides (colonnes facultatives, rien de transformé). */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {

@@ -21,6 +21,11 @@ enum Format {
         "\(Int(value.rounded())) g"
     }
 
+    /// « P 30 g · G 40 g · L 12 g » dans la langue de l'appareil (« E · KH · F » en allemand), comme `MacroLine`.
+    static func macros(protein: String, carbs: String, fat: String) -> String {
+        String(localized: "P \(protein) · G \(carbs) · L \(fat)")
+    }
+
     /// Coût calculé par l'app (euros France, table Open Prices), converti dans la devise de l'utilisateur
     /// et recalé sur ses tickets (spec 024).
     @MainActor
@@ -57,9 +62,23 @@ enum Format {
         return level.region.code != "FR" && level.region.code != "MC" && !level.isCalibrated
     }
 
+    /// `signed` : signe écrit sauf pour zéro (« +5 % », « 0 % »). Vrai signe moins (U+2212) partout : « −20 % ».
     static func percent(_ value: Double, signed: Bool = false) -> String {
         let style = FloatingPointFormatStyle<Double>.Percent.percent.locale(locale).precision(.fractionLength(0))
-        return printable(signed ? value.formatted(style.sign(strategy: .always())) : value.formatted(style))
+        let text = signed ? value.formatted(style.sign(strategy: .always(includingZero: false))) : value.formatted(style)
+        return minus(printable(text))
+    }
+
+    /// Écart signé collé au nombre : « +120 », « −455 », « 0 » (jamais « + 0 » ni « - 455 »).
+    static func signed(_ value: Double, digits: Int = 0) -> String {
+        let text = number(abs(value), digits: digits)
+        guard text.contains(where: { $0.isNumber && $0 != "0" }) else { return text }
+        return (value < 0 ? "\u{2212}" : "+") + text
+    }
+
+    /// Signe moins typographique (U+2212) à la place du trait d'union des formats système.
+    static func minus(_ text: String) -> String {
+        text.replacingOccurrences(of: "-", with: "\u{2212}")
     }
 
     /// Parts entières qui totalisent 100 % (plus grand reste) : jamais « 36 + 30 + 33 = 99 % ». Toutes nulles si rien.
@@ -153,12 +172,17 @@ enum Format {
         return calendar
     }
 
-    /// « Du mercredi 11 nov. au mardi 17 nov. »
-    static func range(_ plan: WeeklyPlan, calendar: Calendar) -> String {
-        // Casse de la langue : « mardi » en français, « Tuesday » en anglais (jamais tout en minuscules).
-        let start = day(plan.startDay, calendar: calendar, inSentence: true)
-        let end = day(plan.endDay, calendar: calendar, inSentence: true)
-        return String(localized: "Du \(start) au \(end)")
+    /// Plage courte, règle unique des dates d'une semaine (QA 2026-12-14) : « 12–18 déc. », « 28 nov. – 4 déc. »,
+    /// « Dec 12 – 18 » (intervalle de la langue). Le jour en toutes lettres reste pour les phrases.
+    static func shortRange(_ start: LocalDay, _ end: LocalDay) -> String {
+        let calendar = frenchCalendar
+        let style = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            .day().month(.abbreviated)
+        return (start.startDate(calendar: calendar)..<end.startDate(calendar: calendar)).formatted(style)
+    }
+
+    static func shortRange(_ plan: WeeklyPlan) -> String {
+        shortRange(plan.startDay, plan.endDay)
     }
 
     /// Part d'un repas mangé : « Mangé en entier », « Mangé aux ¾ ».
@@ -372,14 +396,19 @@ struct WarningBanner: View {
     let text: String
     var actionTitle: LocalizedStringKey?
     var action: (() -> Void)?
+    /// Bouton fermer (bandeau du budget, 2026-12-15) ; `nil` : pas effaçable.
+    var dismiss: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(text, systemImage: "exclamationmark.triangle.fill")
-                .font(Theme.text(.subheadline, .semibold))
-                .foregroundStyle(Theme.tomatoInk)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 8) {
+                Label(text, systemImage: "exclamationmark.triangle.fill")
+                    .font(Theme.text(.subheadline, .semibold))
+                    .foregroundStyle(Theme.tomatoInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let dismiss { BannerCloseButton(action: dismiss, tint: Theme.tomatoInk) }
+            }
             if let actionTitle, let action {
                 Button(actionTitle, systemImage: "arrow.triangle.2.circlepath", action: action)
                     .buttonStyle(PillButtonStyle())
@@ -389,6 +418,45 @@ struct WarningBanner: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// Information au ton neutre, effaçable (courses un peu au-dessus du budget mais sous le plafond, 2026-12-15) :
+/// jamais en tomate, réservée aux alertes.
+struct InfoBanner: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Label(text, systemImage: "info.circle.fill")
+                .font(Theme.text(.subheadline))
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("budgetInfoBanner")
+            BannerCloseButton(action: dismiss, tint: Theme.muted)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.sky, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// Croix d'un bandeau effaçable, cible de 44 points, libellé lu par VoiceOver.
+private struct BannerCloseButton: View {
+    let action: () -> Void
+    let tint: Color
+
+    var body: some View {
+        Button(String(localized: "Masquer ce message"), systemImage: "xmark", action: action)
+            .labelStyle(.iconOnly)
+            .font(Theme.text(.subheadline, .semibold))
+            .foregroundStyle(tint)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dismissBudgetNotice")
     }
 }
 

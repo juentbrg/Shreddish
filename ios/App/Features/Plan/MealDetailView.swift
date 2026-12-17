@@ -22,8 +22,45 @@ struct MealDetailView: View {
     @State private var banned: String?
     /// Repas à venir qui contiennent l'aliment tout juste banni (celui-ci compris).
     @State private var bannedMeals: [Meal] = []
+    /// Remplacement ou annulation lancé une fois la fiche refermée (feuille fermée, puis navigation finie) : ce repas
+    /// est supprimé, jamais lu ensuite.
+    @State private var afterClose: AfterClose?
+
+    private enum AfterClose {
+        case idea([Craving])
+        case recipe(SavedRecipe)
+        case undo
+    }
 
     private var owned: [String] { allPreferences.first?.supplementList ?? [] }
+
+    /// Feuille « Une envie particulière ? » fermée sur un choix : la fiche se referme à son tour, le remplacement suit
+    /// (`runAfterClose`, à la fin de la navigation).
+    private func closeAfterReplaceSheet() {
+        if afterClose != nil { dismiss() }
+    }
+
+    /// Fiche refermée (navigation finie) : remplacement ou annulation demandé, fiche du nouveau repas ouverte ensuite
+    /// plutôt qu'un retour à la semaine.
+    private func runAfterClose() {
+        guard let action = afterClose else { return }
+        afterClose = nil
+        let profile = profiles.first, preferences = allPreferences.first
+        switch action {
+        case .idea(let cravings):
+            MealReplacement.run(
+                meal: meal, profile: profile, preferences: preferences, cravings: cravings, showResult: true,
+                model: model, context: context
+            )
+        case .recipe(let recipe):
+            MealReplacement.use(
+                recipe, for: meal, profile: profile, preferences: preferences, showResult: true, model: model,
+                context: context
+            )
+        case .undo:
+            MealReplacement.undo(model: model, context: context)
+        }
+    }
 
     var body: some View {
         RecipePage(
@@ -32,6 +69,16 @@ struct MealDetailView: View {
             carbsG: meal.carbsG, fatG: meal.fatG, ingredientCount: meal.ingredients.count,
             steps: meal.needsRecipe ? [] : meal.steps
         ) {
+            // Fiche ouverte après « Autre idée » : l'ancien repas peut être remis d'ici, comme depuis la semaine.
+            if let replaced = model.undoableReplacement, replaced.replacementID == meal.persistentModelID {
+                UndoReplacementCard(name: replaced.previous.name) {
+                    // Fiche fermée d'abord : ce repas est supprimé par l'annulation, jamais lu ensuite.
+                    afterClose = .undo
+                    dismiss()
+                } dismiss: {
+                    model.undoableReplacement = nil
+                }
+            }
             if let conflict = AllergyGuard.conflict(in: meal.dto, preferences: allPreferences.first) {
                 AllergyWarning(conflict: conflict)
                     .padding(12)
@@ -39,6 +86,7 @@ struct MealDetailView: View {
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             prepSessionLink
+            riceLeftoverNote
         } ingredients: {
             ingredients
         } pending: {
@@ -54,40 +102,18 @@ struct MealDetailView: View {
                 .accessibilityIdentifier("replaceMeal")
                 .buttonStyle(PillButtonStyle(prominent: false))
                 .disabled(model.isBusy)
-                .sheet(isPresented: $confirmReplace) {
+                .sheet(isPresented: $confirmReplace, onDismiss: closeAfterReplaceSheet) {
                     ReplaceMealSheet(
                         mealName: meal.name, type: meal.type, preferences: allPreferences.first,
-                        replace: { cravings in
-                            // Détail fermé avant le remplacement : le repas remplacé est supprimé, jamais lu ensuite.
-                            let profile = profiles.first, preferences = allPreferences.first
-                            Task {
-                                try? await Task.sleep(for: .milliseconds(450))
-                                dismiss()
-                                MealReplacement.run(
-                                    meal: meal, profile: profile, preferences: preferences, cravings: cravings, model: model,
-                                    context: context
-                                )
-                            }
-                        },
-                        pick: { recipe in
-                            // Feuille puis détail fermés avant le remplacement, comme une autre idée : le repas remplacé
-                            // est supprimé, jamais lu ensuite.
-                            let profile = profiles.first, preferences = allPreferences.first
-                            Task {
-                                try? await Task.sleep(for: .milliseconds(450))
-                                dismiss()
-                                try? await Task.sleep(for: .milliseconds(450))
-                                MealReplacement.use(
-                                    recipe, for: meal, profile: profile, preferences: preferences, model: model, context: context
-                                )
-                            }
-                        }
+                        replace: { cravings in afterClose = .idea(cravings) },
+                        pick: { recipe in afterClose = .recipe(recipe) }
                     )
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
             }
         }
+        .onDisappear(perform: runAfterClose)
         .sheet(isPresented: $editing) {
             MealEditView(meal: meal.dto) { dto in try? PlanStore.updateMeal(meal, with: dto, in: context) }
         }
@@ -140,14 +166,51 @@ struct MealDetailView: View {
         }
     }
 
+    /// Spec 033, FR-3307 : riz cuit une fois pour deux repas qui se suivent (quantités du foyer).
+    @ViewBuilder private var riceLeftoverNote: some View {
+        if let text = riceLeftoverText {
+            Label(text, systemImage: "takeoutbag.and.cup.and.straw")
+                .font(Theme.text(.footnote))
+                .foregroundStyle(Theme.ink)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityIdentifier("riceLeftover")
+        }
+    }
+
+    private var riceLeftoverText: String? {
+        guard meal.ingredients.contains(where: { RigidStarch.kind(of: $0) == .rice }), let day = meal.day, let plan = day.plan,
+              let index = day.sortedMeals.firstIndex(where: { $0 === meal }) else { return nil }
+        let days = plan.sortedDays
+        func label(_ offset: Int, _ position: Int) -> String? {
+            guard let other = days.first(where: { $0.offset == offset }), other.sortedMeals.indices.contains(position) else { return nil }
+            return "\(Format.weekdayName(other.day)) \(RecipeGenerator.mealPart(other.sortedMeals[position].type))"
+        }
+        let portions = Household.portions(members)
+        for pair in RigidStarch.leftovers(in: days.map(\.dto)) {
+            if pair.cookDay == day.offset, pair.cookIndex == index, let other = label(pair.reuseDay, pair.reuseIndex) {
+                let extra = Format.quantity((pair.reuseRawG * portions).rounded(), unit: .g)
+                let total = Format.quantity(((pair.cookRawG + pair.reuseRawG) * portions).rounded(), unit: .g)
+                return String(localized: """
+                    Restes prévus : cuis aussi le riz de \(other) (\(extra) cru, \(total) en tout). Refroidis le surplus en moins \
+                    d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.
+                    """)
+            }
+            if pair.reuseDay == day.offset, pair.reuseIndex == index, let other = label(pair.cookDay, pair.cookIndex) {
+                return String(localized: "Riz cuit en plus \(other) ? Réchauffe-le bien chaud à cœur, une seule fois, au lieu d'en cuire.")
+            }
+        }
+        return nil
+    }
+
     @ViewBuilder private var ingredients: some View {
         let portions = Household.portions(members)
         if !members.isEmpty {
-            Picker("Quantités", selection: $forHousehold) {
+            FittingPicker(title: "Quantités", selection: $forHousehold) {
                 Text("Ma portion").tag(false)
                 Text("Foyer · \(Format.portion(portions))").tag(true)
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal, 20)
             .accessibilityIdentifier("householdQuantities")
         }

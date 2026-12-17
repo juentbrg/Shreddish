@@ -89,10 +89,9 @@ struct ProfileFormView: View {
 
     var body: some View {
         ThemedSection("Toi") {
-            Picker("Genre", selection: $draft.sex) {
+            FittingPicker(title: "Genre", selection: $draft.sex) {
                 ForEach(Sex.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            .pickerStyle(.segmented)
             DatePicker(
                 "Date de naissance", selection: $draft.birthDate,
                 in: ...clock.now, displayedComponents: .date
@@ -130,10 +129,9 @@ struct ProfileFormView: View {
         }
         TrainingSection(training: $draft.training, weightKg: Format.parse(draft.weight))
         ThemedSection("Objectif") {
-            Picker("Objectif", selection: $draft.goal) {
+            FittingPicker(title: "Objectif", selection: $draft.goal) {
                 ForEach(Goal.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            .pickerStyle(.segmented)
         }
         if let message = draft.validationMessage(clock: clock) {
             Section {
@@ -165,10 +163,9 @@ struct TrainingSection: View {
                     value: $training.minutesPerSession, in: TrainingLoad.minutesRange, step: 15
                 )
                 .accessibilityIdentifier("sessionMinutes")
-                Picker("Intensité", selection: $training.intensity) {
+                FittingPicker(title: "Intensité", selection: $training.intensity) {
                     ForEach(TrainingIntensity.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
-                .pickerStyle(.segmented)
                 .accessibilityIdentifier("intensity")
             }
         } header: {

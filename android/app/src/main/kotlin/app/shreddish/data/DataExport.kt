@@ -22,7 +22,9 @@ object DataExport {
             .put("exportedAt", date(nowMillis))
             .put("prices", JSONObject().put("region", prices.region.code).put("currency", prices.region.currency).put("factor", prices.factor)
                 .put("calibratedOnReceipts", prices.receiptCount)
-                .put("note", "Plan costs: euros at French prices; multiply by factor for local currency. Budget and receipts: local currency."))
+                // Budget saisi par portion (2026-12-15) : total du foyer = weeklyBudget × (1 + somme des portions des membres).
+                .put("note", "Plan costs: euros at French prices; multiply by factor for local currency. Budget and receipts: local currency. " +
+                    "preferences.weeklyBudget is per serving (one adult) per week; household budget = weeklyBudget × (1 + sum of household[].portion)."))
             .put("profile", JSONArray(listOfNotNull(database.profiles().read()?.let(::profile))))
             .put("preferences", JSONArray(listOfNotNull(database.preferences().read()?.let { preferences(it, database.shopping().choices()) })))
             .put("plans", JSONArray(plans.map { plan(it, extras) }))

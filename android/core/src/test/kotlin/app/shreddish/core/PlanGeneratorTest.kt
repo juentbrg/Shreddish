@@ -35,7 +35,7 @@ class PlanGeneratorTest {
     private fun context(budget: Double = 300.0, allergies: List<String> = emptyList()) = GenerationContext.of(
         targets, Goal.CUT, preferences(budget).copy(allergies = allergies),
         GenerationConstraints(targets, 4, 30, budget, 0.1, false, allergies, emptyList()),
-        budgetShare = 1.0, cache = InMemoryFoodMatchCache(),
+        priceFactor = 1.0, cache = InMemoryFoodMatchCache(),
     )
 
     /** Requête reçue : type de réponse et entrée JSON. */
@@ -305,6 +305,23 @@ class PlanGeneratorTest {
         assertEquals("12:30", result.meal.time)
         val input = client.calls.first { it.kind == ResponseKind.MEAL }.input
         assertEquals("lunch", input["meal_type_to_replace"]!!.jsonPrimitive.content)
+    }
+
+    /**
+     * Repas remplacé (QA 2026-12) : courses de toute la semaine face au plafond, jamais le coût du seul repas face à la
+     * part du budget restante (« Courses estimées à 2,16 €, au-dessus du plafond de 0,00 € »).
+     */
+    @Test
+    fun replacedMealReportsTheWeekAgainstTheCeiling() = runTest {
+        val week = PlanGenerator(Scripted()).generateWeek(context()).plan
+        val recipe = week.days[4].meals.first { it.type == MealType.DINNER }
+        val roomy = PlanGenerator(Scripted()).placeRecipe(context(), week.days, dayOffset = 2, mealIndex = 1, recipe = recipe, periodBudget = 300.0)
+        assertTrue(roomy.warnings.none { it is ValidationIssue.OverCostLimit || it.isBudget })
+        val tight = PlanGenerator(Scripted()).placeRecipe(context(budget = 5.0), week.days, dayOffset = 2, mealIndex = 1, recipe = recipe, periodBudget = 5.0)
+        assertTrue(tight.warnings.none { it is ValidationIssue.OverCostLimit })
+        val over = tight.warnings.filterIsInstance<ValidationIssue.WeekOverBudget>().single()
+        assertTrue(over.costEur > tight.meal.costEur)
+        assertTrue(over.ceilingEur > 0)
     }
 
     @Test

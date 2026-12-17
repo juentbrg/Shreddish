@@ -45,13 +45,16 @@ struct AIConsentForm: View {
                 ForEach(AIConsent.neverSent, id: \.self) { Label($0, systemImage: "lock") }
             }
             Section {
+                // Deux boutons sans fond de ligne : pas de trait séparateur isolé entre eux.
                 Button("J'accepte", action: accept)
                     .buttonStyle(PillButtonStyle())
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                     .accessibilityIdentifier("acceptAIConsent")
                 Button("Pas maintenant", role: .cancel, action: later)
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                     .accessibilityIdentifier("declineAIConsent")
             } footer: {
                 ListFooter {
@@ -77,15 +80,15 @@ struct PrivacySettingsView: View {
             Section {
                 PageHero(
                     symbol: "lock.shield.fill", tint: Theme.success,
-                    title: String(localized: "Tes données restent sur ton iPhone"),
+                    title: String(localized: "Tes données sont sur ton iPhone"),
                     message: String(localized: """
-                        Seules tes cibles et tes préférences partent à OpenAI, \
-                        avec ton accord. Aucun compte, aucun traceur.
+                        Et dans sa sauvegarde iCloud si elle est activée. Avec ton accord, seuls tes cibles, tes \
+                        préférences, tes repas et ton stock partent à OpenAI. Aucun compte, aucun traceur.
                         """)
                 )
             }
             Section {
-                NavigationLink("Politique de confidentialité") { LegalText(title: "Confidentialité", text: LegalTexts.privacy) }
+                NavigationLink("Politique de confidentialité") { LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy) }
                 NavigationLink("Conditions d'utilisation") { LegalText(title: "Conditions", text: LegalTexts.terms) }
             }
             Section {
@@ -98,13 +101,15 @@ struct PrivacySettingsView: View {
                 }
             }
             Section {
+                // Un seul geste : fichier préparé à l'ouverture de l'écran, la feuille de partage s'ouvre au toucher.
                 if let exportURL {
-                    ShareLink("Partager l'export", item: exportURL)
-                } else {
-                    Button("Exporter mes données", systemImage: "square.and.arrow.up") {
-                        exportURL = try? DataExportFile.write(from: context)
+                    ShareLink(item: exportURL) {
+                        Label("Exporter mes données", systemImage: "square.and.arrow.up")
                     }
                     .accessibilityIdentifier("exportData")
+                } else {
+                    Label("Exporter mes données", systemImage: "square.and.arrow.up")
+                        .foregroundStyle(Theme.muted)
                 }
             } footer: {
                 ListFooter {
@@ -117,6 +122,7 @@ struct PrivacySettingsView: View {
         }
         .themedList()
         .navigationTitle("Confidentialité")
+        .task { exportURL = try? DataExportFile.write(from: context) }
     }
 }
 
@@ -151,49 +157,56 @@ enum DataExportFile {
 /// Textes juridiques. À faire relire par un juriste avant publication.
 enum LegalTexts {
     static let privacy = String(localized: """
-    Shreddish garde tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.
+    Shreddish enregistre tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.
 
-    Sur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton \
-    journal, tes pesées, tes mensurations et tes photos de progrès restent sur ton appareil. Nous n'y avons pas \
-    accès.
+    Sur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, \
+    tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud \
+    de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. \
+    Nous n'y avons pas accès.
 
-    Menus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles, ton \
-    objectif, tes préférences alimentaires (goûts, allergies, budget, temps de cuisine) et les ingrédients des \
-    repas à rédiger. Jamais ton âge, ton poids, ta taille, ton journal, tes photos ni tes données de santé. OpenAI \
-    (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la \
-    Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour \
-    la détection des abus, puis effacées.
+    Menus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton \
+    objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, \
+    aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de \
+    l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas \
+    prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, \
+    ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni \
+    tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses \
+    contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, \
+    conservées 30 jours au plus pour la détection des abus, puis effacées.
 
     Abonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes \
-    coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de \
-    transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et \
-    devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant \
-    d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la \
-    comptabilité et le suivi des remboursements.
+    coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction \
+    (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses \
+    notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. \
+    Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des \
+    remboursements.
 
-    Notre serveur : les échanges sont chiffrés. Il enregistre ton identifiant d'installation aléatoire, la \
-    plateforme (iOS ou Android) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, \
-    jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter \
-    les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant \
-    d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des \
-    informations d'abonnement sont encore conservées ou qu'une invitation est encore active.
+    Notre serveur : les échanges sont chiffrés. Il enregistre ton identifiant d'installation aléatoire, la plateforme \
+    (iOS ou Android) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu \
+    ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée \
+    en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont \
+    effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées ou \
+    qu'une invitation est encore active.
 
-    Code d'invitation : si tu en actives un, notre serveur le rattache à ton identifiant d'installation. Il \
-    garde le nom que l'éditeur a donné à l'invitation, une empreinte du code et ses 4 derniers caractères, la \
-    durée d'accès et les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce \
-    nom, la plateforme et le nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom \
-    figure aussi au journal du back-office, effacé après 25 mois. Une invitation est effacée 25 mois après sa \
-    fin (révocation ou fin d'accès), ou 25 mois après sa création si elle n'a jamais été activée. Tu peux aussi \
-    demander son effacement en nous écrivant à l'adresse indiquée sur le site de Shreddish.
+    Code d'invitation : si tu en actives un, notre serveur le rattache à ton identifiant d'installation. Il garde le \
+    nom que l'éditeur a donné à l'invitation, une empreinte du code et ses 4 derniers caractères, la durée d'accès et \
+    les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce nom, la plateforme et le \
+    nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom figure aussi au journal du \
+    back-office, effacé après 25 mois. Une invitation est effacée 25 mois après sa fin (révocation ou fin d'accès), ou \
+    25 mois après la date limite d'activation (30 jours après sa création) si elle n'a jamais été activée. Tu peux \
+    aussi demander son effacement en nous écrivant à l'adresse indiquée sur le site de Shreddish.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
-    Apple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton \
-    iPhone ; rien n'est envoyé à OpenAI ni à notre serveur.
+    Apple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone \
+    ; rien n'est envoyé à OpenAI ni à notre serveur.
 
-    Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer \
-    toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL \
-    (cnil.fr). Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.
+    Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes \
+    mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). \
+    La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache \
+    (compteurs, accès offert) ; un accès par code d'invitation prend alors fin définitivement, et les informations \
+    d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : \
+    l'éditeur indiqué dans les mentions légales du site de Shreddish.
     """)
 
     static let terms = String(localized: """
@@ -214,7 +227,8 @@ enum LegalTexts {
     seule fois par identifiant Apple ; il se convertit en abonnement payant, qui se renouvelle ensuite pour la \
     même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours. Paiement, résiliation et \
     remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
-    géré dans l'app ; le partage familial d'Apple est accepté.
+    géré dans l'app ; le partage familial d'Apple est accepté. Il vaut sur la plateforme où il a été acheté : un \
+    abonnement App Store ne s'active pas sur Android, ni un abonnement Google Play sur iPhone.
 
     Droit de rétractation : l'abonnement est acheté et facturé par Apple, sur l'App Store. Les demandes de \
     rétractation et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com). \

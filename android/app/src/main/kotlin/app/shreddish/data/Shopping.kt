@@ -187,6 +187,27 @@ object PlanHackStore {
     fun clear() { prefs?.edit()?.remove(KEY)?.apply(); _revision.value += 1 }
 }
 
+/** Bandeaux du budget effacés, par planning (2026-12-15, `BudgetNotice` iOS) : réglages de l'appareil. */
+object BudgetNoticeStore {
+    private const val KEY = "budgetNoticeDismissed"
+    private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Change à chaque effacement : bandeau recalculé. */
+    val revision: kotlinx.coroutines.flow.StateFlow<Int> = _revision
+
+    val notice = app.shreddish.core.BudgetNotice(
+        load = {
+            val json = runCatching { org.json.JSONObject(PlanHackStore.prefs?.getString(KEY, null) ?: "{}") }.getOrDefault(org.json.JSONObject())
+            json.keys().asSequence().associateWith { json.optString(it) }
+        },
+        save = { all ->
+            PlanHackStore.prefs?.edit()?.putString(KEY, org.json.JSONObject(all).toString())?.apply()
+            _revision.value += 1
+        },
+    )
+
+    fun clear() { PlanHackStore.prefs?.edit()?.remove(KEY)?.apply(); _revision.value += 1 }
+}
+
 class ShoppingStore(private val database: ShreddishDatabase) {
     private val dao = database.shopping()
     private val plans = database.plans()

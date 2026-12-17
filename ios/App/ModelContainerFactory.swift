@@ -3,12 +3,32 @@ import ShreddishCore
 import SwiftData
 
 enum ModelContainerFactory {
-    /// Store local sans CloudKit ; en mémoire pour previews et UI tests.
-    static func make(inMemory: Bool) -> ModelContainer {
-        do {
-            return try ShreddishStore.makeContainer(inMemory: inMemory)
-        } catch {
-            fatalError("Store SwiftData impossible à ouvrir : \(error)")
+    /// Store local sans CloudKit ; en mémoire pour previews et UI tests. Échec : écran de reprise (spec 032 S-13).
+    static func make(inMemory: Bool) throws -> ModelContainer {
+        try ShreddishStore.makeContainer(inMemory: inMemory)
+    }
+
+    /// Emplacement du store sur disque (celui de `ModelConfiguration` par défaut).
+    static var storeURL: URL { ModelConfiguration(isStoredInMemoryOnly: false, cloudKitDatabase: .none).url }
+
+    /// Fichiers du store présents : base, journal SQLite (-wal, -shm), données externes (photos de progrès).
+    static func storeFiles() -> [URL] {
+        let url = storeURL
+        let folder = url.deletingLastPathComponent()
+        let name = url.lastPathComponent
+        let candidates = [
+            url,
+            folder.appending(path: name + "-wal"),
+            folder.appending(path: name + "-shm"),
+            folder.appending(path: "." + url.deletingPathExtension().lastPathComponent + "_SUPPORT"),
+        ]
+        return candidates.filter { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+    }
+
+    /// Supprime le store et ses fichiers associés (réinitialisation confirmée par l'utilisateur).
+    static func deleteStore() throws {
+        for file in storeFiles() {
+            try FileManager.default.removeItem(at: file)
         }
     }
 }

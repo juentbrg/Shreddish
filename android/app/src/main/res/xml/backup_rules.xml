@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 et avant (spec 032 S-12) : mêmes exclusions que data_extraction_rules.xml, si la sauvegarde revenait. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="backend.xml" />
+    <exclude domain="sharedpref" path="subscription.xml" />
+</full-backup-content>

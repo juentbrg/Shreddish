@@ -113,6 +113,19 @@ actor ServerAccess: AIAccessProvider {
         return snapshot.entitlement == "subscribed" ? snapshot.expiresAt : nil
     }
 
+    /// « Supprimer toutes mes données » (spec 032 S-10) : jeton effacé de l'appareil d'abord, puis installation
+    /// supprimée sur le serveur, au mieux. Hors réseau ou serveur en panne : rien de plus, l'installation sans
+    /// jeton part avec la purge du serveur (spec 028 FR-2815).
+    func eraseInstall() async {
+        guard let token = tokens.read() else { return }
+        tokens.delete()
+        var request = URLRequest(url: baseURL.appending(path: "v1/installs/me"))
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        _ = try? await transport.send(request)
+    }
+
     // MARK: - Transport
 
     /// Requête authentifiée ; jeton refusé (base remise à zéro, révocation) : nouvelle installation, une fois.

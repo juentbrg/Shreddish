@@ -90,8 +90,8 @@ fun PrepSessionScreen(
                     ) {
                         val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
                         val day = plan.plan.startDay.plusDays(session.dayOffset.toLong())
-                        Text("${Format.weekdayShort(day)} ${day.dayOfMonth}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = ink)
-                        Text(stringResource(R.string.repas_f580, count), style = MaterialTheme.typography.labelSmall, color = ink)
+                        Text(Format.capitalizedFirst(Format.date(day, "EEEd")), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = ink)
+                        Text(pluralStringResource(R.plurals.repas_f580, count, count), style = MaterialTheme.typography.labelSmall, color = ink)
                     }
                 }
             }
@@ -141,7 +141,7 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
                 Icon(if (finished) Icons.Outlined.Check else Icons.Outlined.OutdoorGrill, null, tint = Theme.palette.onAccent)
             }
             Column {
-                Text(Format.capitalizedFirst(Format.weekdayLong(day)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
+                Text(Format.capitalizedFirst(Format.day(day)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
                 Text(session.title, style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
             }
         }
@@ -230,7 +230,8 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
     }
 }
 
-private fun weekdayName(day: LocalDate) = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()).lowercase()
+/** Jour en toutes lettres, casse de la langue (« lundi », « Montag ») : `Format.weekdayName` iOS. */
+private fun weekdayName(day: LocalDate) = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
 
 @Composable
 private fun Title(title: String, trailing: String? = null) {
@@ -282,7 +283,7 @@ fun PrepSessionBanner(session: PrepSessionDTO, meals: Int, isToday: Boolean, ope
         Column(Modifier.weight(1f)) {
             Text(stringResource(if (isToday) R.string.batch_cooking_aujourd_hui else R.string.batch_cooking_ce_jour), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.wheatInk)
             Text(session.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-            Text(stringResource(R.string.repas_prepares_7af4, meals, Format.shortDuration(session.displayDuration)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.repas_prepares_7af4, meals, meals, Format.shortDuration(session.displayDuration)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
     }
 }

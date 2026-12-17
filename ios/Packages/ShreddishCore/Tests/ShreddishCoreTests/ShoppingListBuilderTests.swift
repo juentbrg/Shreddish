@@ -260,10 +260,10 @@ struct ShoppingListBuilderTests {
         let preferences = Preferences()
         preferences.weeklyBudget = 70
         preferences.tolerance = 0.1
-        #expect(preferences.budget(days: 3) == 30)
-        #expect(abs(preferences.budgetCeiling(days: 3) - 33) < 0.001)
-        #expect(preferences.budget(days: 0) == 10)
-        #expect(preferences.budget(days: 9) == 70)
+        #expect(preferences.budget(days: 3, portions: 1) == 30)
+        #expect(abs(preferences.budgetCeiling(days: 3, portions: 1) - 33) < 0.001)
+        #expect(preferences.budget(days: 0, portions: 1) == 10)
+        #expect(preferences.budget(days: 9, portions: 1) == 70)
     }
 
     /// Spec 020 : un nom libre rattaché au produit connu, une seule ligne de courses.

@@ -118,20 +118,27 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
         return Button {
             withAnimation(Motion.snappy) { tab = value }
         } label: {
-            HStack(spacing: 5) {
-                Text(title)
-                if let count {
-                    Text("\(count)")
-                        .font(Theme.text(.caption2, .bold).monospacedDigit())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(selected ? Theme.onAccent.opacity(0.25) : Theme.line, in: Capsule())
+            // Compteur retiré plutôt que libellé coupé (grande police, allemand).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    Text(title)
+                    if let count {
+                        Text("\(count)")
+                            .font(Theme.text(.caption2, .bold).monospacedDigit())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(selected ? Theme.onAccent.opacity(0.25) : Theme.line, in: Capsule())
+                    }
                 }
+                Text(title)
             }
             .font(Theme.text(.subheadline, .semibold))
             .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            // Très grandes tailles : réduit jusqu'à tenir (« Ingrédients » entier en XXL) plutôt que « Ingrédi… ».
+            .minimumScaleFactor(0.35)
+            // Marges internes : le texte ne touche jamais le bord de la pastille.
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background {
                 // Pastille qui glisse d'un onglet à l'autre.

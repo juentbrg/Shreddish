@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.material.icons.filled.Warning
@@ -100,12 +101,13 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
             Text(suggestionsTitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
             Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp)) {
                 for (row in rows.filter { it.isSuggested }) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Ligne décochée : estompée, quantité non modifiable (`PantrySuggestionRow` iOS).
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).alpha(if (row.isSelected) 1f else 0.6f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.weight(1f).clickable { update(row.copy(isSelected = !row.isSelected)) }.testTag("pantrySuggestion"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(if (row.isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint = if (row.isSelected) Theme.palette.success else Theme.palette.muted)
                             Text(row.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (row.isSelected) Theme.palette.ink else Theme.palette.muted)
                         }
-                        InlineField(row.quantity, { update(row.copy(quantity = it)) }, stringResource(R.string.qte), Modifier.width(80.dp), number = true, align = TextAlign.End)
+                        InlineField(row.quantity, { update(row.copy(quantity = it)) }, stringResource(R.string.qte), Modifier.width(80.dp), number = true, align = TextAlign.End, enabled = row.isSelected)
                         Text(if (row.unit == MeasureUnit.PIECE) stringResource(R.string.piece_a25e) else row.unit.raw, color = Theme.palette.muted)
                     }
                 }
@@ -134,7 +136,7 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
 fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<IngredientDTO>) -> Unit, back: () -> Unit) {
     var hasPantry by rememberSaveable { mutableStateOf(false) }
     var rows by remember { mutableStateOf(emptyList<PantryRow>()) }
-    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.regenerer), Modifier.testTag("confirmRegenerateDay")) { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }
     }) {
         Text(stringResource(R.string.seule_cette_journee_change), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
@@ -151,6 +153,7 @@ fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<Ingredien
 fun NewWeekScreen(
     today: LocalDate, active: List<PlanWithDays>, recipes: List<SavedRecipeEntity>,
     start: (LocalDate, Int, List<IngredientDTO>, List<SavedRecipeEntity>) -> Unit, back: () -> Unit,
+    /** Plafond hebdo du foyer (budget saisi par portion × portions, 2026-12-15), comparé au minimum du foyer. */
     budgetCeiling: Double = 0.0, minimum: suspend (Int) -> Double? = { null }, floorNote: suspend (Int) -> Double? = { null },
     offers: suspend (Int) -> Pair<Double, List<Pair<app.shreddish.core.BudgetHack, Double>>>? = { null },
     checkHack: suspend (String, Boolean) -> Unit = { _, _ -> },
@@ -202,11 +205,11 @@ fun NewWeekScreen(
         DayGrid(endShortcuts, lastDay, "endDay") { endDay = it.toEpochDay() }
         DateField(stringResource(R.string.autre_date), lastDay, chosen, chosen.plusDays(6)) { endDay = it.toEpochDay() }
         val period = if (dayCount == 1) stringResource(R.string.le_1_jour, Format.weekdayLong(chosen))
-        else stringResource(R.string.du_au_jours, Format.weekdayLong(chosen), Format.weekdayLong(lastDay), dayCount)
+        else androidx.compose.ui.res.pluralStringResource(R.plurals.du_au_jours, dayCount, Format.weekdayLong(chosen), Format.weekdayLong(lastDay), dayCount)
         val effect = when {
             replaced.isEmpty() -> stringResource(R.string.aucun_jour_prevu_remplace)
             replaced.size == 1 -> stringResource(R.string.t_1_jour_prevu_remplace_les_autres_restent)
-            else -> stringResource(R.string.jours_prevus_remplaces_les_autres_restent, replaced.size)
+            else -> pluralStringResource(R.plurals.jours_prevus_remplaces_les_autres_restent, replaced.size, replaced.size)
         } + if (today in replaced) " " + stringResource(R.string.repas_deja_coches_aujourd_hui_gardes) else ""
         Text(
             "$period $effect", style = MaterialTheme.typography.bodySmall, fontWeight = if (replaced.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
@@ -343,10 +346,10 @@ private fun PlanStockCard(entries: List<app.shreddish.core.StockEntry>, openStoc
         Text(stringResource(R.string.ton_stock), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
         Text(
             if (entries.isEmpty()) stringResource(R.string.ajoute_ce_que_tu_as_deja_chez)
-            else stringResource(R.string.articles_deja_chez_toi_environ_l_ia, entries.size, app.shreddish.ui.Format.cost(value)),
+            else androidx.compose.ui.res.pluralStringResource(R.plurals.articles_deja_chez_toi_environ_l_ia, entries.size, entries.size, app.shreddish.ui.Format.cost(value)),
             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
         )
-        app.shreddish.ui.PillButton(stringResource(R.string.gerer_mon_stock), Modifier.testTag("planManageStock"), prominent = false, onClick = openStock)
+        app.shreddish.ui.PillButton(stringResource(R.string.gerer_ton_stock), Modifier.testTag("planManageStock"), prominent = false, onClick = openStock)
     }
 }
 

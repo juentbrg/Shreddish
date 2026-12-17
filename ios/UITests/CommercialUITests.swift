@@ -173,7 +173,9 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
         app.tab("Journal").tap()
         app.buttons["weeklySummary"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["adherence"].waitForExistence(timeout: 3))
+        // Semaine qui commence : aucun jour terminé, état vide à la place de l'anneau d'adhérence.
+        XCTAssertTrue(app.descendants(matching: .any)["weeklySummaryEmpty"].waitForExistence(timeout: 3)
+            || app.descendants(matching: .any)["adherence"].exists)
         Self.saveScreenshot(app, name: "weekly-summary")
         app.back()
         app.tab("Semaine").tap()
@@ -191,6 +193,9 @@ extension OnboardingUITests {
         let mode = app.segmentedControls["dayStructureMode"]
         reveal(mode, in: app)
         mode.buttons.element(boundBy: 1).tap()
+        // Liste paresseuse : la 4e ligne n'existe qu'une fois à l'écran (taille de texte « large »).
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3))
+        reveal(app.datePickers.element(boundBy: 3), in: app)
         XCTAssertTrue(app.datePickers.element(boundBy: 3).waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "day-structure")
         // Heure de la collation (3e repas) : le sélecteur s'ouvre et se règle.
@@ -581,13 +586,26 @@ extension OnboardingUITests {
         XCTAssertEqual(confirm.label, "Trouver une idée")
         Self.saveScreenshot(app, name: "replace-confirm")
         confirm.tap()
-        let undo = app.buttons["undoReplacement"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 15))
+        let undo = Self.undoInNewMealDetail(app, timeout: 15)
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.exists)
         Self.saveScreenshot(app, name: "replace-undo")
         undo.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["undoReplacement"].exists)
+    }
+
+    /// Bouton « Remettre l'ancien repas » de la fiche du nouveau repas, ouverte une fois la fiche remplacée refermée :
+    /// pendant l'ouverture, la carte de la journée et celle de la fiche existent ensemble, on attend qu'il n'en reste
+    /// qu'une et que la fiche soit en place (bouton touchable).
+    private static func undoInNewMealDetail(_ app: XCUIApplication, timeout: TimeInterval) -> XCUIElement {
+        let undo = app.buttons.matching(identifier: "undoReplacement")
+        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: timeout))
+        let single = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: undo)
+        XCTAssertEqual(XCTWaiter().wait(for: [single], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["replaceMeal"].waitForExistence(timeout: 5))
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: undo.firstMatch)
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 5), .completed)
+        return undo.firstMatch
     }
 
     /// « Une envie particulière ? » : recette enregistrée placée sans IA, puis l'ancien repas remis (spec 014, FR-1410).
@@ -614,13 +632,12 @@ extension OnboardingUITests {
         XCTAssertTrue(recipe.waitForExistence(timeout: 5))
         Self.saveScreenshot(app, name: "replace-saved-recipe")
         recipe.tap()
-        let undo = app.buttons["undoReplacement"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        let undo = Self.undoInNewMealDetail(app, timeout: 10)
         undo.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
     }
 
-    /// « Gérer mon stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
+    /// « Ton stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
     func testManageStockAddsAnEstimatedItem() {
         let app = launch()
         onboard(app)
@@ -647,5 +664,81 @@ extension OnboardingUITests {
         gone.tap()
         XCTAssertFalse(app.descendants(matching: .any)["stockRow"].firstMatch.waitForExistence(timeout: 2))
     }
-}
 
+    /// Budget par portion (2026-12-15) : foyer de 2 portions, budget et plafond du foyer dans la carte des courses,
+    /// courses au-dessus du budget mais sous le plafond en information neutre, effaçable. Français puis allemand.
+    func testHouseholdBudgetPerPortionAndNeutralNotice() {
+        for (language, week, groceries) in [("fr", "Semaine", "Courses"), ("de", "Woche", "Einkauf")] {
+            let app = launch(language == "fr" ? [] : ["-AppleLanguages", "(\(language))", "-AppleLocale", "de_DE"])
+            onboard(app)
+            XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
+            app.buttons["settings"].tap()
+            app.buttons["householdSettings"].tap()
+            app.buttons["addMember"].tap()
+            let name = app.textFields["memberName"]
+            XCTAssertTrue(name.waitForExistence(timeout: 3))
+            name.tap()
+            name.typeText("Léa")
+            app.buttons["saveMember"].tap()
+            XCTAssertTrue(app.buttons["member-Léa"].waitForExistence(timeout: 3))
+
+            app.tab(week).tap()
+            app.buttons["generateWeek"].tap()
+            app.buttons["startGeneration"].tap()
+            XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+            // Courses du foyer : budget choisi pour tomber entre le budget et le plafond (+10 %).
+            app.tab(groceries).tap()
+            let costLabel = app.staticTexts["weekCost"]
+            XCTAssertTrue(costLabel.waitForExistence(timeout: 5))
+            let digits = costLabel.label.filter { $0.isNumber || $0 == "," || $0 == "." }.replacingOccurrences(of: ",", with: ".")
+            let cost = Double(digits) ?? 0
+            XCTAssertGreaterThan(cost, 0, costLabel.label)
+            let perPortion = Int((cost / 2 / 1.05).rounded())
+
+            // Profil : pile des réglages restée sur le foyer, remontée jusqu'aux réglages.
+            app.tab("Profil").tap()
+            for _ in 0..<3 where !app.buttons["preferencesSettings"].exists { app.back() }
+            XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
+            app.buttons["preferencesSettings"].tap()
+            let field = app.textFields["weeklyBudget"]
+            reveal(field, in: app)
+            // Raccourci de budget par portion et plafond à +20 % : courses du foyer entre budget et plafond.
+            let preset = [100, 80, 70, 60, 50].first { Double($0 * 2) < cost && cost <= Double($0 * 2) * 1.2 } ?? perPortion
+            let button = app.buttons["budgetPreset-\(preset)"]
+            reveal(button, in: app)
+            XCTAssertTrue(button.exists, "pas de raccourci pour \(cost)")
+            button.tap()
+            XCTAssertEqual(field.value as? String, "\(preset)")
+            let tolerance = app.buttons["budgetTolerance"]
+            reveal(tolerance, in: app)
+            tolerance.tap()
+            let twenty = app.buttons.matching(NSPredicate(format: "label CONTAINS '20'")).firstMatch
+            XCTAssertTrue(twenty.waitForExistence(timeout: 3))
+            twenty.tap()
+            if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+            let note = app.staticTexts["budgetHouseholdNote"]
+            reveal(note, in: app)
+            XCTAssertTrue(note.waitForExistence(timeout: 3))
+            XCTAssertTrue(note.label.contains("2"), note.label)
+            Self.saveScreenshot(app, name: "\(language)-budget-settings")
+
+            app.tab(groceries).tap()
+            XCTAssertTrue(app.descendants(matching: .any)["budgetLegend"].firstMatch.waitForExistence(timeout: 5))
+            Self.saveScreenshot(app, name: "\(language)-budget-card")
+
+            app.tab(week).tap()
+            let info = app.staticTexts["budgetInfoBanner"]
+            XCTAssertTrue(info.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["reduceCost"].exists)
+            Self.saveScreenshot(app, name: "\(language)-budget-notice")
+            app.buttons["dismissBudgetNotice"].tap()
+            XCTAssertFalse(info.waitForExistence(timeout: 2))
+            Self.saveScreenshot(app, name: "\(language)-budget-notice-dismissed")
+            // Effacé pour ce planning : toujours caché après un passage par un autre onglet.
+            app.tab(groceries).tap()
+            app.tab(week).tap()
+            XCTAssertFalse(app.staticTexts["budgetInfoBanner"].waitForExistence(timeout: 2))
+            app.terminate()
+        }
+    }
+}

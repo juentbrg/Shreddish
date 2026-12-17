@@ -12,14 +12,13 @@ struct DayStructureSection: View {
 
     var body: some View {
         Section {
-            Picker("Structure de la journée", selection: Binding(
+            FittingPicker(title: "Structure de la journée", selection: Binding(
                 get: { isManual },
                 set: { manual in save(manual ? suggestion : []) }
             )) {
                 Text("Automatique").tag(false)
                 Text("Manuel").tag(true)
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("dayStructureMode")
             if isManual {
                 ForEach(slots.indices, id: \.self) { index in

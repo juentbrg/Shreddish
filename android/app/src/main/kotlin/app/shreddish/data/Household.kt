@@ -45,10 +45,14 @@ data class MemberEntity(
     fun profileInput(today: LocalDate): ProfileInput? {
         val sex = Sex.entries.firstOrNull { it.raw == sexRaw } ?: return null
         val birth = birthEpochDay ?: return null
-        return ProfileInput(
-            sex, Period.between(LocalDate.ofEpochDay(birth), today).years, heightCm ?: return null, weightKg ?: return null,
-            ActivityLevel.of(activityRaw ?: return null) ?: return null, Goal.of(goalRaw ?: return null) ?: return null,
-        )
+        val age = Period.between(LocalDate.ofEpochDay(birth), today).years
+        val raw = activityRaw ?: return null
+        val goal = Goal.of(goalRaw ?: return null) ?: return null
+        // Échelle de l'onboarding (activité hors sport, entraînement) ; ancien niveau unique lu tel quel.
+        app.shreddish.core.MemberActivity.of(raw)?.let {
+            return ProfileInput(sex, age, heightCm ?: return null, weightKg ?: return null, ActivityLevel.MODERATE, goal, dailyActivity = it.daily, training = it.training)
+        }
+        return ProfileInput(sex, age, heightCm ?: return null, weightKg ?: return null, ActivityLevel.of(raw) ?: return null, goal)
     }
 
     val hasProfile get() = profileInput(LocalDate.now()) != null

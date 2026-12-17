@@ -8,6 +8,8 @@ struct ShoppingListView: View {
     @Query(filter: #Predicate<WeeklyPlan> { $0.isCurrent }, sort: \WeeklyPlan.createdAt, order: .reverse)
     var plans: [WeeklyPlan]
     @Query var allPreferences: [Preferences]
+    /// Foyer : budget saisi par portion × portions (2026-12-15).
+    @Query var members: [HouseholdMember]
     /// Courses validées (spec 019) : observées pour rafraîchir l'écran à la validation.
     @Query var validations: [ShoppingValidation]
     @State private var selectedPlanID: UUID?
@@ -45,7 +47,7 @@ struct ShoppingListView: View {
                     .paperBackground()
                 }
             }
-            .navigationTitle("Ma liste")
+            .navigationTitle("Courses")
             .toolbar {
                 if let plan = shownPlan, !ShoppingExport.toBuy(plan).isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -171,6 +173,7 @@ struct ShoppingListView: View {
                 subtitle(plan, count: items.count)
                 ShoppingBudgetCard(
                     summary: summary, preferences: allPreferences.first, days: plan.days.count,
+                    portions: Household.portions(members),
                     progress: validation == nil
                         ? ShoppingProgress(remaining: plan.remainingShoppingEur, checked: boughtCount, total: toBuy.count) : nil
                 )
@@ -208,7 +211,7 @@ struct ShoppingListView: View {
                     }
                     .buttonStyle(PillButtonStyle(prominent: false))
                 }
-                ReceiptSection(plan: plan, budget: allPreferences.first?.budget(days: plan.days.count) ?? 0)
+                ReceiptSection(plan: plan, budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0)
                     .id(plan.id)
             }
             .padding(.horizontal, 20)
@@ -226,7 +229,7 @@ struct ShoppingListView: View {
     private func subtitle(_ plan: WeeklyPlan, count: Int) -> some View {
         HStack(spacing: 6) {
             // Nombre et « articles » insécables : jamais « 7 / articles » sur deux lignes.
-            Text("\(Format.range(plan, calendar: model.clock.calendar)) · \(count)\u{00A0}articles · prix moyens")
+            Text("\(Format.shortRange(plan)) · \(count)\u{00A0}articles · prix moyens")
                 .font(Theme.text(.subheadline))
                 .foregroundStyle(Theme.muted)
             Button {
@@ -301,7 +304,7 @@ private struct ShoppingStatus: View {
 }
 
 /// Accès au stock (FR-2722, FR-2725) : ce qu'on a déjà, déduit de la liste. Bouton bien visible plutôt qu'une icône
-/// dans la barre ; le détail vit sur l'écran « Gérer mon stock ».
+/// dans la barre ; le détail vit sur l'écran « Ton stock ».
 private struct StockButton: View {
     let plan: WeeklyPlan?
     let count: Int
@@ -317,7 +320,7 @@ private struct StockButton: View {
                     .frame(width: 40, height: 40)
                     .background(Theme.successSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Mon stock")
+                    Text("Ton stock")
                         .font(Theme.text(.body, .semibold))
                         .foregroundStyle(Theme.ink)
                     Text(detail)
@@ -399,6 +402,15 @@ struct ShoppingRow: View {
         return PriceCatalog.shared.smartBuy(productId: id)
     }
 
+    /// Astuce de congélation d'une ligne de pain (spec 033, FR-3308) ; jours du planning lus seulement pour le pain.
+    private func breadTip(_ packing: Packing) -> BreadTip? {
+        guard RigidStarch.isBreadLine(key: item.key), let plan = item.plan else { return nil }
+        return RigidStarch.freezeTip(
+            lineKey: item.key, leftover: packing.leftover, keepsDays: packing.keepsDays, days: plan.sortedDays.map(\.dto),
+            accepted: PlanHacks.accepted(planId: plan.id)
+        )
+    }
+
     /// Accepté sur la carte : la ligne dit ce qu'elle remplace ; appliqué d'office, les recettes le nomment déjà.
     private var replaces: Bool {
         item.key.split(separator: "|").first.map { hacks[String($0)] == .accepted } ?? false
@@ -406,7 +418,7 @@ struct ShoppingRow: View {
 
     var body: some View {
         let smartBuy = smartBuy
-        let name = item.name
+        let name = FoodNames.label(item.name)
         let banned = smartBuy?.original.label ?? item.name
         Button(action: toggle) {
             HStack(spacing: 12) {
@@ -450,6 +462,16 @@ struct ShoppingRow: View {
                             .font(Theme.text(.caption))
                             .foregroundStyle(packing.perishable ? Theme.tomato : Theme.muted)
                     }
+                    if item.totalQuantity > 0, let tip = breadTip(packing) {
+                        // Pain à la semaine (spec 033, FR-3308).
+                        Label(tip == .baguette
+                            ? String(localized: "Congèle le reste en morceaux : 5 min au four chaud, elle redevient croustillante.")
+                            : String(localized: "Congèle le reste : les tranches passent directement du congélateur au grille-pain."),
+                            systemImage: "snowflake")
+                            .font(Theme.text(.caption))
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityIdentifier("breadFreezeTip")
+                    }
                 }
             }
             .frame(minHeight: 44)
@@ -465,7 +487,7 @@ struct ShoppingRow: View {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { ban(banned) }
             }
             if let smartBuy, replaces, let revert {
-                Button("Revenir à : \(smartBuy.original.label)", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
+                Button("Revenir à : \(FoodNames.label(smartBuy.original.label))", systemImage: "arrow.uturn.backward") { revert(smartBuy) }
             }
         }
         .accessibilityAction(named: "Ne plus jamais proposer") { ban?(banned) }
@@ -506,7 +528,7 @@ private struct SmartBuyNote: View {
     var body: some View {
         Label {
             if replaces {
-                Text("Au lieu de : \(smartBuy.original.label). \(SmartBuyText.prep(smartBuy))")
+                Text("Au lieu de : \(FoodNames.label(smartBuy.original.label)). \(SmartBuyText.prep(smartBuy))")
             } else {
                 Text(SmartBuyText.prep(smartBuy))
             }
@@ -530,7 +552,7 @@ private struct SmartBuyOffer: View {
             Label("Astuce pour payer moins cher", systemImage: "sparkles")
                 .font(Theme.text(.caption, .bold))
                 .foregroundStyle(Theme.wheatInk)
-            Text("\(smartBuy.original.label) : prends plutôt « \(smartBuy.product.label) »")
+            Text("\(FoodNames.label(smartBuy.original.label)) : prends plutôt « \(FoodNames.label(smartBuy.product.label)) »")
                 .font(Theme.text(.headline, .bold))
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)

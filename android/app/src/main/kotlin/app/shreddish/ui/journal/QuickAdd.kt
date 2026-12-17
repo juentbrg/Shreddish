@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -200,18 +201,28 @@ private fun PortionDialog(choice: PortionChoice, allergies: List<String>, dismis
                     AllergyWarningCard(it)
                     if (it.isTrace) Text(stringResource(R.string.l_emballage_indique_peut_contenir_des_traces), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
                 }
-                FormRow(stringResource(R.string.quantite)) {
+                // Lignes alignées sur le titre du dialogue (sans la marge des lignes de formulaire).
+                DialogRow(stringResource(R.string.quantite)) {
                     InlineField(grams, { grams = it }, "100", Modifier.width(100.dp).testTag("portionGrams"), number = true, align = TextAlign.End)
                     Text("g", color = Theme.palette.muted)
                 }
-                FormRow(stringResource(R.string.calories)) { Text(Format.kcal(macros.kcal), color = Theme.palette.ink, fontWeight = FontWeight.SemiBold) }
+                DialogRow(stringResource(R.string.calories)) { Text(Format.kcal(macros.kcal), color = Theme.palette.ink, fontWeight = FontWeight.SemiBold) }
                 Text(stringResource(R.string.p_g_l_7a15, Format.kcal(macros.kcal), Format.grams(macros.proteinG), Format.grams(macros.carbsG), Format.grams(macros.fatG)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                ToggleRow(stringResource(R.string.favori), favorite) { favorite = it }
+                DialogRow(stringResource(R.string.favori), Modifier.clickable { favorite = !favorite }) { app.shreddish.ui.IOSSwitch(favorite, { favorite = it }) }
             }
         },
         confirmButton = { TextButton(enabled = value > 0, onClick = { add(value, favorite) }, modifier = Modifier.testTag("addPortion")) { Text(stringResource(R.string.ajouter)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.annuler)) } },
     )
+}
+
+/** Ligne libellé / valeur d'un dialogue, sans marge latérale. */
+@Composable
+private fun DialogRow(label: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+        trailing()
+    }
 }
 
 /** Ajout d'un extra libre (`AddExtraView`, FR-018) : kcal vides calculées depuis les macros. */
@@ -228,7 +239,7 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
     }) {
         FormSection {

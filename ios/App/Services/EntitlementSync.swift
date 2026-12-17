@@ -81,6 +81,8 @@ actor EntitlementSync {
 protocol InstallTokenStore: Sendable {
     func read() -> String?
     func write(_ token: String)
+    /// « Supprimer toutes mes données » (spec 032 S-10).
+    func delete()
 }
 
 /// Trousseau, appareil seulement (jamais sauvegardé ni synchronisé : une installation = un appareil).
@@ -107,6 +109,10 @@ struct KeychainInstallTokenStore: InstallTokenStore {
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(item as CFDictionary, nil)
     }
+
+    func delete() {
+        SecItemDelete(query as CFDictionary)
+    }
 }
 
 /// Tests.
@@ -118,4 +124,5 @@ final class InMemoryInstallTokenStore: InstallTokenStore, @unchecked Sendable {
 
     func read() -> String? { lock.withLock { token } }
     func write(_ token: String) { lock.withLock { self.token = token } }
+    func delete() { lock.withLock { token = nil } }
 }

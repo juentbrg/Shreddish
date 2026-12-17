@@ -1,5 +1,6 @@
 package app.shreddish.ui.profile
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.filled.PieChart
@@ -30,6 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FitnessCenter
@@ -104,8 +108,16 @@ private const val RECALC_DISMISSED = "weightRecalcDismissed"
 
 /** Pesée du jour et proposition de recalcul des cibles (`WeightEntrySection`). */
 @Composable
-fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity, save: (Double) -> Unit, recalc: (Double) -> Unit) {
+fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity, save: (Double) -> Unit, recalc: (Double) -> Unit, focus: Boolean = false) {
     var input by rememberSaveable { mutableStateOf("") }
+    // Ouvert par « Peser » ou le rappel de pesée : champ du poids prêt à la saisie (comme iOS).
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (focus) androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(400)
+        runCatching { focusRequester.requestFocus() }
+    }
+    // Pesée enregistrée : coche qui saute avec un anneau (`SavedCheckmark` iOS), tant que le champ reste vide.
+    var savedTick by rememberSaveable { mutableStateOf(0) }
     // « Plus tard » gardé sur l'appareil (`@AppStorage` iOS) : la même pesée n'est plus reproposée.
     val device = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("device", android.content.Context.MODE_PRIVATE)
     var dismissed by remember { mutableStateOf(device.getString(RECALC_DISMISSED, "") ?: "") }
@@ -117,10 +129,20 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
             ?: stringResource(R.string.une_pesee_par_jour_le_matin_a),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-            InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).testTag("weightInput"), number = true)
+            InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).focusRequester(focusRequester).testTag("weightInput"), number = true)
+            androidx.compose.animation.AnimatedVisibility(
+                savedTick > 0 && input.isEmpty(),
+                enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+            ) {
+                Icon(
+                    Icons.Filled.CheckCircle, stringResource(R.string.pesee_enregistree), tint = Theme.palette.success,
+                    modifier = Modifier.padding(end = 10.dp).size(24.dp).feedbackOn(savedTick, Theme.palette.success, playOnStart = true) { Feedback.BURST },
+                )
+            }
             val view = rememberHapticView()
             app.shreddish.ui.CompactButton(stringResource(R.string.enregistrer), Modifier.testTag("saveWeight"), enabled = parsed != null) {
-                parsed?.let { Haptics.confirm(view); save(it); input = "" }
+                parsed?.let { Haptics.confirm(view); save(it); input = ""; savedTick++ }
             }
         }
     }
@@ -193,21 +215,17 @@ fun ProfileEditScreen(
         WeightTrendSection(entries, profile.goal)
         FormSection { ChevronRow(stringResource(R.string.courbe_et_historique_des_pesees), Modifier.testTag("weightHistory"), leading = Icons.Outlined.ShowChart, onClick = openWeight) }
         ProfileForm(state, today)
-        // « Enregistrer » en bas du formulaire, comme iOS.
-        FormSection {
-            Box(Modifier.fillMaxWidth().clickable(enabled = valid) { save(state.value); back() }.padding(vertical = 14.dp).testTag("saveProfile"), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.enregistrer), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (valid) Theme.palette.accent else Theme.palette.muted)
-            }
-        }
+        // « Enregistrer » en bas du formulaire, bouton principal plein comme iOS.
+        app.shreddish.ui.PillButton(stringResource(R.string.enregistrer), Modifier.testTag("saveProfile"), enabled = valid) { save(state.value); back() }
     }
 }
 
 /** Suivi du poids (`WeightView`) : pesée, rythme, courbe, historique. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double) -> Unit, recalc: (Double) -> Unit, delete: (Int) -> Unit, back: () -> Unit) {
+fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double) -> Unit, recalc: (Double) -> Unit, delete: (Int) -> Unit, back: () -> Unit, focusEntry: Boolean = false) {
     PushedScreen(stringResource(R.string.suivi_du_poids), back) {
-        WeightEntrySection(entries, profile, saveWeight, recalc)
+        WeightEntrySection(entries, profile, saveWeight, recalc, focus = focusEntry)
         WeightTrendSection(entries, profile.goal)
         if (entries.size >= 2) {
             FormSection(stringResource(R.string.evolution)) { WeightChart(entries, Modifier.fillMaxWidth().height(200.dp).padding(16.dp)) }
@@ -215,9 +233,10 @@ fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveW
         FormSection(stringResource(R.string.historique)) {
             entries.reversed().forEachIndexed { index, entry ->
                 if (index > 0) RowDivider()
-                FormRow(Format.capitalizedFirst(Format.weekdayLong(dayOf(entry.dayKey)))) {
-                    Text("${Format.number(entry.weightKg)} kg", color = Theme.palette.muted)
-                    IconButton(onClick = { delete(entry.dayKey) }) { Icon(Icons.Outlined.Close, stringResource(R.string.supprimer_1acf), tint = Theme.palette.muted) }
+                // Jour au mois abrégé (`Format.day` iOS), bouton de suppression rouge comme `DeleteRowButton`.
+                FormRow(Format.capitalizedFirst(Format.day(dayOf(entry.dayKey)))) {
+                    Text("${Format.number(entry.weightKg)}\u00A0kg", color = Theme.palette.muted)
+                    IconButton(onClick = { delete(entry.dayKey) }, Modifier.testTag("deleteWeight")) { Icon(Icons.Filled.RemoveCircle, stringResource(R.string.supprimer_la_pesee), tint = Theme.palette.tomato) }
                 }
             }
         }
@@ -283,12 +302,12 @@ fun BodyProgressScreen(
     }) {
         FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
             FormRow(stringResource(R.string.poids)) {
-                Text(report.weightChange?.let { "${if (it > 0) "+" else ""}${Format.number(it)} kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
+                Text(report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
             }
-            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${if (it > 0) "+" else ""}${Format.number(it)} cm", color = Theme.palette.muted) } }
+            report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${Format.signed(it, 1)}\u00A0cm", color = Theme.palette.muted) } }
             report.adherence?.let {
                 RowDivider()
-                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)} % (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
+                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)}\u00A0% (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
             }
         }
         FormSection(stringResource(R.string.mensurations), stringResource(R.string.le_matin_au_meme_endroit_ruban_a)) {
@@ -342,7 +361,7 @@ private fun PhotoTile(photo: PhotoEntity, dir: File, label: String, modifier: Mo
 private fun measurementSummary(entry: MeasurementEntity) = listOf(
     stringResource(R.string.tour_de_taille) to entry.waistCm, stringResource(R.string.hanches) to entry.hipsCm, stringResource(R.string.poitrine) to entry.chestCm,
     stringResource(R.string.bras) to entry.armCm, stringResource(R.string.cuisse) to entry.thighCm,
-).mapNotNull { (label, value) -> value?.let { "$label ${Format.number(it)} cm" } }.joinToString(" · ")
+).mapNotNull { (label, value) -> value?.let { "$label ${Format.number(it)}\u00A0cm" } }.joinToString(" · ")
 
 /** Saisie des mensurations du jour (`MeasurementEditView`). */
 @Composable
@@ -351,7 +370,7 @@ fun MeasurementScreen(save: (MeasurementEntity) -> Unit, back: () -> Unit) {
     var values by remember { mutableStateOf(List(5) { "" }) }
     fun parse(text: String) = Format.parse(text)?.takeIf { it in 10.0..250.0 }
     val can = values.any { parse(it) != null }
-    PushedScreen(stringResource(R.string.mensurations), back, inline = true, closeIcon = true, actions = {
+    PushedScreen(stringResource(R.string.mensurations), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMeasurement"), enabled = can) {
             save(MeasurementEntity(dayKey = LocalDate.now().key, waistCm = parse(values[0]), hipsCm = parse(values[1]), chestCm = parse(values[2]), armCm = parse(values[3]), thighCm = parse(values[4])))
             back()
@@ -376,7 +395,12 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
     PushedScreen(stringResource(R.string.macros), back) {
         targets?.let {
             PageHero(Icons.Filled.PieChart, Theme.palette.proteinInk, stringResource(R.string.par_jour_ae61, Format.kcal(it.targetKcal.toDouble())),
-                stringResource(R.string.p_g_g_g_l_g, it.proteinG, it.carbsG, it.fatG) + " · " + stringResource(R.string.valeurs_par_defaut_calculees_pour_ton_objectif))
+                // D'où viennent les valeurs : jamais « par défaut » quand le budget ou un réglage les a changées (comme iOS).
+                stringResource(R.string.p_g_g_g_l_g, it.proteinG, it.carbsG, it.fatG) + " · " + stringResource(when {
+                    profile.proteinPerKg != null || profile.fatPerKg != null || profile.calorieAdjustment != null -> R.string.avec_tes_reglages_modifiables_ci_dessous
+                    profile.budgetProteinPerKg(today) != null -> R.string.calculees_pour_ton_objectif_proteines_ajustees_a
+                    else -> R.string.valeurs_par_defaut_calculees_pour_ton_objectif
+                }))
         }
         // Protéines (spec 027, FR-2717) : sèche sous 1,6 g/kg, réduites par le budget, ou réglage manuel au-dessus du budget.
         val adjusted = profile.budgetProteinPerKg(today)
@@ -438,7 +462,7 @@ fun CalibrationScreen(
                         RowDivider(); FormRow(stringResource(R.string.ecart)) { Text(Format.percent((e.observedTdee - it) / it, signed = true), color = Theme.palette.muted) }
                     }
                     RowDivider(); FormRow(stringResource(R.string.apport_moyen)) { Text(Format.kcal(e.averageIntake), color = Theme.palette.muted) }
-                    RowDivider(); FormRow(stringResource(R.string.poids)) { Text(stringResource(R.string.kg_semaine, if (e.weeklyChangeKg >= 0) "+" else "−", Format.number(kotlin.math.abs(e.weeklyChangeKg), 2)), color = Theme.palette.muted) }
+                    RowDivider(); FormRow(stringResource(R.string.poids)) { Text(stringResource(R.string.kg_semaine, Format.signed(e.weeklyChangeKg, 2)), color = Theme.palette.muted) }
                     RowDivider(); FormRow(stringResource(R.string.jours_de_journal_complets)) { Text("${e.completeDays}", color = Theme.palette.muted) }
                 }
             }
@@ -459,7 +483,7 @@ fun CalibrationScreen(
             ToggleRow(stringResource(R.string.ajuster_automatiquement_chaque_semaine), profile.autoCalibrate ?: true, onChange = setAuto)
             RowDivider()
             val adjustment = profile.tdeeAdjustmentKcal ?: 0.0
-            FormRow(stringResource(R.string.ajustement_actuel), Modifier.testTag("currentAdjustment")) { Text("${if (adjustment >= 0) "+" else "−"} ${Format.kcal(kotlin.math.abs(adjustment))}", color = Theme.palette.muted) }
+            FormRow(stringResource(R.string.ajustement_actuel), Modifier.testTag("currentAdjustment")) { Text("${Format.signed(adjustment)}\u00A0kcal", color = Theme.palette.muted) }
             profile.lastCalibrationAtMillis?.let {
                 RowDivider()
                 FormRow(stringResource(R.string.dernier_ajustement)) { Text(Format.shortDate(java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()), color = Theme.palette.muted) }

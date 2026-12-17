@@ -176,14 +176,41 @@ val iosStrings by tasks.registering {
         fun localization(key: String, language: String) =
             (strings[key]?.get("localizations") as? Map<String, Map<String, Any>>)?.get(language)
         @Suppress("UNCHECKED_CAST")
-        fun pluralForms(key: String, language: String) =
+        fun simplePluralForms(key: String, language: String) =
             ((localization(key, language)?.get("variations") as? Map<String, Any>)?.get("plural") as? Map<String, Map<String, Map<String, Any>>>)
                 ?.mapValues { it.value["stringUnit"]?.get("value") as String }
+        // Substitution unique (pluriel à plusieurs arguments, « %1$@ : %2$#@n@ ») : texte complet de chaque forme, et
+        // numéro de l'argument qui accorde (le même dans toutes les langues : Android ne choisit que sur un nombre).
+        @Suppress("UNCHECKED_CAST")
+        fun substitution(key: String, language: String): Pair<Int, Map<String, String>>? {
+            val loc = localization(key, language) ?: return null
+            val subs = loc["substitutions"] as? Map<String, Map<String, Any>> ?: return null
+            if (subs.size != 1) throw GradleException("Une seule substitution par texte : $key")
+            val (name, sub) = subs.entries.first()
+            val argNum = (sub["argNum"] as Number).toInt()
+            val template = (loc["stringUnit"] as Map<String, Any>)["value"] as String
+            val token = Regex("%(\\d+\\$)?#@" + Regex.escape(name) + "@")
+            val forms = ((sub["variations"] as Map<String, Any>)["plural"] as Map<String, Map<String, Map<String, Any>>>)
+                .mapValues { (_, form) -> template.replace(token, (form["stringUnit"]!!["value"] as String).replace("%arg", "%$argNum\$lld").replace("$", "\\$")) }
+            return argNum to forms
+        }
+        fun pluralForms(key: String, language: String): Map<String, String>? {
+            simplePluralForms(key, language)?.let { return it }
+            val (argNum, forms) = substitution(key, language) ?: return null
+            if (language != "fr" && substitution(key, "fr")?.first != argNum) {
+                logger.warn("Pluriel $language ignoré (nombre qui accorde différent du français) : $key")
+                return null
+            }
+            return forms
+        }
         // Texte converti et vérifié : formatable sans erreur avec des arguments du bon type.
         fun checked(folder: String, value: String): Pair<String, Boolean> {
             val (text, literal) = android(value)
             if (!literal) {
-                val sample = Regex("%(\\d+\\$)?([sd])").findAll(text).map { if (it.groupValues[2] == "d") 1 else "x" }.toList()
+                // Arguments positionnels : un exemple par position (forme « one » sans le nombre : position sautée).
+                val specs = Regex("%(\\d+\\$)?([sd])").findAll(text).toList()
+                val byPosition = specs.mapIndexed { i, m -> (m.groupValues[1].dropLast(1).toIntOrNull() ?: (i + 1)) to m.groupValues[2] }.toMap()
+                val sample = (1..(byPosition.keys.maxOrNull() ?: 0)).map { if (byPosition[it] == "s") "x" else 1 }
                 val raw = text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
                 runCatching { String.format(raw, *sample.toTypedArray()) }
                     .onFailure { throw GradleException("Texte non formatable ($folder) : $value → $text : ${it.message}") }
@@ -221,8 +248,28 @@ val iosStrings by tasks.registering {
                     else -> continue
                 }
                 val (text, literal) = checked(folder, value)
-                lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}>$text</string>"
+                // Texte sans mot à traduire (« %@ · %@ », « 0 », « € », « %lld kcal ») et jamais traduit : non traduisible
+                // pour lint (MissingTranslation), affiché tel quel dans toutes les langues.
+                val neutral = language == "fr" && languages.values.none { it != "fr" && localization(key, it) != null } &&
+                    args.replace(key, "").replace("kcal", "").none { it.isLetter() }
+                lines += "    <string name=\"$name\"${if (literal) " formatted=\"false\"" else ""}${if (neutral) " translatable=\"false\"" else ""}>$text</string>"
             }
+            // Noms d'aliments, de compléments et d'équipements (commentaire « Nom d'aliment… ») : valeur enregistrée en
+            // français, traduite à l'affichage (`FoodNames`). Clés françaises et libellés de la langue, dans le même ordre.
+            val foodNames = names.keys.filter { (strings[it]?.get("comment") as? String)?.startsWith("Nom d'aliment") == true }
+            fun item(text: String) = android(text).first.replace("%%", "%")
+            if (language == "fr") {
+                lines.add(lines.size, "    <string-array name=\"food_name_keys\" translatable=\"false\">")
+                foodNames.forEach { lines += "        <item>${item(it)}</item>" }
+                lines += "    </string-array>"
+            }
+            lines += "    <string-array name=\"food_name_labels\">"
+            for (key in foodNames) {
+                @Suppress("UNCHECKED_CAST")
+                val translated = (localization(key, language)?.get("stringUnit") as? Map<String, Any>)?.get("value") as? String
+                lines += "        <item>${item(translated ?: (localization(key, "fr")?.let { (it["stringUnit"] as? Map<*, *>)?.get("value") as? String } ?: key))}</item>"
+            }
+            lines += "    </string-array>"
             lines += "</resources>"
             val dir = out.get().asFile.resolve(folder).apply { mkdirs() }
             dir.resolve("strings_ios.xml").writeText(lines.joinToString("\n") + "\n")

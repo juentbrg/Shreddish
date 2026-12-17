@@ -53,7 +53,7 @@ fun HouseholdScreen(members: List<MemberEntity>, edit: (String?) -> Unit, back: 
     PushedScreen(stringResource(R.string.mon_foyer), back) {
         PageHero(
             Icons.Outlined.People, Theme.palette.carbsInk,
-            if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
+            if (members.isEmpty()) stringResource(R.string.toi_seul) else androidx.compose.ui.res.pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1),
             stringResource(R.string.memes_repas_pour_tout_le_monde_quantites),
         )
         FormSection(
@@ -93,18 +93,23 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
     var birth by rememberSaveable { mutableStateOf(base.birthEpochDay ?: LocalDate.now().minusYears(30).toEpochDay()) }
     var height by rememberSaveable { mutableStateOf(base.heightCm?.let { Format.number(it, 0) } ?: "") }
     var weight by rememberSaveable { mutableStateOf(base.weightKg?.let { Format.number(it) } ?: "") }
-    var activity by rememberSaveable { mutableStateOf(base.activityRaw?.let(ActivityLevel::of) ?: ActivityLevel.MODERATE) }
+    val initialActivity = app.shreddish.core.MemberActivity.decode(base.activityRaw) ?: app.shreddish.core.MemberActivity.STANDARD
+    var daily by rememberSaveable { mutableStateOf(initialActivity.daily) }
+    var sessions by rememberSaveable { mutableStateOf(initialActivity.training.sessionsPerWeek) }
+    var minutes by rememberSaveable { mutableStateOf(initialActivity.training.minutesPerSession) }
+    var intensity by rememberSaveable { mutableStateOf(initialActivity.training.intensity) }
+    val training = app.shreddish.core.TrainingLoad(sessions, minutes, intensity)
     var goal by rememberSaveable { mutableStateOf(base.goalRaw?.let(Goal::of) ?: Goal.RECOMP) }
     var allergies by rememberSaveable { mutableStateOf(base.allergies) }
     val today = LocalDate.now()
     fun filled(target: MemberEntity) = target.copy(
         sexRaw = sex.raw, birthEpochDay = birth, heightCm = Format.parse(height), weightKg = Format.parse(weight),
-        activityRaw = activity.raw, goalRaw = goal.raw,
+        activityRaw = app.shreddish.core.MemberActivity.encode(app.shreddish.core.MemberActivity(daily, training), base.activityRaw), goalRaw = goal.raw,
     )
     val draft = filled(base).takeIf { it.targets(today) != null }
     val canSave = name.isNotBlank() && (!useProfile || draft != null)
     PushedScreen(
-        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true, closeIcon = true,
+        if (member == null) stringResource(R.string.nouvelle_personne) else stringResource(R.string.modifier), back, inline = true,
         actions = {
             app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.enregistrer), Modifier.testTag("saveMember"), enabled = canSave) {
                 val named = base.copy(name = name.trim()).withAllergies(allergies)
@@ -123,21 +128,27 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
             stringResource(R.string.memes_repas_pour_tout_le_foyer_ses), Suggestions.allergens, label = { Suggestions.label(it) },
         ) { allergies = it }
         if (useProfile) {
-            FormSection(footer = draft?.targets(today)?.let {
-                stringResource(R.string.par_jour_ed50, Format.kcal(it.targetKcal.toDouble()), Format.portion(draft.refreshedPortion(mainKcal, today).portion))
-            } ?: stringResource(R.string.taille_et_poids_pour_calculer_sa_portion)) {
-                PickerRow(stringResource(R.string.genre), sex, listOf(Sex.FEMALE, Sex.MALE), { stringResource(if (it == Sex.FEMALE) R.string.femme else R.string.homme) }) { sex = it }
+            FormSection {
+                app.shreddish.ui.Segmented(sex, listOf(Sex.MALE, Sex.FEMALE), { stringResource(if (it == Sex.MALE) R.string.homme else R.string.femme) }) { sex = it }
                 RowDivider()
                 BirthRow(birth) { birth = it }
                 RowDivider()
                 FormRow(stringResource(R.string.taille_cm)) { InlineField(height, { height = it }, "170", Modifier.fillMaxWidth(0.4f), number = true, align = TextAlign.End) }
                 RowDivider()
                 FormRow(stringResource(R.string.poids_kg)) { InlineField(weight, { weight = it }, "65", Modifier.fillMaxWidth(0.4f), number = true, align = TextAlign.End) }
-                RowDivider()
-                PickerRow(stringResource(R.string.activite), activity, ActivityLevel.entries, { Labels.activity(it) }) { activity = it }
-                RowDivider()
-                PickerRow(stringResource(R.string.objectif), goal, Goal.entries, { Labels.goal(it) }) { goal = it }
             }
+            // Même échelle que l'onboarding : activité hors sport, entraînement, objectif ; portion en pied de page.
+            app.shreddish.ui.onboarding.ActivitySections(
+                daily, training, goal, weight, { daily = it },
+                { sessions = it.sessionsPerWeek; minutes = it.minutesPerSession; intensity = it.intensity }, { goal = it },
+                dailyTag = "memberDailyActivity",
+            )
+            Text(
+                draft?.targets(today)?.let {
+                    stringResource(R.string.par_jour_ed50, Format.kcal(it.targetKcal.toDouble()), Format.portion(draft.refreshedPortion(mainKcal, today).portion))
+                } ?: stringResource(R.string.taille_et_poids_pour_calculer_sa_portion),
+                Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
+            )
         } else {
             FormSection(footer = stringResource(R.string.t_1_meme_assiette_que_toi_0_5)) {
                 FormRow(Format.portion(portion), Modifier.testTag("memberPortion")) {
@@ -152,17 +163,32 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
             val first = sorted.last()
             val last = sorted.first()
             val change = last.weightKg - first.weightKg
-            FormSection(stringResource(R.string.pesees_9cf4), if (sorted.size > 1) stringResource(R.string.kg_depuis_le, if (change > 0) "+" else "", Format.number(change), Format.shortDate(app.shreddish.data.dayOf(first.dayKey)))
+            FormSection(stringResource(R.string.pesees_9cf4), if (sorted.size > 1) stringResource(R.string.kg_depuis_le, Format.signed(change, 1), Format.shortDate(app.shreddish.data.dayOf(first.dayKey)))
                 else stringResource(R.string.change_son_poids_plus_haut_pour_enregistrer)) {
                 sorted.take(5).forEachIndexed { index, entry ->
                     if (index > 0) RowDivider()
-                    FormRow(Format.shortDate(app.shreddish.data.dayOf(entry.dayKey))) { Text("${Format.number(entry.weightKg)} kg", color = Theme.palette.muted) }
+                    FormRow(Format.shortDate(app.shreddish.data.dayOf(entry.dayKey))) { Text("${Format.number(entry.weightKg)}\u00A0kg", color = Theme.palette.muted) }
                 }
             }
         }
         if (member != null) {
-            TextButton(onClick = { delete(member); back() }, modifier = Modifier.fillMaxWidth().testTag("deleteMember")) {
+            // Personne, pesées et journal effacés : confirmation d'abord (bouton, pas un balayage délibéré comme iOS).
+            var confirm by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth().testTag("deleteMember")) {
                 Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk)
+            }
+            if (confirm) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirm = false },
+                    title = { Text(stringResource(R.string.android_delete_member, member.name.ifEmpty { stringResource(R.string.sans_nom) })) },
+                    text = { Text(stringResource(R.string.irreversible)) },
+                    confirmButton = {
+                        TextButton(onClick = { confirm = false; delete(member); back() }, modifier = Modifier.testTag("confirmDeleteMember")) {
+                            Text(stringResource(R.string.supprimer_1acf), color = app.shreddish.ui.destructiveColor())
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.annuler)) } },
+                )
             }
         }
     }
@@ -174,7 +200,7 @@ fun MemberEditScreen(member: MemberEntity?, mainKcal: Int, save: (MemberEntity) 
 private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(epochDay)
-    FormRow(stringResource(R.string.naissance), onClick = { open = true }) {
+    FormRow(stringResource(R.string.date_de_naissance), onClick = { open = true }) {
         Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
     }
     if (open) {
@@ -193,7 +219,7 @@ private fun BirthRow(epochDay: Long, onChange: (Long) -> Unit) {
 @Composable
 fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> Unit, openLegal: (Boolean) -> Unit = {}, export: () -> Unit = {}) {
     PushedScreen(stringResource(R.string.confidentialite), back) {
-        PageHero(Icons.Filled.Shield, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.seules_tes_cibles_et_tes_preferences_partent))
+        PageHero(Icons.Filled.Shield, Theme.palette.success, stringResource(R.string.android_data_stays), stringResource(R.string.android_privacy_hero))
         FormSection {
             app.shreddish.ui.ChevronRow(stringResource(R.string.politique_de_confidentialite), Modifier.testTag("privacyPolicy")) { openLegal(true) }
             RowDivider()
@@ -211,7 +237,7 @@ fun PrivacyScreen(consent: Boolean, setConsent: (Boolean) -> Unit, back: () -> U
 /** Texte juridique. À faire relire par un juriste avant publication. */
 @Composable
 fun LegalTextScreen(privacy: Boolean, back: () -> Unit) {
-    PushedScreen(stringResource(if (privacy) R.string.confidentialite else R.string.conditions), back, inline = true) {
+    PushedScreen(stringResource(if (privacy) R.string.politique_de_confidentialite else R.string.conditions), back, inline = true) {
         Text(stringResource(if (privacy) R.string.android_privacy_text else R.string.android_terms_text), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
     }
 }

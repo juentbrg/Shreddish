@@ -197,3 +197,42 @@ object NutritionCalculator {
         )
     }
 }
+
+/**
+ * Lignes arrondies de « D'où vient ta cible » (`TargetLadder` iOS, QA 2026-12-14) : chaque total affiché est la
+ * somme exacte des lignes affichées ; les totaux gardent leur arrondi, l'écart va aux lignes au plus fort reste.
+ */
+data class TargetLadder(
+    val bmr: Int, val activity: Int, val exercise: Int?, val calibration: Int?, val tdee: Int, val goal: Int, val floor: Int?, val target: Int,
+) {
+    companion object {
+        /** Entiers de somme [total], au plus près des valeurs (méthode du plus fort reste). */
+        fun apportion(values: List<Double>, total: Int): List<Int> {
+            if (values.isEmpty()) return emptyList()
+            val result = values.map { kotlin.math.floor(it).toInt() }.toMutableList()
+            var gap = total - result.sum()
+            val order = values.indices.sortedByDescending { values[it] - kotlin.math.floor(values[it]) }
+            for (index in order) if (gap > 0) { result[index] += 1; gap -= 1 }
+            if (gap != 0) result[values.indices.maxBy { kotlin.math.abs(values[it]) }] += gap
+            return result
+        }
+    }
+}
+
+fun CalculationBreakdown.ladder(targetKcal: Int, floorApplied: Boolean): TargetLadder {
+    val bmrRounded = kotlin.math.round(bmr).toInt()
+    val tdeeRounded = kotlin.math.round(tdee).toInt()
+    val daily = dailyActivityFactor
+    val steps = if (daily != null) mutableListOf(bmr * (daily - 1), exerciseKcalPerDay ?: 0.0) else mutableListOf(bmr * (activityFactor - 1))
+    val calibration = calibrationKcal?.takeIf { kotlin.math.abs(it) >= 1 }
+    if (calibration != null) steps += calibration
+    val up = TargetLadder.apportion(steps, tdeeRounded - bmrRounded)
+    val goalKcal = tdee * calorieAdjustment
+    val down = mutableListOf(goalKcal)
+    if (floorApplied) down += floorKcal - (tdee + goalKcal)
+    val downRounded = TargetLadder.apportion(down, targetKcal - tdeeRounded)
+    return TargetLadder(
+        bmrRounded, up[0], if (daily == null) null else up[1], if (calibration == null) null else up.last(), tdeeRounded,
+        downRounded[0], if (floorApplied) downRounded[1] else null, targetKcal,
+    )
+}

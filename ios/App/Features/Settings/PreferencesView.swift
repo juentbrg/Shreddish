@@ -43,13 +43,13 @@ private struct MealsSection: View {
 
     var body: some View {
         Section {
-            Stepper(
-                "\(preferences.mealsPerDay) repas par jour", value: $preferences.mealsPerDay,
-                in: Preferences.mealsPerDayRange
+            FittingStepper(
+                label: Text("\(preferences.mealsPerDay) repas par jour"), value: $preferences.mealsPerDay,
+                range: Preferences.mealsPerDayRange
             )
-            Stepper(
-                "\(preferences.maxPrepMinutes) min max par repas", value: $preferences.maxPrepMinutes,
-                in: Preferences.maxPrepMinutesRange, step: 5
+            FittingStepper(
+                label: Text("\(preferences.maxPrepMinutes) min max par repas"), value: $preferences.maxPrepMinutes,
+                range: Preferences.maxPrepMinutesRange, step: 5
             )
             Toggle("Batch cooking", isOn: $preferences.batchCooking)
                 .accessibilityIdentifier("batchCookingToggle")
@@ -77,13 +77,12 @@ struct VarietySection: View {
         let manual = Variety(rawValue: choice)
         let adapted = profiles.first?.adaptedVariety(clock: model.clock)
         Section {
-            Picker("Variété", selection: $choice) {
+            FittingPicker(title: "Variété", selection: $choice) {
                 Text("Auto").tag(Variety.autoRawValue)
                 Text("Routine").tag(Variety.routine.rawValue)
                 Text("Équilibré").tag(Variety.balanced.rawValue)
                 Text("Varié").tag(Variety.varied.rawValue)
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("varietyPicker")
         } header: {
             ListHeader {
@@ -202,9 +201,12 @@ struct BudgetSection: View {
     @Environment(\.modelContext) private var context
     @Bindable var preferences: Preferences
     @Query private var profiles: [Profile]
+    @Query private var members: [HouseholdMember]
 
     var body: some View {
-        let range = Prices.shared.budgetRange(portions: Household.portions(in: context))
+        // Budget saisi pour une portion (2026-12-15) : bornes et raccourcis d'une portion, quel que soit le foyer.
+        let range = Prices.shared.budgetRange(portions: 1)
+        let portions = Household.portions(members)
         let budget = Binding(
             get: { preferences.weeklyBudget },
             set: { value in
@@ -213,7 +215,7 @@ struct BudgetSection: View {
         )
         Section {
             HStack {
-                Text("Par semaine")
+                Text("Par semaine et par portion")
                 Spacer()
                 // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »).
                 if Format.currencyLeads { Text(Format.currencySymbol) }
@@ -234,7 +236,7 @@ struct BudgetSection: View {
             }
             .accessibilityValue(Format.money(preferences.weeklyBudget))
             HStack(spacing: 6) {
-                ForEach(Prices.shared.budgetPresets(portions: Household.portions(in: context)), id: \.self) { preset in
+                ForEach(Prices.shared.budgetPresets(portions: 1), id: \.self) { preset in
                     let isSelected = preferences.weeklyBudget == preset
                     Button(Format.money(preset, whole: true)) { budget.wrappedValue = preset }
                         .font(Theme.text(.subheadline, .semibold))
@@ -245,9 +247,9 @@ struct BudgetSection: View {
                         .accessibilityIdentifier("budgetPreset-\(Int(preset))")
                 }
             }
-            Picker("Dépassement toléré", selection: Binding(get: { preferences.tolerance }, set: { preferences.tolerance = $0 })) {
+            Picker("Plafond", selection: Binding(get: { preferences.tolerance }, set: { preferences.tolerance = $0 })) {
                 ForEach(Preferences.toleranceOptions, id: \.self) { option in
-                    Text(option == 0 ? String(localized: "Aucun") : "+\(Format.percent(option))").tag(option)
+                    Text(option == 0 ? String(localized: "Égal au budget") : "+\(Format.percent(option))").tag(option)
                 }
             }
             .accessibilityIdentifier("budgetTolerance")
@@ -259,14 +261,17 @@ struct BudgetSection: View {
             ListFooter {
                 VStack(alignment: .leading, spacing: 6) {
                     let floor = Format.money(range.lowerBound, whole: true)
-                    Text("Plafond \(Format.money(preferences.budgetCeiling)) · minimum \(floor) pour tes protéines.")
+                    Text("Plafond \(Format.money(preferences.budgetCeilingPerPortion)) par portion · minimum \(floor) pour tes protéines.")
+                    Self.householdNote(preferences: preferences, portions: portions)
+                        .accessibilityIdentifier("budgetHouseholdNote")
+                    // Minimum du foyer comparé au plafond du foyer, montré par portion comme le budget saisi.
                     if let minimum = BudgetFloor.minimum(
                         days: 7, profile: profiles.first, preferences: preferences, clock: model.clock, in: context, basis: .eaten
-                    ), preferences.budgetCeiling < minimum {
-                        let amount = Format.money(minimum, whole: true)
+                    ), preferences.budgetCeiling(days: 7, portions: portions) < minimum {
+                        let amount = Format.money(minimum / max(portions, 1), whole: true)
                         Text("""
-                        Minimum estimé pour tes cibles : environ \(amount) par semaine. En dessous, les courses \
-                        dépasseront probablement le plafond.
+                        Minimum estimé pour tes cibles : environ \(amount) par semaine et par portion. En dessous, \
+                        les courses dépasseront probablement le plafond.
                         """)
                             .foregroundStyle(Theme.tomato)
                             .accessibilityIdentifier("budgetFloorNote")
@@ -285,6 +290,16 @@ struct BudgetSection: View {
         }
         // Budget sous le minimum du pays (ancien réglage, foyer agrandi) : remonté au minimum (FR-2409).
         .onAppear { if preferences.weeklyBudget < range.lowerBound { preferences.weeklyBudget = range.lowerBound } }
+    }
+
+    /// Budget du foyer : le montant saisi vaut pour une portion, le total suit le nombre de portions (2026-12-15).
+    private static func householdNote(preferences: Preferences, portions: Double) -> Text {
+        guard portions > 1 else {
+            return Text("Montant pour une personne : si ton foyer compte plusieurs portions, le budget de la semaine est multiplié d'autant.")
+        }
+        let total = Format.money(preferences.budget(days: 7, portions: portions))
+        let ceiling = Format.money(preferences.budgetCeiling(days: 7, portions: portions))
+        return Text("Pour ton foyer de \(Format.portion(portions)) : budget de \(total) par semaine, plafond \(ceiling).")
     }
 
     /// Limite de l'estimation, visible sous le budget (spec 027).
@@ -483,7 +498,7 @@ private struct SupplementInfoView: View {
             }
         }
         .themedList()
-        .navigationTitle(name)
+        .navigationTitle(FoodNames.label(name))
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDoneButton()
         .onAppear { info = preferences.supplementInfo(for: name) }

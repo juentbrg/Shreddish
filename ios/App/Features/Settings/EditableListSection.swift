@@ -21,31 +21,8 @@ enum Suggestions {
         "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques",
     ]
 
-    /// Libellés traduits des allergènes et équipements suggérés : la valeur enregistrée reste en français, comme
-    /// l'attendent la vérification des allergènes et la génération ; une saisie libre s'affiche telle quelle.
-    static func label(_ value: String) -> String { labels[value] ?? value }
-
-    private static let labels: [String: String] = [
-        "Gluten": String(localized: "Gluten"), "Crustacés": String(localized: "Crustacés"),
-        "Œufs": String(localized: "Œufs"), "Poisson": String(localized: "Poisson"),
-        "Arachide": String(localized: "Arachide"), "Soja": String(localized: "Soja"), "Lait": String(localized: "Lait"),
-        "Fruits à coque": String(localized: "Fruits à coque"), "Céleri": String(localized: "Céleri"),
-        "Moutarde": String(localized: "Moutarde"), "Sésame": String(localized: "Sésame"),
-        "Sulfites": String(localized: "Sulfites"), "Lupin": String(localized: "Lupin"),
-        "Mollusques": String(localized: "Mollusques"),
-        "Micro-ondes": String(localized: "Micro-ondes"), "Four": String(localized: "Four"),
-        "Plaques de cuisson": String(localized: "Plaques de cuisson"), "Airfryer": String(localized: "Airfryer"),
-        "Robot cuiseur": String(localized: "Robot cuiseur"), "Mixeur plongeant": String(localized: "Mixeur plongeant"),
-        "Blender": String(localized: "Blender"), "Autocuiseur": String(localized: "Autocuiseur"),
-        "Cuiseur à riz": String(localized: "Cuiseur à riz"), "Cuiseur vapeur": String(localized: "Cuiseur vapeur"),
-        "Poêle": String(localized: "Poêle"), "Wok": String(localized: "Wok"), "Casserole": String(localized: "Casserole"),
-        "Plancha": String(localized: "Plancha"), "Grill": String(localized: "Grill"),
-        "Grille-pain": String(localized: "Grille-pain"), "Gaufrier": String(localized: "Gaufrier"),
-        "Croque-monsieur": String(localized: "Croque-monsieur"), "Mijoteuse": String(localized: "Mijoteuse"),
-        "Robot pâtissier": String(localized: "Robot pâtissier"),
-        "Balance de cuisine": String(localized: "Balance de cuisine"), "Mandoline": String(localized: "Mandoline"),
-        "Hachoir": String(localized: "Hachoir"), "Boîtes de conservation": String(localized: "Boîtes de conservation"),
-    ]
+    /// Libellé affiché d'une valeur enregistrée (en français) : traduit si c'est un nom connu (`FoodNames`).
+    static func label(_ value: String) -> String { FoodNames.label(value) }
 
     static let foods = [
         "Poulet", "Dinde", "Bœuf", "Steak haché", "Porc", "Jambon", "Saumon", "Thon", "Cabillaud", "Crevettes",
@@ -57,6 +34,35 @@ enum Suggestions {
     ]
 }
 
+/// Noms d'aliments, de compléments et d'équipements traduits à l'affichage (QA 2026-12-14) : suggestions des
+/// préférences et produits du catalogue de prix. La valeur enregistrée reste en français, comme l'attendent la
+/// vérification des allergènes, la génération et les courses ; un nom libre (saisi ou venu de l'IA, table Ciqual)
+/// s'affiche tel quel. Traductions dans le catalogue de textes, clé = nom français (commentaire « Nom d'aliment »).
+enum FoodNames {
+    static let vocabulary: Set<String> = Set(
+        Suggestions.foods + Suggestions.supplements + Suggestions.allergens + Suggestions.equipment
+    ).union(PriceCatalog.shared.products.map(\.label))
+
+    /// Suffixes des lignes surgelées ou congelées à la maison (`ManualStock.frozenName`, `homeFrozenName`), libellés
+    /// des choix du stock (« Surgelé », « Congelé ») en minuscules.
+    private static let suffixes = [
+        (" · surgelé", String(localized: "Surgelé")), (" · congelé", String(localized: "Congelé")),
+    ]
+
+    static func label(_ name: String) -> String {
+        for (suffix, word) in suffixes where name.hasSuffix(suffix) {
+            let base = String(name.dropLast(suffix.count))
+            guard vocabulary.contains(base) else { return name }
+            return translated(base) + " · " + word.lowercased(with: Format.locale)
+        }
+        return vocabulary.contains(name) ? translated(name) : name
+    }
+
+    private static func translated(_ key: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: key, table: nil)
+    }
+}
+
 /// Liste modifiable : ajout avec autocomplétion, suppression visible sur chaque ligne (et balayage).
 struct EditableListSection: View {
     let title: String
@@ -65,7 +71,7 @@ struct EditableListSection: View {
     let footer: String?
     var suggestions: [String] = []
     /// Libellé affiché d'une valeur enregistrée (suggestions traduites).
-    var label: (String) -> String = { $0 }
+    var label: (String) -> String = FoodNames.label
     /// Sous-titre d'un élément (ex. protéines par dose).
     var detail: ((String) -> String?)?
     /// Écran de détail d'un élément (ex. préciser la dose).
@@ -101,7 +107,7 @@ struct EditableListSection: View {
             }
             .onDelete { items.remove(atOffsets: $0) }
             HStack {
-                TextField(placeholder, text: $draft)
+                TextField(LocalizedStringKey(placeholder), text: $draft)
                     .onSubmit { add(draft) }
                     .accessibilityIdentifier("\(title)-field")
                 Button("Ajouter") { add(draft) }

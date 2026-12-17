@@ -32,6 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,7 +94,7 @@ fun SettingsScreen(
         Group(stringResource(R.string.mon_programme), 1) {
             val meals = preferences?.let {
                 listOfNotNull(
-                    stringResource(R.string.repas_f580, it.mealsPerDay), stringResource(R.string.min_max, it.maxPrepMinutes),
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.repas_f580, it.mealsPerDay, it.mealsPerDay), stringResource(R.string.min_max, it.maxPrepMinutes),
                     if (it.batchCooking) stringResource(R.string.batch_cooking_931a) else null,
                     if (it.eatingWindow != null) stringResource(R.string.jeune_37a0) else null,
                 ).joinToString(" · ")
@@ -104,7 +109,7 @@ fun SettingsScreen(
             RowDivider()
             SettingRow(
                 stringResource(R.string.mon_foyer),
-                if (members.isEmpty()) stringResource(R.string.toi_seul) else stringResource(R.string.personnes_99ce, members.size + 1),
+                if (members.isEmpty()) stringResource(R.string.toi_seul) else androidx.compose.ui.res.pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1),
                 Icons.Outlined.People, Theme.palette.carbsInk, "householdSettings", actions.household,
             )
         }
@@ -114,22 +119,7 @@ fun SettingsScreen(
                 androidx.compose.material.icons.Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk, "notificationSettings", actions.notifications,
             )
             RowDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
-                IconTile(Icons.Outlined.Contrast, Theme.palette.ink)
-                PickerRow(
-                    stringResource(R.string.apparence), appearance, DeviceSettings.Appearance.entries,
-                    text = {
-                        stringResource(
-                            when (it) {
-                                DeviceSettings.Appearance.SYSTEM -> R.string.automatique
-                                DeviceSettings.Appearance.LIGHT -> R.string.clair
-                                DeviceSettings.Appearance.DARK -> R.string.sombre
-                            },
-                        )
-                    },
-                    modifier = Modifier.testTag("appearancePicker"), muted = true, onChange = setAppearance,
-                )
-            }
+            AppearanceRow(appearance, setAppearance)
         }
         Group(stringResource(R.string.compte), 3) {
             SettingRow(stringResource(R.string.abonnement), actions.subscriptionDetail, Icons.Outlined.AutoAwesome, Theme.palette.wheatInk, "subscriptionSettings", actions.subscription)
@@ -163,8 +153,9 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text(stringResource(R.string.supprimer_toutes_tes_donnees)) },
-            text = { Text(stringResource(R.string.irreversible)) },
-            confirmButton = { TextButton(onClick = { confirmErase = false; actions.eraseAll() }) { Text(stringResource(R.string.tout_supprimer), color = Theme.palette.tomatoInk) } },
+            // Spec 032 S-10 : ce que l'effacement touche hors de l'appareil.
+            text = { Text(stringResource(R.string.irreversible_efface_aussi_l_identifiant_de_cet)) },
+            confirmButton = { TextButton(onClick = { confirmErase = false; actions.eraseAll() }) { Text(stringResource(R.string.tout_supprimer), color = app.shreddish.ui.destructiveColor()) } },
             dismissButton = { TextButton(onClick = { confirmErase = false }) { Text(stringResource(R.string.annuler)) } },
         )
     }
@@ -182,7 +173,7 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(Labels.goal(profile.goal), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
             val target = profile.targets(LocalDate.now())?.let { Format.kcal(it.targetKcal.toDouble()) }
-            Text(listOfNotNull(target, "${Format.number(profile.weightKg)} kg").joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+            Text(listOfNotNull(target, "${Format.number(profile.weightKg)}\u00A0kg").joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
             Text(stringResource(R.string.modifier_mon_profil), style = MaterialTheme.typography.labelMedium, color = Theme.palette.accent)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
@@ -202,6 +193,38 @@ private fun Group(title: String, index: Int, content: @Composable () -> Unit) {
 private fun IconTile(icon: ImageVector, tint: Color) {
     Box(Modifier.size(32.dp).background(tint, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** « Apparence » : même gabarit que les autres lignes (icône, titre en gras), choix dans un menu. */
+@Composable
+private fun AppearanceRow(appearance: DeviceSettings.Appearance, change: (DeviceSettings.Appearance) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    @Composable fun label(value: DeviceSettings.Appearance) = stringResource(
+        when (value) {
+            DeviceSettings.Appearance.SYSTEM -> R.string.automatique
+            DeviceSettings.Appearance.LIGHT -> R.string.clair
+            DeviceSettings.Appearance.DARK -> R.string.sombre
+        },
+    )
+    Row(
+        Modifier.fillMaxWidth().clickable { open = true }.padding(horizontal = 14.dp, vertical = 11.dp).testTag("appearancePicker"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(Icons.Outlined.Contrast, Theme.palette.ink)
+        Text(stringResource(R.string.apparence), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+        Box {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label(appearance), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.muted)
+                Icon(Icons.Outlined.UnfoldMore, null, tint = Theme.palette.muted, modifier = Modifier.size(18.dp))
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }) {
+                for (option in DeviceSettings.Appearance.entries) DropdownMenuItem(
+                    text = { Text(label(option)) }, onClick = { open = false; change(option) },
+                    trailingIcon = { if (option == appearance) Icon(Icons.Outlined.Check, null, tint = Theme.palette.accent) },
+                )
+            }
+        }
     }
 }
 

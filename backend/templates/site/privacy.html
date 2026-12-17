@@ -2,18 +2,22 @@
 {% block content %}
     {#- Texte à faire relire par un juriste avant publication (spec 029). Décrire seulement ce que fait le code. #}
     <article class="doc wrap-narrow">
-      <p class="eyebrow">Mise à jour : 11 décembre 2026</p>
+      <p class="eyebrow">Mise à jour : 14 décembre 2026</p>
       <h1>Politique de confidentialité</h1>
-      <p class="lead">Shreddish garde tes données sur ton téléphone, iPhone ou Android. Aucun compte, aucune publicité, aucun traceur, ni dans l'application ni sur ce site.</p>
+      <p class="lead">Shreddish enregistre tes données sur ton téléphone, iPhone ou Android. Aucun compte, aucune publicité, aucun traceur, ni dans l'application ni sur ce site.</p>
 
       <h2>Sur ton téléphone</h2>
-      <p>Ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés uniquement sur ton appareil. Nous n'y avons pas accès.</p>
+      <p>Ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Nous n'y avons pas accès.</p>
+      <ul>
+        <li><b>iPhone</b> : si la sauvegarde iCloud de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte.</li>
+        <li><b>Android</b> : elles ne font pas partie de la sauvegarde Google de ton téléphone ; seul un transfert direct d'appareil à appareil, si tu le lances, peut les copier vers un nouveau téléphone.</li>
+      </ul>
 
       <h2>Composition des menus et des recettes</h2>
       <p>Pour composer tes menus et rédiger les recettes, Shreddish fait appel au service d'intelligence artificielle d'OpenAI, seulement après ton accord, que tu peux retirer à tout moment dans Réglages → Confidentialité.</p>
       <ul>
-        <li><b>Envoyé</b> : tes cibles nutritionnelles, ton objectif, tes préférences alimentaires (goûts, allergies, budget, temps de cuisine) et les ingrédients des repas à rédiger.</li>
-        <li><b>Jamais envoyé</b> : ton âge, ton poids, ta taille, ton journal, tes photos et tes données de santé.</li>
+        <li><b>Envoyé</b> : tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis.</li>
+        <li><b>Jamais envoyé</b> : ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer et tes données de santé.</li>
       </ul>
       <p>OpenAI (États-Unis) agit comme sous-traitant. Le transfert est encadré par les clauses contractuelles types de la Commission européenne. Les requêtes ne servent jamais à entraîner ses modèles ; elles sont conservées 30 jours au plus pour la détection des abus, puis effacées.</p>
 
@@ -29,7 +33,7 @@
       <p>Les échanges avec notre serveur sont chiffrés. Pour l'intelligence artificielle, il enregistre l'identifiant d'installation aléatoire de ton appareil (tiré au hasard par notre serveur à la première utilisation, sans lien avec ton identité, sauf code d'invitation : voir plus bas), la plateforme (iOS ou Android) et, pour les limites d'usage, le nombre d'actions par jour et par type (semaine, journée, repas, recette), jamais leur contenu ; ces compteurs sont effacés après 90 jours. L'identifiant d'installation et tout ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées (voir plus haut) ou qu'une invitation est encore active. Ton adresse IP sert uniquement à limiter les abus (nombre de requêtes) : elle est gardée en mémoire une heure au plus, jamais enregistrée dans une base de données. Les journaux techniques ne contiennent ni ton adresse IP ni le contenu de tes demandes.</p>
 
       <h2>Codes d'invitation</h2>
-      <p>Avant la sortie publique, l'éditeur peut donner un code d'invitation à une personne qu'il connaît, pour un accès gratuit de durée limitée. Notre serveur garde, pour chaque code : le nom que l'éditeur a donné à l'invitation (en général le prénom de la personne), une empreinte du code et ses 4 derniers caractères, le code chiffré tant qu'il n'est pas activé, la durée d'accès et les dates de création, d'activation, de fin d'accès et de révocation. À l'activation, le code est rattaché à l'identifiant d'installation de ton appareil : dans son back-office, l'éditeur voit alors, à côté de ce nom, la plateforme et le nombre d'actions d'intelligence artificielle par jour de cette installation, jamais leur contenu. La création, l'affichage et la révocation d'un code sont inscrits, avec ce nom, au journal du back-office, effacé après 25 mois. Une invitation est effacée automatiquement 25 mois après sa fin (révocation ou fin d'accès), ou 25 mois après sa création si elle n'a jamais été activée ; tu peux aussi demander son effacement en nous écrivant.</p>
+      <p>Avant la sortie publique, l'éditeur peut donner un code d'invitation à une personne qu'il connaît, pour un accès gratuit de durée limitée. Notre serveur garde, pour chaque code : le nom que l'éditeur a donné à l'invitation (en général le prénom de la personne), une empreinte du code et ses 4 derniers caractères, le code chiffré tant qu'il n'est pas activé, la durée d'accès et les dates de création, d'activation, de fin d'accès et de révocation. À l'activation, le code est rattaché à l'identifiant d'installation de ton appareil : dans son back-office, l'éditeur voit alors, à côté de ce nom, la plateforme et le nombre d'actions d'intelligence artificielle par jour de cette installation, jamais leur contenu. La création, l'affichage et la révocation d'un code sont inscrits, avec ce nom, au journal du back-office, effacé après 25 mois. Une invitation est effacée automatiquement 25 mois après sa fin (révocation ou fin d'accès), ou 25 mois après la date limite d'activation (30 jours après sa création) si elle n'a jamais été activée ; tu peux aussi demander son effacement en nous écrivant.</p>
 
       <h2>Code-barres</h2>
       <p>Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts pour retrouver ses valeurs nutritionnelles. Sur Android, le code est lu sur ton téléphone par le lecteur de Google Play services, sans accès de l'application à l'appareil photo.</p>
@@ -44,7 +48,7 @@
       <p>Conformément au RGPD, tu peux :</p>
       <ul>
         <li>exporter tes données dans Réglages → Confidentialité → Exporter mes données ;</li>
-        <li>les supprimer dans Réglages → Supprimer toutes mes données ;</li>
+        <li>les supprimer dans Réglages → Supprimer toutes mes données : l'app efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, accès offert), et un accès par code d'invitation prend alors fin définitivement ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut ;</li>
         <li>retirer ton accord à l'envoi vers OpenAI à tout moment ;</li>
         <li>demander l'accès, la rectification ou l'effacement des informations d'abonnement ou d'invitation détenues par notre serveur, en écrivant à {% include "site/contact.html" %}.</li>
       </ul>

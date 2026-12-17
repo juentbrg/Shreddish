@@ -131,11 +131,10 @@ public final class Profile {
         guard let context = modelContext,
               let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return nil }
         let factor = UserDefaults.standard.object(forKey: PriceLevel.factorKey) as? Double ?? 1
-        let members = (try? context.fetch(FetchDescriptor<HouseholdMember>())) ?? []
-        let share = (1 + members.reduce(0) { $0 + $1.portion }) * (factor > 0 ? factor : 1)
         let prompt = preferences.promptPreferences
+        // Budget saisi par portion (2026-12-15) : seul le niveau de prix le ramène en euros France.
         return BudgetProtein.Budget(
-            weeklyCeilingEur: preferences.budgetCeiling / share, basis: .checkout, excluded: prompt.dislikedFoods,
+            weeklyCeilingEur: preferences.budgetCeilingPerPortion / (factor > 0 ? factor : 1), basis: .checkout, excluded: prompt.dislikedFoods,
             allergies: prompt.allergies, diets: prompt.diets ?? [], accepted: Set(prompt.acceptedSmartBuys),
             variety: preferences.varietyChoice ?? .balanced, autoVariety: preferences.varietyChoice == nil
         )

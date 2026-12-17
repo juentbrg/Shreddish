@@ -21,7 +21,7 @@ struct JournalView: View {
                 } else {
                     EmptyState(
                         title: "Pas de planning", systemImage: "checklist",
-                        message: String(localized: "Planifie ta semaine pour suivre tes repas.")
+                        message: "Planifie ta semaine pour suivre tes repas."
                     )
                     .paperBackground()
                 }
@@ -199,10 +199,15 @@ struct JournalHeroCard: View {
                 Text(Format.number(actual.kcal, digits: 0))
                     .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
                     .rollingNumber(actual.kcal)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 if target > 0 {
+                    // Une seule ligne en très grande taille (« 1 832 / 2 100 kcal », jamais « kcal » seul dessous).
                     Text("/ \(Format.kcal(target))")
                         .font(Theme.text(.callout))
                         .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -211,7 +216,7 @@ struct JournalHeroCard: View {
                 ProgressBar(value: actual.kcal / target, fill: actual.kcal > target * 1.1 ? Theme.tomato : Theme.ink,
                     track: Theme.line, height: 8)
             }
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroProgressTile(title: "Protéines", value: actual.proteinG, target: targets.map { Double($0.proteinG) },
                     palette: Theme.protein)
                 MacroProgressTile(title: "Glucides", value: actual.carbsG, target: targets.map { Double($0.carbsG) },
@@ -256,14 +261,18 @@ struct ProgressBar: View {
 
 /// Tuile de macro : mangé face à la cible, avec sa jauge.
 struct MacroProgressTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Double
     let target: Double?
     let palette: MacroPalette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(LocalizedStringKey(title)).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+            // Texte jamais coupé : la rangée (`MacroTileRow`) empile les tuiles trop larges ; titre un peu réduit
+            // seulement en taille de texte normale (`MacroTileScale`).
+            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(palette.ink)
+                .lineLimit(1).minimumScaleFactor(MacroTileScale.title(typeSize))
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Format.number(value, digits: 0)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
                     .rollingNumber(value)
@@ -275,7 +284,7 @@ struct MacroProgressTile: View {
                 ProgressBar(value: value / target, fill: palette.bar, track: palette.ink.opacity(0.15), height: 5)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(10)
         .background(palette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -286,6 +295,7 @@ struct MacroProgressTile: View {
 struct NextMealCard: View {
     let meal: Meal
     let onSelect: (MealStatus, Double?) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -296,19 +306,32 @@ struct NextMealCard: View {
                         .font(Theme.text(.caption, .bold))
                         .foregroundStyle(meal.type.tileColors.ink)
                     Text(meal.name).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
-                    let macros = "P \(Format.grams(meal.proteinG)) · G \(Format.grams(meal.carbsG)) · L \(Format.grams(meal.fatG))"
+                    let macros = Format.macros(
+                        protein: Format.grams(meal.proteinG), carbs: Format.grams(meal.carbsG), fat: Format.grams(meal.fatG)
+                    )
                     Text("\(Format.kcal(meal.kcal)) · \(macros)")
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)
                 }
             }
             .accessibilityElement(children: .combine)
-            Grid(horizontalSpacing: 8) {
-                GridRow {
+            // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen »).
+            if typeSize >= .xLarge {
+                VStack(spacing: 8) {
                     action("Mangé", prominent: true) { onSelect(.eaten, nil) }
-                        .gridCellColumns(2)
-                    action("Moitié") { onSelect(.eaten, 0.5) }
-                    action("Sauté") { onSelect(.skipped, nil) }
+                    HStack(spacing: 8) {
+                        action("Moitié") { onSelect(.eaten, 0.5) }
+                        action("Sauté") { onSelect(.skipped, nil) }
+                    }
+                }
+            } else {
+                Grid(horizontalSpacing: 8) {
+                    GridRow {
+                        action("Mangé", prominent: true) { onSelect(.eaten, nil) }
+                            .gridCellColumns(2)
+                        action("Moitié") { onSelect(.eaten, 0.5) }
+                        action("Sauté") { onSelect(.skipped, nil) }
+                    }
                 }
             }
         }
@@ -322,7 +345,7 @@ struct NextMealCard: View {
             Text(title)
                 .font(Theme.text(.subheadline, .bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(prominent ? Theme.onAccent : Theme.ink)
                 .background(prominent ? Theme.accent : Theme.line, in: Capsule())

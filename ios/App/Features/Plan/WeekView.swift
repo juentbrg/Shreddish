@@ -12,6 +12,8 @@ struct WeekView: View {
     var pastPlans: [WeeklyPlan]
     @Query var profiles: [Profile]
     @Query var allPreferences: [Preferences]
+    /// Foyer : budget saisi par portion × portions (2026-12-15).
+    @Query var members: [HouseholdMember]
     @State private var showNewWeek = false
     @State private var confirmDelete = false
     @State private var selectedPlanID: UUID?
@@ -78,7 +80,7 @@ struct WeekView: View {
                 if let plan = shownPlan {
                     WeekShareSheet(
                         plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).checkoutEur,
-                        budget: allPreferences.first?.budget(days: plan.days.count) ?? 0,
+                        budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0,
                         goal: profiles.first?.goal ?? .cut
                     )
                 }
@@ -130,7 +132,7 @@ struct WeekView: View {
                     Button("Planifier une semaine", systemImage: "calendar.badge.plus") { showNewWeek = true }
                         .disabled(model.isBusy || !model.hasAPIKey)
                         .accessibilityIdentifier("newWeek")
-                    Button("Partager ma semaine", systemImage: "square.and.arrow.up") { sharing = true }
+                    Button("Partager", systemImage: "square.and.arrow.up") { sharing = true }
                         .accessibilityIdentifier("shareWeek")
                 }
                 // Action destructive toujours en dernier.
@@ -141,7 +143,7 @@ struct WeekView: View {
                 }
                 if !plans.isEmpty {
                     Divider()
-                    Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Supprimer", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         .disabled(model.isBusy)
                         .accessibilityIdentifier("deletePlan")
                 }
@@ -185,7 +187,7 @@ struct WeekView: View {
             }
         } actions: {
             if model.hasAPIKey {
-                Button("Planifier ma semaine") { showNewWeek = true }
+                Button("Planifier une semaine") { showNewWeek = true }
                     .buttonStyle(PillButtonStyle())
                     .frame(maxWidth: 280)
                     .disabled(model.isBusy)
@@ -274,7 +276,7 @@ struct WeekNavigator: View {
                     .font(Theme.text(.caption, .bold))
                     .foregroundStyle(selected.contains(today) ? Theme.accent : Theme.muted)
                     .accessibilityIdentifier("weekStatus")
-                Text("\(Format.shortDate(selected.startDay)) → \(Format.shortDate(selected.endDay))")
+                Text(Format.shortRange(selected.startDay, selected.endDay))
                     .font(Theme.text(.subheadline, .semibold))
                     .foregroundStyle(Theme.ink)
             }
@@ -322,10 +324,14 @@ struct WeekPlanList: View {
     @Environment(\.modelContext) private var context
     @Query var profiles: [Profile]
     @Query var allPreferences: [Preferences]
+    /// Foyer : budget saisi par portion × portions (2026-12-15).
+    @Query var members: [HouseholdMember]
     let plan: WeeklyPlan
     /// Planifier la semaine qui suit ce planning ; `nil` hors dernier planning actif.
     var planNext: (() -> Void)?
     @State private var selectedOffset: Int?
+    /// Bandeau du budget effacé : vue recalculée (réglage de l'appareil, non observé).
+    @State private var noticeRevision = 0
 
     /// Repas les plus chers remplacés par moins cher (spec 027), sur proposition après une génération trop chère.
     private func reduceCost() {
@@ -341,17 +347,40 @@ struct WeekPlanList: View {
         }
     }
 
-    /// Courses estimées au-dessus du plafond, tant qu'elles ne sont pas validées (planning en cours ou à venir).
-    private var overCeilingText: String? {
+    /// Bandeau du budget, tant que les courses ne sont pas validées (planning en cours ou à venir), vu à chaque
+    /// ouverture et pas seulement après une action (spec 027) : au-dessus du plafond, alerte avec « Réduire le coût » ;
+    /// au-dessus du budget mais sous le plafond (ou au-delà par le seul stock), information neutre (2026-12-15).
+    /// Montants du foyer, comme la carte des courses. Effaçable, par planning, jusqu'au changement de position.
+    private var budgetNotice: (standing: BudgetStanding, text: String)? {
+        _ = noticeRevision
         guard plan.endDay >= model.today, let preferences = allPreferences.first,
               !PlanStore.isShoppingValidated(plan, in: context) else { return nil }
         let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
-        let cost = summary.checkoutEur
-        let ceiling = preferences.budgetCeiling(days: plan.days.count)
-        // Dépassement dû au seul stock pour la suite : pas d'alerte (FR-2723), la carte l'indique.
-        guard Prices.shared.level.local(summary.weekCostEur) > ceiling + 0.005 else { return nil }
-        let limit = Format.money(ceiling)
-        return String(localized: "Courses estimées à \(Format.cost(cost)), au-dessus du plafond de \(limit).")
+        let status = BudgetStatus(
+            cost: summary.checkoutEur, preferences: preferences, days: plan.days.count,
+            portions: Household.portions(members), stock: summary.keptEur
+        )
+        guard BudgetNotice.isShown(status.standing, planId: plan.id) else { return nil }
+        let cost = Format.cost(summary.checkoutEur)
+        let budget = Format.money(status.budget), ceiling = Format.money(status.ceiling)
+        let text = switch status.standing {
+        case .inBudget: ""
+        case .overBudget:
+            String(localized: "Courses estimées à \(cost), un peu au-dessus de ton budget de \(budget) (plafond \(ceiling)).")
+        case .stockOverCeiling:
+            String(localized: """
+                Courses estimées à \(cost), dont \(Format.cost(summary.keptEur)) de réserve pour les semaines suivantes : \
+                ce qui est mangé reste sous le plafond de \(ceiling).
+                """)
+        case .overCeiling:
+            String(localized: "Courses estimées à \(cost), au-dessus du plafond de \(ceiling).")
+        }
+        return (status.standing, text)
+    }
+
+    private func dismissNotice(_ standing: BudgetStanding) {
+        BudgetNotice.dismiss(standing, planId: plan.id)
+        withAnimation(Motion.snappy) { noticeRevision += 1 }
     }
 
     private var days: [DayPlan] { plan.sortedDays }
@@ -365,15 +394,18 @@ struct WeekPlanList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if plan.isCurrent, let warning = model.warningMessage, model.warningPlanID == nil || model.warningPlanID == plan.id {
-                    // « Réduire le coût » seulement sur le planning qui a déclenché l'alerte.
-                    let canReduce = model.canReduceCost && model.warningPlanID == plan.id
-                    WarningBanner(
-                        text: warning, actionTitle: canReduce ? "Réduire le coût" : nil,
-                        action: canReduce ? { reduceCost() } : nil
-                    )
-                } else if let overCeiling = overCeilingText {
-                    // Courses au-dessus du plafond, vu à chaque ouverture et pas seulement après la génération (spec 027).
-                    WarningBanner(text: overCeiling, actionTitle: "Réduire le coût") { reduceCost() }
+                    WarningBanner(text: warning)
+                }
+                // Budget : d'après les courses du foyer, jamais dans l'avertissement de la dernière action.
+                if let notice = budgetNotice {
+                    if notice.standing.isAlert {
+                        WarningBanner(
+                            text: notice.text, actionTitle: "Réduire le coût", action: { reduceCost() },
+                            dismiss: { dismissNotice(notice.standing) }
+                        )
+                    } else {
+                        InfoBanner(text: notice.text) { dismissNotice(notice.standing) }
+                    }
                 }
                 if plan.isCurrent {
                     // Ajustement auto des cibles (spec 002, US2) : vu à l'ouverture, pas seulement dans Profil.
@@ -427,7 +459,7 @@ struct WeekPlanList: View {
         let targets = plan.targets
         let prepSessions = plan.prepSessions
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "La semaine", trailing: Format.range(plan, calendar: model.clock.calendar))
+            SectionTitle(title: "La semaine", trailing: Format.shortRange(plan))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     if let targets {
@@ -443,10 +475,11 @@ struct WeekPlanList: View {
                         let days = plan.days.count
                         let status = BudgetStatus(
                             cost: summary.checkoutEur, preferences: preferences, days: days,
+                            portions: Household.portions(members),
                             stock: summary.keptEur
                         )
-                        WeekStat(title: "Ticket estimé", value: Format.cost(summary.checkoutEur)) {
-                            BudgetBar(summary: summary, preferences: preferences, days: days)
+                        WeekStat(title: "Courses estimées", value: Format.cost(summary.checkoutEur)) {
+                            BudgetBar(summary: summary, preferences: preferences, days: days, portions: Household.portions(members))
                                 .frame(height: 6)
                                 .padding(.vertical, 6)
                             Text(status.text).font(Theme.text(.caption, .bold)).foregroundStyle(status.ink)
@@ -537,10 +570,15 @@ struct DayStrip: View {
                     select(day.offset)
                 } label: {
                     VStack(spacing: 2) {
+                        // Très grandes tailles : réduits plutôt que coupés lettre par lettre (« LU/N »).
                         Text(Format.weekdayShort(day.day))
                             .font(Theme.text(.caption2, .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
                         Text("\(day.day.day)")
                             .font(Theme.display(19, .bold, relativeTo: .headline))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
                         Circle()
                             .fill(day.day == today ? (isSelected ? Theme.onAccent : Theme.accent) : .clear)
                             .frame(width: 5, height: 5)

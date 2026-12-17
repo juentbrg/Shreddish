@@ -37,6 +37,8 @@ public struct WeeklySummary: Sendable, Equatable {
 public enum Totals {
     /// Seuil d'écart à la cible au-delà duquel un jour est signalé (FR-011).
     public static let offTargetThreshold = 0.10
+    /// Protéines au-delà de cette part de la cible après ajustement : jour régénéré (spec 033, notes du 2026-12-16).
+    public static let proteinExcessRatio = 1.2
     /// Heure à partir de laquelle le jour courant compte dans le bilan.
     public static let dayClosingMinute = 21 * 60
 
@@ -59,11 +61,13 @@ public enum Totals {
         abs(deviation) > offTargetThreshold + 1e-9
     }
 
-    /// Jour à régénérer après ajustement des portions (spec 010) : kcal à plus de 10 %, protéines sous 90 %,
-    /// ou glucides ou lipides à plus de 25 %.
+    /// Jour à régénérer après ajustement des portions (spec 010) : kcal à plus de 10 %, protéines sous 90 % ou
+    /// au-dessus de 120 % (spec 033 : excès porté par la composition, que le solveur ne retire qu'en coupant les
+    /// féculents), ou glucides ou lipides à plus de 25 %.
     public static func needsRegeneration(_ totals: MacroTotals, targets: MacroTotals) -> Bool {
         func far(_ value: Double, _ target: Double) -> Bool { target > 0 && abs(value - target) / target > 0.25 }
         return isOffTarget(deviation(totals, targetKcal: targets.kcal)) || totals.proteinG < 0.9 * targets.proteinG
+            || (targets.proteinG > 0 && totals.proteinG > proteinExcessRatio * targets.proteinG)
             || far(totals.carbsG, targets.carbsG) || far(totals.fatG, targets.fatG)
     }
 

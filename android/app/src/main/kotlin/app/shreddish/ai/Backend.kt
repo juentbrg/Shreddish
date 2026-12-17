@@ -145,6 +145,24 @@ class Backend(
         if (status in 200..299) setAccess(BackendProtocol.accessEnd(body))
     }
 
+    /**
+     * « Supprimer toutes mes données » (spec 032 S-10), premier temps : jeton et fin d'accès oubliés sur l'appareil.
+     * Renvoie l'ancien jeton (null sans installation) pour [deleteInstall].
+     */
+    suspend fun forgetInstall(): String? {
+        val token = registration.withLock { tokens.read().also { tokens.write(null) } }
+        setAccess(null)
+        return token
+    }
+
+    /**
+     * Installation de l'ancien jeton supprimée sur le serveur (`DELETE /v1/installs/me`), au mieux. Hors réseau ou
+     * serveur en panne : rien de plus, l'installation sans jeton part avec la purge du serveur (spec 028 FR-2815).
+     */
+    suspend fun deleteInstall(token: String) {
+        try { request("DELETE", "v1/installs/me", token, null) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+    }
+
     /** Appel avec le jeton de l'installation ; 401 : installation réenregistrée une fois, puis nouvel essai. */
     private suspend fun authorized(method: String, path: String, body: String?): Triple<String, Int, String> {
         val token = token()

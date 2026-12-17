@@ -20,6 +20,72 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 - Textes juridiques (site, iOS, Android, 5 langues) : Apple et Google Play, données réellement gardées,
   invitations, durées de conservation, rétractation renvoyée à la boutique (spec 029).
 
+## QA du 2026-12-14
+Corrigé sur iOS et Android (5 langues) :
+- Données envoyées à OpenAI : consentement, pied des Réglages, confidentialité de l'app et du site alignés sur
+  `PromptBuilder` (cibles, préférences, noms des plats et des ingrédients avec leurs quantités, stock, recettes
+  enregistrées, envies) ; jamais envoyés : âge, sexe, taille, poids, journal, mesures, photos, prénoms du foyer.
+- Noms d'aliments, de compléments et d'équipements traduits à l'affichage (suggestions, catalogue de prix,
+  astuces, stock) ; valeurs enregistrées en français. Noms Ciqual et ingrédients de l'IA laissés tels quels
+  (table Ciqual en français seulement dans l'app, texte libre).
+- « D'où vient ta cible » : lignes arrondies dont la somme tombe sur chaque total (`TargetLadder`).
+- Pluriels à deux nombres : substitutions du catalogue iOS, `<plurals>` Android générés.
+- Foyer : genre, date de naissance, activité hors sport et entraînement comme à l'accueil (activité codée dans
+  le champ existant, ancien niveau toujours lu).
+- Petits défauts : très grandes tailles (kcal, cartes du profil, segments, « Ausgelassen », « Schritte »,
+  bande des jours, « Peser », pesée, onglets de la fiche repas),
+  barre des feuilles, hauteur des feuilles presque vides, bilan de la semaine vide, plage de dates unique
+  (« 12–18 déc. »), « Peser » qui ouvre la pesée, nouveau repas montré après « Autre idée », export en un geste.
+
+Décisions :
+- Sauvegarde iCloud gardée sur iOS : les textes disent que les données peuvent figurer dans la sauvegarde iCloud
+  si elle est activée. Android : `allowBackup=false`, pas de sauvegarde Google (transfert d'appareil à appareil
+  possible).
+- Terminologie : « Courses », « plafond » (budget plus marge), « courses estimées » (le « ticket » est le ticket
+  réel), « Ton stock » (« pantry » en anglais), « Planifier une semaine », « Code promo App Store » ou « Code
+  promo Google Play », « Politique de confidentialité » pour le texte juridique.
+- Barre des feuilles iOS : « Annuler » ou « Fermer » en texte à gauche, titre centré réduit plutôt que coupé,
+  action en texte à droite. Android garde croix et coche (règle constante dans l'app Android).
+  Note du 2026-12-14 (suite) : écart levé, Android aligné sur iOS (texte « Annuler »/« Fermer », titre centré,
+  action en texte).
+- Économie de l'abonnement annuel arrondie à l'inférieur (−47 %), jamais au-dessus de l'économie réelle.
+
+Note du 2026-12-14 (dernière passe) :
+- Corrigé : tuiles de macros (Semaine, Journal, bilan, Profil) côte à côte ou empilées selon la place, titre réduit
+  de 30 % au plus en taille normale, jamais coupé (`testAccessibilityAudit` vert) ; lignes de « D'où vient ta
+  cible » avec le détail sous le titre quand la ligne ne tient pas ; compteurs « min de préparation », « repas par
+  jour », « min max par repas » avec le libellé au-dessus en très grande taille.
+- Corrigé : après un remplacement, fiche du nouveau repas ouverte à la fin de la fermeture (feuille, puis fiche),
+  plus de délai fixe (iOS ; Android déjà enchaîné sur le résultat).
+- Corrigé : activité d'un membre du foyer réécrite seulement si elle change ; un ancien niveau ré-enregistré
+  garde exactement ses kcal et sa portion (iOS et Android, tests).
+- Corrigé : titres de feuille écrits en littéral restés en français dans les autres langues (« Régénérer la
+  journée », « Ajouter au journal », « Écart », « Aliment »…) ; titre sur deux lignes au plus avant réduction.
+- Corrigé (Android) : barres de feuille en texte, très grandes polices (bande des jours, « Peser », tuiles du
+  profil, kcal du jour, cible), bandeau des repas bannis affiché sans relancer l'app, écran du code d'invitation
+  aligné sur iOS ; astuce allemande « zerlege es in Stücke » (impératif comme le reste de la phrase).
+- Parcourus (fr clair, fr sombre, de) : batch cooking, stock, historique, repas bannis, « Des ingrédients à
+  écouler ? », « Réduire le coût », foyer et journal d'un membre, code d'invitation (sans serveur : « Connexion
+  impossible »), suppression des données, confidentialité et conditions.
+- Laissé : bilan de la semaine rempli non vu en test (journée close à 21 h seulement) ; captures iOS en très
+  grande taille après correctifs non refaites (Xcode mis à jour pendant la passe, simulateur inutilisable sans
+  installation des composants par un administrateur).
+- À décider : « Réduire le coût » qui laisse les courses au-dessus du budget mais sous le plafond affiche toujours
+  un bandeau rouge d'alerte ; ton et couleur d'information plutôt qu'avertissement ?
+- À décider : plafond des courses inchangé avec un foyer de plusieurs personnes (« 130,21 €, au-dessus du plafond
+  de 66,00 € » à deux) ; le budget doit-il suivre le nombre de portions ?
+- Laissé : correction d'un article du stock en dialogue sur Android, en feuille sur iOS (avant cette passe).
+
+Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détail : spec 027, FR-2726 et FR-2727) :
+- Décidé : budget saisi par semaine et par portion (une portion : ce que mange une personne adulte du foyer).
+  Budget et plafond de la semaine = montant saisi × portions du foyer (1 + portions des membres), au prorata des
+  jours. Montant déjà enregistré gardé et lu par portion (pas de migration). Constat levé : à deux portions,
+  60 € donnent 120 € de budget et 132 € de plafond ; 130,21 € de courses passent sous le plafond.
+- Décidé : courses au-dessus du budget mais sous le plafond (après « Réduire le coût » ou à l'ouverture) :
+  bandeau d'information neutre (fond bleu clair, icône d'information), effaçable ; au-dessus du plafond : alerte
+  tomate avec « Réduire le coût », effaçable aussi. Effacé pour un planning, il reste caché tant que la position
+  des courses (sous le plafond, au-dessus, au-dessus par le seul stock) ne change pas ; gardé au redémarrage.
+
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
 - S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le
@@ -36,11 +102,26 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 ## P1 : avant soumission, recommandé fort
 - S-10 « Supprimer toutes mes données » complet : jeton d'installation et transaction envoyée effacés (iOS
   Keychain, Android préférences `backend` et `subscription`), route serveur de suppression de l'installation.
+  Fait le 2026-12-11 : `DELETE /v1/installs/me` (jeton d'installation, seau `app`), 204 même si déjà supprimée ;
+  appelée au mieux par les deux apps (hors réseau : effacement local seul, purge à 24 mois côté serveur). iOS :
+  jeton retiré du trousseau, `backendLastSentTransaction`, `appAccountToken`, `serverAccessUntil` effacés.
+  Android : préférences `backend` et `subscription` vidées. Effacement local avant l'appel ; abonnement en cours
+  renvoyé ensuite (nouvelle installation abonnée, pas de 402). Conservation : spec 028, note du 2026-12-11 (S-10).
 - S-11 Drapeaux `-uitest` (iOS) et `-demo` (Watch) sous `#if DEBUG`, transport IA simulé hors du binaire Release.
+  Fait le 2026-12-11 : `-uitest` (`AppModel.live`), `-demo` et la journée de démo (`WatchStore`),
+  `UITestAITransport` sous `#if DEBUG` ; symbole absent du binaire Release (vérifié `nm`). UI tests en Debug.
 - S-12 Android : icône adaptative (`mipmap-anydpi-v26`) et icône 512 px ; `dataExtractionRules` excluant
   `backend` et `subscription` ; alarmes exactes : renvoi vers le réglage ou permission retirée.
+  Fait le 2026-12-11 : icône adaptative (avant, fond, monochrome) et petite icône des notifications tirées de
+  l'icône iOS (`tools/icon/draw_android.py`), `android/store/icon-512.png` ; règles de sauvegarde et de
+  transfert excluant `backend` et `subscription` ; réglage « Alarmes et rappels » proposé dans Réglages →
+  Notifications, rappels reprogrammés à l'autorisation (spec 030). Non vérifié sur appareil.
 - S-13 iOS : `NSPhotoLibraryAddUsageDescription` (5 langues) ; plus de `fatalError` si la base ne s'ouvre pas
   (écran d'erreur, export possible) ; sources des formules visibles (règle 1.4.1).
+  Fait le 2026-12-11 : texte Photos (cartes de partage, 5 langues) ; `StoreErrorView` si la base ne s'ouvre pas
+  (réessayer, export du fichier brut, réinitialiser après confirmation) ; carte « Sources » sous le calcul des
+  cibles : Mifflin-St Jeor 1990, Compendium 2011 (MET), ISSN 2017 (protéines), Ciqual 2025 ; facteurs
+  d'activité, lipides et planchers présentés comme choix de l'app.
 - S-14 Quotas de production arrêtés (spec 022, 023 ; spec 017 « À décider »).
 - S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
   Room 1 → 2, parcours d'achat avec le fichier StoreKit.
@@ -54,6 +135,9 @@ l'exploitation du serveur. Compte Apple Developer gratuit, Play Console non ouve
 - S-23 Accessibilité : libellés des icônes, tailles de police fixes réduites.
 - S-24 iOS : `Shreddish.storekit` hors du bundle Release, `NSAllowsLocalNetworking` en Debug seulement, écran de
   lancement coloré, version marketing.
+  Fait le 2026-12-11 (en partie) : `Shreddish.storekit` exclu en Release (`EXCLUDED_SOURCE_FILE_NAMES`),
+  `NSAppTransportSecurity` retiré de l'Info.plist Release (script « ATS Release »). Restent écran de lancement
+  et version marketing.
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
 

@@ -142,7 +142,7 @@ struct NewWeekSheet: View {
                         if tight, let eaten = BudgetFloor.minimum(
                             days: dayCount, profile: profiles.first, preferences: preferences, clock: model.clock, in: context,
                             basis: .eaten
-                        ), preferences.budgetCeiling * Double(dayCount) / 7 < eaten { BudgetFloorNote(minimum: eaten) }
+                        ), preferences.budgetCeiling(days: dayCount, portions: Household.portions(in: context)) < eaten { BudgetFloorNote(minimum: eaten) }
                         // Liste figée : cocher une astuce ne fait pas disparaître les autres.
                         if tight || hackOffers?.isEmpty == false {
                             HackOffers(
@@ -231,7 +231,7 @@ struct BudgetFloorNote: View {
     }
 }
 
-/// Stock proposé à l'IA avant de générer (spec 027, FR-2725) : nombre d'articles, valeur, lien vers « Gérer mon stock ».
+/// Stock proposé à l'IA avant de générer (spec 027, FR-2725) : nombre d'articles, valeur, lien vers « Ton stock ».
 private struct PlanStockCard: View {
     let entries: [StockEntry]
 
@@ -253,7 +253,7 @@ private struct PlanStockCard: View {
             NavigationLink {
                 StockView(plan: nil)
             } label: {
-                Label("Gérer mon stock", systemImage: "archivebox")
+                Label("Gérer ton stock", systemImage: "archivebox")
             }
             .buttonStyle(CompactButtonStyle(prominent: false))
             .accessibilityIdentifier("planManageStock")

@@ -12,8 +12,20 @@ struct WeeklySummaryView: View {
         let targets = plan.targets
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AdherenceCard(summary: summary)
+                if summary.adherenceRate == nil {
+                    // Aucun jour terminé : état vide lisible plutôt qu'un anneau « – » (QA 2026-12-14).
+                    EmptyState(
+                        title: "Bilan à venir", systemImage: "chart.bar.xaxis",
+                        message: "Aucun jour terminé. Le jour compte à partir de 21 h."
+                    )
+                    .frame(maxWidth: .infinity)
+                    .card(padding: 18, radius: 24)
+                    .accessibilityIdentifier("weeklySummaryEmpty")
                     .cascadeIn(0)
+                } else {
+                    AdherenceCard(summary: summary)
+                        .cascadeIn(0)
+                }
                 if summary.elapsedDays > 0, let targets {
                     averages(summary.averageActual, targets: targets)
                         .cascadeIn(1)
@@ -38,16 +50,20 @@ struct WeeklySummaryView: View {
                 Text(Format.number(average.kcal, digits: 0))
                     .font(Theme.display(34, .heavy, relativeTo: .largeTitle))
                     .rollingNumber(average.kcal)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 Text("/ \(Format.kcal(Double(targets.targetKcal)))")
                     .font(Theme.text(.callout))
                     .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
             .foregroundStyle(Theme.ink)
             ProgressBar(
                 value: average.kcal / Double(max(targets.targetKcal, 1)),
                 fill: average.kcal > Double(targets.targetKcal) * 1.1 ? Theme.tomato : Theme.ink, height: 8
             )
-            HStack(spacing: 8) {
+            MacroTileRow {
                 MacroProgressTile(title: "Protéines", value: average.proteinG, target: Double(targets.proteinG),
                     palette: Theme.protein)
                 MacroProgressTile(title: "Glucides", value: average.carbsG, target: Double(targets.carbsG),
@@ -156,11 +172,15 @@ private struct DailyChart: View {
                     .strokeBorder(Self.plannedStroke, lineWidth: 2)
                     .frame(height: max(8, Self.barHeight * planned / top))
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isToday ? Theme.accent : Theme.success)
+                    // Même vert que la légende « Mangé » ; aujourd'hui se repère à son libellé.
+                    .fill(Theme.success)
                     .frame(height: actual > 0 ? max(8, Self.barHeight * actual / top) : 0)
             }
-            Text(Format.weekdayShort(day.day).prefix(1).uppercased())
+            // Abréviation courte non ambiguë (« MAR », « MER »), jamais deux « M ».
+            Text(Format.weekdayShort(day.day))
                 .font(Theme.text(.caption2, .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(isToday ? Theme.accent : Theme.muted)
         }
         .frame(maxWidth: .infinity)

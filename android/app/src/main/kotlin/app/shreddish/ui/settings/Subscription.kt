@@ -80,7 +80,10 @@ import kotlinx.coroutines.launch
  * promo Google Play) ; conditions de renouvellement et liens conditions et confidentialité en pied.
  */
 @Composable
-fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close: () -> Unit) {
+fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
+    // Conditions et confidentialité poussées dans la feuille (`NavigationLink` iOS) : le paywall reste ouvert dessous.
+    var legal by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val openLegal: (Boolean) -> Unit = { legal = it }
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -95,6 +98,14 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
     val available = plans.orEmpty()
     val trial = store.isEligibleForTrial && available.isNotEmpty()
     val plan = available.firstOrNull { it.id == selected }
+    // Texte légal par-dessus : formule choisie gardée au retour.
+    legal?.let { privacy ->
+        androidx.activity.compose.BackHandler { legal = null }
+        androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalInSheet provides false, app.shreddish.ui.LocalSheetClose provides null) {
+            LegalTextScreen(privacy) { legal = null }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             PushedScreen("", close) {
@@ -131,7 +142,7 @@ fun PaywallScreen(store: SubscriptionStore, openLegal: (Boolean) -> Unit, close:
                     restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
                     RowDivider()
                     // Code promo Google Play, saisi dans le Play Store.
-                    ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) {
+                    ActionRow(stringResource(R.string.code_promo_google_play), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri()))
                     }
                 }
@@ -192,7 +203,7 @@ private fun PlanCard(plan: Plan, selected: Boolean, plans: List<Plan>, select: (
                 Text(stringResource(if (plan.isYearly) R.string.annuel else R.string.mensuel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                 if (plan.isYearly) savings(plans)?.let {
                     Text(
-                        "−$it %", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.onAccent,
+                        app.shreddish.ui.Format.percent(-it / 100.0), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.onAccent,
                         modifier = Modifier.background(Theme.palette.accent, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
@@ -245,7 +256,7 @@ private fun ColumnScope.LegalFooter(trial: Boolean, openLegal: (Boolean) -> Unit
         Row(Modifier.testTag("paywallLegal"), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { openLegal(false) }) { Text(stringResource(R.string.conditions_d_utilisation), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
             Text("·", color = Theme.palette.muted)
-            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.confidentialite), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
+            TextButton(onClick = { openLegal(true) }) { Text(stringResource(R.string.politique_de_confidentialite), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted) }
         }
     }
 }
@@ -274,7 +285,8 @@ private fun monthlyEquivalent(plan: Plan): String? {
     val phase = plan.details.subscriptionOfferDetails?.firstOrNull { it.offerToken == plan.offerToken }
         ?.pricingPhases?.pricingPhaseList?.lastOrNull() ?: return null
     val format = java.text.NumberFormat.getCurrencyInstance().apply { currency = java.util.Currency.getInstance(phase.priceCurrencyCode) }
-    return format.format(phase.priceAmountMicros / 12_000_000.0)
+    // Arrondi au centime du format (49,99 € / 12 → 4,17 €).
+    return app.shreddish.ui.Format.printable(format.format(phase.priceAmountMicros / 12_000_000.0))
 }
 
 /** Réduction de l'annuel face à douze mois du mensuel, en pourcentage entier ; null si non significative. */
@@ -283,8 +295,11 @@ private fun savings(plans: List<Plan>): Int? {
         ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.priceAmountMicros
     val yearly = micros(plans.firstOrNull { it.isYearly }) ?: return null
     val monthly = micros(plans.firstOrNull { !it.isYearly }) ?: return null
-    if (monthly <= 0) return null
-    val percent = ((1 - yearly.toDouble() / (monthly * 12.0)) * 100).toInt()
+    if (monthly <= 0 || yearly <= 0) return null
+    // Micros entiers, division entière : arrondi vers le bas, jamais une réduction plus forte que la réelle
+    // (49,99 € contre 12 × 7,99 € = 95,88 € : 47,86 % → « −47 % », comme iOS).
+    val fullYear = monthly * 12
+    val percent = ((fullYear - yearly) * 100 / fullYear).toInt()
     return percent.takeIf { it >= 5 }
 }
 
@@ -349,7 +364,7 @@ fun SubscriptionScreen(store: SubscriptionStore, openPaywall: () -> Unit, back: 
                 scope.launch { restoreMessage = if (store.restore()) null else context.getString(R.string.aucun_abonnement_a_restaurer) }
             }
             RowDivider()
-            app.shreddish.ui.ActionRow(stringResource(R.string.j_ai_un_code), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
+            app.shreddish.ui.ActionRow(stringResource(R.string.code_promo_google_play), Icons.Outlined.ConfirmationNumber, Modifier.testTag("redeemCode")) { context.startActivity(Intent(Intent.ACTION_VIEW, store.redeemUri())) }
             restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
         }
     }

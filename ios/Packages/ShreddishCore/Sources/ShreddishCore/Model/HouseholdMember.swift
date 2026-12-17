@@ -38,10 +38,24 @@ public final class HouseholdMember {
     /// Entrée du calcul des besoins, nil sans profil complet.
     public func profileInput(on date: Date, calendar: Calendar) -> ProfileInput? {
         guard let sex = sexRaw.flatMap(Sex.init(rawValue:)), let birthDate, let heightCm, let weightKg,
-              let activity = activityRaw.flatMap(ActivityLevel.init(rawValue:)),
-              let goal = goalRaw.flatMap(Goal.init(rawValue:)) else { return nil }
+              let raw = activityRaw, let goal = goalRaw.flatMap(Goal.init(rawValue:)) else { return nil }
         let age = calendar.dateComponents([.year], from: birthDate, to: date).year ?? 0
+        if let detailed = MemberActivity(raw: raw) {
+            return ProfileInput(
+                sex: sex, age: age, heightCm: heightCm, weightKg: weightKg, activity: .moderate, goal: goal,
+                dailyActivity: detailed.daily, training: detailed.training
+            )
+        }
+        guard let activity = ActivityLevel(rawValue: raw) else { return nil }
         return ProfileInput(sex: sex, age: age, heightCm: heightCm, weightKg: weightKg, activity: activity, goal: goal)
+    }
+
+    /// Activité du membre sur l'échelle de l'onboarding ; ancien niveau unique converti au plus proche pour
+    /// l'affichage. Écrire la même activité que celle affichée garde la valeur enregistrée (un ancien niveau reste
+    /// tel quel, donc ses kcal et sa portion ne changent pas tant que l'activité n'est pas modifiée).
+    public var activity: MemberActivity? {
+        get { MemberActivity.decode(activityRaw) }
+        set { activityRaw = newValue.map { MemberActivity.encode($0, keeping: activityRaw) } }
     }
 
     public func targets(clock: any AppClock) -> NutritionTargets? {
@@ -56,6 +70,63 @@ public final class HouseholdMember {
 
     static func clamp(_ value: Double) -> Double {
         min(max(value, portionRange.lowerBound), portionRange.upperBound)
+    }
+}
+
+/// Activité d'un membre du foyer, sur l'échelle de l'onboarding (QA 2026-12-14) : activité hors sport et
+/// entraînement. Codée dans `activityRaw` (« daily=light;sessions=3;minutes=60;intensity=moderate ») : aucun champ
+/// ajouté au schéma ; une ancienne valeur (niveau unique `ActivityLevel`) reste lue telle quelle.
+public struct MemberActivity: Sendable, Equatable {
+    public var daily: DailyActivity
+    public var training: TrainingLoad
+
+    public static let standard = MemberActivity(daily: .light, training: .defaultLoad)
+
+    public init(daily: DailyActivity, training: TrainingLoad) {
+        self.daily = daily
+        self.training = training
+    }
+
+    public init?(raw: String) {
+        let fields = Dictionary(
+            raw.split(separator: ";").compactMap { part -> (String, String)? in
+                let pair = part.split(separator: "=", maxSplits: 1).map(String.init)
+                return pair.count == 2 ? (pair[0], pair[1]) : nil
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard let daily = fields["daily"].flatMap(DailyActivity.init(rawValue:)),
+              let sessions = fields["sessions"].flatMap(Int.init), let minutes = fields["minutes"].flatMap(Int.init),
+              let intensity = fields["intensity"].flatMap(TrainingIntensity.init(rawValue:)) else { return nil }
+        self.init(daily: daily, training: TrainingLoad(sessionsPerWeek: sessions, minutesPerSession: minutes, intensity: intensity))
+    }
+
+    /// Ancien niveau unique : activité hors sport et séances qui en donnent à peu près le facteur.
+    public init(legacy: ActivityLevel) {
+        switch legacy {
+        case .sedentary: self.init(daily: .sedentary, training: TrainingLoad(sessionsPerWeek: 0, minutesPerSession: 60, intensity: .moderate))
+        case .light: self.init(daily: .sedentary, training: TrainingLoad(sessionsPerWeek: 2, minutesPerSession: 60, intensity: .moderate))
+        case .moderate: self.init(daily: .light, training: TrainingLoad(sessionsPerWeek: 4, minutesPerSession: 60, intensity: .moderate))
+        case .active: self.init(daily: .light, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 60, intensity: .moderate))
+        case .veryActive: self.init(daily: .active, training: TrainingLoad(sessionsPerWeek: 6, minutesPerSession: 60, intensity: .intense))
+        }
+    }
+
+    /// Activité affichée : codée, sinon ancien niveau converti.
+    public static func decode(_ raw: String?) -> MemberActivity? {
+        guard let raw else { return nil }
+        return MemberActivity(raw: raw) ?? ActivityLevel(rawValue: raw).map(MemberActivity.init(legacy:))
+    }
+
+    /// Valeur à enregistrer : l'ancienne si elle s'affiche déjà ainsi (activité non modifiée), sinon le codage.
+    public static func encode(_ value: MemberActivity, keeping previousRaw: String?) -> String {
+        if let previousRaw, decode(previousRaw) == value { return previousRaw }
+        return value.raw
+    }
+
+    public var raw: String {
+        "daily=\(daily.rawValue);sessions=\(training.sessionsPerWeek);minutes=\(training.minutesPerSession);"
+            + "intensity=\(training.intensity.rawValue)"
     }
 }
 

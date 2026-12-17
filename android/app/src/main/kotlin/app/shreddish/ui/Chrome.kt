@@ -2,8 +2,6 @@ package app.shreddish.ui
 
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
@@ -99,6 +97,10 @@ val LargeTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Ex
 @Composable
 fun isDarkPalette() = Theme.palette.paper.luminance() < 0.5f
 
+/** Action destructrice d'une alerte (`role: .destructive` iOS) : rouge système, clair ou sombre. */
+@Composable
+fun destructiveColor() = if (isDarkPalette()) Color(0xFFFF453A) else Color(0xFFFF3B30)
+
 /** Piste des contrôles (segmenté, compteur, interrupteur éteint) : gris système sur la carte. */
 @Composable
 fun controlTrack() = if (isDarkPalette()) Color(0xFF3A3D3B) else Color(0xFFE9E7E2)
@@ -158,7 +160,27 @@ class LargeTitleState {
 }
 
 @Composable
-fun rememberLargeTitleState() = remember { LargeTitleState() }
+fun rememberLargeTitleState(): LargeTitleState {
+    val state = remember { LargeTitleState() }
+    // Onglet actif touché de nouveau : grand titre déplié avec le contenu remonté.
+    val tick = LocalScrollToTop.current.value
+    var seen by remember { androidx.compose.runtime.mutableIntStateOf(tick) }
+    androidx.compose.runtime.LaunchedEffect(tick) { if (tick != seen) { seen = tick; state.offset = 0f } }
+    return state
+}
+
+/** Compteur des touchers sur l'onglet déjà affiché (`AppNavigation`) : son contenu remonte en haut, comme iOS. */
+val LocalScrollToTop = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.State<Int>> { androidx.compose.runtime.mutableIntStateOf(0) }
+
+/** Défilement d'un onglet : remonte en haut quand l'onglet affiché est touché de nouveau. */
+@Composable
+fun rememberTabScrollState(): androidx.compose.foundation.ScrollState {
+    val state = rememberScrollState()
+    val tick = LocalScrollToTop.current.value
+    var seen by remember { androidx.compose.runtime.mutableIntStateOf(tick) }
+    androidx.compose.runtime.LaunchedEffect(tick) { if (tick != seen) { seen = tick; state.animateScrollTo(0) } }
+    return state
+}
 
 /**
  * Écran à grand titre (`navigationTitle` iOS, `.large`) : barre d'outils (retour rond à gauche, boutons ronds à
@@ -173,8 +195,6 @@ fun LargeTitleLayout(
     inline: Boolean = false,
     /** Libellé du bouton de fermeture dans une feuille (« Annuler » par défaut). */
     closeLabel: String? = null,
-    /** Feuille de saisie à deux boutons : croix à la place d'« Annuler », la place reste au titre (comme iOS). */
-    closeIcon: Boolean = false,
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -187,19 +207,29 @@ fun LargeTitleLayout(
     val fraction = if (inline) 1f else state.fraction
     Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
         // Feuille sans titre (abonnement) : pas de barre, le contenu commence en haut.
-        Box(Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp)) {
-            if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
-                if (closeIcon) CircleButton(Icons.Outlined.Close, closeLabel ?: stringResource(R.string.annuler), Modifier.align(Alignment.CenterStart).testTag("back"), onClick = sheetClose ?: cancel)
-                else ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.align(Alignment.CenterStart).testTag("back")) {
-                    Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
-                }
-            } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.align(Alignment.CenterStart).testTag("back"), tint = Theme.palette.ink, onClick = it) }
-            Text(
-                title, Modifier.align(Alignment.Center).widthIn(max = 240.dp).graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-                color = Theme.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // Barre : bouton de gauche, titre centré, actions à droite. Comme les barres iOS, texte plafonné à 1,3× en très
+        // grande police (les boutons garderaient sinon toute la largeur).
+        val base = LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale.coerceAtMost(1.3f))) {
+            ToolbarBar(
+                Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp),
+                leading = {
+                    // Feuille (QA 2026-12-14, comme iOS) : « Annuler » (ou « Fermer ») en texte à gauche, jamais de croix.
+                    if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
+                        ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.testTag("back")) {
+                            Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1)
+                        }
+                    } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.testTag("back"), tint = Theme.palette.ink, onClick = it) }
+                },
+                title = {
+                    // Titre réduit plutôt que coupé (« Ajouter au stock » entier), comme `sheetTitle` iOS.
+                    FitText(
+                        title, MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontSize = 18.sp), Modifier.graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
+                        color = Theme.palette.ink, fontWeight = FontWeight.Bold, minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                },
+                trailing = { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions) },
             )
-            Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
         }
         if (titleHeight > 0.dp) {
             val visible = with(density) { (state.max + state.offset).coerceAtLeast(0f).toDp() }
@@ -219,10 +249,10 @@ fun LargeTitleLayout(
 @Composable
 fun LargeTitleColumn(
     title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
-    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null, closeIcon: Boolean = false,
+    spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel, closeIcon = closeIcon) { scroll ->
+    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { scroll ->
         Column(
             scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()
                 // Feuille ajustée au contenu : hauteur naturelle (marges comprises) remontée à la feuille.
@@ -285,30 +315,52 @@ fun IOSSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPoin
 @Composable
 fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String, modifier: Modifier = Modifier, onChange: (T) -> Unit) {
     val index = options.indexOf(value).coerceAtLeast(0)
-    val thumb = if (isDarkPalette()) Color(0xFF5A5D5B) else Color.White
-    BoxWithConstraints(modifier.fillMaxWidth().height(34.dp).background(controlTrack(), CircleShape).padding(2.dp)) {
+    // Sombre : pastille nettement plus claire que la piste (sélection lisible).
+    val thumb = if (isDarkPalette()) Color(0xFF747875) else Color.White
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 34.dp).background(controlTrack(), RoundedCornerShape(17.dp)).padding(2.dp)) {
         val width = maxWidth / options.size
         val x by animateDpAsState(width * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "segment")
-        Box(Modifier.offset(x = x).width(width).fillMaxHeight().shadow(2.dp, CircleShape).background(thumb, CircleShape))
-        // Petit écran : libellé réduit jusqu'à 70 % plutôt que collé ou tronqué (comme iOS).
+        // Petit écran : libellé réduit jusqu'à 70 % (comme iOS). Toujours trop long (grande police, allemand) : plusieurs
+        // mots passent à la ligne entre les mots ; un mot seul rétrécit encore (jusqu'à 50 %) ; césure typographique
+        // (« Abwechslungs-reich ») en dernier recours seulement. Le contrôle s'agrandit, jamais de mot tronqué.
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = LocalDensity.current
         val base = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        val room = with(density) { (width - 12.dp).toPx() }
-        Row(Modifier.fillMaxSize()) {
-            options.forEach { option ->
-                val label = text(option)
-                val natural = measurer.measure(label, base, maxLines = 1).size.width.toFloat()
-                val scale = if (natural <= room || natural <= 0f) 1f else maxOf(0.7f, room / natural)
+        val room = with(density) { (width - 12.dp).toPx() }.coerceAtLeast(1f)
+        val labels = options.map { text(it) }
+        val layouts = labels.map { label ->
+            fun widthOf(t: String) = measurer.measure(t, base, maxLines = 1, softWrap = false).size.width.toFloat()
+            val natural = widthOf(label)
+            val longest = label.trim().split(' ').filter { it.isNotEmpty() }.maxOfOrNull { widthOf(it) } ?: natural
+            val wraps = natural * 0.7f > room
+            val scale = when {
+                natural <= room || natural <= 0f -> 1f
+                // Marge de 4 % : arrondis de la taille de police, jamais « Recompositio » coupé.
+                !wraps -> room / natural * 0.96f
+                else -> minOf(if (longest < natural) 0.85f else 1f, room / longest).coerceAtLeast(0.5f)
+            }
+            val hyphenate = wraps && longest * scale > room
+            val style = base.copy(
+                fontSize = 14.sp * scale, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                hyphens = if (hyphenate) androidx.compose.ui.text.style.Hyphens.Auto else androidx.compose.ui.text.style.Hyphens.None,
+            )
+            val height = measurer.measure(label, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room.toInt())).size.height
+            Triple(style, wraps, height)
+        }
+        val rowHeight = maxOf(30.dp, with(density) { layouts.maxOf { it.third }.toDp() } + 8.dp)
+        Box(Modifier.offset(x = x).width(width).height(rowHeight).shadow(2.dp, RoundedCornerShape(15.dp)).background(thumb, RoundedCornerShape(15.dp)))
+        Row(Modifier.fillMaxWidth().height(rowHeight)) {
+            options.forEachIndexed { i, option ->
+                val (style, wraps) = layouts[i]
                 Box(
                     Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(option) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        label, style = base.copy(fontSize = 14.sp * scale),
+                        labels[i], style = style,
                         fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        maxLines = if (wraps) 3 else 1, overflow = TextOverflow.Clip,
                     )
                 }
             }
@@ -361,7 +413,9 @@ fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
                 val color = if (item.selected) Theme.palette.accent else Theme.palette.ink
                 Icon(item.icon, null, tint = color, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.height(2.dp))
-                Text(item.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+                // Grande police, allemand : libellé réduit sur une ligne plutôt que coupé en plein mot (« Tagebuch »).
+                FitText(item.label, MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), Modifier.padding(horizontal = 2.dp),
+                    color = color, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
             }
         }
     }
@@ -391,7 +445,8 @@ fun PillButton(
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 icon?.let { Icon(it, null, tint = content, modifier = Modifier.size(20.dp)) }
-                Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, maxLines = 1)
+                // Très grande police : texte sur deux lignes plutôt que coupé (« Remplacer les 18 repas »).
+                Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (prominent) FontWeight.Bold else FontWeight.SemiBold, color = content, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), fontWeight = FontWeight.Normal, color = content) }
         }
@@ -425,17 +480,46 @@ fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
 }
 
 /**
- * Validation d'une feuille de saisie : coche blanche sur rond plein couleur de l'app, grise une fois désactivée (bouton
- * de confirmation iOS 26) ; `label` pour TalkBack.
+ * Validation d'une feuille de saisie : texte en gras couleur de l'app, gris une fois désactivé (`SheetConfirmLabel` iOS,
+ * QA 2026-12-14 : plus de coche).
  */
 @Composable
 fun ToolbarConfirmButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(if (enabled) Theme.palette.accent else Theme.palette.card, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Outlined.Check, label, tint = if (enabled) Theme.palette.onAccent else Theme.palette.muted.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+    ToolbarTextButton(onClick, modifier, enabled = enabled) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (enabled) Theme.palette.accent else Theme.palette.muted, maxLines = 1)
+    }
+}
+
+/**
+ * Barre d'outils : bouton de gauche, titre centré sur l'écran dans la place laissée par le plus large des deux côtés
+ * (titre décalé seulement si cette place manque), actions à droite.
+ */
+@Composable
+fun ToolbarBar(modifier: Modifier, leading: @Composable () -> Unit, title: @Composable () -> Unit, trailing: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(listOf(leading, title, trailing), modifier) { (lead, mid, trail), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val l = lead.firstOrNull()?.measure(loose)
+        val t = trail.firstOrNull()?.measure(loose)
+        val gap = 8.dp.roundToPx()
+        val lw = l?.width ?: 0
+        val tw = t?.width ?: 0
+        val side = maxOf(lw, tw)
+        val centered = constraints.maxWidth - 2 * (side + gap)
+        // Place centrée trop étroite : titre entre les deux boutons.
+        val between = constraints.maxWidth - lw - tw - 2 * gap
+        val isCentered = centered >= 80.dp.roundToPx()
+        val titleWidth = if (isCentered) centered else between.coerceAtLeast(0)
+        val m = mid.firstOrNull()?.measure(loose.copy(maxWidth = titleWidth.coerceAtLeast(0)))
+        val height = constraints.maxHeight
+        layout(constraints.maxWidth, height) {
+            l?.placeRelative(0, (height - l.height) / 2)
+            t?.placeRelative(constraints.maxWidth - t.width, (height - t.height) / 2)
+            m?.let {
+                val x = if (isCentered) (constraints.maxWidth - it.width) / 2 else lw + gap + (titleWidth - it.width) / 2
+                it.placeRelative(x, (height - it.height) / 2)
+            }
+        }
+    }
 }
 
 /** Toucher d'une carte : enfoncement léger (`PressableStyle` iOS) et action. */
@@ -454,16 +538,13 @@ val LocalSheetContentHeight = androidx.compose.runtime.staticCompositionLocalOf<
 val LocalInSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * Feuille iOS (`.sheet`) : voile sur l'écran d'en dessous, carte papier aux coins arrondis qui monte du bas, poignée ;
- * glisser vers le bas ferme (ou repasse en demi-hauteur), vers le haut agrandit. `dismiss` : après l'animation de sortie.
+ * Fenêtre du dialogue courant en plein écran réel, barres système transparentes (sinon décalée sous la barre d'état et
+ * coupée en bas par la barre de navigation à trois boutons). Icônes des barres accordées au thème.
  */
 @Composable
-fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit, content: @Composable () -> Unit) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val reduce = reduceMotion()
-    var current by remember { androidx.compose.runtime.mutableStateOf(detent) }
-    // Fenêtre du dialogue en plein écran réel (sinon décalée sous la barre d'état et coupée en bas).
+fun FullScreenDialogWindow() {
     val view = androidx.compose.ui.platform.LocalView.current
+    val dark = isDarkPalette()
     androidx.compose.runtime.SideEffect {
         (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
             window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
@@ -471,6 +552,8 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
             @Suppress("DEPRECATION")
             window.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.attributes = window.attributes.apply {
                 if (android.os.Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 // Fenêtre posée sur tout l'écran, barre d'état comprise : sinon centrée entre les barres système, elle
@@ -479,8 +562,24 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
                 gravity = android.view.Gravity.TOP or android.view.Gravity.START
             }
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
         }
     }
+}
+
+/**
+ * Feuille iOS (`.sheet`) : voile sur l'écran d'en dessous, carte papier aux coins arrondis qui monte du bas, poignée ;
+ * glisser vers le bas ferme (ou repasse en demi-hauteur), vers le haut agrandit. `dismiss` : après l'animation de sortie.
+ */
+@Composable
+fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit, content: @Composable () -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduce = reduceMotion()
+    var current by remember { androidx.compose.runtime.mutableStateOf(detent) }
+    FullScreenDialogWindow()
     // Fenêtre à part : identifiants de test exposés ici aussi (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     // Feuille ajustée : hauteur du contenu mesurée, plus poignée, barre d'outils et barre de navigation.

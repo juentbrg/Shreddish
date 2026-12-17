@@ -9,16 +9,21 @@ struct WeightView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \WeightEntry.dayKey) var entries: [WeightEntry]
     @Query var profiles: [Profile]
+    /// Ouvert par « Peser » ou le rappel de pesée : champ du poids prêt à la saisie.
+    var focusEntry = false
 
     var body: some View {
         List {
-            WeightEntrySection()
+            WeightEntrySection(focusOnAppear: focusEntry)
             WeightTrendSection(entries: entries, goal: profiles.first?.goal)
             if entries.count >= 2 { chartSection }
             historySection
         }
         .themedList()
         .navigationTitle("Suivi du poids")
+        .toolbar {
+            if !entries.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+        }
         .keyboardDoneButton()
     }
 
@@ -44,13 +49,8 @@ struct WeightView: View {
     private var historySection: some View {
         ThemedSection("Historique") {
             ForEach(entries.reversed()) { entry in
-                HStack {
-                    LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
-                    DeleteRowButton(accessibility: String(localized: "Supprimer la pesée")) {
-                        context.delete(entry)
-                        try? context.save()
-                    }
-                }
+                // Suppression par balayage ou « Modifier » (QA 2026-12) : plus de bouton rouge permanent collé au poids.
+                LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
             }
             .onDelete { offsets in
                 let reversed = Array(entries.reversed())
@@ -67,7 +67,10 @@ struct WeightEntrySection: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \WeightEntry.dayKey) var entries: [WeightEntry]
     @Query var profiles: [Profile]
+    var focusOnAppear = false
     @State private var input = ""
+    @FocusState private var inputFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Pesée enregistrée : coche qui apparaît avec un anneau, retour haptique.
     @State private var savedTick = 0
     @State private var pendingRecalc: Double?
@@ -77,14 +80,24 @@ struct WeightEntrySection: View {
     var body: some View {
         Group { content }
             .onAppear(perform: proposeLatestWeighIn)
+            .task {
+                guard focusOnAppear else { return }
+                // Après la transition de navigation : clavier ouvert sur le champ du poids.
+                try? await Task.sleep(for: .milliseconds(500))
+                inputFocused = true
+            }
             .onChange(of: entries.last?.weightKg) { proposeLatestWeighIn() }
     }
 
     @ViewBuilder private var content: some View {
         Section {
-            HStack {
+            // Très grandes tailles : bouton sous le champ plutôt que « Enregi/strer » coupé.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout())
+            layout {
                 TextField("Poids du jour (kg)", text: $input)
                     .keyboardType(.decimalPad)
+                    .focused($inputFocused)
                     .accessibilityIdentifier("weightInput")
                 if savedTick > 0 && input.isEmpty {
                     SavedCheckmark(trigger: savedTick)

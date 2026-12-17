@@ -78,12 +78,12 @@ struct BodyProgressView: View {
         let report = report
         return Section {
             if let change = report.weightChange {
-                LabeledContent("Poids", value: "\(change > 0 ? "+" : "")\(Format.number(change)) kg")
+                LabeledContent("Poids", value: "\(Format.signed(change, digits: 1)) kg")
             } else {
                 LabeledContent("Poids", value: String(localized: "\(report.weighIns) pesées"))
             }
             if let waist = report.waistChange {
-                LabeledContent("Tour de taille", value: "\(waist > 0 ? "+" : "")\(Format.number(waist)) cm")
+                LabeledContent("Tour de taille", value: "\(Format.signed(waist, digits: 1)) cm")
             }
             if let adherence = report.adherence {
                 LabeledContent("Repas suivis", value: "\(Int((adherence * 100).rounded())) % (\(report.mealsEaten)/\(report.mealsPlanned))")
@@ -146,7 +146,10 @@ struct BodyProgressView: View {
             }
         } footer: {
             ListFooter {
-                Text("Privées : gardées sur ton iPhone, jamais envoyées à l'IA. Même lumière et même pose à chaque fois.")
+                Text("""
+                    Privées : gardées sur ton iPhone (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
+                    l'IA. Même lumière et même pose à chaque fois.
+                    """)
             }
         }
     }
@@ -222,8 +225,10 @@ private struct MeasurementEditView: View {
                 }
             }
             .themedList()
-            .navigationTitle("Mensurations")
+            .sheetTitle("Mensurations")
             .navigationBarTitleDisplayMode(.inline)
+            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
+            .presentationDetents([.medium, .large])
             .keyboardDoneButton()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }

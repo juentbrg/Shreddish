@@ -50,7 +50,7 @@ object HackText {
         "porc filet mignon" -> stringResource(R.string.roti_de_porc_a_degraisser)
         "gluten ble" -> stringResource(R.string.seitan_maison)
         "soja texture" -> stringResource(R.string.soja_texture)
-        else -> hack.label
+        else -> app.shreddish.ui.FoodNames.label(hack.label)
     }
 
     /** Préparation et prix : au kg préparé face au morceau courant, ou pour 100 g de protéines face au filet. */
@@ -60,7 +60,7 @@ object HackText {
         return when (hack.kind) {
             BudgetHack.Kind.CUT -> {
                 val smartBuy = PriceCatalog.shared.smartBuy(hack.id) ?: return ""
-                stringResource(R.string.au_lieu_de_environ_le_kg_une, smartBuy.original.label, Format.money(level.local(smartBuy.perKg)), Format.money(level.local(smartBuy.originalPerKg))) +
+                stringResource(R.string.au_lieu_de_environ_le_kg_une, app.shreddish.ui.FoodNames.label(smartBuy.original.label), Format.money(level.local(smartBuy.perKg)), Format.money(level.local(smartBuy.originalPerKg))) +
                     " " + prepText(smartBuy)
             }
             BudgetHack.Kind.HOMEMADE -> {

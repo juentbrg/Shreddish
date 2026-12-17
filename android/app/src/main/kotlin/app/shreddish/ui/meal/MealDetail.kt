@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.AllergyConflict
 import app.shreddish.core.AllergyGuard
+import app.shreddish.core.roundedSwift
 import app.shreddish.data.Household
 import app.shreddish.data.MealEntity
 import app.shreddish.data.MemberEntity
@@ -72,6 +74,48 @@ class MealActions(
     val openSession: (() -> Unit)?,
 )
 
+/** Riz cuit une fois pour deux repas qui se suivent (spec 033, FR-3307 ; `riceLeftoverNote` iOS), quantités du foyer. */
+@Composable
+private fun RiceLeftoverNote(meal: MealEntity, plan: app.shreddish.data.PlanWithDays, members: List<MemberEntity>) {
+    if (meal.dto.ingredients.none { app.shreddish.core.RigidStarch.kind(it) == app.shreddish.core.RigidStarch.Kind.Rice }) return
+    val day = plan.days.firstOrNull { d -> d.meals.any { it.id == meal.id } } ?: return
+    val index = day.meals.indexOfFirst { it.id == meal.id }
+    val pairs = remember(plan) { app.shreddish.core.RigidStarch.leftovers(plan.days.map { it.dto }) }
+    val portions = Household.portions(members)
+    val locale = java.util.Locale.getDefault()
+    val parts = mapOf(
+        app.shreddish.core.MealType.BREAKFAST to stringResource(R.string.matin_b3fb), app.shreddish.core.MealType.LUNCH to stringResource(R.string.midi),
+        app.shreddish.core.MealType.SNACK to stringResource(R.string.collation_aee2), app.shreddish.core.MealType.DINNER to stringResource(R.string.soir),
+    )
+    fun label(offset: Int, position: Int): String? {
+        val other = plan.days.firstOrNull { it.day.offset == offset } ?: return null
+        val type = other.meals.getOrNull(position)?.type ?: return null
+        return other.day.day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale).lowercase(locale) + " " + parts[type]
+    }
+    val text = pairs.firstNotNullOfOrNull { pair ->
+        when {
+            pair.cookDay == day.day.offset && pair.cookIndex == index -> label(pair.reuseDay, pair.reuseIndex)?.let { other ->
+                stringResource(
+                    R.string.restes_prevus_cuis_aussi_le_riz_de, other,
+                    quantityText((pair.reuseRawG * portions).roundedSwift(), app.shreddish.core.MeasureUnit.G),
+                    quantityText(((pair.cookRawG + pair.reuseRawG) * portions).roundedSwift(), app.shreddish.core.MeasureUnit.G),
+                )
+            }
+            pair.reuseDay == day.day.offset && pair.reuseIndex == index -> label(pair.cookDay, pair.cookIndex)?.let { other ->
+                stringResource(R.string.riz_cuit_en_plus_rechauffe_le_bien, other)
+            }
+            else -> null
+        }
+    } ?: return
+    Row(
+        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(14.dp)).padding(12.dp).testTag("riceLeftover"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.Restaurant, null, tint = Theme.palette.accent)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+    }
+}
+
 /** Avertissement allergène d'un plat (`AllergyWarning` iOS). */
 @Composable
 fun AllergyWarningCard(conflict: AllergyConflict) {
@@ -94,6 +138,10 @@ fun MealDetailScreen(
     allergies: List<String>, owned: List<String>, sessionTitle: String?, actions: MealActions, back: () -> Unit,
     /** « Autre idée de repas » : même règle que « Remplacer ce repas » (jour d'aujourd'hui ou à venir). */
     replaceable: Boolean = editable,
+    /** Fiche ouverte après « Autre idée » : l'ancien repas peut être remis d'ici, comme depuis la semaine (iOS). */
+    undoable: app.shreddish.ReplacedMeal? = null, undo: () -> Unit = {}, dismissUndo: () -> Unit = {},
+    /** Planning du repas : restes de riz prévus (spec 033, FR-3307). */
+    plan: app.shreddish.data.PlanWithDays? = null,
 ) {
     val dto = meal.dto
     var confirmReplace by remember { mutableStateOf(false) }
@@ -124,6 +172,7 @@ fun MealDetailScreen(
             }
         },
         top = {
+            undoable?.takeIf { it.replacementId == meal.id }?.let { UndoReplacementCard(it.previous.name, undo, dismissUndo) }
             AllergyGuard.conflict(dto, allergies)?.let { AllergyWarningCard(it) }
             if (sessionTitle != null && actions.openSession != null) {
                 Row(
@@ -135,6 +184,7 @@ fun MealDetailScreen(
                     }
                 }
             }
+            plan?.let { RiceLeftoverNote(meal, it, members) }
         },
         ingredients = {
             val portions = Household.portions(members)

@@ -116,9 +116,10 @@ struct StoreKitSubscriptionTests {
         #expect(store.products.count == 2)
         #expect(store.isEligibleForTrial)
         #expect(store.active == nil)
-        // Réduction calculée : prix du fichier .storekit mal lus en locale française (« 7.99 » → 7), voir
-        // savingsIgnoresTinyDiscounts.
-        #expect(store.yearlySavingsPercent != nil)
+        // Réduction calculée seulement sur des prix fiables : ceux du fichier .storekit sont mal lus en région
+        // française (« 7.99 » → 7), mentions alors masquées (truncatedPriceIsNotUsedForDerivedMentions).
+        let reliable = store.products.allSatisfy(SubscriptionStore.hasReliablePrice)
+        #expect((store.yearlySavingsPercent != nil) == reliable)
 
         try await session.buyProduct(identifier: "app.shreddish.yearly")
         await store.load()
@@ -133,5 +134,13 @@ struct StoreKitSubscriptionTests {
     @Test func savingsIgnoresTinyDiscounts() {
         #expect(SubscriptionStore.savingsPercent(yearly: 49.99, monthly: 7.99) == 47)
         #expect(SubscriptionStore.savingsPercent(yearly: 93, monthly: 7.99) == nil)
+    }
+
+    /// QA 2026-12 : prix tronqué (49 pour « 49,99 € ») écarté, jamais « 4,08 € par mois, −41 % ».
+    @Test func truncatedPriceIsNotUsedForDerivedMentions() {
+        let format = Decimal.FormatStyle.Currency(code: "EUR").locale(Locale(identifier: "fr_FR"))
+        #expect(SubscriptionStore.priceMatches(Decimal(string: "49.99")!, displayPrice: "49,99 €", format: format))
+        #expect(!SubscriptionStore.priceMatches(49, displayPrice: "49,99 €", format: format))
+        #expect(SubscriptionStore.priceMatches(Decimal(string: "7.99")!, displayPrice: "€7.99", format: format))
     }
 }

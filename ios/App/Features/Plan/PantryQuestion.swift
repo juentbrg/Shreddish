@@ -53,11 +53,10 @@ struct PantryQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "Des ingrédients à écouler ?")
-            Picker("Des ingrédients à écouler ?", selection: $hasPantry) {
+            FittingPicker(title: "Des ingrédients à écouler ?", selection: $hasPantry) {
                 Text("Non").tag(false)
                 Text("Oui").tag(true)
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("hasPantry")
             if hasPantry {
                 Text("Restes, conserves, féculents… L'IA s'en sert en priorité et ils sont déduits des courses.")

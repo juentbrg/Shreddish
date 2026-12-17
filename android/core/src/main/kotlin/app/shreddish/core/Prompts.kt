@@ -193,7 +193,8 @@ object PromptBuilder {
             " Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques."
     }
 
-    fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals): String {
+    /** `elasticStarch` faux : jour sans féculent souple, glucides non ajustables (spec 033, FR-3304). */
+    fun offTargetFeedback(totals: MacroTotals, targets: MacroTotals, elasticStarch: Boolean = true): String {
         fun gap(value: Double, target: Double, label: String, unit: String): String? {
             val difference = (value - target).roundedSwift().toInt()
             if (target <= 0 || abs(difference.toDouble()) / target <= 0.1) return null
@@ -204,8 +205,66 @@ object PromptBuilder {
             gap(totals.carbsG, targets.carbsG, "glucides", "g"), gap(totals.fatG, targets.fatG, "lipides", "g"),
         )
         return "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : " +
-            gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts."
+            gaps.joinToString(", ") + ". Change la composition des repas pour corriger ces écarts." +
+            (if (elasticStarch) "" else " $ELASTIC_STARCH_FEEDBACK")
     }
+
+    /**
+     * Jour aux protéines en trop (plus de 10 % au-dessus de la cible) : d'où elles viennent et quoi changer, chiffré
+     * (spec 033, notes du 2026-12-16). null sans excès.
+     */
+    fun proteinExcessFeedback(load: ProteinLoad, totals: MacroTotals, targets: MacroTotals): String? {
+        if (targets.proteinG <= 0 || totals.proteinG <= 1.1 * targets.proteinG) return null
+        fun grams(value: Double) = value.roundedSwift().toInt()
+        val text = StringBuilder("Protéines en trop : ${grams(totals.proteinG)} g pour ${grams(targets.proteinG)} g, dont ")
+            .append("${grams(load.starchProteinG)} g déjà apportés par les féculents.")
+        val sources = load.dense.take(4).map { "${it.name.lowercase()} (${it.meals} repas, ${grams(it.proteinG)} g)" }
+        if (sources.isNotEmpty()) text.append(" Sources denses : ${sources.joinToString(", ")}.")
+        text.append(" Garde une seule source dense par déjeuner et dîner")
+        if (load.dense.any { it.outsideMains }) {
+            text.append(" ; retire d'abord celles du petit-déjeuner et des collations (fruit, pain, compote, céréales à la place)")
+        }
+        text.append(".")
+        if (load.proteinRichStarches.isNotEmpty()) {
+            text.append(" Remplace ${load.proteinRichStarches.joinToString(", ") { it.lowercase() }} par riz, pâtes, semoule ou pommes de terre.")
+        }
+        if (totals.carbsG < 0.9 * targets.carbsG) {
+            text.append(" Ajoute ${grams(targets.carbsG - totals.carbsG)} g de glucides par des féculents pauvres en protéines ")
+                .append("(riz, pâtes, semoule, pommes de terre) et des fruits.")
+        }
+        return text.toString()
+    }
+
+    /**
+     * Jour régénéré : compositions et protéines principales déjà au maximum sur les autres jours de la période, pour que
+     * le nouveau jour ne crée pas de répétition (FR-2720). null si rien n'est au maximum.
+     */
+    fun dayVarietyFeedback(days: List<DayPlanDTO>, dayOffset: Int, variety: Variety, catalog: FoodCatalog = FoodCatalog.shared): String? {
+        val cap = variety.proteinCap(VarietyCheck.mainMeals(days))
+        val combos = LinkedHashMap<List<String>, Int>()
+        val proteins = LinkedHashMap<String, Int>()
+        for (meal in days.filter { it.dayOffset != dayOffset }.flatMap { it.meals }) {
+            if ((meal.type != MealType.LUNCH && meal.type != MealType.DINNER) || meal.prepSessionRef != null) continue
+            val signature = VarietyCheck.signature(meal, catalog)
+            if (signature.isNotEmpty()) combos[signature] = (combos[signature] ?: 0) + 1
+            VarietyCheck.mainProtein(meal, catalog)?.let { proteins[it] = (proteins[it] ?: 0) + 1 }
+        }
+        val fullCombos = combos.filter { it.value >= variety.maxRepeats }.keys.map { it.joinToString(" + ") }.sorted()
+        val fullProteins = proteins.filter { it.value >= VarietyCheck.cap(it.key, cap) }.keys.sorted()
+        val lastProteins = proteins.filter { it.value == VarietyCheck.cap(it.key, cap) - 1 }.keys.sorted()
+        val parts = buildList {
+            if (fullCombos.isNotEmpty()) add("compositions déjà ${variety.maxRepeats} fois, à éviter : ${fullCombos.joinToString(", ")}")
+            if (fullProteins.isNotEmpty()) add("protéines principales au maximum, à éviter : ${fullProteins.joinToString(", ")}")
+            if (lastProteins.isNotEmpty()) add("dans un seul déjeuner ou dîner au plus : ${lastProteins.joinToString(", ")}")
+        }
+        if (parts.isEmpty()) return null
+        return "Variété (autres jours de la période) : " + parts.joinToString(" ; ") + "."
+    }
+
+    /** Jour sans féculent souple (spec 033, FR-3304) : ajouté au retour chiffré d'un jour hors cible. */
+    const val ELASTIC_STARCH_FEEDBACK = "Aucun féculent souple ce jour-là : riz et pain ne sont pas ajustés par " +
+        "l'application ; mets dans au moins un repas des pâtes, pommes de terre, semoule, boulgour, quinoa, " +
+        "légumineuses ou flocons d'avoine."
 
     fun varietyFeedback(signatures: List<List<String>>, times: Int = 2): String {
         val combos = signatures.joinToString(", ") { it.joinToString(" + ") }
