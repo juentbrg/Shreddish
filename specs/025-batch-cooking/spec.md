@@ -31,6 +31,9 @@ réels, sans aucun réglage de plus (app « sans prise de tête »).
   recette. Repas liés exclus de la rédaction de recette. Déroulé réécrit quand les repas liés changent
   (remplacement, régénération du jour). Appels par semaine : 1 par session (au plus 2), en échange des
   appels de recette des repas liés (au moins 2 par session) : jamais plus d'appels qu'avant.
+  Correctif du 2026-12-20 (iOS) : empreinte du déroulé calculée par `Hasher`, graine différente à chaque lancement :
+  déroulé réécrit (appel IA) et progression des étapes perdue à chaque ouverture de l'app. Remplacée par FNV-1a 64 bits
+  stable (`BatchPlan.StableHash`). Android déjà stable. Déroulés existants réécrits une fois après la mise à jour.
 - FR-2506 Page d'une session, calculée depuis le planning :
   - jour, durée, nombre de repas, jours couverts, « à manger d'ici le <jour> » ;
   - à préparer : ingrédients des repas liés additionnés par produit, quantités du foyer ;

@@ -10,6 +10,13 @@ struct BatchPlanTests {
         PrepSessionDTO(index: index, dayOffset: day, title: "Session \(index)", durationMinutes: 60, steps: ["Cuire"])
     }
 
+    /// Empreinte enregistrée avec le déroulé : valeur fixe d'un lancement à l'autre (jamais `Hasher`, graine aléatoire).
+    @Test func signatureHashIsStableAcrossLaunches() {
+        var hash = BatchPlan.StableHash()
+        hash.add(Data("ab".utf8))
+        #expect(hash.value == 11_268_008_274_112_890_512)
+    }
+
     @Test func mealsOutsideTheFridgeWindowAreUnlinked() throws {
         var week = try Fixture.week()
         week.prepSessions = [session(0, day: 1)]

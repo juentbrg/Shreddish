@@ -84,17 +84,40 @@ public enum BatchPlan {
 
     /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer, repas dont
     /// le riz se cuit le jour même (pris en compte seulement s'il y en a).
+    /// Empreinte stable d'un lancement à l'autre (enregistrée avec le déroulé) : FNV-1a 64 bits, jamais `Hasher`,
+    /// dont la graine change à chaque lancement (déroulé réécrit et progression perdue à chaque ouverture).
     public static func signature(of meals: [Meal], portions: Double, riceSameDay: Set<Int> = []) -> Int {
-        var hasher = Hasher()
-        hasher.combine(portions)
-        if !riceSameDay.isEmpty { hasher.combine(riceSameDay.sorted()) }
+        var hash = StableHash()
+        hash.add(portions.bitPattern)
+        if !riceSameDay.isEmpty { for index in riceSameDay.sorted() { hash.add(UInt64(bitPattern: Int64(index))) } }
         for meal in meals {
-            hasher.combine(meal.day?.dayKey)
-            hasher.combine(meal.order)
-            hasher.combine(meal.name)
-            meal.ingredientsData.withUnsafeBytes { hasher.combine(bytes: $0) }
+            hash.add(UInt64(bitPattern: Int64(meal.day?.dayKey ?? -1)))
+            hash.add(UInt64(bitPattern: Int64(meal.order)))
+            hash.add(Data(meal.name.utf8))
+            hash.add(meal.ingredientsData)
         }
-        return hasher.finalize()
+        return Int(bitPattern: UInt(hash.value))
+    }
+
+    /// FNV-1a 64 bits, chaque champ préfixé de sa longueur.
+    struct StableHash {
+        private(set) var value: UInt64 = 0xcbf2_9ce4_8422_2325
+
+        mutating func add(_ number: UInt64) {
+            withUnsafeBytes(of: number.littleEndian) { feed($0) }
+        }
+
+        mutating func add(_ data: Data) {
+            add(UInt64(data.count))
+            data.withUnsafeBytes { feed($0) }
+        }
+
+        private mutating func feed(_ bytes: UnsafeRawBufferPointer) {
+            for byte in bytes {
+                value ^= UInt64(byte)
+                value &*= 0x0000_0100_0000_01b3
+            }
+        }
     }
 
     // MARK: Déroulé écrit (FR-2505)
