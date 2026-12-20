@@ -249,3 +249,83 @@ extension RigidStarch {
         return result
     }
 }
+
+// MARK: Restes prévus dans la liste de courses et la session de batch cooking (FR-3312, FR-3313)
+
+/// Repas d'un planning : jour et position dans `meals`.
+public struct MealSlot: Sendable, Equatable, Hashable {
+    public var day: Int
+    public var index: Int
+
+    public init(day: Int, index: Int) {
+        self.day = day
+        self.index = index
+    }
+}
+
+/// Riz des repas liés à une session de batch cooking : cuit pendant la session pour les repas mangés au plus 24 h
+/// après, le jour même pour les autres (le riz cuit ne se garde pas plus de 24 h).
+public struct SessionRice: Sendable, Equatable {
+    /// Repas dont le riz se cuit pendant la session, par heure.
+    public var cooked: [MealSlot]
+    /// Riz cru de ces repas, une portion.
+    public var rawG: Double
+    /// Repas mangés plus de 24 h après la session : riz cuit le jour même.
+    public var sameDay: [MealSlot]
+
+    public init(cooked: [MealSlot], rawG: Double, sameDay: [MealSlot]) {
+        self.cooked = cooked
+        self.rawG = rawG
+        self.sameDay = sameDay
+    }
+}
+
+extension RigidStarch {
+    /// Ligne de courses d'un riz rigide : produit du catalogue, sinon nom de la ligne.
+    public static func isRiceLine(key: String) -> Bool {
+        let head = String(key.split(separator: "|").first ?? "")
+        return riceProducts.contains(head)
+            || kind(of: IngredientDTO(name: head, quantity: 0, unit: "g", aisle: .autre, costEur: 0)) == .rice
+    }
+
+    /// Paires de restes prévus (FR-3307) dont un repas contient du riz de cette ligne de courses (FR-3312).
+    public static func leftovers(lineKey: String, in days: [DayPlanDTO], accepted: Set<String> = []) -> [RiceLeftover] {
+        func uses(_ day: Int, _ index: Int) -> Bool {
+            guard let meals = days.first(where: { $0.dayOffset == day })?.meals, meals.indices.contains(index) else { return false }
+            return meals[index].ingredients.contains {
+                kind(of: $0) == .rice && ShoppingListBuilder.lineKey(of: $0, accepted: accepted) == lineKey
+            }
+        }
+        return leftovers(in: days).filter { uses($0.cookDay, $0.cookIndex) || uses($0.reuseDay, $0.reuseIndex) }
+    }
+
+    /// Riz des repas liés à la session (FR-3313) ; `nil` sans riz. La session est comptée à l'heure du premier repas
+    /// lié du jour de la session, sinon à l'heure habituelle du dîner ce jour-là.
+    public static func sessionRice(in days: [DayPlanDTO], session: PrepSessionDTO) -> SessionRice? {
+        struct Linked {
+            var slot: MealSlot
+            var minute: Int
+            var rawG: Double
+        }
+        var linked: [Linked] = []
+        for day in days {
+            for (index, meal) in day.meals.enumerated() where meal.prepSessionRef == session.index {
+                linked.append(Linked(
+                    slot: MealSlot(day: day.dayOffset, index: index),
+                    minute: day.dayOffset * 24 * 60 + MealOrder.minutes(time: meal.time, type: meal.type),
+                    rawG: meal.ingredients.compactMap(rawRiceG).reduce(0, +)
+                ))
+            }
+        }
+        let start = linked.map(\.minute).filter { $0 / (24 * 60) == session.dayOffset }.min()
+            ?? session.dayOffset * 24 * 60 + MealType.dinner.typicalMinutes
+        let rice = linked.filter { $0.rawG > 0 }
+            .sorted { ($0.minute, $0.slot.day, $0.slot.index) < ($1.minute, $1.slot.day, $1.slot.index) }
+        guard !rice.isEmpty else { return nil }
+        let cooked = rice.filter { $0.minute - start <= leftoverWindowMinutes }
+        return SessionRice(
+            cooked: cooked.map(\.slot), rawG: cooked.map(\.rawG).reduce(0, +),
+            sameDay: rice.filter { $0.minute - start > leftoverWindowMinutes }.map(\.slot)
+        )
+    }
+}

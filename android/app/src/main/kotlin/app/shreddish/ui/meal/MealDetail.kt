@@ -80,18 +80,10 @@ private fun RiceLeftoverNote(meal: MealEntity, plan: app.shreddish.data.PlanWith
     if (meal.dto.ingredients.none { app.shreddish.core.RigidStarch.kind(it) == app.shreddish.core.RigidStarch.Kind.Rice }) return
     val day = plan.days.firstOrNull { d -> d.meals.any { it.id == meal.id } } ?: return
     val index = day.meals.indexOfFirst { it.id == meal.id }
-    val pairs = remember(plan) { app.shreddish.core.RigidStarch.leftovers(plan.days.map { it.dto }) }
+    val labels = rememberRiceLeftoverText(plan)
+    val pairs = remember(plan) { app.shreddish.core.RigidStarch.leftovers(labels.days) }
     val portions = Household.portions(members)
-    val locale = java.util.Locale.getDefault()
-    val parts = mapOf(
-        app.shreddish.core.MealType.BREAKFAST to stringResource(R.string.matin_b3fb), app.shreddish.core.MealType.LUNCH to stringResource(R.string.midi),
-        app.shreddish.core.MealType.SNACK to stringResource(R.string.collation_aee2), app.shreddish.core.MealType.DINNER to stringResource(R.string.soir),
-    )
-    fun label(offset: Int, position: Int): String? {
-        val other = plan.days.firstOrNull { it.day.offset == offset } ?: return null
-        val type = other.meals.getOrNull(position)?.type ?: return null
-        return other.day.day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale).lowercase(locale) + " " + parts[type]
-    }
+    fun label(offset: Int, position: Int) = labels.label(offset, position)
     val text = pairs.firstNotNullOfOrNull { pair ->
         when {
             pair.cookDay == day.day.offset && pair.cookIndex == index -> label(pair.reuseDay, pair.reuseIndex)?.let { other ->

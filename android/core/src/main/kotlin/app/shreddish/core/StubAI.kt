@@ -165,6 +165,10 @@ object StubAI {
     }
     private val TIMES = mapOf(MealType.BREAKFAST to "08:00", MealType.LUNCH to "12:30", MealType.SNACK to "17:00", MealType.DINNER to "20:00")
 
+    /** Pain de mie au premier petit-déjeuner de la semaine : ligne de pain entamée, astuce de congélation (spec 033). */
+    private fun breakfastBread(type: MealType, combo: Int) =
+        if (type == MealType.BREAKFAST && combo == 0) listOf(IngredientDTO("Pain de mie blanc, préemballé", 50.0, "g", Aisle.BOULANGERIE, 0.0, unitPriceEur = 3.6)) else emptyList()
+
     /** Repas simulé : protéine, féculent et huile dosés pour tomber sur la part de cible ; `combo` varie l'association. */
     fun meal(type: MealType, share: Double, target: MacroTotals, name: String, draft: Boolean = false, combo: Int = 0): MealDTO {
         val protein = (target.proteinG * share).roundedSwift()
@@ -181,7 +185,7 @@ object StubAI {
                 IngredientDTO(starch.name, starchG, "g", starch.aisle, 0.0, unitPriceEur = starch.price),
                 IngredientDTO(meat.name, meatG, "g", meat.aisle, 0.0, unitPriceEur = meat.price),
                 IngredientDTO("Huile de colza", oil, "ml", Aisle.EPICERIE, 0.0, unitPriceEur = 3.0),
-            ),
+            ) + breakfastBread(type, combo),
             steps = if (draft) emptyList() else listOf("Cuire le féculent.", "Saisir la protéine.", "Servir."),
             prepMinutes = 10, costEur = 1.45, kcal = 4 * protein + 4 * carbs + 9 * fat, proteinG = protein, carbsG = carbs, fatG = fat,
             time = TIMES[type],

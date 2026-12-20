@@ -2388,15 +2388,15 @@
           "meals" : [
             {
               "carbs_g" : 3,
-              "cost_eur" : 2.1000000000000001,
-              "fat_g" : 22,
+              "cost_eur" : 2.27,
+              "fat_g" : 24,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.81999999999999995,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 100,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -2437,10 +2437,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 331,
+              "kcal" : 359,
               "name" : "Repas 2-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 32,
               "type" : "breakfast"
             },
             {
@@ -3855,15 +3855,15 @@
           "meals" : [
             {
               "carbs_g" : 3,
-              "cost_eur" : 2.1000000000000001,
-              "fat_g" : 22,
+              "cost_eur" : 2.27,
+              "fat_g" : 24,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.81999999999999995,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 100,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -3904,10 +3904,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 331,
+              "kcal" : 359,
               "name" : "Repas 2-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 32,
               "type" : "breakfast"
             },
             {
@@ -5361,15 +5361,15 @@
           "meals" : [
             {
               "carbs_g" : 3,
-              "cost_eur" : 2.1000000000000001,
-              "fat_g" : 22,
+              "cost_eur" : 2.27,
+              "fat_g" : 24,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.81999999999999995,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 100,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -5410,10 +5410,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 331,
+              "kcal" : 359,
               "name" : "Repas 2-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 32,
               "type" : "breakfast"
             },
             {
@@ -7276,8 +7276,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -7300,18 +7300,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -8671,8 +8671,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -8695,18 +8695,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -10112,8 +10112,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -10136,18 +10136,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -24420,15 +24420,15 @@
             },
             {
               "carbs_g" : 6,
-              "cost_eur" : 1.98,
-              "fat_g" : 15,
+              "cost_eur" : 2.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.90000000000000002,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 110,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -24451,10 +24451,10 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 269,
+              "kcal" : 283,
               "name" : "Repas 39-snack",
               "prep_minutes" : 20,
-              "protein_g" : 27,
+              "protein_g" : 29,
               "type" : "snack"
             },
             {
@@ -25803,15 +25803,15 @@
             },
             {
               "carbs_g" : 6,
-              "cost_eur" : 1.98,
-              "fat_g" : 15,
+              "cost_eur" : 2.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.90000000000000002,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 110,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -25834,10 +25834,10 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 269,
+              "kcal" : 283,
               "name" : "Repas 39-snack",
               "prep_minutes" : 20,
-              "protein_g" : 27,
+              "protein_g" : 29,
               "type" : "snack"
             },
             {
@@ -27215,15 +27215,15 @@
             },
             {
               "carbs_g" : 6,
-              "cost_eur" : 1.98,
-              "fat_g" : 15,
+              "cost_eur" : 2.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.90000000000000002,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 110,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -27246,10 +27246,10 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 269,
+              "kcal" : 283,
               "name" : "Repas 39-snack",
               "prep_minutes" : 20,
-              "protein_g" : 27,
+              "protein_g" : 29,
               "type" : "snack"
             },
             {
@@ -36891,15 +36891,15 @@
           "meals" : [
             {
               "carbs_g" : 5,
-              "cost_eur" : 1.22,
-              "fat_g" : 24,
+              "cost_eur" : 1.55,
+              "fat_g" : 28,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.66000000000000003,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 80,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -36922,10 +36922,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 334,
+              "kcal" : 390,
               "name" : "Repas 58-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 29,
               "type" : "breakfast"
             },
             {
@@ -36986,7 +36986,7 @@
             },
             {
               "carbs_g" : 37,
-              "cost_eur" : 5.5199999999999996,
+              "cost_eur" : 5.3399999999999999,
               "fat_g" : 29,
               "ingredients" : [
                 {
@@ -37000,27 +37000,27 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 1.6399999999999999,
+                  "cost_eur" : 1.49,
                   "food_code" : 10003,
                   "name" : "Coquille Saint-Jacques  noix et corail",
-                  "quantity" : 110,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.27000000000000002,
                   "food_code" : 26110,
                   "name" : "Rouget-barbet de roche  vapeur",
-                  "quantity" : 20,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 584,
+              "kcal" : 573,
               "name" : "Repas 58-snack",
               "prep_minutes" : 20,
-              "protein_g" : 44,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -37274,7 +37274,7 @@
           ]
         }
       ],
-      "excess" : 9.6120000000000001,
+      "excess" : 9.609,
       "locked" : [
 
       ],
@@ -37678,15 +37678,15 @@
           "meals" : [
             {
               "carbs_g" : 5,
-              "cost_eur" : 1.22,
-              "fat_g" : 24,
+              "cost_eur" : 1.55,
+              "fat_g" : 28,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.66000000000000003,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 80,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -37709,10 +37709,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 334,
+              "kcal" : 390,
               "name" : "Repas 58-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 29,
               "type" : "breakfast"
             },
             {
@@ -37773,7 +37773,7 @@
             },
             {
               "carbs_g" : 37,
-              "cost_eur" : 5.5199999999999996,
+              "cost_eur" : 5.3399999999999999,
               "fat_g" : 29,
               "ingredients" : [
                 {
@@ -37787,27 +37787,27 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 1.6399999999999999,
+                  "cost_eur" : 1.49,
                   "food_code" : 10003,
                   "name" : "Coquille Saint-Jacques  noix et corail",
-                  "quantity" : 110,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.27000000000000002,
                   "food_code" : 26110,
                   "name" : "Rouget-barbet de roche  vapeur",
-                  "quantity" : 20,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 584,
+              "kcal" : 573,
               "name" : "Repas 58-snack",
               "prep_minutes" : 20,
-              "protein_g" : 44,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -38061,7 +38061,7 @@
           ]
         }
       ],
-      "excess" : 33.641999999999996,
+      "excess" : 33.631499999999996,
       "locked" : [
         "0-0",
         "1-1"
@@ -38116,7 +38116,7 @@
           "offset" : 0
         },
         {
-          "cost" : 5.5199999999999996,
+          "cost" : 5.3399999999999999,
           "drop" : [
             "Bouillon"
           ],
@@ -38511,15 +38511,15 @@
           "meals" : [
             {
               "carbs_g" : 5,
-              "cost_eur" : 1.22,
-              "fat_g" : 24,
+              "cost_eur" : 1.55,
+              "fat_g" : 28,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.66000000000000003,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 80,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -38542,10 +38542,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 334,
+              "kcal" : 390,
               "name" : "Repas 58-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 29,
               "type" : "breakfast"
             },
             {
@@ -38606,7 +38606,7 @@
             },
             {
               "carbs_g" : 37,
-              "cost_eur" : 5.5199999999999996,
+              "cost_eur" : 5.3399999999999999,
               "fat_g" : 29,
               "ingredients" : [
                 {
@@ -38620,27 +38620,27 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 1.6399999999999999,
+                  "cost_eur" : 1.49,
                   "food_code" : 10003,
                   "name" : "Coquille Saint-Jacques  noix et corail",
-                  "quantity" : 110,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.27000000000000002,
                   "food_code" : 26110,
                   "name" : "Rouget-barbet de roche  vapeur",
-                  "quantity" : 20,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 584,
+              "kcal" : 573,
               "name" : "Repas 58-snack",
               "prep_minutes" : 20,
-              "protein_g" : 44,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -38894,7 +38894,7 @@
           ]
         }
       ],
-      "excess" : 67.283999999999992,
+      "excess" : 67.262999999999991,
       "locked" : [
 
       ],
@@ -38948,7 +38948,7 @@
           "offset" : 0
         },
         {
-          "cost" : 5.5199999999999996,
+          "cost" : 5.3399999999999999,
           "drop" : [
             "Bouillon"
           ],

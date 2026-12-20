@@ -2,7 +2,7 @@ package app.shreddish.core
 
 /**
  * D'où viennent les protéines d'un jour (portage de `ProteinLoad.swift`, spec 033, notes du 2026-12-16) : féculents
- * (élastiques et rigides), sources denses (levier protéines du solveur, compléments à macros). Sert au retour chiffré
+ * (élastiques et rigides), sources denses (levier protéines du solveur, compléments à macros, œufs entiers). Sert au retour chiffré
  * d'un jour aux protéines en trop.
  */
 data class ProteinLoad(
@@ -33,7 +33,8 @@ data class ProteinLoad(
                     val protein = perGram.proteinG * grams
                     val supplement = PortionAdjuster.servingG(ingredient, resolver) != null
                     val lever = if (PortionAdjuster.adjustable(ingredient, resolver)) PortionAdjuster.lever(ingredient, perGram, resolver) else null
-                    if (supplement || lever == PortionAdjuster.Lever.PROTEIN) {
+                    // Œufs entiers (FR-3311) : source dense, posée à l'œuf près par le solveur.
+                    if (supplement || lever == PortionAdjuster.Lever.PROTEIN || WholeEgg.isWholeEgg(ingredient)) {
                         val key = NutritionResolver.key(ingredient.name)
                         val current = dense[key] ?: Source(ingredient.name, 0, 0.0, false)
                         dense[key] = current.copy(

@@ -180,28 +180,7 @@ struct MealDetailView: View {
     }
 
     private var riceLeftoverText: String? {
-        guard meal.ingredients.contains(where: { RigidStarch.kind(of: $0) == .rice }), let day = meal.day, let plan = day.plan,
-              let index = day.sortedMeals.firstIndex(where: { $0 === meal }) else { return nil }
-        let days = plan.sortedDays
-        func label(_ offset: Int, _ position: Int) -> String? {
-            guard let other = days.first(where: { $0.offset == offset }), other.sortedMeals.indices.contains(position) else { return nil }
-            return "\(Format.weekdayName(other.day)) \(RecipeGenerator.mealPart(other.sortedMeals[position].type))"
-        }
-        let portions = Household.portions(members)
-        for pair in RigidStarch.leftovers(in: days.map(\.dto)) {
-            if pair.cookDay == day.offset, pair.cookIndex == index, let other = label(pair.reuseDay, pair.reuseIndex) {
-                let extra = Format.quantity((pair.reuseRawG * portions).rounded(), unit: .g)
-                let total = Format.quantity(((pair.cookRawG + pair.reuseRawG) * portions).rounded(), unit: .g)
-                return String(localized: """
-                    Restes prévus : cuis aussi le riz de \(other) (\(extra) cru, \(total) en tout). Refroidis le surplus en moins \
-                    d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.
-                    """)
-            }
-            if pair.reuseDay == day.offset, pair.reuseIndex == index, let other = label(pair.cookDay, pair.cookIndex) {
-                return String(localized: "Riz cuit en plus \(other) ? Réchauffe-le bien chaud à cœur, une seule fois, au lieu d'en cuire.")
-            }
-        }
-        return nil
+        RiceLeftoverText.meal(meal, portions: Household.portions(members))
     }
 
     @ViewBuilder private var ingredients: some View {

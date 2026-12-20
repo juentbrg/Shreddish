@@ -1,7 +1,7 @@
 import Foundation
 
 /// D'où viennent les protéines d'un jour (spec 033, notes du 2026-12-16) : féculents (élastiques et rigides), sources
-/// denses (levier protéines du solveur, compléments à macros). Sert au retour chiffré d'un jour aux protéines en trop :
+/// denses (levier protéines du solveur, compléments à macros, œufs entiers). Sert au retour chiffré d'un jour aux protéines en trop :
 /// quand les féculents en portent déjà beaucoup (prise de masse), le solveur ne peut pas retirer l'excès sans couper les
 /// glucides ; seule une autre composition le corrige.
 public struct ProteinLoad: Sendable, Equatable {
@@ -38,7 +38,8 @@ public struct ProteinLoad: Sendable, Equatable {
                 let supplement = PortionAdjuster.servingG(of: ingredient, resolver: resolver) != nil
                 let lever = PortionAdjuster.adjustable(ingredient, resolver: resolver)
                     ? PortionAdjuster.lever(of: ingredient, perGram: perGram, resolver: resolver) : nil
-                if supplement || lever == .protein {
+                // Œufs entiers (FR-3311) : source dense, posée à l'œuf près par le solveur.
+                if supplement || lever == .protein || WholeEgg.isWholeEgg(ingredient) {
                     let key = NutritionResolver.key(ingredient.name)
                     if dense[key] == nil {
                         order.append(key)

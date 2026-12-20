@@ -201,11 +201,19 @@ struct UITestAITransport: AITransport {
                 ),
                 IngredientDTO(name: meat.name, quantity: meatG, unit: "g", aisle: meat.aisle, costEur: 0, unitPriceEur: meat.price),
                 IngredientDTO(name: "Huile de colza", quantity: oil, unit: "ml", aisle: .epicerie, costEur: 0, unitPriceEur: 3),
-            ],
+            ] + breakfastBread(type: type, combo: combo),
             steps: draft ? [] : ["Cuire le féculent.", "Saisir la protéine.", "Servir."], prepMinutes: 10, costEur: 1.45,
             kcal: 4 * protein + 4 * carbs + 9 * fat, proteinG: protein, carbsG: carbs, fatG: fat, prepSessionRef: nil,
             time: times[type]
         )
+    }
+
+    /// Pain de mie au premier petit-déjeuner de la semaine : ligne de pain entamée, astuce de congélation (spec 033).
+    static func breakfastBread(type: MealType, combo: Int) -> [IngredientDTO] {
+        guard type == .breakfast, combo == 0 else { return [] }
+        return [IngredientDTO(
+            name: "Pain de mie blanc, préemballé", quantity: 50, unit: "g", aisle: .boulangerie, costEur: 0, unitPriceEur: 3.6
+        )]
     }
 
     private struct PrepSessionEnvelope: Encodable {

@@ -226,6 +226,21 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
             Tip(Icons.Outlined.AcUnit, stringResource(R.string.zone_la_plus_froide_entre_0_et))
             lastDay?.let { Tip(Icons.Outlined.CalendarMonth, stringResource(R.string.a_manger_d_ici_3_jours_au, weekdayName(it))) }
         }
+        // Riz : 24 h au plus une fois cuit (spec 033, FR-3313).
+        val rice = app.shreddish.ui.meal.riceSessionLines(app.shreddish.ui.meal.rememberRiceLeftoverText(plan), content.session, portions)
+        if (rice.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(16.dp)).padding(12.dp).testTag("sessionRice"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (line in rice) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.TakeoutDining, null, tint = Theme.palette.success)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+                    }
+                }
+            }
+        }
         Text(stringResource(R.string.reperes_sante_publique_france_manger_bouger), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
     }
 }
