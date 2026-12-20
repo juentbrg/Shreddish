@@ -6,7 +6,8 @@
 # (ADMIN_ALLOWED_IPS), so the header is always overwritten here: the visitor's
 # address from CF-Connecting-IP only when the TCP peer really is Cloudflare,
 # otherwise the peer itself (a direct hit on the origin cannot spoof it).
-# Ranges: https://www.cloudflare.com/ips (fetched 2026-12-04), keep them current.
+# Ranges: https://www.cloudflare.com/ips (fetched 2026-12-04, still current 2026-12-20), keep them current:
+# deploy/check-cloudflare-ips.sh exits 1 and prints the new line when they change.
 #
 # No access log: the site's privacy policy promises no IP address is kept.
 # No compression of event streams (AI answers are streamed): JSON and HTML only.
