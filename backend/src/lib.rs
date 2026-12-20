@@ -6,6 +6,7 @@ pub mod config;
 pub mod entities;
 pub mod entitlement;
 pub mod error;
+pub mod google_oidc;
 pub mod google_play;
 pub mod invites;
 pub mod migration;
@@ -43,7 +44,9 @@ pub struct AppState {
     pub verifier: Arc<dyn Verifier>,
     /// Abonnements Google Play (spec 030).
     pub play: Arc<dyn google_play::PlayVerifier>,
-    /// Secret attendu dans l'adresse des notifications Google Play (`?token=`) ; absent : route refusée.
+    /// Jeton OIDC signé par Google attendu sur les notifications Google Play (spec 032 S-21).
+    pub play_push_oidc: Option<Arc<google_oidc::PushOidc>>,
+    /// Secret de l'adresse des notifications Google Play (`?token=`), repli. Sans OIDC ni secret : route refusée.
     pub play_push_token: Option<String>,
     /// Nom du paquet Android attendu dans les notifications ; absent : non vérifié (dev).
     pub play_package: Option<String>,

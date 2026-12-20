@@ -130,8 +130,10 @@ pub struct PlayConfig {
     pub verifier: PlayVerifierKind,
     /// Nom du paquet Android (`GOOGLE_PLAY_PACKAGE`), exigé avec `google`.
     pub package: Option<String>,
-    /// Secret de l'adresse des notifications (`GOOGLE_PLAY_PUSH_TOKEN`), 24 caractères au moins.
+    /// Secret de l'adresse des notifications (`GOOGLE_PLAY_PUSH_TOKEN`), 24 caractères au moins ; repli.
     pub push_token: Option<String>,
+    /// Jeton OIDC des notifications (`GOOGLE_PLAY_PUSH_AUDIENCE`, `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT`).
+    pub push_oidc: Option<crate::google_oidc::PushOidcConfig>,
 }
 
 /// Back-office (spec 028 FR-2806). Absent : `/admin` non monté.
@@ -366,6 +368,25 @@ impl Config {
                     return Err("GOOGLE_PLAY_PUSH_TOKEN trop court (24 caractères au moins)".into());
                 }
                 token => token,
+            },
+            push_oidc: match (
+                env::var("GOOGLE_PLAY_PUSH_AUDIENCE")
+                    .ok()
+                    .filter(|v| !v.is_empty()),
+                env::var("GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT")
+                    .ok()
+                    .filter(|v| !v.is_empty()),
+            ) {
+                (Some(audience), Some(service_account_email)) => {
+                    Some(crate::google_oidc::PushOidcConfig {
+                        audience,
+                        service_account_email,
+                    })
+                }
+                (None, None) => None,
+                _ => {
+                    return Err("GOOGLE_PLAY_PUSH_AUDIENCE et GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT vont ensemble".into());
+                }
             },
         };
         if play.verifier == PlayVerifierKind::Dev

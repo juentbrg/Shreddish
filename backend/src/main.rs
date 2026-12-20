@@ -129,6 +129,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ai,
         verifier,
         play,
+        play_push_oidc: match &config.play.push_oidc {
+            Some(oidc) => Some(Arc::new(shreddish_api::google_oidc::PushOidc::new(
+                oidc.clone(),
+                Arc::new(shreddish_api::google_oidc::GoogleCerts::new()?),
+            ))),
+            None => None,
+        },
         play_push_token: config.play.push_token.clone(),
         play_package: config.play.package.clone(),
         admin: config
@@ -144,6 +151,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !missing.is_empty() {
         tracing::warn!(?missing, "mentions légales du site incomplètes");
     }
+    if state.play_push_oidc.is_none() && state.play_push_token.is_some() {
+        tracing::warn!(
+            "notifications Google Play authentifiées par le seul secret d'adresse : OIDC conseillé"
+        );
+    }
     if state.admin.is_none() {
         tracing::info!("ADMIN_PASSWORD_HASH absent : back-office non monté");
     }
@@ -151,9 +163,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         listener,
         router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-    .with_graceful_shutdown(async {
-        tokio::signal::ctrl_c().await.ok();
-    })
+    .with_graceful_shutdown(shutdown_signal())
     .await?;
+    tracing::info!("arrêt propre terminé");
     Ok(())
+}
+
+/// SIGTERM (`docker stop`, `docker compose up -d` d'une nouvelle image) ou Ctrl-C : plus de nouvelle connexion,
+/// les requêtes en cours finissent (délai de grâce du conteneur : `stop_grace_period`).
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c().await.ok();
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "SIGTERM non écouté");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {},
+        () = terminate => {},
+    }
+    tracing::info!("signal d'arrêt reçu : fin des requêtes en cours");
 }
