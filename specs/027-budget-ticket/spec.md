@@ -185,6 +185,12 @@ dans le prompt.
   Frais ou surgelé (2026-12-03) : produit frais au poids (ni pièce, ni déjà surgelé) ajouté « Surgelé » : nommé
   « … · surgelé », rangé sur la ligne surgelée (rayon surgelés, 8 mois, sachets 750 g ou 1 kg) ; frais par défaut.
   Sous la carte Surgelés de la page, le mot « surgelé » est omis (déjà dit par le rayon).
+  2026-12-20 : repas sauté après l'achat (journal après coup, FR-018d spec 001) : la part de la ligne cochée qu'il
+  devait prendre reste aussi en stock (seuls les repas non sautés consomment les achats ; avant, seul le paquet
+  entamé était reporté), au plus ce que demandaient les repas sautés (article remplacé ou achat malin accepté
+  depuis l'achat : pas de stock en plus). Ligne cochée sous une ancienne clé rattachée à sa clé actuelle. Statut
+  changé (journal, montre, rappel) : courses du planning suivant recalculées (avant : seulement à l'affichage de
+  leur planning). Listes validées toujours figées.
   Corrections (2026-12-08) : un article corrigé (ajouté ou reste calculé) entre au début du planning affiché (au plus
   tôt aujourd'hui), plus à son jour d'ajout d'origine : la quantité saisie est celle montrée, déjà diminuée des repas
   d'avant, qui la consommaient une seconde fois. Un ajout entre toujours aujourd'hui. Quantité préremplie sans

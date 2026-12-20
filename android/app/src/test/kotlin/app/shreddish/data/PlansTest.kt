@@ -31,4 +31,36 @@ class PlansTest {
         // 80,5 g : arrondi au-dessus comme `rounded()` Swift (Math.rint donnait 80).
         assertEquals(81.0, PlanStore.uneatenIngredients(listOf(plan), today).single().quantity, 0.0)
     }
+
+    /** Semaine de `start` sur `count` jours, identifiants de jours uniques par planning. */
+    private fun week(id: String, start: LocalDate, count: Int, current: Boolean, created: Long) = PlanWithDays(
+        PlanEntity(id = id, startDayKey = start.key, createdAtMillis = created, targetsJson = "{}", isCurrent = current),
+        (0 until count).map { DayWithMeals(DayEntity(id = (id.hashCode().toLong() shl 8) + it, planId = id, dayKey = start.plusDays(it.toLong()).key, offset = it), emptyList()) },
+    )
+
+    /** Journal après coup (2026-12-20) : semaine finie hier toujours atteignable une fois la suivante créée, comme iOS. */
+    @Test
+    fun journalReachesThePreviousWeek() {
+        val today = LocalDate.of(2026, 12, 20)
+        val previous = week("a", today.minusDays(7), 7, current = false, created = 1)
+        val next = week("b", today, 7, current = true, created = 2)
+        val days = PlanStore.journalDays(listOf(next, previous), today)
+        assertEquals(14, days.size)
+        assertEquals(today.minusDays(7), days.first().first.day.day)
+        assertEquals("a", days.first().second.plan.id)
+        assertEquals("b", days.last().second.plan.id)
+        // Deux semaines plus tard : plus rien de la première.
+        assertEquals(setOf("b"), PlanStore.journalDays(listOf(next, previous), today.plusDays(14)).map { it.second.plan.id }.toSet())
+    }
+
+    /** Jour commencé gardé dans l'historique et repris dans le nouveau planning : celui du planning actif. */
+    @Test
+    fun journalShowsTheActiveCopyOfADay() {
+        val today = LocalDate.of(2026, 12, 15)
+        val archive = week("h", today, 1, current = false, created = 1)
+        val start = week("a", today.minusDays(2), 2, current = true, created = 1)
+        val next = week("b", today, 7, current = true, created = 2)
+        val days = PlanStore.journalDays(listOf(archive, start, next), today)
+        assertEquals(listOf("a", "a") + List(7) { "b" }, days.map { it.second.plan.id })
+    }
 }

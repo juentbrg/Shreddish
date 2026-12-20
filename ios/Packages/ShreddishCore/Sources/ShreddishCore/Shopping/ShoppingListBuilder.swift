@@ -346,16 +346,22 @@ public enum ShoppingListBuilder {
     }
 
     /// Restes d'une liste (paquets entamés), en quantité mangeable avec leur code Ciqual : suggestions
-    /// d'ingrédients à écouler pour la semaine suivante (spec 013).
+    /// d'ingrédients à écouler pour la semaine suivante (spec 013). Repas sautés après l'achat (2026-12-20) : `used`,
+    /// quantité de chaque article (clé d'achat) que demandent encore les repas non sautés, `skipped`, celle que
+    /// demandaient les repas sautés ; ce que la ligne prévoyait en plus des repas non sautés reste aussi, au plus la
+    /// part des repas sautés (article changé depuis l'achat, ex. achat malin : pas de stock fantôme).
     public static func leftovers(
-        _ lines: [ShoppingLine], prices: PriceCatalog = .shared, accepted: Set<String> = []
+        _ lines: [ShoppingLine], prices: PriceCatalog = .shared, accepted: Set<String> = [],
+        used: [String: Double] = [:], skipped: [String: Double] = [:]
     ) -> [IngredientDTO] {
         lines.compactMap { line in
             let packing = packing(key: line.key, quantity: line.totalQuantity, unit: line.unit, prices: prices, accepted: accepted)
-            guard packing.leftover >= (line.unit == .piece ? 1 : 10),
+            let spared = min(max(0, line.totalQuantity - (used[line.key] ?? 0)), skipped[line.key] ?? 0)
+            let leftover = packing.leftover + spared
+            guard leftover >= (line.unit == .piece ? 1 : 10),
                   let product = product(forKey: line.key, prices: prices, accepted: accepted),
                   let food = prices.purchasedFood(productId: product.id) else { return nil }
-            let quantity = line.unit == .piece ? packing.leftover : (packing.leftover * food.edibleYield).rounded()
+            let quantity = line.unit == .piece ? leftover : (leftover * food.edibleYield).rounded()
             return IngredientDTO(
                 name: line.name, quantity: quantity, unit: line.unit.rawValue, aisle: product.aisle, costEur: 0,
                 pieceG: product.pieceG, foodCode: food.code
@@ -367,12 +373,18 @@ public enum ShoppingListBuilder {
     /// des paquets achetés le jour `boughtDay` (`bought` : lignes cochées). `lines` : courses construites avec
     /// `declared + carried` comme ingrédients à écouler ; les ingrédients déclarés sont utilisés en premier. Le tri
     /// selon la conservation se fait à l'usage (`usable`).
+    /// `lines` ne comptent que les repas non sautés ; `skipped` : courses des repas sautés. Ce qu'une ligne achetée
+    /// prévoyait pour des repas sautés reste en stock (2026-12-20, FR-2725).
     public static func stockAfter(
         lines: [ShoppingLine], bought: [ShoppingLine], carried: [StockItem], declared: [IngredientDTO], boughtDay: Int,
-        prices: PriceCatalog = .shared, accepted: Set<String> = []
+        skipped: [ShoppingLine] = [], prices: PriceCatalog = .shared, accepted: Set<String> = []
     ) -> [StockItem] {
         let remaining = left(lines: lines, carried: carried, declared: declared, prices: prices, accepted: accepted)
-        let fresh = leftovers(bought, prices: prices, accepted: accepted).map { StockItem(ingredient: $0, boughtDay: boughtDay) }
+        func totals(_ lines: [ShoppingLine]) -> [String: Double] {
+            Dictionary(lines.map { ($0.key, $0.totalQuantity) }, uniquingKeysWith: +)
+        }
+        let fresh = leftovers(bought, prices: prices, accepted: accepted, used: totals(lines), skipped: totals(skipped))
+            .map { StockItem(ingredient: $0, boughtDay: boughtDay) }
         return remaining.compactMap { $0 } + fresh
     }
 

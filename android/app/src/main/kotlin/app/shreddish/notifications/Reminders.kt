@@ -21,6 +21,7 @@ import app.shreddish.core.MealType
 import app.shreddish.core.PrepSessionDTO
 import app.shreddish.core.clockMinutes
 import app.shreddish.data.PlanStore
+import app.shreddish.data.ShoppingStore
 import app.shreddish.data.ShreddishDatabase
 import app.shreddish.data.dayOf
 import app.shreddish.data.key
@@ -257,7 +258,11 @@ class MealActionReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
                 val store = PlanStore(app.database)
-                Reminders.meal(store.active(), dayKey, order)?.let { store.setStatus(it.id, status, null) }
+                Reminders.meal(store.active(), dayKey, order)?.let { meal ->
+                    store.setStatus(meal.id, status, null)
+                    // Repas sauté : courses du planning suivant recalculées (stock entrant, FR-2725).
+                    store.planOfMeal(meal.id)?.let { plan -> ShoppingStore(app.database).rebuildFollowing(plan) }
+                }
                 NotificationManagerCompat.from(context).cancel(id.hashCode())
                 Reminders(context, app.database).reschedule()
             }

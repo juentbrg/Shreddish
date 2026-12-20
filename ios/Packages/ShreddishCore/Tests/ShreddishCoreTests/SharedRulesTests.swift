@@ -141,6 +141,22 @@ struct SharedRulesTests {
             #expect(sorted == item["expected"] as? [Int], "\(item["label"] ?? "")")
         }
     }
+
+    /// Jours atteignables depuis le journal (2026-12-20), joué aussi côté Android.
+    @Test func journalDaysCasesPass() throws {
+        let file = try Self.fixture("journal_days")
+        for case let item as [String: Any] in try #require(file["cases"] as? [Any]) {
+            let days = try #require(item["days"] as? [[String: Any]]).map { day in
+                (id: day["id"] as? String ?? "", day: LocalDay(key: day["day"] as? Int ?? 0),
+                 current: day["current"] as? Bool ?? false, created: Date(timeIntervalSince1970: day["created"] as? Double ?? 0))
+            }
+            let resolved = JournalWindow.days(
+                days, focusDays: Set(item["focus"] as? [Int] ?? []), today: LocalDay(key: item["today"] as? Int ?? 0),
+                day: \.day, isCurrent: \.current, createdAt: \.created
+            )
+            #expect(resolved.map(\.id) == item["expected"] as? [String], "\(item["label"] ?? "")")
+        }
+    }
 }
 
 /// Schémas JSON stricts des réponses de l'IA, partagés avec l'app Android (spec 030).

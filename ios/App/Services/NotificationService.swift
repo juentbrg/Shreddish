@@ -125,6 +125,8 @@ final class NotificationService: NSObject {
             let meal = PlanStore.activePlans(in: context).flatMap(\.days).first { $0.dayKey == dayKey }?
                 .meals.first { $0.order == order }
             meal?.setStatus(action == Self.eatenAction ? .eaten : .skipped, at: model.clock.now)
+            // Repas sauté : courses du planning suivant recalculées (stock entrant, FR-2725).
+            if let plan = meal?.day?.plan { PlanStore.loggingChanged(in: plan, in: context) }
             try? context.save()
             await reschedule()
             return

@@ -214,6 +214,15 @@ propose de recalculer les cibles avec le nouveau poids.
   « sauté », et ajouter des extras libres (nom, quantité, kcal, macros) à une journée.
 - **FR-018b**: Le système MUST afficher le bilan réel du jour (repas mangés + extras) face à la
   cible et au prévu, et un bilan hebdomadaire (moyenne kcal / macros, taux d'adhérence).
+- **FR-018c** (2026-12-20) : Journal après coup : jours du planning du jour plus les 7 derniers jours, quel que
+  soit leur planning (semaine finie, jour gardé dans l'historique). Un jour présent dans plusieurs plannings : celui
+  du planning actif, sinon du plus récent (même règle que le bilan, `shared/fixtures/journal_days.json`). Jour passé :
+  mangé, part, sauté, remis à prévu, extras, comme aujourd'hui ; pas de rappel. Sélecteur : 7 cases visibles,
+  défilement vers les jours passés. Jour par défaut : aujourd'hui, sinon le premier jour à venir, sinon le dernier
+  jour passé. « Bilan de la semaine » : semaine du jour choisi. Historique (au-delà de 7 jours) en lecture seule.
+- **FR-018d** (2026-12-20) : Jour passé avec des repas encore prévus : « Marquer les repas restants comme sautés »
+  (cheat meal), puis « N repas marqués comme sautés. » avec « Annuler » (remet à prévu ces repas seulement).
+  Repas sautés : ingrédients achetés rendus au stock et courses du planning suivant recalculées (FR-2725, spec 027).
 
 **IA et clé API**
 

@@ -102,15 +102,9 @@ extension MonthlyReport {
     /// Repas suivis jusqu'à `today` sur tous les plannings (historique compris), un seul exemplaire par jour : celui du
     /// planning actif, sinon du plus récent. Partagé avec Android (`MonthlyReport.trackedMeals`).
     public static func trackedMeals(_ days: [PlannedDayMeals], through today: LocalDay) -> [(day: LocalDay, status: MealStatus)] {
-        var kept: [Int: PlannedDayMeals] = [:]
-        for day in days where day.day <= today {
-            guard let other = kept[day.day.key] else {
-                kept[day.day.key] = day
-                continue
-            }
-            if (day.isCurrent ? 1 : 0, day.createdAt) > (other.isCurrent ? 1 : 0, other.createdAt) { kept[day.day.key] = day }
-        }
-        return kept.values.sorted { $0.day < $1.day }.flatMap { day in day.statuses.map { (day: day.day, status: $0) } }
+        // Même exemplaire du jour que le journal (`JournalWindow`) : une coche après coup compte ici.
+        JournalWindow.onePerDay(days.filter { $0.day <= today }, day: \.day, isCurrent: \.isCurrent, createdAt: \.createdAt)
+            .flatMap { day in day.statuses.map { (day: day.day, status: $0) } }
     }
 
     /// Même chose depuis les plannings enregistrés.

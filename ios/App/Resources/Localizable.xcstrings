@@ -3353,6 +3353,100 @@
         }
       }
     },
+    "%lld repas marqués comme sautés.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Mahlzeit als ausgelassen markiert."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Mahlzeiten als ausgelassen markiert."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld meal marked as skipped."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld meals marked as skipped."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld comida marcada como saltada."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld comidas marcadas como saltadas."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld repas marqué comme sauté."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld repas marqués comme sautés."
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pasto segnato come saltato."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pasti segnati come saltati."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld repas par jour": {
       "localizations": {
         "de": {
@@ -12137,6 +12231,34 @@
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
     },
+    "Les ingrédients des repas sautés restent dans ton stock.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zutaten ausgelassener Mahlzeiten bleiben in deinem Vorrat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingredients from skipped meals stay in your pantry."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ingredientes de las comidas saltadas se quedan en tus reservas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli ingredienti dei pasti saltati restano nelle tue scorte."
+          }
+        }
+      }
+    },
     "Magnésium": {
       "localizations": {
         "de": {
@@ -12226,6 +12348,34 @@
       },
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
+    },
+    "Marquer les repas restants comme sautés": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restliche Mahlzeiten als ausgelassen markieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark remaining meals as skipped"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar las comidas restantes como saltadas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segna i pasti rimanenti come saltati"
+          }
+        }
+      }
     },
     "Miel": {
       "localizations": {

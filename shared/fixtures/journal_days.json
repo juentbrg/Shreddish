@@ -1,0 +1,426 @@
+{
+  "about": "Jours atteignables depuis le journal (JournalWindow, 2026-12-20) : jours du planning affiché (focus) et 7 derniers jours de tous les plannings ; un seul exemplaire par jour, planning actif sinon le plus récent (même règle que le bilan). Jours en clé AAAAMMJJ, created : date de création relative. Écrit à la main, joué par les tests iOS et Android.",
+  "cases": [
+    {
+      "label": "semaine finie hier, nouvelle semaine dès aujourd'hui : les 7 jours d'avant restent atteignables",
+      "today": 20261220,
+      "focus": [
+        20261220,
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225,
+        20261226
+      ],
+      "days": [
+        {
+          "id": "A13",
+          "day": 20261213,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A14",
+          "day": 20261214,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A15",
+          "day": 20261215,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A16",
+          "day": 20261216,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A17",
+          "day": 20261217,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A18",
+          "day": 20261218,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "A19",
+          "day": 20261219,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "B20",
+          "day": 20261220,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B21",
+          "day": 20261221,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B22",
+          "day": 20261222,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B23",
+          "day": 20261223,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B24",
+          "day": 20261224,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B25",
+          "day": 20261225,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B26",
+          "day": 20261226,
+          "current": true,
+          "created": 2
+        }
+      ],
+      "expected": [
+        "A13",
+        "A14",
+        "A15",
+        "A16",
+        "A17",
+        "A18",
+        "A19",
+        "B20",
+        "B21",
+        "B22",
+        "B23",
+        "B24",
+        "B25",
+        "B26"
+      ]
+    },
+    {
+      "label": "jour commencé gardé dans l'historique et repris dans le nouveau planning : celui du planning actif",
+      "today": 20261215,
+      "focus": [
+        20261215,
+        20261216,
+        20261217,
+        20261218,
+        20261219,
+        20261220,
+        20261221
+      ],
+      "days": [
+        {
+          "id": "A13",
+          "day": 20261213,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A14",
+          "day": 20261214,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "H15",
+          "day": 20261215,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "B15",
+          "day": 20261215,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B16",
+          "day": 20261216,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B17",
+          "day": 20261217,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B18",
+          "day": 20261218,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B19",
+          "day": 20261219,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B20",
+          "day": 20261220,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B21",
+          "day": 20261221,
+          "current": true,
+          "created": 2
+        }
+      ],
+      "expected": [
+        "A13",
+        "A14",
+        "B15",
+        "B16",
+        "B17",
+        "B18",
+        "B19",
+        "B20",
+        "B21"
+      ]
+    },
+    {
+      "label": "deux historiques le même jour : le plus récent",
+      "today": 20261220,
+      "focus": [],
+      "days": [
+        {
+          "id": "H14",
+          "day": 20261214,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H15",
+          "day": 20261215,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H16",
+          "day": 20261216,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "K16",
+          "day": 20261216,
+          "current": false,
+          "created": 3
+        },
+        {
+          "id": "K17",
+          "day": 20261217,
+          "current": false,
+          "created": 3
+        },
+        {
+          "id": "K18",
+          "day": 20261218,
+          "current": false,
+          "created": 3
+        }
+      ],
+      "expected": [
+        "H14",
+        "H15",
+        "K16",
+        "K17",
+        "K18"
+      ]
+    },
+    {
+      "label": "plus de 7 jours avant aujourd'hui : hors du journal",
+      "today": 20261220,
+      "focus": [],
+      "days": [
+        {
+          "id": "H10",
+          "day": 20261210,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H11",
+          "day": 20261211,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H12",
+          "day": 20261212,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H13",
+          "day": 20261213,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H14",
+          "day": 20261214,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H15",
+          "day": 20261215,
+          "current": false,
+          "created": 1
+        },
+        {
+          "id": "H16",
+          "day": 20261216,
+          "current": false,
+          "created": 1
+        }
+      ],
+      "expected": [
+        "H13",
+        "H14",
+        "H15",
+        "H16"
+      ]
+    },
+    {
+      "label": "aucun planning ne contient aujourd'hui : semaine à venir affichée, semaine finie atteignable",
+      "today": 20261220,
+      "focus": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225,
+        20261226,
+        20261227
+      ],
+      "days": [
+        {
+          "id": "A13",
+          "day": 20261213,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A14",
+          "day": 20261214,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A15",
+          "day": 20261215,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A16",
+          "day": 20261216,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A17",
+          "day": 20261217,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A18",
+          "day": 20261218,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "A19",
+          "day": 20261219,
+          "current": true,
+          "created": 1
+        },
+        {
+          "id": "B21",
+          "day": 20261221,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B22",
+          "day": 20261222,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B23",
+          "day": 20261223,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B24",
+          "day": 20261224,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B25",
+          "day": 20261225,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B26",
+          "day": 20261226,
+          "current": true,
+          "created": 2
+        },
+        {
+          "id": "B27",
+          "day": 20261227,
+          "current": true,
+          "created": 2
+        }
+      ],
+      "expected": [
+        "A13",
+        "A14",
+        "A15",
+        "A16",
+        "A17",
+        "A18",
+        "A19",
+        "B21",
+        "B22",
+        "B23",
+        "B24",
+        "B25",
+        "B26",
+        "B27"
+      ]
+    }
+  ]
+}

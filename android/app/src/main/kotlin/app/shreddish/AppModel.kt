@@ -1050,8 +1050,35 @@ class AppModel(private val context: Context, private val database: ShreddishData
     fun setStatus(mealId: Long, status: app.shreddish.core.MealStatus, fraction: Double?) {
         scope.launch {
             store.setStatus(mealId, status, fraction)
+            store.planOfMeal(mealId)?.let(::scheduleLoggingRebuild)
             if (status == app.shreddish.core.MealStatus.EATEN) askForReviewIfDeserved()
         }
+    }
+
+    /** Repas restants d'un jour passé marqués sautés ; renvoie leurs identifiants (annulation). */
+    suspend fun skipRemaining(dayId: Long): List<Long> {
+        val ids = store.skipRemaining(dayId)
+        store.planOfDay(dayId)?.let(::scheduleLoggingRebuild)
+        return ids
+    }
+
+    /** Repas sautés d'un coup remis à prévu (annulation). */
+    fun restorePlanned(ids: List<Long>) {
+        scope.launch {
+            for (id in ids) store.setStatus(id, app.shreddish.core.MealStatus.PLANNED, null)
+            ids.firstOrNull()?.let { store.planOfMeal(it) }?.let(::scheduleLoggingRebuild)
+        }
+    }
+
+    private var loggingRebuild: kotlinx.coroutines.Job? = null
+
+    /**
+     * Statut d'un repas changé : courses du planning suivant recalculées (son stock entrant dépend des repas sautés,
+     * FR-2725, `PlanStore.loggingChanged` iOS), une fois pour une série de coches.
+     */
+    private fun scheduleLoggingRebuild(plan: app.shreddish.data.PlanEntity) {
+        loggingRebuild?.cancel()
+        loggingRebuild = scope.launch { delay(600); shopping.rebuildFollowing(plan) }
     }
 
     /** Demande de note Google Play, une fois l'app utilisée plusieurs jours (`ReviewPrompt`). */

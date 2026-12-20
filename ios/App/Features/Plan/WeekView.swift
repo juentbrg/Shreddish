@@ -569,30 +569,45 @@ struct DayStrip: View {
                 Button {
                     select(day.offset)
                 } label: {
-                    VStack(spacing: 2) {
-                        // Très grandes tailles : réduits plutôt que coupés lettre par lettre (« LU/N »).
-                        Text(Format.weekdayShort(day.day))
-                            .font(Theme.text(.caption2, .semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.4)
-                        Text("\(day.day.day)")
-                            .font(Theme.display(19, .bold, relativeTo: .headline))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.4)
-                        Circle()
-                            .fill(day.day == today ? (isSelected ? Theme.onAccent : Theme.accent) : .clear)
-                            .frame(width: 5, height: 5)
-                    }
-                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .background(isSelected ? Theme.accent : Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    DayStripCell(day: day.day, isSelected: isSelected, today: today)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Format.weekdayLong(day.day) + (day.day == today ? String(localized: ", aujourd'hui") : ""))
+                .accessibilityLabel(DayStripCell.label(day.day, today: today))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("\(idPrefix)\(day.offset)")
             }
         }
+    }
+}
+
+/// Case d'un jour du sélecteur (semaine, journal).
+struct DayStripCell: View {
+    let day: LocalDay
+    let isSelected: Bool
+    let today: LocalDay
+
+    static func label(_ day: LocalDay, today: LocalDay) -> String {
+        Format.weekdayLong(day) + (day == today ? String(localized: ", aujourd'hui") : "")
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            // Très grandes tailles : réduits plutôt que coupés lettre par lettre (« LU/N »).
+            Text(Format.weekdayShort(day))
+                .font(Theme.text(.caption2, .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+            Text("\(day.day)")
+                .font(Theme.display(19, .bold, relativeTo: .headline))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+            Circle()
+                .fill(day == today ? (isSelected ? Theme.onAccent : Theme.accent) : .clear)
+                .frame(width: 5, height: 5)
+        }
+        .foregroundStyle(isSelected ? Theme.onAccent : Theme.ink)
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .background(isSelected ? Theme.accent : Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
