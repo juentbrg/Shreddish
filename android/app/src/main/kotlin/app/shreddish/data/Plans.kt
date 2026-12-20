@@ -253,6 +253,23 @@ class PlanStore(private val database: ShreddishDatabase) {
         dao.setStatus(mealId, status.name.lowercase(), System.currentTimeMillis(), if (status == MealStatus.EATEN && fraction != 1.0) fraction else null)
 
     /**
+     * Repas encore prévus d'un jour passé marqués sautés (écart, cheat meal, `skipRemaining` iOS) ; renvoie leurs
+     * identifiants, pour pouvoir les remettre à prévu.
+     */
+    suspend fun skipRemaining(dayId: Long): List<Long> = database.withTransaction {
+        val ids = dao.meals(dayId).filter { it.status == MealStatus.PLANNED }.map { it.id }
+        val now = System.currentTimeMillis()
+        for (id in ids) dao.setStatus(id, MealStatus.SKIPPED.name.lowercase(), now, null)
+        ids
+    }
+
+    /** Planning d'un repas (courses du planning suivant après une coche). */
+    suspend fun planOfMeal(mealId: Long): PlanEntity? = dao.meal(mealId)?.let { dao.day(it.dayId) }?.let { dao.plan(it.planId) }
+
+    /** Planning d'un jour. */
+    suspend fun planOfDay(dayId: Long): PlanEntity? = dao.day(dayId)?.let { dao.plan(it.planId) }
+
+    /**
      * Remplace les repas prévus d'un jour (régénération) ; repas mangés ou sautés gardés, un nouveau repas du même
      * type qu'un gardé écarté. Rang par type de repas, gardés avant nouveaux.
      */
@@ -446,6 +463,19 @@ class PlanStore(private val database: ShreddishDatabase) {
                 kept += plan
             }
             return kept.sortedBy { it.plan.startDayKey } + sortedActive
+        }
+
+        /**
+         * Jours du journal (`JournalWindow`, `journalDays` iOS) avec leur planning : planning du jour (`focusPlan` des
+         * plannings actifs) et 7 derniers jours de tous les plannings, historique compris.
+         */
+        fun journalDays(plans: List<PlanWithDays>, today: LocalDate): List<Pair<DayWithMeals, PlanWithDays>> {
+            val focus = focusPlan(plans.filter { it.plan.isCurrent }, today)
+            val days = plans.flatMap { plan -> plan.days.map { it to plan } }
+            return app.shreddish.core.JournalWindow.days(
+                days, focus?.days?.map { it.day.day }?.toSet() ?: emptySet(), today,
+                { it.first.day.day }, { it.second.plan.isCurrent }, { it.second.plan.createdAtMillis },
+            )
         }
 
         /** Planning à montrer : celui qui contient aujourd'hui, sinon le prochain, sinon le dernier. */

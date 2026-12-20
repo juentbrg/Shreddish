@@ -71,6 +71,7 @@ import app.shreddish.ui.week.MealTile
 import app.shreddish.ui.week.SectionTitle
 import app.shreddish.ui.week.mealTypeLabel
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 /** Actions du journal. */
 class JournalActions(
@@ -78,18 +79,31 @@ class JournalActions(
     val addExtra: (Long) -> Unit,
     val deleteExtra: (Long) -> Unit,
     val summary: (String) -> Unit,
+    /** Repas restants d'un jour passé sautés d'un coup ; identifiants renvoyés pour l'annulation. */
+    val skipRemaining: suspend (Long) -> List<Long> = { emptyList() },
+    val restorePlanned: (List<Long>) -> Unit = {},
 )
 
-/** Journal alimentaire (portage de `JournalView`) : repas mangés ou sautés, extras, réel face à la cible (US4). */
+/**
+ * Journal alimentaire (portage de `JournalView`) : repas mangés ou sautés, extras, réel face à la cible (US4). Jours du
+ * planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c). `plans` : tous les plannings.
+ */
 @Composable
 fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
-    val plan = PlanStore.focusPlan(plans, today)
+    val days = remember(plans, today) { PlanStore.journalDays(plans, today) }
+    val focus = PlanStore.focusPlan(plans.filter { it.plan.isCurrent }, today)
     var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
+    // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
+    val default = days.firstOrNull { !it.first.day.day.isBefore(today) }?.first?.day?.dayKey ?: days.lastOrNull()?.first?.day?.dayKey
+    val key = selectedKey?.takeIf { k -> days.any { it.first.day.dayKey == k } } ?: default
+    val selected = days.firstOrNull { it.first.day.dayKey == key }
+    // Bilan de la semaine du jour choisi (semaine finie pour un jour passé).
+    val summaryPlan = selected?.second ?: focus
     app.shreddish.ui.LargeTitleLayout(stringResource(R.string.journal), actions = {
-        if (plan != null) app.shreddish.ui.CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { actions.summary(plan.plan.id) }
+        if (summaryPlan != null) app.shreddish.ui.CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { actions.summary(summaryPlan.plan.id) }
     }) { scroll ->
         Column(scroll.fillMaxSize()) {
-        if (plan == null) {
+        if (days.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
                 Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
@@ -97,19 +111,42 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
             }
             return@Column
         }
-        val days = plan.days
-        val default = days.firstOrNull { it.day.day == today }?.day?.dayKey ?: days.firstOrNull()?.day?.dayKey
-        val key = selectedKey?.takeIf { k -> days.any { it.day.dayKey == k } } ?: default
         Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            DayStrip(days, days.firstOrNull { it.day.dayKey == key }?.day?.offset, today) { offset -> selectedKey = days.firstOrNull { it.day.offset == offset }?.day?.dayKey }
-            days.firstOrNull { it.day.dayKey == key }?.let { JournalDay(it, plan, it.day.day == today, actions) }
+            JournalDayStrip(days.map { it.first }, key, today) { selectedKey = it }
+            selected?.let { (day, plan) -> JournalDay(day, plan, today, actions) }
         }
     }
     }
 }
 
+/**
+ * Sélecteur des jours du journal (`JournalDayStrip` iOS) : 7 cases visibles, défilement vers les jours passés au-delà ;
+ * étiquettes relatives à aujourd'hui (`journal-day-0`, `journal-day--1`…).
+ */
 @Composable
-private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, actions: JournalActions) {
+private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val spacing = 6.dp
+        val width = (maxWidth - spacing * 6) / 7
+        val state = androidx.compose.foundation.lazy.rememberLazyListState()
+        val index = days.indexOfFirst { it.day.dayKey == selected }
+        // Jour choisi ramené au centre (jours passés à gauche).
+        androidx.compose.runtime.LaunchedEffect(index, days.size) { if (index >= 0 && days.size > 7) state.animateScrollToItem(maxOf(0, minOf(index - 3, days.size - 7))) }
+        androidx.compose.foundation.lazy.LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(spacing), userScrollEnabled = days.size > 7) {
+            items(days.size, key = { days[it].day.dayKey }) { i ->
+                val date = days[i].day.day
+                val isSelected = days[i].day.dayKey == selected
+                Box(Modifier.size(width = width, height = 60.dp)) {
+                    app.shreddish.ui.week.DayStripCell(date, isSelected, today, Modifier.fillMaxSize().testTag("journal-day-${java.time.temporal.ChronoUnit.DAYS.between(today, date)}")) { select(days[i].day.dayKey) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, actions: JournalActions) {
+    val isToday = day.day.day == today
     val meals = day.meals
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
     Box(Modifier.cascadeIn(0)) { JournalHero(day, plan, isToday) }
@@ -131,7 +168,37 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean, 
             }
         }
     }
+    PastDayActions(day, today, actions)
     Box(Modifier.cascadeIn(meals.size + 1)) { Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra) }
+}
+
+/** Jour passé (écart, cheat meal) : repas encore prévus sautés d'un coup, annulable (2026-12-20, FR-018d). */
+@Composable
+private fun PastDayActions(day: DayWithMeals, today: LocalDate, actions: JournalActions) {
+    var skipped by remember(day.day.dayKey) { mutableStateOf<List<Long>>(emptyList()) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val view = rememberHapticView()
+    if (skipped.isNotEmpty()) {
+        Row(
+            Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.repas_marques_comme_sautes, skipped.size, skipped.size), Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
+            app.shreddish.ui.CompactButton(stringResource(R.string.annuler), Modifier.testTag("undoSkipRemaining"), prominent = false) {
+                actions.restorePlanned(skipped)
+                skipped = emptyList()
+            }
+        }
+    } else if (day.day.day.isBefore(today) && day.meals.any { it.status == MealStatus.PLANNED }) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            app.shreddish.ui.PillButton(stringResource(R.string.marquer_les_repas_restants_comme_sautes), Modifier.fillMaxWidth().testTag("skipRemaining"), prominent = false, icon = Icons.Outlined.Close) {
+                Haptics.reject(view)
+                scope.launch { skipped = actions.skipRemaining(day.day.id) }
+            }
+            Text(stringResource(R.string.les_ingredients_des_repas_sautes_restent_dans), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, textAlign = TextAlign.Center)
+        }
+    }
 }
 
 /** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */

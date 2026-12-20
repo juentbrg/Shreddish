@@ -116,9 +116,20 @@ extension PlanStore {
             let before = carried(into: index + 1)
             // Stock consommé par tous ses repas, recalculé avec ce stock entrant : les articles enregistrés ne gardent pas
             // la part prise dans le stock.
+            // Repas sautés exclus : ce qu'ils devaient prendre aux achats reste en stock (2026-12-20).
             let consumed = shoppingLines(for: source, in: context, allMeals: true, carried: before.map(\.ingredient))
+            // Article coché sous une ancienne clé (spec 020) : rattaché à sa clé actuelle, comparé aux repas.
+            let keys = Set(consumed.map(\.key))
+            let bought = source.shoppingItems.filter(\.isChecked).map { item in
+                var line = item.line
+                if !keys.contains(line.key),
+                   let current = ShoppingListBuilder.currentKey(of: item.name, unit: item.unit, aisle: item.aisle) {
+                    line.key = current
+                }
+                return line
+            }
             let after = ShoppingListBuilder.stockAfter(
-                lines: consumed, bought: source.shoppingItems.filter(\.isChecked).map(\.line),
+                lines: consumed, bought: bought,
                 carried: before, declared: source.pantry, boughtDay: source.startDay.julianDayNumber, accepted: accepted
             )
             let present = ManualStock.withoutRemoved(after + (manual[index] ?? []), removals: removals, accepted: accepted)

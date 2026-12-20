@@ -300,10 +300,17 @@ class ShoppingStore(private val database: ShreddishDatabase) {
             val accepted = PlanHackStore.accepted(source.plan.id)
             val before = carried(index + 1)
             // Les articles enregistrés ne gardent pas la part prise dans le stock : lignes recalculées avec ce stock entrant.
+            // Repas sautés exclus : ce qu'ils devaient prendre aux achats reste en stock (2026-12-20).
             val consumed = lines(source, allMeals = true, carried = before.map { it.ingredient })
             val items = dao.items(source.plan.id)
+            // Article coché sous une ancienne clé (spec 020) : rattaché à sa clé actuelle, comparé aux repas.
+            val keys = consumed.map { it.key }.toSet()
+            val bought = items.filter { it.isChecked }.map { item ->
+                val current = if (item.key in keys) null else ShoppingListBuilder.currentKey(item.name, item.unit, item.aisle)
+                if (current != null) item.line.copy(key = current) else item.line
+            }
             val after = ShoppingListBuilder.stockAfter(
-                consumed, items.filter { it.isChecked }.map { it.line }, before, source.plan.pantry, source.plan.startDay.toEpochDay().toInt(), accepted = accepted,
+                consumed, bought, before, source.plan.pantry, source.plan.startDay.toEpochDay().toInt(), accepted = accepted,
             )
             val present = app.shreddish.core.ManualStock.withoutRemoved(after + (manual[index] ?: emptyList()), removals, accepted = accepted)
             return ShoppingListBuilder.usable(present, through, accepted = accepted)
