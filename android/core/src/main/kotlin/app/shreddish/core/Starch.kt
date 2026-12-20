@@ -27,9 +27,9 @@ object RigidStarch {
         "sandwich", "croque",
     )
 
-    private fun name(ingredient: IngredientDTO) = ingredient.foodCode?.let { FoodCatalog.shared.food(it)?.name } ?: ingredient.name
+    internal fun name(ingredient: IngredientDTO) = ingredient.foodCode?.let { FoodCatalog.shared.food(it)?.name } ?: ingredient.name
 
-    private fun excluded(name: String, words: List<String>) = words.any { TextNormalizer.containsWords(name, it) }
+    internal fun excluded(name: String, words: List<String>) = words.any { TextNormalizer.containsWords(name, it) }
 
     /** Produit acheté rattaché au code Ciqual, sans repli par nom. */
     private fun link(ingredient: IngredientDTO, catalog: PriceCatalog) = ingredient.foodCode?.let { catalog.link(it) }
@@ -172,5 +172,57 @@ object RigidStarch {
             }
         }
         return result
+    }
+
+    // Restes prévus dans la liste de courses et la session de batch cooking (FR-3312, FR-3313)
+
+    /** Repas d'un planning : jour et position dans `meals`. */
+    data class MealSlot(val day: Int, val index: Int)
+
+    /**
+     * Riz des repas liés à une session de batch cooking : cuit pendant la session pour les repas mangés au plus 24 h
+     * après (`cooked`, `rawG` : une portion), le jour même pour les autres (`sameDay`).
+     */
+    data class SessionRice(val cooked: List<MealSlot>, val rawG: Double, val sameDay: List<MealSlot>)
+
+    /** Ligne de courses d'un riz rigide : produit du catalogue, sinon nom de la ligne. */
+    fun isRiceLine(key: String): Boolean {
+        val head = key.substringBefore('|')
+        return head in RICE_PRODUCTS || kind(IngredientDTO(head, 0.0, "g", Aisle.AUTRE)) == Kind.Rice
+    }
+
+    /** Paires de restes prévus (FR-3307) dont un repas contient du riz de cette ligne de courses (FR-3312). */
+    fun leftovers(lineKey: String, days: List<DayPlanDTO>, accepted: Set<String> = emptySet()): List<RiceLeftover> {
+        fun uses(day: Int, index: Int): Boolean {
+            val meal = days.firstOrNull { it.dayOffset == day }?.meals?.getOrNull(index) ?: return false
+            return meal.ingredients.any { kind(it) == Kind.Rice && ShoppingListBuilder.lineKey(it, accepted = accepted) == lineKey }
+        }
+        return leftovers(days).filter { uses(it.cookDay, it.cookIndex) || uses(it.reuseDay, it.reuseIndex) }
+    }
+
+    /**
+     * Riz des repas liés à la session (FR-3313) ; null sans riz. La session est comptée à l'heure du premier repas lié du
+     * jour de la session, sinon à l'heure habituelle du dîner ce jour-là.
+     */
+    fun sessionRice(days: List<DayPlanDTO>, session: PrepSessionDTO): SessionRice? {
+        data class Linked(val slot: MealSlot, val minute: Int, val rawG: Double)
+        val linked = days.flatMap { day ->
+            day.meals.mapIndexedNotNull { index, meal ->
+                if (meal.prepSessionRef != session.index) return@mapIndexedNotNull null
+                Linked(
+                    MealSlot(day.dayOffset, index), day.dayOffset * 24 * 60 + MealOrder.minutes(meal.time, meal.type),
+                    meal.ingredients.mapNotNull(::rawRiceG).fold(0.0, Double::plus),
+                )
+            }
+        }
+        val start = linked.map { it.minute }.filter { it / (24 * 60) == session.dayOffset }.minOrNull()
+            ?: (session.dayOffset * 24 * 60 + MealType.DINNER.typicalMinutes)
+        val rice = linked.filter { it.rawG > 0 }.sortedWith(compareBy({ it.minute }, { it.slot.day }, { it.slot.index }))
+        if (rice.isEmpty()) return null
+        val cooked = rice.filter { it.minute - start <= LEFTOVER_WINDOW_MINUTES }
+        return SessionRice(
+            cooked.map { it.slot }, cooked.fold(0.0) { acc, it -> acc + it.rawG },
+            rice.filter { it.minute - start > LEFTOVER_WINDOW_MINUTES }.map { it.slot },
+        )
     }
 }

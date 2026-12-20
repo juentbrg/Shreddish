@@ -2695,7 +2695,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Œufs",
-            "quantity" : 100,
+            "quantity" : 120,
             "unit" : "g"
           },
           {
@@ -2757,7 +2757,7 @@
             "ingredients" : [
               {
                 "name" : "Œufs",
-                "quantity" : 100,
+                "quantity" : 120,
                 "unit" : "g"
               },
               {
@@ -2797,15 +2797,15 @@
       "meals" : [
         {
           "carbs_g" : 3,
-          "cost_eur" : 2.1000000000000001,
-          "fat_g" : 22,
+          "cost_eur" : 2.27,
+          "fat_g" : 24,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.81999999999999995,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "Œufs",
-              "quantity" : 100,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             },
@@ -2846,10 +2846,10 @@
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 331,
+          "kcal" : 359,
           "name" : "Repas 2-breakfast",
           "prep_minutes" : 20,
-          "protein_g" : 30,
+          "protein_g" : 32,
           "type" : "breakfast"
         },
         {
@@ -2995,7 +2995,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +241 kcal, protéines -20 g, glucides -93 g, lipides +44 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +269 kcal, protéines -18 g, glucides -93 g, lipides +46 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 73.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Noisettes 10.45 €, Saumon frais 3.14 €, Rillettes du Mans (porc) 1.72 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -3057,7 +3057,7 @@
             "ingredients" : [
               {
                 "name" : "Œufs",
-                "quantity" : 100,
+                "quantity" : 120,
                 "unit" : "g"
               },
               {
@@ -3402,10 +3402,10 @@
         "existing_day_meals" : [
           {
             "carbs_g" : 3,
-            "fat_g" : 22,
-            "kcal" : 331,
+            "fat_g" : 24,
+            "kcal" : 359,
             "name" : "Repas 2-breakfast",
-            "protein_g" : 30,
+            "protein_g" : 32,
             "type" : "breakfast"
           },
           {
@@ -3487,7 +3487,7 @@
           "carbs_g" : 93,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 20
+          "protein_g" : 18
         },
         "targets" : {
           "carbs_g" : 210,
@@ -3733,7 +3733,7 @@
         "ingredients_to_use" : [
           {
             "name" : "Œufs",
-            "quantity" : 100,
+            "quantity" : 120,
             "unit" : "g"
           },
           {
@@ -3795,7 +3795,7 @@
             "ingredients" : [
               {
                 "name" : "Œufs",
-                "quantity" : 100,
+                "quantity" : 120,
                 "unit" : "g"
               },
               {
@@ -13473,8 +13473,8 @@
         },
         {
           "carbs_g" : 15,
-          "cost_eur" : 2.9399999999999999,
-          "fat_g" : 14,
+          "cost_eur" : 3.0699999999999998,
+          "fat_g" : 16,
           "ingredients" : [
             {
               "aisle" : "fruits_legumes",
@@ -13497,18 +13497,18 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.85999999999999999,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "oeuf",
-              "quantity" : 105,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             }
           ],
-          "kcal" : 293,
+          "kcal" : 314,
           "name" : "Repas 11-snack",
           "prep_minutes" : 20,
-          "protein_g" : 24,
+          "protein_g" : 26,
           "type" : "snack"
         },
         {
@@ -13558,7 +13558,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +575 kcal, protéines -56 g, glucides +30 g, lipides +17 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +596 kcal, protéines -54 g, glucides +30 g, lipides +19 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 82.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Veau  noix rôtie/cuite au four 3.74 €, Boeuf  steak haché 5% MG cuit 2.47 €, Salade verte 1.76 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -13933,10 +13933,10 @@
           },
           {
             "carbs_g" : 15,
-            "fat_g" : 14,
-            "kcal" : 293,
+            "fat_g" : 16,
+            "kcal" : 314,
             "name" : "Repas 11-snack",
-            "protein_g" : 24,
+            "protein_g" : 26,
             "type" : "snack"
           },
           {
@@ -13980,7 +13980,7 @@
           "carbs_g" : 0,
           "fat_g" : 0,
           "kcal" : 0,
-          "protein_g" : 56
+          "protein_g" : 54
         },
         "targets" : {
           "carbs_g" : 210,
@@ -46567,15 +46567,15 @@
         },
         {
           "carbs_g" : 6,
-          "cost_eur" : 1.98,
-          "fat_g" : 15,
+          "cost_eur" : 2.0699999999999998,
+          "fat_g" : 16,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.90000000000000002,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "oeuf",
-              "quantity" : 110,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             },
@@ -46598,10 +46598,10 @@
               "unit_price_eur" : 2.9199999999999999
             }
           ],
-          "kcal" : 269,
+          "kcal" : 283,
           "name" : "Repas 39-snack",
           "prep_minutes" : 20,
-          "protein_g" : 27,
+          "protein_g" : 29,
           "type" : "snack"
         },
         {
@@ -46652,7 +46652,7 @@
           "type" : "dinner"
         }
       ],
-      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1357 kcal, protéines +52 g, glucides -72 g, lipides +120 g. Change la composition des repas pour corriger ces écarts.",
+      "off_target_feedback" : "Valeurs réelles (table Ciqual) de ta proposition précédente pour ce jour, écart à la cible : kcal +1371 kcal, protéines +54 g, glucides -72 g, lipides +121 g. Change la composition des repas pour corriger ces écarts.",
       "over_budget_feedback" : "Proposition précédente : 110.4 € au prix moyen en supermarché, pour un plafond de 61.6 €. Les plus chers : Terrine de canard 7.47 €, Amandes 5.86 €, Jambon cuit  choix 4.48 €. Remplace les produits chers par les protéines les moins chères de budget_guide, macros identiques.",
       "preferences" : {
         "allergies" : [
@@ -46983,10 +46983,10 @@
           },
           {
             "carbs_g" : 6,
-            "fat_g" : 15,
-            "kcal" : 269,
+            "fat_g" : 16,
+            "kcal" : 283,
             "name" : "Repas 39-snack",
-            "protein_g" : 27,
+            "protein_g" : 29,
             "type" : "snack"
           },
           {

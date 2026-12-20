@@ -393,6 +393,8 @@ struct ShoppingRow: View {
     /// Achats malins du planning (spec 027, FR-2718).
     var hacks: [String: PlanHacks.Use] = [:]
     var revert: ((SmartBuy) -> Void)?
+    /// Foyer : riz des restes prévus en quantités du foyer.
+    @Query private var members: [HouseholdMember]
     /// Article coché : coche qui saute, petit anneau.
     @State private var checkTick = 0
 
@@ -409,6 +411,12 @@ struct ShoppingRow: View {
             lineKey: item.key, leftover: packing.leftover, keepsDays: packing.keepsDays, days: plan.sortedDays.map(\.dto),
             accepted: PlanHacks.accepted(planId: plan.id)
         )
+    }
+
+    /// Restes de riz prévus (spec 033, FR-3312) : une ligne par paire de repas ; jours du planning lus seulement pour le riz.
+    private var riceLeftovers: [String] {
+        guard RigidStarch.isRiceLine(key: item.key), let plan = item.plan else { return [] }
+        return RiceLeftoverText.shopping(lineKey: item.key, plan: plan, portions: Household.portions(members))
     }
 
     /// Accepté sur la carte : la ligne dit ce qu'elle remplace ; appliqué d'office, les recettes le nomment déjà.
@@ -472,6 +480,7 @@ struct ShoppingRow: View {
                             .foregroundStyle(Theme.muted)
                             .accessibilityIdentifier("breadFreezeTip")
                     }
+                    if item.totalQuantity > 0 { RiceLeftoverShoppingNote(lines: riceLeftovers) }
                 }
             }
             .frame(minHeight: 44)

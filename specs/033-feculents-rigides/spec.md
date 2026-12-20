@@ -1,6 +1,6 @@
 # Spec 033 : féculents rigides (riz, pain) et portions qui se cuisinent
 
-Statut : en cours (2026-12-15). Suite des specs 010 (FR-1005, portions ajustées), 012 (courses par produit),
+Statut : en cours (2026-12-15 ; restes de riz dans les courses et la session, œufs entiers : 2026-12-20). Suite des specs 010 (FR-1005, portions ajustées), 012 (courses par produit),
 025 (batch cooking), 027 (conservation, FR-2723).
 
 ## Problème
@@ -89,7 +89,8 @@ Choix faits ici :
   chaud à cœur, une seule fois, au lieu d'en cuire. » Quantités du foyer (portion × portions). Texte exact :
   `Localizable.xcstrings` (refroidi en moins d'1 h, 24 h, réchauffé une seule fois).
   Pas fait (version complète, hors champ) : restes de riz dans la liste de courses ou la session de batch
-  cooking, rappel le jour même, paires de plus de deux repas, autres féculents cuits d'avance.
+  cooking, rappel le jour même, paires de plus de deux repas, autres féculents cuits d'avance. (2026-12-20 : liste de
+  courses et session faites, FR-3312 et FR-3313 ; le reste toujours hors champ.)
 - FR-3308 Liste de courses : ligne de pain (produit `pain de mie`, `pain complet`, `baguette`, ou nom de pain
   rigide) dont le reste après la semaine fait au moins une tranche, ou dont les jours d'utilisation s'étendent
   au-delà de sa conservation entamée (FR-2723) : astuce « Congèle le reste : les tranches passent directement du
@@ -97,6 +98,45 @@ Choix faits ici :
   croustillante. »). 5 langues, tutoiement.
 - FR-3309 Parité : mêmes classifications et mêmes quantités sur iOS et Android (`shared/fixtures/starch_cases.json`,
   écrit à la main, joué par les deux suites ; `shared/golden/pipeline.json` régénéré).
+- FR-3310 (2026-12-20) Tests UI des identifiants d'accessibilité : `riceLeftover` (fiche du repas), `breadFreezeTip` et
+  `riceLeftoverShopping` (liste de courses), `sessionRice` (session de batch cooking). iOS : `Shreddish-UITests`
+  (`testRiceLeftoversAndBreadFreezeTip`, `testBatchCookingSession`) ; IA simulée avec du pain de mie au premier
+  petit-déjeuner (`UITestAITransport`, `StubAI` Android). Android sans test UI des écrans (androidTest : base de données
+  seulement) : logique couverte par les cas partagés (`StarchCasesTest`).
+- FR-3311 (2026-12-20) Œufs entiers dans le solveur (`WholeEgg`, `PortionAdjuster`, `Portions.kt`) :
+  - œuf entier : produit `oeuf` par le code Ciqual, sinon nom (Ciqual, à défaut celui de l'IA) commençant par « œuf »,
+    sauf blanc, jaune, poudre, au lait, caille, œufs de poisson (lompe, lump, cabillaud, truite, saumon) ; omelette et
+    pâtes aux œufs hors champ (le nom ne commence pas par « œuf ») ; blanc d'œuf : levier protéines, inchangé ;
+  - posés comme les féculents rigides, dans le même calcul : 1) facteur des lipides calculé œufs compris ; 2) œufs à
+    l'œuf entier le plus proche de « nombre × facteur » (facteur borné à 0,6–1,6 comme les autres leviers, un œuf au
+    moins), puis fixes pendant que les élastiques sont recalculés autour d'eux ; macros et prix recalculés depuis les
+    quantités finales ;
+  - en pièces : nombre d'œufs ; en g (sans poids de pièce) : multiples de 60 g (pièce du produit `oeuf`, exemple des
+    consignes « Œuf | 2 piece (60 g) ») ;
+  - levier lipides : 63 à 66 % de l'énergie d'un œuf vient des lipides (Ciqual 22000, 22011, 22014 ; 60 % pour l'œuf
+    dur 22010, que la règle de la part d'énergie mettait dans les protéines : un même œuf changeait de levier selon le
+    rapprochement) ; l'écart mesuré est d'abord sur les lipides (+ 43 à 54 %). Comparaison sur les jours des cas
+    partagés (`egg_adjust`, P / G / L après ajustement) : prise de masse, 3 œufs midi et soir (lipides de l'IA + 50 %) :
+    levier lipides comme levier protéines 2 + 2 œufs, + 1 / - 6 / + 11 % (œufs fixes : + 2 / - 12 / + 30 %, régénéré) ;
+    cas mesuré, 4 œufs midi et soir, poulet, fromage blanc deux fois : les deux leviers 2 + 2, + 8 / - 15 / + 14 % (œufs
+    fixes : + 25 / - 29 / + 52 %, régénéré) ; sèche, 2 œufs au petit-déjeuner, lipides bas : levier lipides 3 œufs, kcal
+    + 8,5 % ; levier protéines 2 œufs, kcal + 12 %, régénéré. Les deux leviers se valent quand les lipides et les
+    protéines débordent ensemble ; seul le levier lipides ajoute un œuf quand les lipides manquent. Colonne à part pour
+    les œufs : 3 œufs en sèche, kcal + 10,0 %, un levier de plus dans le solveur : écartée. Plancher des œufs à 0,4 au
+    lieu de 0,6 : aucun changement sur ces jours (4 × 0,6 = 2,4, soit 2 œufs) : écarté ;
+  - retour chiffré (`ProteinLoad`) : œuf entier compté comme source dense (consignes : « viande, poisson, œufs… »).
+- FR-3312 (2026-12-20) Liste de courses, ligne de riz (produit `riz blanc` ou `riz complet`, sinon nom de riz rigide)
+  dont un repas fait partie d'une paire de restes prévus (FR-3307) : « Restes prévus : cuis le riz une fois pour deux
+  repas qui se suivent. Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h,
+  réchauffé une seule fois. », puis une ligne par paire : « Lundi soir et mardi midi : 140 g cru en une fois » (riz cru
+  des deux repas, quantités du foyer). Quantités achetées inchangées. Identifiant `riceLeftoverShopping`.
+- FR-3313 (2026-12-20) Session de batch cooking, repas liés avec du riz rigide (section Conservation) : la session est
+  comptée à l'heure du premier repas lié du jour de la session, sinon à l'heure habituelle du dîner ce jour-là ; riz des
+  repas liés mangés au plus 24 h après : « Riz : cuis-en <total> cru en une fois pour <repas>. Refroidis le surplus en
+  moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois. » ; au-delà (repas liés
+  jusqu'à 3 jours après la session, spec 025) : « Riz de <repas> : cuis-le le jour même, le riz cuit ne se garde pas
+  plus de 24 h. » Jamais la règle des 24 h à côté d'un repas à J+2 ou J+3. Quantités du foyer. Déroulé écrit par l'IA
+  et liste « À préparer » inchangés. Identifiant `sessionRice`. Paires de FR-3307 toujours hors repas liés.
 
 ## Critères de réussite (banc en génération réelle, mêmes profils avant et après)
 - SC-3301 0 riz sous 40 g cru par cuisson.
@@ -112,7 +152,9 @@ Choix faits ici :
 - Jour sans élastique (riz midi et soir, pain le matin) : FR-3304.
 - Régimes sans gluten : pain exclu par l'IA ; riz seul rigide.
 - Batch cooking : quantités par repas inchangées (la session cuit déjà le total) ; pas de restes prévus pour les
-  repas liés.
+  repas liés (riz des repas liés : FR-3313).
+- Œuf écrit en pièce sans poids : repas non rapproché (FR-1003), œufs non ajustés. Œuf en g non multiple de 60 g : ramené
+  au multiple le plus proche (un œuf au moins).
 - Remplacement d'un repas : mêmes règles sur le repas seul (cible = macros restantes).
 - Tortillas, pains pita, bagels, buns : pièces comptées, déjà fixes ; hors champ de la cohérence à la semaine.
 
@@ -281,3 +323,41 @@ en %, moyenne des 4, pire jour) :
   « glucides élevés » sur budget_guide aux trois consignes citées en rappelant que main_protein_max_meals et la variété
   restent dues. Durée d'une semaine : 21 à 36 s avant, 31 à 41 s maintenant (prise de masse).
 
+
+## Notes du 2026-12-20 : restes de riz dans les courses et la session, œufs entiers
+Problème mesuré avant (prise de masse) : œufs comptés en pièces, fixes pour le solveur ; l'IA en met au déjeuner et au
+dîner, jours à lipides + 43 à 54 %, glucides - 25 à - 39 %, protéines + 25 à 39 %, régénérés. Correctif : FR-3311.
+Restes de riz : FR-3312 (courses), FR-3313 (session) ; tests UI : FR-3310.
+
+Cas partagés (`starch_cases.json`, `egg_adjust`), même jour avant et après (autres pièces, banane, toujours fixes) :
+- prise de masse, 3 œufs au déjeuner et au dîner : avant, P / G / L 129 / 489 / 73 g pour 126 / 553 / 56 (lipides + 30 %,
+  régénéré) ; après, 2 + 2 œufs, 127 / 518 / 62 g, dans les cibles ;
+- prise de masse, cas mesuré (4 œufs midi et soir, poulet, fromage blanc deux fois ; proposé : P + 41 %, G - 42 %,
+  L + 80 %) : avant, P + 25 %, G - 29 %, L + 52 %, régénéré ; après, 2 + 2 œufs, P + 8 %, G - 15 %, L + 14 %, gardé ;
+  sources denses du retour chiffré : poulet, fromage blanc, œuf ;
+- sèche, 2 œufs au petit-déjeuner : avant, kcal + 12 % (régénéré) ; après, 3 œufs, kcal + 8,5 %.
+
+Banc réel (`LiveStarchBenchTests`, mode clé, 6 profils, une semaine chacun, 6 semaines facturées). Réponses et script de
+résumé des passes précédentes introuvables : réécrits, réponses de cette passe enregistrées puis rejouées sans appel
+avec le solveur d'avant (3204afa) et celui-ci. Écart d'un jour : |total - cible| / cible ; « pire » : plus grand écart
+d'une macro sur un jour, en points.
+
+| Profil | kcal / P / G / L = moyenne des 4 (pire) |
+|---|---|
+| sèche homme | 1,14 / 0,54 / 5,53 / 3,12 = 2,58 (7,3) |
+| maintien femme | 0,95 / 0,12 / 5,87 / 3,87 = 2,70 (8,3) |
+| prise de masse | 0,53 / 0,79 / 4,47 / 2,04 = 1,96 (8,9) |
+| foyer de 2 | 1,82 / 0,39 / 5,59 / 1,47 = 2,32 (6,9) |
+| budget serré | 0,57 / 0,71 / 2,81 / 1,43 = 1,38 (6,6) |
+| batch cooking | 2,03 / 0,78 / 4,32 / 2,38 = 2,37 (7,4) |
+| 6 profils | 2,22 (avant, 2026-12-16 : 2,67) |
+
+- Rejeu des mêmes réponses : solveur d'avant 2,26, celui-ci 2,23 ; seul le foyer de 2 change (2,35 → 2,18 : un
+  petit-déjeuner passe de 1 à 2 œufs, lipides 2,31 → 1,26 %). Œufs proposés : 7 lignes sur 3 profils (petits-déjeuners,
+  un déjeuner, deux dîners) ; aucun au déjeuner et au dîner de la prise de masse cette semaine : le cas mesuré avant
+  n'est couvert que par les cas partagés.
+- Acquis tenus : riz min 40 g cru (médiane 70 g, 28 repas), pain en unités entières (27 lignes), whey à 15 g (prise de
+  masse), aucun jour régénéré.
+- Appels par semaine (hors rapprochements Ciqual) : 6,67 (1 appel semaine, 0 à 9 remplacements de repas pour la
+  variété) ; identiques en rejeu avec le solveur d'avant (aucune réponse manquante) : les œufs n'ajoutent aucun appel.
+  2026-12-16 : 6,44 ; l'écart vient des remplacements de variété proposés par l'IA, pas du solveur.

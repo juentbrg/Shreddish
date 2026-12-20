@@ -80,35 +80,78 @@ struct RigidStarchTests {
         }
     }
 
+    /// Jours du fichier partagé : repas avec `rice_g` g de riz cru (`rice_code`, riz basmati par défaut), heure, session.
+    static func riceDays(_ item: [String: Any]) -> [DayPlanDTO] {
+        (item["days"] as! [[String: Any]]).map { day in
+            DayPlanDTO(dayOffset: day["day_offset"] as! Int, meals: (day["meals"] as! [[String: Any]]).map { meal in
+                let rice = meal["rice_g"] as! Double
+                var dto = MealDTO(
+                    type: MealType(rawValue: meal["type"] as! String)!, name: "Repas",
+                    ingredients: rice > 0 ? [IngredientDTO(name: "Riz cru", quantity: rice, unit: "g", aisle: .epicerie,
+                                                           costEur: 0, foodCode: meal["rice_code"] as? Int ?? 9119)] : [],
+                    steps: [], prepMinutes: 20, costEur: 0, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0,
+                    prepSessionRef: meal["prep_session_ref"] as? Int
+                )
+                dto.time = meal["time"] as? String
+                return dto
+            })
+        }
+    }
+
+    static func checkPairs(_ found: [RiceLeftover], _ expected: [[String: Any]], _ label: String) {
+        #expect(found.count == expected.count, "\(label)")
+        for (pair, two) in zip(found, expected) {
+            #expect([pair.cookDay, pair.cookIndex] == two["cook"] as! [Int], "\(label)")
+            #expect([pair.reuseDay, pair.reuseIndex] == two["reuse"] as! [Int], "\(label)")
+            #expect(pair.cookRawG == two["cook_g"] as! Double, "\(label)")
+            #expect(pair.reuseRawG == two["reuse_g"] as! Double, "\(label)")
+        }
+    }
+
     @Test func sharedLeftovers() throws {
         let file = try SharedRulesTests.fixture("starch_cases")
         for case let item as [String: Any] in try #require(file["leftovers"] as? [Any]) {
-            let days = (item["days"] as! [[String: Any]]).map { day in
-                DayPlanDTO(dayOffset: day["day_offset"] as! Int, meals: (day["meals"] as! [[String: Any]]).map { meal in
-                    let rice = meal["rice_g"] as! Double
-                    var dto = MealDTO(
-                        type: MealType(rawValue: meal["type"] as! String)!, name: "Repas",
-                        ingredients: rice > 0 ? [IngredientDTO(name: "Riz basmati cru", quantity: rice, unit: "g", aisle: .epicerie,
-                                                               costEur: 0, foodCode: 9119)] : [],
-                        steps: [], prepMinutes: 20, costEur: 0, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0,
-                        prepSessionRef: meal["prep_session_ref"] as? Int
-                    )
-                    dto.time = meal["time"] as? String
-                    return dto
-                })
+            Self.checkPairs(RigidStarch.leftovers(in: Self.riceDays(item)), item["expected"] as! [[String: Any]], "\(item["label"]!)")
+        }
+    }
+
+    /// Liste de courses (FR-3312) : paires d'une ligne de riz.
+    @Test func sharedLeftoversByLine() throws {
+        let file = try SharedRulesTests.fixture("starch_cases")
+        for case let item as [String: Any] in try #require(file["leftovers_by_line"] as? [Any]) {
+            let days = Self.riceDays(item)
+            for case let line as [String: Any] in item["lines"] as! [Any] {
+                let key = line["line_key"] as! String
+                let found = RigidStarch.leftovers(lineKey: key, in: days)
+                Self.checkPairs(found, line["expected"] as! [[String: Any]], "\(item["label"]!) \(key)")
             }
-            let found = RigidStarch.leftovers(in: days).map { pair -> [String: Any] in
-                ["cook": [pair.cookDay, pair.cookIndex], "reuse": [pair.reuseDay, pair.reuseIndex], "cook_g": pair.cookRawG,
-                 "reuse_g": pair.reuseRawG]
+        }
+    }
+
+    @Test func sharedRiceLines() throws {
+        let file = try SharedRulesTests.fixture("starch_cases")
+        for case let item as [String: Any] in try #require(file["rice_line"] as? [Any]) {
+            #expect(RigidStarch.isRiceLine(key: item["line_key"] as! String) == item["expected"] as! Bool, "\(item)")
+        }
+    }
+
+    /// Session de batch cooking (FR-3313) : riz cuit pendant la session pour 24 h, le jour même au-delà.
+    @Test func sharedSessionRice() throws {
+        let file = try SharedRulesTests.fixture("starch_cases")
+        for case let item as [String: Any] in try #require(file["session_rice"] as? [Any]) {
+            let label = item["label"] as! String
+            let session = item["session"] as! [String: Int]
+            let found = RigidStarch.sessionRice(in: Self.riceDays(item), session: PrepSessionDTO(
+                index: session["index"]!, dayOffset: session["day_offset"]!, title: "Session", durationMinutes: 60, steps: []
+            ))
+            guard let expected = item["expected"] as? [String: Any] else {
+                #expect(found == nil, "\(label)")
+                continue
             }
-            let expected = item["expected"] as! [[String: Any]]
-            #expect(found.count == expected.count, "\(item["label"]!)")
-            for (one, two) in zip(found, expected) {
-                #expect(one["cook"] as! [Int] == two["cook"] as! [Int], "\(item["label"]!)")
-                #expect(one["reuse"] as! [Int] == two["reuse"] as! [Int], "\(item["label"]!)")
-                #expect(one["cook_g"] as! Double == two["cook_g"] as! Double, "\(item["label"]!)")
-                #expect(one["reuse_g"] as! Double == two["reuse_g"] as! Double, "\(item["label"]!)")
-            }
+            let result = try #require(found, "\(label)")
+            #expect(result.cooked.map { [$0.day, $0.index] } == expected["cooked"] as! [[Int]], "\(label)")
+            #expect(result.rawG == expected["raw_g"] as! Double, "\(label)")
+            #expect(result.sameDay.map { [$0.day, $0.index] } == expected["same_day"] as! [[Int]], "\(label)")
         }
     }
 

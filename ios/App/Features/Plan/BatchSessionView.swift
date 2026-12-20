@@ -100,6 +100,7 @@ private struct SessionTabs: View {
 /// Une session : en-tête, à préparer, déroulé à cocher, repas préparés, conservation.
 private struct SessionContentView: View {
     @Environment(AppModel.self) private var model
+    @Query private var members: [HouseholdMember]
     let plan: WeeklyPlan
     let content: BatchPlan.Content
     @State private var done: Set<Int> = []
@@ -290,6 +291,8 @@ private struct SessionContentView: View {
 
     // MARK: Conservation
 
+    private var portions: Double { Household.portions(members) }
+
     private var storageSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "Conservation")
@@ -300,6 +303,23 @@ private struct SessionContentView: View {
                 if let last = content.lastDay {
                     tip("calendar.badge.clock", String(localized: "À manger d'ici \(Format.weekdayName(last)), 3 jours au plus"))
                 }
+            }
+            // Riz : 24 h au plus une fois cuit (spec 033, FR-3313).
+            let rice = RiceLeftoverText.session(content.session, plan: plan, portions: portions)
+            if !rice.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(rice, id: \.self) { line in
+                        Label(line, systemImage: "takeoutbag.and.cup.and.straw")
+                            .font(Theme.text(.footnote))
+                            .foregroundStyle(Theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("sessionRice")
             }
             Text("Repères Santé publique France (Manger Bouger).")
                 .font(Theme.text(.caption2))

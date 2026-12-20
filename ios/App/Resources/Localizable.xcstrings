@@ -37208,6 +37208,40 @@
         }
       }
     },
+    "%@ et %@ : %@ cru en une fois": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ und %2$@: %3$@ roh, auf einmal gekocht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ and %2$@: %3$@ uncooked, cooked in one go"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ y %2$@: %3$@ en crudo, cocido de una vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ et %2$@ : %3$@ cru en une fois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ e %2$@: %3$@ crudo, cotto in una volta"
+          }
+        }
+      }
+    },
     "%@ · %lld articles · prix moyens": {
       "localizations": {
         "de": {
@@ -38244,6 +38278,74 @@
         }
       }
     },
+    "Restes prévus : cuis le riz une fois pour deux repas qui se suivent. Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Reste: Koche den Reis einmal für zwei aufeinanderfolgende Mahlzeiten. Kühle den Rest in weniger als 1 Std. ab, bewahre ihn im Kühlschrank auf und iss ihn innerhalb von 24 Std., nur einmal aufgewärmt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned leftovers: cook the rice once for two meals in a row. Cool the extra within 1 h, keep it in the fridge and eat it within 24 h, reheated only once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobras previstas: cuece el arroz una sola vez para dos comidas seguidas. Enfría lo que sobre en menos de 1 h, guárdalo en la nevera y cómelo en 24 h, recalentado una sola vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restes prévus : cuis le riz une fois pour deux repas qui se suivent. Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzi previsti: cuoci il riso una sola volta per due pasti di seguito. Raffredda l'avanzo in meno di 1 h, tienilo in frigo e mangialo entro 24 h, riscaldato una sola volta."
+          }
+        }
+      }
+    },
+    "Riz : cuis-en %@ cru en une fois pour %@. Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reis: Koche %1$@ roh auf einmal für %2$@. Kühle den Rest in weniger als 1 Std. ab, bewahre ihn im Kühlschrank auf und iss ihn innerhalb von 24 Std., nur einmal aufgewärmt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rice: cook %1$@ uncooked in one go for %2$@. Cool the extra within 1 h, keep it in the fridge and eat it within 24 h, reheated only once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arroz: cuece %1$@ en crudo de una vez para %2$@. Enfría lo que sobre en menos de 1 h, guárdalo en la nevera y cómelo en 24 h, recalentado una sola vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riz : cuis-en %1$@ cru en une fois pour %2$@. Refroidis le surplus en moins d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riso: cuoci %1$@ crudo in una volta per %2$@. Raffredda l'avanzo in meno di 1 h, tienilo in frigo e mangialo entro 24 h, riscaldato una sola volta."
+          }
+        }
+      }
+    },
     "Riz cuit en plus %@ ? Réchauffe-le bien chaud à cœur, une seule fois, au lieu d'en cuire.": {
       "localizations": {
         "de": {
@@ -38274,6 +38376,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riso in più da %@? Riscaldalo finché è ben caldo, una sola volta, invece di cuocerne altro."
+          }
+        }
+      }
+    },
+    "Riz de %@ : cuis-le le jour même, le riz cuit ne se garde pas plus de 24 h.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reis für %@: Koche ihn am selben Tag, gekochter Reis hält sich höchstens 24 Std."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rice for %@: cook it on the day, cooked rice keeps no longer than 24 h."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arroz de %@: cuécelo el mismo día, el arroz cocido no se conserva más de 24 h."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riz de %@ : cuis-le le jour même, le riz cuit ne se garde pas plus de 24 h."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riso di %@: cuocilo il giorno stesso, il riso cotto non si conserva più di 24 h."
           }
         }
       }
