@@ -154,7 +154,10 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   installation signalée après 5 minutes distinctes de refus du proxy (débit, coût) en une heure, IA coupée 24 h,
   visible et levable dans `/admin/ai` avec le coût du jour par installation. Tout réglable par `.env`. Apps
   inchangées : `quota_exceeded`, `rate_limited` et 503 déjà traduits, sans nouvel essai automatique.
-  Pire abus par abonnement et par jour : ≈ 0,30 $ (au lieu de ≈ 0,5 $ par installation, × 5 installations).
+  Appel compté même si le client raccroche (sortie maximale estimée sans réponse reçue). Pire abus par abonnement
+  et par jour : ≈ 0,30 $ plus les appels déjà partis quand le plafond est franchi (au lieu de ≈ 0,5 $ par
+  installation, × 5 installations). Limite : signalement, débit IA et refus récents liés à l'installation ;
+  supprimée puis recréée, elle repart sans signalement (coût toujours plafonné par abonnement).
   À faire au déploiement : le `.env` du VPS fixe sans doute encore les anciennes valeurs (`QUOTA_MEAL=30`,
   `TICKET_CALLS_*` 150 / 15 / 8) : les retirer ou les recopier depuis `.env.example`.
   À faire avec les comptes : attestation de l'app authentique, App Attest (iOS) et Play Integrity (Android),

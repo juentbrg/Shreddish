@@ -111,9 +111,18 @@ async fn responses(
         checked => checked?,
     }
     ticket::take_call(&state.db, ticket_id, install.id, Utc::now()).await?;
-    // Taille de la requête : estimation des tokens si OpenAI ne renvoie pas `usage`.
-    let input_bytes =
-        instructions.len() + request.input.len() + request.text.format.schema.to_string().len();
+    // Tokens comptés dès l'appel pris : client parti pendant la génération (requête abandonnée), flux coupé,
+    // réponse sans `usage` : estimation par excès, réponse entière facturée par OpenAI malgré tout.
+    let mut tap = SpendTap {
+        db: state.db.clone(),
+        install_id: install.id,
+        input_bytes: instructions.len()
+            + request.input.len()
+            + request.text.format.schema.to_string().len(),
+        max_output: ai.config.max_output_tokens.max(0) as usize * 3,
+        usage: StreamUsage::default(),
+        armed: true,
+    };
 
     let body = upstream_body(&ai.config, instructions, &request);
     let failed = |error: AppError| async {
@@ -125,23 +134,20 @@ async fn responses(
     };
     let (response, permit) = match send_upstream(ai, &body, request.stream).await {
         Ok(sent) => sent,
-        Err(error) => return failed(error).await,
+        Err(error) => {
+            tap.armed = false;
+            return failed(error).await;
+        }
     };
     if !response.status().is_success() {
         // Jamais l'erreur OpenAI brute : l'app lirait 401 comme « clé invalide » (FR-2308).
         tracing::warn!(status = %response.status(), "OpenAI en erreur");
+        tap.armed = false;
         return failed(AppError::UpstreamError).await;
     }
     if request.stream {
         // Flux transmis au fil de l'eau ; client parti : flux abandonné, connexion OpenAI fermée (FR-2307).
-        // Place gardée jusqu'à la fin du flux. Tokens lus dans l'événement final, enregistrés à la fin du flux
-        // (estimés si le client part avant).
-        let mut tap = SpendTap {
-            db: state.db.clone(),
-            install_id: install.id,
-            input_bytes,
-            usage: StreamUsage::default(),
-        };
+        // Place gardée jusqu'à la fin du flux. Tokens lus dans l'événement final, enregistrés à la fin du flux.
         let body = Body::from_stream(response.bytes_stream().map(move |chunk| {
             let _held = &permit;
             if let Ok(bytes) = &chunk {
@@ -163,34 +169,48 @@ async fn responses(
         Err(error) => return failed(upstream_error(&error)).await,
     };
     drop(permit);
-    let tokens = serde_json::from_slice::<Value>(&bytes)
+    tap.usage.bytes = bytes.len();
+    tap.usage.tokens = serde_json::from_slice::<Value>(&bytes)
         .ok()
-        .and_then(|root| root.get("usage").and_then(Tokens::from_usage))
-        .unwrap_or_else(|| {
-            tracing::warn!("usage absent de la réponse OpenAI : tokens estimés");
-            Tokens::estimate(input_bytes, bytes.len())
-        });
-    if let Err(error) = AiGuard::record(&state.db, install.id, tokens, Utc::now()).await {
+        .and_then(|root| root.get("usage").and_then(Tokens::from_usage));
+    tap.armed = false;
+    if let Err(error) = AiGuard::record(&state.db, install.id, tap.tokens(), Utc::now()).await {
         tracing::error!(?error, "tokens IA non enregistrés");
     }
     Ok(([(CONTENT_TYPE, "application/json")], bytes).into_response())
 }
 
-/// Tokens d'un flux enregistrés quand il se termine ou que le client part.
+/// Tokens d'un appel pris, enregistrés quoi qu'il arrive : à la fin du flux, ou quand la requête est abandonnée
+/// (client parti). Désarmé si OpenAI n'a pas répondu (appel rendu au ticket).
 struct SpendTap {
     db: DatabaseConnection,
     install_id: Uuid,
     input_bytes: usize,
+    /// Sortie au plus, en octets : estimation quand rien n'a encore été reçu.
+    max_output: usize,
     usage: StreamUsage,
+    armed: bool,
+}
+
+impl SpendTap {
+    fn tokens(&self) -> Tokens {
+        self.usage.tokens.unwrap_or_else(|| {
+            tracing::warn!("usage absent de la réponse OpenAI : tokens estimés");
+            let output = if self.usage.bytes == 0 {
+                self.max_output
+            } else {
+                self.usage.bytes
+            };
+            Tokens::estimate(self.input_bytes, output)
+        })
+    }
 }
 
 impl Drop for SpendTap {
     fn drop(&mut self) {
-        let tokens = self.usage.tokens.unwrap_or_else(|| {
-            tracing::warn!("usage absent du flux OpenAI : tokens estimés");
-            Tokens::estimate(self.input_bytes, self.usage.bytes)
-        });
-        AiGuard::record_later(self.db.clone(), self.install_id, tokens);
+        if self.armed {
+            AiGuard::record_later(self.db.clone(), self.install_id, self.tokens());
+        }
     }
 }
 

@@ -3,6 +3,7 @@
 
 mod common;
 
+use std::convert::Infallible;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
@@ -15,6 +16,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use chrono::Utc;
 use common::*;
+use futures::StreamExt;
 use http_body_util::BodyExt;
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement};
 use serde_json::{Value, json};
@@ -24,18 +26,36 @@ use shreddish_api::security::Rate;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-/// OpenAI simulé : `usage` avec `output` tokens de sortie (1 000 d'entrée, 200 en cache).
+/// OpenAI simulé : `usage` avec `output` tokens de sortie (1 000 d'entrée, 200 en cache). `output` négatif :
+/// génération lente (réponse, ou fin du flux, après 5 s) pour les clients qui partent avant la fin.
 async fn fake_openai(output: Arc<AtomicI64>) -> AiClient {
     async fn reply(State(output): State<Arc<AtomicI64>>, Json(body): Json<Value>) -> Response {
+        let tokens = output.load(Ordering::SeqCst);
+        let slow = tokens < 0;
         let usage = json!({ "input_tokens": 1000, "input_tokens_details": { "cached_tokens": 200 },
-            "output_tokens": output.load(Ordering::SeqCst) });
+            "output_tokens": tokens.abs() });
         if body["stream"] == json!(true) {
             let completed = json!({ "type": "response.completed",
                 "response": { "status": "completed", "output": [], "usage": usage } });
-            let sse = format!(
-                "data: {{\"type\":\"response.output_text.delta\",\"delta\":\"{{}}\"}}\n\ndata: {completed}\n\n"
-            );
-            return ([("content-type", "text/event-stream")], sse).into_response();
+            let delta = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"{}\"}\n\n";
+            let end = format!("data: {completed}\n\n");
+            let stream = futures::stream::once(
+                async move { Ok::<_, Infallible>(delta.to_owned()) },
+            )
+            .chain(futures::stream::once(async move {
+                if slow {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
+                Ok::<_, Infallible>(end)
+            }));
+            return (
+                [("content-type", "text/event-stream")],
+                Body::from_stream(stream),
+            )
+                .into_response();
+        }
+        if slow {
+            tokio::time::sleep(Duration::from_secs(5)).await;
         }
         Json(json!({ "status": "completed", "output": [], "usage": usage })).into_response()
     }
@@ -333,4 +353,73 @@ async fn global_cost_breaker_answers_503() {
     let (status, body) = consume(&app, &token, "meal").await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(body["error"]["code"], "ai_unavailable");
+}
+
+/// Tokens enregistrés aujourd'hui pour l'installation, attendus jusqu'à 2 s (enregistrement en tâche de fond).
+async fn wait_output(db: &DatabaseConnection, install: Uuid) -> Option<i64> {
+    for _ in 0..100 {
+        if let Some(tokens) = output_tokens(db, "install", &install.to_string()).await {
+            return Some(tokens);
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    None
+}
+
+fn request(token: &str, ticket: &str, stream: bool) -> Request<Body> {
+    let body = json!({
+        "input": r#"{"task":"week","day_count":7}"#,
+        "stream": stream,
+        "text": { "format": { "type": "json_schema", "name": "WeekPlanResponse", "schema": { "type": "object" } } },
+    });
+    Request::post("/v1/ai/responses")
+        .header("authorization", format!("Bearer {token}"))
+        .header("x-shreddish-ticket", ticket)
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn client_leaving_during_generation_is_still_charged() {
+    // App modifiée qui raccroche avant la réponse : appel compté au maximum de sortie (16 000 tokens).
+    let (app, db) = setup_ai_guard(
+        Some(fake_openai(Arc::new(AtomicI64::new(-500))).await),
+        relaxed_limits(),
+        ai_policy(),
+    )
+    .await;
+    let (id, token) = subscribed(&app).await;
+    let ticket = ticket(&app, &token).await;
+    let abandoned = tokio::time::timeout(
+        Duration::from_millis(300),
+        app.clone().oneshot(request(&token, &ticket, false)),
+    )
+    .await;
+    assert!(abandoned.is_err());
+    assert_eq!(wait_output(&db, id).await, Some(16_000));
+}
+
+#[tokio::test]
+async fn client_cutting_a_stream_is_still_charged() {
+    let (app, db) = setup_ai_guard(
+        Some(fake_openai(Arc::new(AtomicI64::new(-500))).await),
+        relaxed_limits(),
+        ai_policy(),
+    )
+    .await;
+    let (id, token) = subscribed(&app).await;
+    let ticket = ticket(&app, &token).await;
+    let response = app
+        .clone()
+        .oneshot(request(&token, &ticket, true))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let mut body = response.into_body();
+    // Premier morceau lu, puis départ avant l'événement final : tokens estimés sur ce qui a été reçu.
+    let first = body.frame().await.unwrap().unwrap();
+    assert!(first.is_data());
+    drop(body);
+    assert!(wait_output(&db, id).await.is_some_and(|tokens| tokens > 0));
 }
