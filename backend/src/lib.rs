@@ -1,6 +1,7 @@
 //! API Shreddish : installations anonymes, quota IA, droits d'accès (spec 022), proxy OpenAI (spec 023).
 
 pub mod admin;
+pub mod ai_guard;
 pub mod auth;
 pub mod config;
 pub mod entities;
@@ -41,6 +42,8 @@ pub struct AppState {
     pub tickets: TicketPolicy,
     /// Absent : service IA coupé (spec 023 FR-2308).
     pub ai: Option<AiClient>,
+    /// Garde-fous de l'IA : plafonds de coût, signalements (spec 032 S-14).
+    pub ai_guard: Arc<ai_guard::AiGuard>,
     pub verifier: Arc<dyn Verifier>,
     /// Abonnements Google Play (spec 030).
     pub play: Arc<dyn google_play::PlayVerifier>,

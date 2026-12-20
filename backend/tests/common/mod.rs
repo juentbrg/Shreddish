@@ -24,6 +24,22 @@ pub const LIMITS: Limits = Limits {
     recipe: 50,
 };
 
+/// Plafond par abonnement des tests : 2× le quota d'une installation.
+pub const SUBSCRIPTION_LIMITS: Limits = Limits {
+    week: 6,
+    meal: 60,
+    day: 20,
+    recipe: 100,
+};
+
+/// Garde-fous de l'IA des tests : plafonds par abonnement ci-dessus, le reste par défaut (production).
+pub fn ai_policy() -> shreddish_api::config::AiPolicy {
+    shreddish_api::config::AiPolicy {
+        subscription: SUBSCRIPTION_LIMITS,
+        ..Default::default()
+    }
+}
+
 /// Secret des notifications Google Play des tests.
 pub const PLAY_PUSH_TOKEN: &str = "test-push-token-0123456789abcdef";
 
@@ -82,6 +98,8 @@ pub fn relaxed_limits() -> shreddish_api::security::RateLimits {
         app: many,
         api: many,
         invites: many,
+        ai_minute: many,
+        ai_hour: many,
     }
 }
 
@@ -126,6 +144,18 @@ async fn setup_with_limits(
     (router(state), db)
 }
 
+/// Garde-fous de l'IA choisis : limites de débit et réglages (spec 032 S-14).
+pub async fn setup_ai_guard(
+    ai: Option<AiClient>,
+    rate_limits: shreddish_api::security::RateLimits,
+    policy: shreddish_api::config::AiPolicy,
+) -> (Router, DatabaseConnection) {
+    let (mut state, db) =
+        state_with_limits(ai, Arc::new(DevVerifier), None, rate_limits, true).await;
+    state.ai_guard = Arc::new(shreddish_api::ai_guard::AiGuard::new(policy));
+    (router(state), db)
+}
+
 /// Notifications Google Play : jeton OIDC (`oidc`) et secret d'adresse (`push_token`) choisis (spec 032 S-21).
 pub async fn setup_play_push(
     oidc: Option<Arc<shreddish_api::google_oidc::PushOidc>>,
@@ -152,6 +182,7 @@ async fn state_with_limits(
         limits: LIMITS,
         tickets: TicketPolicy::default(),
         ai,
+        ai_guard: Arc::new(shreddish_api::ai_guard::AiGuard::new(ai_policy())),
         verifier,
         play: Arc::new(shreddish_api::google_play::DevPlayVerifier),
         play_push_oidc: None,

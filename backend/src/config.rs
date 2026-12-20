@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use crate::quota::Kind;
 
-/// Limites quotidiennes par type d'action IA (spec 022 FR-2204). Valeurs par défaut : dev, non arrêtées.
+/// Limites quotidiennes par type d'action IA (spec 022 FR-2204). Valeurs de production arrêtées le 2026-12-20
+/// (spec 032 S-14).
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     pub week: i32,
@@ -19,7 +20,7 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             week: 3,
-            meal: 30,
+            meal: 20,
             day: 10,
             // 3 semaines × 35 recettes, plus les recettes ouvertes à la main (spec 023 FR-2310).
             recipe: 120,
@@ -48,14 +49,112 @@ pub struct TicketPolicy {
 impl Default for TicketPolicy {
     fn default() -> Self {
         Self {
+            // Semaine : ≈ 6,4 appels en moyenne (jours régénérés, remplacements de variété, foodMatch), 6× de marge.
             calls: Limits {
-                week: 150,
-                meal: 8,
-                day: 15,
+                week: 40,
+                meal: 4,
+                day: 10,
                 recipe: 1,
             },
             ttl: Duration::from_secs(15 * 60),
         }
+    }
+}
+
+/// Garde-fous de l'IA contre une app modifiée (spec 032 S-14) : plafonds par abonnement, coût estimé, signalement.
+/// Valeurs de production par défaut ; jamais atteintes par un usage normal.
+#[derive(Clone, Copy, Debug)]
+pub struct AiPolicy {
+    /// Actions par jour et par abonnement, toutes installations liées confondues (`QUOTA_SUBSCRIPTION_*`) : 2× le
+    /// quota d'une installation, un foyer sur 2 ou 3 appareils reste à l'aise, 5 installations ne multiplient pas
+    /// le coût.
+    pub subscription: Limits,
+    /// Prix du modèle en dollars par million de tokens (`OPENAI_PRICE_*_PER_MTOK`) : coût estimé.
+    pub price_input: f64,
+    pub price_cached_input: f64,
+    pub price_output: f64,
+    /// Coût estimé au plus par jour (UTC) et par abonnement, ou par installation sans abonnement lié
+    /// (`AI_DAILY_COST_CAP_USD`).
+    pub daily_cost_cap_usd: f64,
+    /// Coût estimé au plus par jour pour tout le serveur (`AI_GLOBAL_DAILY_COST_CAP_USD`) : coupe-circuit, 503.
+    pub global_daily_cost_cap_usd: f64,
+    /// Minutes distinctes avec un refus (limite de débit IA, plafond de coût) en une heure avant signalement
+    /// (`AI_ABUSE_STRIKES`).
+    pub strikes: u32,
+    /// IA refusée à une installation signalée pendant cette durée (`AI_ABUSE_COOLDOWN_HOURS`).
+    pub cooldown: Duration,
+}
+
+impl Default for AiPolicy {
+    fn default() -> Self {
+        Self {
+            subscription: Limits {
+                week: 6,
+                meal: 40,
+                day: 20,
+                recipe: 240,
+            },
+            // gpt-6-luna, grille publique relevée le 2026-12-20 (à confirmer sur la page des prix d'OpenAI).
+            price_input: 0.10,
+            price_cached_input: 0.01,
+            price_output: 0.50,
+            // Usage moyen ≈ 0,03 $ / semaine, pire usage normal (tous les quotas d'une installation) ≈ 0,17 $ / jour.
+            daily_cost_cap_usd: 0.30,
+            global_daily_cost_cap_usd: 20.0,
+            strikes: 5,
+            cooldown: Duration::from_secs(24 * 3600),
+        }
+    }
+}
+
+impl AiPolicy {
+    pub fn from_env() -> Result<Self, String> {
+        let d = Self::default();
+        let usd = |name: &str, default: f64| -> Result<f64, String> {
+            match env::var(name) {
+                Err(_) => Ok(default),
+                Ok(value) => value
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite() && *v >= 0.0)
+                    .ok_or(format!("{name} invalide : {value}")),
+            }
+        };
+        Ok(Self {
+            subscription: Limits {
+                week: limit("QUOTA_SUBSCRIPTION_WEEK", d.subscription.week)?,
+                meal: limit("QUOTA_SUBSCRIPTION_MEAL", d.subscription.meal)?,
+                day: limit("QUOTA_SUBSCRIPTION_DAY", d.subscription.day)?,
+                recipe: limit("QUOTA_SUBSCRIPTION_RECIPE", d.subscription.recipe)?,
+            },
+            price_input: usd("OPENAI_PRICE_INPUT_PER_MTOK", d.price_input)?,
+            price_cached_input: usd("OPENAI_PRICE_CACHED_INPUT_PER_MTOK", d.price_cached_input)?,
+            price_output: usd("OPENAI_PRICE_OUTPUT_PER_MTOK", d.price_output)?,
+            daily_cost_cap_usd: usd("AI_DAILY_COST_CAP_USD", d.daily_cost_cap_usd)?,
+            global_daily_cost_cap_usd: usd(
+                "AI_GLOBAL_DAILY_COST_CAP_USD",
+                d.global_daily_cost_cap_usd,
+            )?,
+            strikes: match limit("AI_ABUSE_STRIKES", d.strikes as i32)? {
+                0 => return Err("AI_ABUSE_STRIKES invalide : 0".into()),
+                n => n as u32,
+            },
+            cooldown: Duration::from_secs(
+                3600 * limit(
+                    "AI_ABUSE_COOLDOWN_HOURS",
+                    (d.cooldown.as_secs() / 3600) as i32,
+                )? as u64,
+            ),
+        })
+    }
+
+    /// Coût estimé en micro-dollars : prix par million de tokens = micro-dollars par token.
+    pub fn cost_micro_usd(&self, input: i64, cached: i64, output: i64) -> f64 {
+        let cached = cached.clamp(0, input.max(0));
+        (input.max(0) - cached) as f64 * self.price_input
+            + cached as f64 * self.price_cached_input
+            + output.max(0) as f64 * self.price_output
     }
 }
 
@@ -162,6 +261,7 @@ pub struct Config {
     pub bind_addr: SocketAddr,
     pub limits: Limits,
     pub tickets: TicketPolicy,
+    pub ai_policy: AiPolicy,
     pub openai: Option<OpenAiConfig>,
     pub verifier: VerifierKind,
     pub play: PlayConfig,
@@ -459,6 +559,7 @@ impl Config {
             bind_addr,
             limits,
             tickets,
+            ai_policy: AiPolicy::from_env()?,
             openai,
             verifier,
             play,
@@ -507,7 +608,19 @@ mod tests {
             env::set_var("APP_ENV", "development");
         }
         let config = Config::from_env().unwrap();
-        assert_eq!((config.limits.week, config.limits.meal), (5, 30));
+        assert_eq!((config.limits.week, config.limits.meal), (5, 20));
+        assert_eq!(config.tickets.calls.week, 40);
+        assert_eq!(config.ai_policy.subscription.week, 6);
+        assert_eq!(config.ai_policy.daily_cost_cap_usd, 0.30);
+
+        unsafe { env::set_var("AI_DAILY_COST_CAP_USD", "0.5") };
+        assert_eq!(
+            Config::from_env().unwrap().ai_policy.daily_cost_cap_usd,
+            0.5
+        );
+        unsafe { env::set_var("AI_DAILY_COST_CAP_USD", "-1") };
+        assert!(Config::from_env().is_err());
+        unsafe { env::remove_var("AI_DAILY_COST_CAP_USD") };
         assert_eq!(config.verifier, VerifierKind::Dev);
 
         unsafe { env::set_var("APP_ENV", "production") };

@@ -2,6 +2,7 @@
 //! Monté seulement si un mot de passe est configuré ; session par cookie, jeton anti-CSRF sur les écritures,
 //! connexion limitée. Jamais d'accès avec un jeton d'installation.
 
+mod ai;
 mod charts;
 mod invites;
 mod pages;
@@ -98,6 +99,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/static/{file}", get(asset))
         .merge(pages::router())
         .merge(invites::router())
+        .merge(ai::router())
         .merge(stats::router())
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }

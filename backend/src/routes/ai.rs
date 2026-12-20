@@ -17,10 +17,12 @@ use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::Instant;
 use uuid::Uuid;
 
+use crate::ai_guard::{AiGuard, StreamUsage, Tokens};
 use crate::auth::AuthInstall;
 use crate::config::OpenAiConfig;
 use crate::error::{ApiJson, AppError};
-use crate::{AiClient, AppState, prompts, ticket};
+use crate::{AiClient, AppState, prompts, security, ticket};
+use sea_orm::DatabaseConnection;
 
 /// Corps admis (FR-2305) : tout autre champ (modèle, conservation, consignes de l'app…) est ignoré.
 #[derive(Deserialize)]
@@ -59,6 +61,23 @@ async fn responses(
     ApiJson(request): ApiJson<ProxyRequest>,
 ) -> Result<Response, AppError> {
     let ai = state.ai.as_ref().ok_or(AppError::AiUnavailable)?;
+    let now = Utc::now();
+    AiGuard::check_flag(&install, now)?;
+    // Débit propre au proxy IA, par installation (spec 032 S-14) : jamais atteint par l'app, vite par une boucle.
+    let rates = &state.rate_limits;
+    for (window, rate) in [("m", rates.ai_minute), ("h", rates.ai_hour)] {
+        if let Err(retry) = state
+            .limiter
+            .check(&format!("ai-{window}:{}", install.id), rate)
+        {
+            tracing::warn!(rule = "ai", "limite de débit atteinte");
+            state
+                .ai_guard
+                .refused(&state.db, install.id, "débit")
+                .await?;
+            return Ok(security::too_many(retry));
+        }
+    }
     let ticket_id = headers
         .get(TICKET_HEADER)
         .and_then(|value| value.to_str().ok())
@@ -77,7 +96,24 @@ async fn responses(
         .filter(|_| ticket::allows(kind, schema))
         .ok_or_else(|| AppError::InvalidRequest("Schéma non admis pour ce ticket.".into()))?;
     prompts::check_input(schema, &request.input)?;
+    match state
+        .ai_guard
+        .check_budget(&state.db, install.id, now)
+        .await
+    {
+        Err(error @ AppError::AiCapReached { .. }) => {
+            state
+                .ai_guard
+                .refused(&state.db, install.id, "coût")
+                .await?;
+            return Err(error);
+        }
+        checked => checked?,
+    }
     ticket::take_call(&state.db, ticket_id, install.id, Utc::now()).await?;
+    // Taille de la requête : estimation des tokens si OpenAI ne renvoie pas `usage`.
+    let input_bytes =
+        instructions.len() + request.input.len() + request.text.format.schema.to_string().len();
 
     let body = upstream_body(&ai.config, instructions, &request);
     let failed = |error: AppError| async {
@@ -98,9 +134,19 @@ async fn responses(
     }
     if request.stream {
         // Flux transmis au fil de l'eau ; client parti : flux abandonné, connexion OpenAI fermée (FR-2307).
-        // Place gardée jusqu'à la fin du flux.
+        // Place gardée jusqu'à la fin du flux. Tokens lus dans l'événement final, enregistrés à la fin du flux
+        // (estimés si le client part avant).
+        let mut tap = SpendTap {
+            db: state.db.clone(),
+            install_id: install.id,
+            input_bytes,
+            usage: StreamUsage::default(),
+        };
         let body = Body::from_stream(response.bytes_stream().map(move |chunk| {
             let _held = &permit;
+            if let Ok(bytes) = &chunk {
+                tap.usage.feed(bytes);
+            }
             chunk
         }));
         return Ok((
@@ -117,7 +163,35 @@ async fn responses(
         Err(error) => return failed(upstream_error(&error)).await,
     };
     drop(permit);
+    let tokens = serde_json::from_slice::<Value>(&bytes)
+        .ok()
+        .and_then(|root| root.get("usage").and_then(Tokens::from_usage))
+        .unwrap_or_else(|| {
+            tracing::warn!("usage absent de la réponse OpenAI : tokens estimés");
+            Tokens::estimate(input_bytes, bytes.len())
+        });
+    if let Err(error) = AiGuard::record(&state.db, install.id, tokens, Utc::now()).await {
+        tracing::error!(?error, "tokens IA non enregistrés");
+    }
     Ok(([(CONTENT_TYPE, "application/json")], bytes).into_response())
+}
+
+/// Tokens d'un flux enregistrés quand il se termine ou que le client part.
+struct SpendTap {
+    db: DatabaseConnection,
+    install_id: Uuid,
+    input_bytes: usize,
+    usage: StreamUsage,
+}
+
+impl Drop for SpendTap {
+    fn drop(&mut self) {
+        let tokens = self.usage.tokens.unwrap_or_else(|| {
+            tracing::warn!("usage absent du flux OpenAI : tokens estimés");
+            Tokens::estimate(self.input_bytes, self.usage.bytes)
+        });
+        AiGuard::record_later(self.db.clone(), self.install_id, tokens);
+    }
 }
 
 /// Appel OpenAI en file d'attente (FR-2313) : place parmi les appels simultanés, puis, à chaque refus de débit

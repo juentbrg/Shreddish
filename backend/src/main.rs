@@ -122,11 +122,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if ai.is_none() {
         tracing::warn!("OPENAI_API_KEY absent : service IA coupé");
     }
+    let policy = &config.ai_policy;
+    if policy.price_input == 0.0 || policy.price_output == 0.0 {
+        tracing::warn!("OPENAI_PRICE_*_PER_MTOK à 0 : plafonds de coût IA inopérants");
+    }
+    if let Some(openai) = &config.openai
+        && openai.model != "gpt-6-luna"
+        && std::env::var("OPENAI_PRICE_OUTPUT_PER_MTOK").is_err()
+    {
+        tracing::warn!(model = %openai.model, "prix du modèle non configurés (OPENAI_PRICE_*_PER_MTOK) : coût estimé faux");
+    }
     let state = AppState {
         db,
         limits: config.limits,
         tickets: config.tickets,
         ai,
+        ai_guard: Arc::new(shreddish_api::ai_guard::AiGuard::new(config.ai_policy)),
         verifier,
         play,
         play_push_oidc: match &config.play.push_oidc {

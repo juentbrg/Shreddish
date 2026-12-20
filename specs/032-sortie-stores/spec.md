@@ -141,6 +141,25 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   modifiée, tickets épuisés) : actuel ≈ 3 × 150 × 0,002 + 10 × 15 × 0,002 + 30 × 8 × 0,001 + 0,06 ≈ 1,5 $ / jour ;
   proposé ≈ 3 × 40 × 0,002 + 10 × 10 × 0,002 + 20 × 4 × 0,001 + 0,06 ≈ 0,5 $ / jour. À mesurer avant de
   baisser le ticket `week` : appels réels par semaine au 99e centile (traces du proxy, foodMatch compris).
+  Fait le 2026-12-20 (code, non déployé) : valeurs proposées retenues, par défaut dans le code et
+  `backend/.env.example` (quota `week` 3, `day` 10, `meal` 20, `recipe` 120 ; tickets 40, 10, 4, 1). Garde-fous
+  contre une app modifiée : plafond par abonnement, toutes installations liées confondues, compté par abonnement
+  (gardé si une installation est supprimée puis recréée) : 2× une installation (6, 20, 40, 240) ; débit du proxy
+  IA par installation 120 / min et 300 / h (pic normal ≈ 50 / min : semaine puis 28 à 35 recettes, 4 en
+  parallèle ; heure chargée ≈ 110), 429 et `Retry-After` ; tokens réels lus dans `usage` d'OpenAI (flux compris,
+  estimés si le client coupe le flux), coût estimé (gpt-6-luna 0,10 $ / 0,01 $ en cache / 0,50 $ par million,
+  grille publique à confirmer), plafond 0,30 $ par jour et par abonnement ou installation sans abonnement
+  (moyenne ≈ 0,03 $ / semaine, pire usage normal ≈ 0,17 $ / jour), refus `quota_exceeded` jusqu'à minuit UTC ;
+  coupe-circuit 20 $ par jour pour le serveur (503, « ALERTE IA » une fois par jour dans les journaux) ;
+  installation signalée après 5 minutes distinctes de refus du proxy (débit, coût) en une heure, IA coupée 24 h,
+  visible et levable dans `/admin/ai` avec le coût du jour par installation. Tout réglable par `.env`. Apps
+  inchangées : `quota_exceeded`, `rate_limited` et 503 déjà traduits, sans nouvel essai automatique.
+  Pire abus par abonnement et par jour : ≈ 0,30 $ (au lieu de ≈ 0,5 $ par installation, × 5 installations).
+  À faire au déploiement : le `.env` du VPS fixe sans doute encore les anciennes valeurs (`QUOTA_MEAL=30`,
+  `TICKET_CALLS_*` 150 / 15 / 8) : les retirer ou les recopier depuis `.env.example`.
+  À faire avec les comptes : attestation de l'app authentique, App Attest (iOS) et Play Integrity (Android),
+  exigée par le serveur à l'enregistrement puis sur les actions IA ; limite mensuelle stricte (hard limit) du
+  projet dans le tableau de bord OpenAI, et alerte d'usage.
 - S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
   Room 1 → 2, parcours d'achat avec le fichier StoreKit.
 - S-16 Prix Espagne, Italie, Allemagne, Royaume-Uni (spec 024 « À faire avant la sortie »).

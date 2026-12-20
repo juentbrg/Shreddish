@@ -20,6 +20,10 @@ pub struct Model {
     /// Dernière requête authentifiée, mise à jour au plus une fois par jour (purge après 24 mois, spec 028
     /// FR-2815).
     pub last_seen_at: DateTimeUtc,
+    /// Signalement pour abus de l'IA (spec 032 S-14) : date, fin du refus, motif. Effacé depuis le back-office.
+    pub ai_flagged_at: Option<DateTimeUtc>,
+    pub ai_flagged_until: Option<DateTimeUtc>,
+    pub ai_flag_reason: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

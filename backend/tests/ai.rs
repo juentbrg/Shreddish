@@ -192,7 +192,7 @@ async fn consume_returns_a_ticket_bounded_by_kind() {
     let (_, token) = subscribed(&app).await;
     let week = ticket_for(&app, &token, "week").await;
     assert_eq!(week["kind"], "week");
-    assert_eq!(week["max_calls"], 150);
+    assert_eq!(week["max_calls"], 40);
     let expires: chrono::DateTime<Utc> = week["expires_at"].as_str().unwrap().parse().unwrap();
     assert!(((expires - Utc::now()).num_seconds() - 900).abs() < 60);
     assert_eq!(ticket_for(&app, &token, "recipe").await["max_calls"], 1);
@@ -388,7 +388,7 @@ async fn missing_server_key_disables_ai() {
 
 #[tokio::test]
 async fn concurrent_calls_never_exceed_ticket() {
-    // SC-2302 : 20 appels simultanés sur un ticket `meal` à 8 appels.
+    // SC-2302 : 20 appels simultanés sur un ticket `meal` à 4 appels.
     let (app, db) = setup().await;
     let (id, token) = subscribed(&app).await;
     let ticket: Uuid = ticket_for(&app, &token, "meal").await["id"]
@@ -407,7 +407,7 @@ async fn concurrent_calls_never_exceed_ticket() {
         .iter()
         .filter(|r| matches!(r, Ok(Err(AppError::TicketExhausted))))
         .count();
-    assert_eq!((taken, refused), (8, 12));
+    assert_eq!((taken, refused), (4, 16));
 }
 
 #[tokio::test]
