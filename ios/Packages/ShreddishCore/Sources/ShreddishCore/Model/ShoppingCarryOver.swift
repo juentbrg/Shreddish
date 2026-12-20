@@ -130,7 +130,8 @@ extension PlanStore {
             }
             let after = ShoppingListBuilder.stockAfter(
                 lines: consumed, bought: bought,
-                carried: before, declared: source.pantry, boughtDay: source.startDay.julianDayNumber, accepted: accepted
+                carried: before, declared: source.pantry, boughtDay: source.startDay.julianDayNumber,
+                skipped: skippedLines(for: source, in: context), accepted: accepted
             )
             let present = ManualStock.withoutRemoved(after + (manual[index] ?? []), removals: removals, accepted: accepted)
             return ShoppingListBuilder.usable(present, through: last, accepted: accepted)
@@ -145,6 +146,17 @@ extension PlanStore {
                     ingredient: item.ingredient, lastDay: LocalDay(julianDayNumber: item.boughtDay + keeps), manualID: item.manualID
                 )
             }
+    }
+
+    /// Courses des repas sautés d'un planning, sans stock : part des achats qu'ils devaient prendre (2026-12-20).
+    static func skippedLines(for plan: WeeklyPlan, in context: ModelContext) -> [ShoppingLine] {
+        let meals = plan.days.flatMap(\.meals).filter { $0.status == .skipped }
+        guard !meals.isEmpty else { return [] }
+        let owned = (try? context.fetch(FetchDescriptor<Preferences>()))?.first?.supplementList ?? []
+        return ShoppingListBuilder.build(
+            from: Household.scaled(meals.flatMap(\.ingredients), portions: Household.portions(in: context)), owned: owned,
+            pantry: [], accepted: PlanHacks.accepted(planId: plan.id)
+        )
     }
 
     /// Courses du planning suivant recalculées après une coche (reste déjà acheté), coches conservées.

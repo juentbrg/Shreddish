@@ -80,6 +80,9 @@ struct JournalRetroTests {
         #expect(stockAfter.allSatisfy { name, quantity in quantity >= (stockBefore[name] ?? 0) })
         let toBuyAfter = second.shoppingItems.reduce(0) { $0 + $1.totalQuantity }
         #expect(toBuyAfter < toBuyBefore)
+        // Sans planning suivant (génération d'une nouvelle semaine) : même stock rendu.
+        let generation = PlanStore.carriedStock(before: second.startDay, through: second.endDay, declared: [], in: context)
+        #expect(generation.reduce(0) { $0 + $1.quantity } == stockAfter.values.reduce(0, +))
         // Liste précédente figée (validée) : inchangée.
         #expect(first.shoppingItems.allSatisfy { $0.isChecked })
     }
@@ -109,15 +112,18 @@ struct JournalRetroTests {
     @Test func skippedMealsLeaveTheirPurchaseInStock() throws {
         let pasta = IngredientDTO(name: "Pâtes", quantity: 300, unit: "g", aisle: .epicerie, costEur: 0)
         let bought = try #require(ShoppingListBuilder.build(from: [pasta]).first)
-        func stock(_ lines: [ShoppingLine]) -> Double {
-            ShoppingListBuilder.stockAfter(lines: lines, bought: [bought], carried: [], declared: [], boughtDay: 0)
+        let halfPasta = IngredientDTO(name: "Pâtes", quantity: 150, unit: "g", aisle: .epicerie, costEur: 0)
+        let halfLines = ShoppingListBuilder.build(from: [halfPasta])
+        func stock(_ lines: [ShoppingLine], skipped: [ShoppingLine]) -> Double {
+            ShoppingListBuilder.stockAfter(lines: lines, bought: [bought], carried: [], declared: [], boughtDay: 0, skipped: skipped)
                 .reduce(0) { $0 + $1.ingredient.quantity }
         }
-        let eaten = stock([bought])
-        let halfPasta = IngredientDTO(name: "Pâtes", quantity: 150, unit: "g", aisle: .epicerie, costEur: 0)
-        let half = stock(ShoppingListBuilder.build(from: [halfPasta]))
-        let skipped = stock([])
+        let eaten = stock([bought], skipped: [])
+        let half = stock(halfLines, skipped: halfLines)
+        let skipped = stock([], skipped: [bought])
         #expect(eaten < half && half < skipped)
         #expect(skipped - eaten >= 290)
+        // Article plus demandé sans repas sauté (remplacé, achat malin accepté) : pas de stock fantôme.
+        #expect(stock([], skipped: []) == eaten)
     }
 }

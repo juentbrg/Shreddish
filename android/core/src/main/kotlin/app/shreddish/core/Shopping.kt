@@ -273,14 +273,17 @@ object ShoppingListBuilder {
     }
 
     /**
-     * `used` : quantité de chaque article (clé d'achat) que demandent encore les repas non sautés ; ce que la ligne prévoyait
-     * en plus reste aussi (repas sautés après l'achat, 2026-12-20). Absent : la ligne entière est consommée.
+     * Repas sautés après l'achat (2026-12-20) : `used`, quantité de chaque article (clé d'achat) que demandent encore les
+     * repas non sautés, `skipped`, celle que demandaient les repas sautés ; ce que la ligne prévoyait en plus des repas non
+     * sautés reste aussi, au plus la part des repas sautés (article changé depuis l'achat, ex. achat malin : pas de stock
+     * fantôme).
      */
     fun leftovers(
-        lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(), used: Map<String, Double>? = null,
+        lines: List<ShoppingLine>, prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(),
+        used: Map<String, Double> = emptyMap(), skipped: Map<String, Double> = emptyMap(),
     ): List<IngredientDTO> = lines.mapNotNull { line ->
         val packing = packing(line.key, line.totalQuantity, line.unit, prices, accepted)
-        val spared = used?.let { maxOf(0.0, line.totalQuantity - (it[line.key] ?: 0.0)) } ?: 0.0
+        val spared = minOf(maxOf(0.0, line.totalQuantity - (used[line.key] ?: 0.0)), skipped[line.key] ?: 0.0)
         val leftover = packing.leftover + spared
         if (leftover < (if (line.unit == MeasureUnit.PIECE) 1.0 else 10.0)) return@mapNotNull null
         val product = product(line.key, prices, accepted) ?: return@mapNotNull null
@@ -293,15 +296,16 @@ object ShoppingListBuilder {
      * Stock après un planning (spec 017 FR-1706, spec 027 FR-2722) : stock reporté pas encore utilisé, plus restes des
      * paquets achetés le jour `boughtDay` (`bought` : lignes cochées). `lines` : courses construites avec `declared + carried`
      * comme ingrédients à écouler ; les ingrédients déclarés sont utilisés en premier. Le tri selon la conservation se
-     * fait à l'usage (`usable`). `lines` ne comptent que les repas non sautés : ce qu'une ligne achetée prévoyait pour des
-     * repas sautés reste en stock (2026-12-20, FR-2725).
+     * fait à l'usage (`usable`). `lines` ne comptent que les repas non sautés ; `skipped` : courses des repas sautés. Ce
+     * qu'une ligne achetée prévoyait pour des repas sautés reste en stock (2026-12-20, FR-2725).
      */
     fun stockAfter(
         lines: List<ShoppingLine>, bought: List<ShoppingLine>, carried: List<StockItem>, declared: List<IngredientDTO>, boughtDay: Int,
-        prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(),
+        prices: PriceCatalog = PriceCatalog.shared, accepted: Set<String> = emptySet(), skipped: List<ShoppingLine> = emptyList(),
     ): List<StockItem> {
-        val used = lines.groupingBy { it.key }.fold(0.0) { sum, line -> sum + line.totalQuantity }
-        return left(lines, carried, declared, prices, accepted).filterNotNull() + leftovers(bought, prices, accepted, used).map { StockItem(it, boughtDay) }
+        fun totals(lines: List<ShoppingLine>) = lines.groupingBy { it.key }.fold(0.0) { sum, line -> sum + line.totalQuantity }
+        return left(lines, carried, declared, prices, accepted).filterNotNull() +
+            leftovers(bought, prices, accepted, totals(lines), totals(skipped)).map { StockItem(it, boughtDay) }
     }
 
     /**

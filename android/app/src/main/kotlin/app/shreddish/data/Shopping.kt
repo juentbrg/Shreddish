@@ -311,6 +311,7 @@ class ShoppingStore(private val database: ShreddishDatabase) {
             }
             val after = ShoppingListBuilder.stockAfter(
                 consumed, bought, before, source.plan.pantry, source.plan.startDay.toEpochDay().toInt(), accepted = accepted,
+                skipped = skippedLines(source),
             )
             val present = app.shreddish.core.ManualStock.withoutRemoved(after + (manual[index] ?: emptyList()), removals, accepted = accepted)
             return ShoppingListBuilder.usable(present, through, accepted = accepted)
@@ -331,6 +332,17 @@ class ShoppingStore(private val database: ShreddishDatabase) {
             .filter { if (carried != null) it.status != MealStatus.SKIPPED else allMeals || it.status == MealStatus.PLANNED }.flatMap { it.ingredients }
             .map { if (portions == 1.0) it else it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) }
         ShoppingListBuilder.build(ingredients, owned, plan.plan.pantry + (carried ?: carriedStock(plan.plan)), accepted = PlanHackStore.accepted(plan.plan.id))
+    }
+
+    /** Courses des repas sautés d'un planning, sans stock : part des achats qu'ils devaient prendre (2026-12-20). */
+    private suspend fun skippedLines(plan: PlanWithDays): List<ShoppingLine> = background {
+        val meals = plan.days.flatMap { it.meals }.filter { it.status == MealStatus.SKIPPED }
+        if (meals.isEmpty()) return@background emptyList()
+        val owned = database.preferences().read()?.supplements ?: emptyList()
+        val portions = Household.portions(database.members().all())
+        val ingredients = meals.flatMap { it.ingredients }
+            .map { if (portions == 1.0) it else it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) }
+        ShoppingListBuilder.build(ingredients, owned, emptyList(), accepted = PlanHackStore.accepted(plan.plan.id))
     }
 
     suspend fun isValidated(planId: String) = dao.validation(planId) != null
