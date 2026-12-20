@@ -1,0 +1,23 @@
+{% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
+<p class="muted">Aujourd'hui : {{ total_calls }} appels, {{ total_cost }} estimés (coupe-circuit à {{ global_cap }}, plafond par abonnement ou installation à {{ cap }}).</p>
+<h2>Installations signalées</h2>
+<div class="card scroll"><table>
+  <thead><tr><th>Installation</th><th>Signalée le</th><th>IA refusée jusqu'au</th><th>Motif</th><th></th></tr></thead>
+  <tbody>
+  {% for f in flagged %}
+    <tr><td><code>{{ f.install }}</code></td><td>{{ f.at }}</td><td>{% if f.active %}{{ f.until }}{% else %}<span class="muted">{{ f.until }} (échu)</span>{% endif %}</td><td>{{ f.reason }}</td>
+      <td><button class="ghost" hx-post="/admin/ai/{{ f.install }}/clear" hx-target="#ai" hx-confirm="Lever le signalement ?">Lever</button></td></tr>
+  {% endfor %}
+  {% if flagged.is_empty() %}<tr><td colspan="5" class="muted">Aucune installation signalée.</td></tr>{% endif %}
+  </tbody>
+</table></div>
+<h2>Coût estimé du jour par installation</h2>
+<div class="card scroll"><table>
+  <thead><tr><th>Installation</th><th>Appels</th><th>Tokens entrée</th><th>Tokens sortie</th><th>Coût estimé</th></tr></thead>
+  <tbody>
+  {% for s in spend %}
+    <tr><td><code>{{ s.install }}</code></td><td>{{ s.calls }}</td><td>{{ s.input }}</td><td>{{ s.output }}</td><td>{{ s.cost }}</td></tr>
+  {% endfor %}
+  {% if spend.is_empty() %}<tr><td colspan="5" class="muted">Aucun appel aujourd'hui.</td></tr>{% endif %}
+  </tbody>
+</table></div>

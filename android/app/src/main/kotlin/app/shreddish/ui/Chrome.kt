@@ -25,6 +25,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -357,10 +358,14 @@ fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(option) },
                     contentAlignment = Alignment.Center,
                 ) {
+                    // Mesure faite avant le chargement de la police (très grande police) : si le texte déborde encore, il
+                    // rétrécit pas à pas jusqu'à 60 %, plutôt que d'être coupé (« Moderat », spec 032 S-23).
+                    var fit by remember(labels[i], style) { androidx.compose.runtime.mutableFloatStateOf(1f) }
                     Text(
-                        labels[i], style = style,
+                        labels[i], style = style.copy(fontSize = style.fontSize * fit),
                         fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink,
                         maxLines = if (wraps) 3 else 1, overflow = TextOverflow.Clip,
+                        onTextLayout = { layout -> if (layout.hasVisualOverflow && fit > 0.6f) fit -= 0.05f },
                     )
                 }
             }
@@ -407,7 +412,11 @@ fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
             val pill by animateFloatAsState(if (item.selected) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tab")
             Column(
                 Modifier.weight(1f).fillMaxHeight().background(Theme.palette.ink.copy(alpha = 0.07f * pill), CircleShape)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = item.onClick).testTag(item.tag),
+                    // Onglet annoncé comme tel, sélectionné ou non (lecteur d'écran, spec 032 S-23).
+                    .selectable(
+                        item.selected, interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        role = androidx.compose.ui.semantics.Role.Tab, onClick = item.onClick,
+                    ).testTag(item.tag),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 val color = if (item.selected) Theme.palette.accent else Theme.palette.ink

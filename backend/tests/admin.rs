@@ -626,3 +626,55 @@ async fn invites_are_created_listed_and_revoked() {
     assert_eq!(row.try_get::<String>("", "entitlement").unwrap(), "none");
     assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 3);
 }
+
+#[tokio::test]
+async fn ai_page_lists_spend_and_flagged_installs_and_clears_a_flag() {
+    // Spec 032 S-14 : coût du jour par installation, installations signalées, levée journalisée.
+    let (app, db) = common::setup_admin(config()).await;
+    let session = open_session(&app).await;
+    let (install, _) = common::register(&app).await;
+    exec(
+        &db,
+        "UPDATE installs SET ai_flagged_at = now(), ai_flagged_until = now() + interval '1 day',
+            ai_flag_reason = 'débit' WHERE id = $1",
+        vec![install.into()],
+    )
+    .await;
+    exec(
+        &db,
+        "INSERT INTO ai_spend (scope, key, day, calls, input_tokens, cached_tokens, output_tokens)
+         VALUES ('install', $1, $2, 7, 1000, 0, 2000000)",
+        vec![install.to_string().into(), Utc::now().date_naive().into()],
+    )
+    .await;
+    let page = get(&app, "/admin/ai", Some(&session.cookie)).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(&format!("/admin/ai/{install}/clear")));
+    // 2 M tokens de sortie à 0,50 $ le million : 1,000 $.
+    assert!(page.body.contains("1.000 $"), "{}", page.body);
+
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/ai/{install}/clear"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("Signalement levé."));
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT ai_flagged_until IS NULL AS cleared,
+                (SELECT count(*) FROM admin_audit WHERE target = $2) AS audits
+             FROM installs WHERE id = $1",
+            [install.into(), install.to_string().into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(row.try_get::<bool>("", "cleared").unwrap());
+    assert_eq!(row.try_get::<i64>("", "audits").unwrap(), 1);
+}

@@ -374,6 +374,43 @@ async fn purges_old_audit_entries() {
 }
 
 #[tokio::test]
+async fn purges_subscription_counters_and_spend_after_90_days() {
+    // Spec 032 S-14 : compteurs par abonnement et tokens consommés, 90 jours comme ceux des installations.
+    let _serial = SERIAL.lock().await;
+    let (_app, db) = common::setup().await;
+    let key = format!("ret-spend-{}", uuid::Uuid::new_v4());
+    for day in ["current_date - 91", "current_date"] {
+        exec(
+            &db,
+            &format!(
+                "INSERT INTO ai_subscription_usage (original_transaction_id, day, kind, count)
+                 VALUES ('{key}', {day}, 'week', 1)"
+            ),
+        )
+        .await;
+        exec(
+            &db,
+            &format!(
+                "INSERT INTO ai_spend (scope, key, day, calls, output_tokens)
+                 VALUES ('subscription', '{key}', {day}, 1, 10)"
+            ),
+        )
+        .await;
+    }
+    purge(&db).await.unwrap();
+    for table in [
+        "ai_subscription_usage WHERE original_transaction_id",
+        "ai_spend WHERE key",
+    ] {
+        assert_eq!(
+            count(&db, &format!("SELECT count(*) FROM {table} = '{key}'")).await,
+            1,
+            "{table}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn authenticated_requests_mark_activity_once_a_day() {
     let (app, db) = common::setup().await;
     let (id, token) = common::register(&app).await;

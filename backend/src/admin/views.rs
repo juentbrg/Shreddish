@@ -230,3 +230,38 @@ pub struct Audit {
     /// Vue des échecs de connexion.
     pub failures: bool,
 }
+
+pub struct FlaggedRow {
+    pub install: String,
+    pub at: String,
+    pub until: String,
+    pub active: bool,
+    pub reason: String,
+}
+
+pub struct SpendRow {
+    pub install: String,
+    pub calls: i32,
+    pub input: i64,
+    pub output: i64,
+    pub cost: String,
+}
+
+#[derive(Template)]
+#[template(path = "admin/ai.html")]
+pub struct AiPage {
+    pub csrf: String,
+    pub table: AiTable,
+}
+
+#[derive(Template)]
+#[template(path = "admin/ai_table.html")]
+pub struct AiTable {
+    pub flagged: Vec<FlaggedRow>,
+    pub spend: Vec<SpendRow>,
+    pub total_calls: i64,
+    pub total_cost: String,
+    pub cap: String,
+    pub global_cap: String,
+    pub message: Option<String>,
+}

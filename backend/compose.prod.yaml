@@ -52,6 +52,8 @@ services:
     networks:
       - internal # base
       - caddy-proxy # Caddy commun, sortie vers OpenAI
+    # SIGTERM : fin des requêtes en cours avant SIGKILL (10 s par défaut).
+    stop_grace_period: 30s
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -60,6 +62,9 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   # Sauvegarde quotidienne compressée, 14 jours gardés (~/shreddish/backups, à copier hors machine).
+  # Écrite dans un fichier temporaire puis renommée : jamais de dump tronqué sous le nom final. Échec de pg_dump :
+  # « ÉCHEC sauvegarde » dans `docker logs shreddish-backup`, fichier last-failure, anciennes sauvegardes gardées,
+  # conteneur « unhealthy » sans succès depuis 26 h (`docker ps`, à brancher sur la supervision, spec 032 S-20).
   backup:
     image: postgres:17-alpine
     container_name: shreddish-backup
@@ -75,11 +80,31 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
+        trap 'exit 0' TERM INT
         while true; do
-          pg_dump -h shreddish-db -U shreddish -d shreddish -Fc -f /backups/shreddish-$$(date +%F).dump \
-            && find /backups -name 'shreddish-*.dump' -mtime +14 -delete
-          sleep 86400
+          day=$$(date +%F)
+          part=/backups/.shreddish-$$day.dump.part
+          if pg_dump -h shreddish-db -U shreddish -d shreddish -Fc -f "$$part"; then
+            mv "$$part" "/backups/shreddish-$$day.dump"
+            find /backups -name 'shreddish-*.dump' -mtime +14 -delete
+            date -u +%FT%TZ > /backups/last-success
+            echo "sauvegarde faite : shreddish-$$day.dump"
+          else
+            code=$$?
+            rm -f "$$part"
+            date -u +%FT%TZ > /backups/last-failure
+            echo "ÉCHEC sauvegarde : pg_dump a rendu le code $$code" >&2
+          fi
+          sleep 86400 & wait $$!
         done
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /backups/last-success -mmin -1560 2>/dev/null)\""]
+      interval: 10m
+      timeout: 10s
+      start_period: 15m
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "3" }
 
 networks:
   internal:

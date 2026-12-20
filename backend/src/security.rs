@@ -66,6 +66,9 @@ pub struct RateLimits {
     pub api: Rate,
     /// Essais d'activation d'un code d'invitation, par installation (spec 031 FR-3107).
     pub invites: Rate,
+    /// Appels du proxy IA par installation, en plus de `app` (spec 032 S-14) : rafale par minute, puis par heure.
+    pub ai_minute: Rate,
+    pub ai_hour: Rate,
 }
 
 impl Default for RateLimits {
@@ -87,6 +90,10 @@ impl Default for RateLimits {
             app: Rate::per_minute(300),
             api: Rate::per_minute(600),
             invites: Rate::per_hour(10),
+            // Pic normal : semaine générée puis ses 28 à 35 recettes, 4 en parallèle (≈ 30 s, spec 010) : ≈ 50
+            // appels par minute. Heure chargée : 2 semaines refaites, leurs recettes, des remplacements ≈ 110.
+            ai_minute: Rate::per_minute(120),
+            ai_hour: Rate::per_hour(300),
         }
     }
 }
@@ -94,7 +101,7 @@ impl Default for RateLimits {
 impl RateLimits {
     /// Valeurs par défaut, remplacées par `RATE_ADMIN_PER_MINUTE`, `RATE_INSTALLS_PER_HOUR`,
     /// `RATE_NOTIFICATIONS_PER_MINUTE`, `RATE_APP_PER_MINUTE`, `RATE_API_PER_MINUTE`,
-    /// `RATE_LOGIN_GLOBAL_PER_15MIN`.
+    /// `RATE_LOGIN_GLOBAL_PER_15MIN`, `RATE_AI_PER_MINUTE`, `RATE_AI_PER_HOUR`.
     pub fn from_env() -> Result<Self, String> {
         let read = |name: &str, default: u32| -> Result<u32, String> {
             match std::env::var(name) {
@@ -120,6 +127,8 @@ impl RateLimits {
                 max: read("RATE_LOGIN_GLOBAL_PER_15MIN", defaults.login_global.max)?,
                 window: Duration::from_secs(15 * 60),
             },
+            ai_minute: Rate::per_minute(read("RATE_AI_PER_MINUTE", defaults.ai_minute.max)?),
+            ai_hour: Rate::per_hour(read("RATE_AI_PER_HOUR", defaults.ai_hour.max)?),
             ..defaults
         })
     }
@@ -260,7 +269,7 @@ pub fn bucket(ip: Option<IpAddr>) -> String {
     }
 }
 
-fn too_many(retry: Duration) -> Response {
+pub fn too_many(retry: Duration) -> Response {
     let mut response = AppError::RateLimited.into_response();
     if let Ok(value) = HeaderValue::from_str(&retry.as_secs().max(1).to_string()) {
         response.headers_mut().insert("retry-after", value);

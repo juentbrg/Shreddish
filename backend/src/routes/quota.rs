@@ -7,6 +7,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
 use crate::AppState;
+use crate::ai_guard::AiGuard;
 use crate::auth::AuthInstall;
 use crate::error::{ApiJson, ApiResult};
 use crate::quota::{self, Kind, Snapshot, Usage};
@@ -45,13 +46,21 @@ async fn consume(
     AuthInstall(install): AuthInstall,
     ApiJson(request): ApiJson<ConsumeRequest>,
 ) -> ApiResult<Json<Consumed>> {
+    // Installation signalée ou plafond de coût atteint : aucune action comptée (spec 032 S-14).
+    let now = Utc::now();
+    AiGuard::check_flag(&install, now)?;
+    state
+        .ai_guard
+        .check_budget(&state.db, install.id, now)
+        .await?;
     let (usage, ticket) = quota::consume(
         &state.db,
         install.id,
         request.kind,
         &state.limits,
+        &state.ai_guard.policy.subscription,
         &state.tickets,
-        Utc::now(),
+        now,
     )
     .await?;
     Ok(Json(Consumed {

@@ -25,6 +25,13 @@ pub enum AppError {
         used: i32,
         resets_at: DateTime<Utc>,
     },
+    /// Plafond de l'IA atteint (coût du jour, installation signalée, spec 032 S-14) : même code que le quota pour
+    /// les apps, `details.scope` dit lequel (`cost`, `flagged`).
+    #[error("Limite du jour atteinte.")]
+    AiCapReached {
+        scope: &'static str,
+        resets_at: DateTime<Utc>,
+    },
     #[error("Ressource introuvable.")]
     NotFound,
     #[error("Trop de requêtes. Réessaie plus tard.")]
@@ -58,7 +65,7 @@ impl AppError {
             Self::Unauthenticated => "unauthenticated",
             Self::InvalidRequest(_) => "invalid_request",
             Self::SubscriptionRequired => "subscription_required",
-            Self::QuotaExceeded { .. } => "quota_exceeded",
+            Self::QuotaExceeded { .. } | Self::AiCapReached { .. } => "quota_exceeded",
             Self::NotFound => "not_found",
             Self::RateLimited => "rate_limited",
             Self::InviteInvalid => "invite_invalid",
@@ -78,7 +85,7 @@ impl AppError {
             Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::InvalidRequest(_) => StatusCode::BAD_REQUEST,
             Self::SubscriptionRequired => StatusCode::PAYMENT_REQUIRED,
-            Self::QuotaExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
+            Self::QuotaExceeded { .. } | Self::AiCapReached { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
             Self::InviteInvalid => StatusCode::BAD_REQUEST,
@@ -112,6 +119,9 @@ impl IntoResponse for AppError {
         {
             error["details"] =
                 json!({ "kind": kind, "limit": limit, "used": used, "resets_at": resets_at });
+        }
+        if let Self::AiCapReached { scope, resets_at } = &self {
+            error["details"] = json!({ "scope": scope, "resets_at": resets_at });
         }
         (self.status(), Json(json!({ "error": error }))).into_response()
     }

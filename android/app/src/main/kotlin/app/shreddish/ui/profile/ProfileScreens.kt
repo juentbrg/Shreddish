@@ -347,7 +347,13 @@ private fun PhotoTile(photo: PhotoEntity, dir: File, label: String, modifier: Mo
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box {
             bitmap?.let {
-                Image(it, null, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = {}, onLongClick = { menu = true }), contentScale = ContentScale.Crop)
+                // Lecteur d'écran : photo datée, appui long annoncé (suppression), comme iOS (spec 032 S-23).
+                Image(
+                    it, stringResource(R.string.photo_du, Format.day(photo.day)),
+                    Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(14.dp))
+                        .combinedClickable(onClick = {}, onLongClickLabel = stringResource(R.string.supprimer_la_photo), onLongClick = { menu = true }),
+                    contentScale = ContentScale.Crop,
+                )
             }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.supprimer_la_photo), color = Theme.palette.tomatoInk) }, onClick = { menu = false; delete(photo) })

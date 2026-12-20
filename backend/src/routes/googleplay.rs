@@ -1,10 +1,11 @@
-//! Notifications temps réel Google Play (RTDN, spec 030) : Pub/Sub en push vers
-//! `/v1/googleplay/notifications?token=<GOOGLE_PLAY_PUSH_TOKEN>`. L'état vient toujours de Google (abonnement
+//! Notifications temps réel Google Play (RTDN, spec 030) : Pub/Sub en push vers `/v1/googleplay/notifications`,
+//! authentifié par un jeton OIDC signé par Google (`Authorization: Bearer`, spec 032 S-21) ; repli, s'il est
+//! configuré : `?token=<GOOGLE_PLAY_PUSH_TOKEN>`. L'état vient toujours de Google (abonnement
 //! relu par son jeton), jamais du message ; doublon (même identifiant de message) ignoré.
 
 use axum::Router;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::routing::post;
 use base64::Engine;
 use chrono::{DateTime, TimeZone, Utc};
@@ -60,21 +61,51 @@ fn same_secret(given: &str, expected: &str) -> bool {
     Sha256::digest(given.as_bytes()) == Sha256::digest(expected.as_bytes())
 }
 
-/// 204 aussi pour un doublon, un test ou une notification hors abonnement (Pub/Sub cesse de renvoyer) ; secret
-/// faux : 401 ; Google injoignable : 503 (Pub/Sub renvoie plus tard).
+/// Jeton OIDC valide, sinon secret d'adresse s'il est configuré. Ni l'un ni l'autre configuré : 404.
+async fn authenticate(
+    state: &AppState,
+    headers: &HeaderMap,
+    query: &PushQuery,
+) -> Result<(), AppError> {
+    if state.play_push_oidc.is_none() && state.play_push_token.is_none() {
+        return Err(AppError::NotFound);
+    }
+    let mut failure = AppError::Unauthenticated;
+    if let Some(oidc) = &state.play_push_oidc {
+        let bearer = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.strip_prefix("Bearer "));
+        if let Some(bearer) = bearer {
+            match oidc.verify(bearer.trim()).await {
+                Ok(()) => return Ok(()),
+                Err(error) => failure = error,
+            }
+        }
+    }
+    if let Some(expected) = state.play_push_token.as_deref()
+        && query
+            .token
+            .as_deref()
+            .is_some_and(|token| same_secret(token, expected))
+    {
+        if state.play_push_oidc.is_some() {
+            tracing::warn!("notification Google Play acceptée par le secret d'adresse (repli)");
+        }
+        return Ok(());
+    }
+    Err(failure)
+}
+
+/// 204 aussi pour un doublon, un test ou une notification hors abonnement (Pub/Sub cesse de renvoyer) ; jeton ou
+/// secret faux : 401 ; Google injoignable (clés OIDC, abonnement) : 503 (Pub/Sub renvoie plus tard).
 async fn notify(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<PushQuery>,
     ApiJson(body): ApiJson<PushBody>,
 ) -> ApiResult<StatusCode> {
-    let expected = state.play_push_token.as_deref().ok_or(AppError::NotFound)?;
-    if !query
-        .token
-        .as_deref()
-        .is_some_and(|token| same_secret(token, expected))
-    {
-        return Err(AppError::Unauthenticated);
-    }
+    authenticate(&state, &headers, &query).await?;
     let invalid = || AppError::InvalidRequest("Notification Google Play invalide.".into());
     let data = base64::engine::general_purpose::STANDARD
         .decode(&body.message.data)

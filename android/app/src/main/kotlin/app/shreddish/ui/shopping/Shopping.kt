@@ -296,8 +296,15 @@ private data class Progress(val remaining: Double, val checked: Int, val total: 
 @Composable
 private fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, portions: Double, progress: Progress?) {
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.courses_estimees), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        // Titre et pastille sur une ligne ; en très grande police, la pastille passe dessous (mots jamais coupés, S-23).
+        val title = @Composable { modifier: Modifier -> Text(stringResource(R.string.courses_estimees), modifier, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                title(Modifier)
+                preferences?.let { BudgetBadge(summary.checkoutEur, it, days, portions, summary.keptEur) }
+            }
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            title(Modifier.weight(1f))
             preferences?.let { BudgetBadge(summary.checkoutEur, it, days, portions, summary.keptEur) }
         }
         app.shreddish.ui.RollingText(Format.cost(summary.checkoutEur), MaterialTheme.typography.displaySmall.copy(fontFamily = app.shreddish.ui.theme.displayAt(44), fontSize = 44.sp, lineHeight = 48.sp, color = Theme.palette.ink), Modifier.testTag("weekCost"))
