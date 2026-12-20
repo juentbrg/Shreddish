@@ -166,7 +166,8 @@ struct MealDetailView: View {
         }
     }
 
-    /// Spec 033, FR-3307 : riz cuit une fois pour deux repas qui se suivent (quantités du foyer).
+    /// Spec 033 : riz cuit une fois pour deux repas qui se suivent (FR-3307, quantités du foyer), riz d'un repas de batch
+    /// cooking cuit le jour même (FR-3313).
     @ViewBuilder private var riceLeftoverNote: some View {
         if let text = riceLeftoverText {
             Label(text, systemImage: "takeoutbag.and.cup.and.straw")

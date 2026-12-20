@@ -1,5 +1,5 @@
 {
-  "about": "Féculents rigides et œufs entiers (spec 033, RigidStarch, WholeEgg) : classification, quantités pratiques, portions ajustées, restes de riz prévus (repas, liste de courses, session de batch cooking), astuce de congélation du pain. Écrit à la main, joué par les tests iOS et Android.",
+  "about": "Féculents rigides et œufs entiers (spec 033, RigidStarch, WholeEgg) : classification, quantités pratiques, portions ajustées, restes de riz prévus (repas, liste de courses, session de batch cooking, riz cuit le jour même hors session), astuce de congélation du pain. Écrit à la main, joué par les tests iOS et Android.",
   "classification": [
     { "name": "Riz basmati cru", "food_code": null, "expected": "rice" },
     { "name": "Riz thaï ou basmati, cru", "food_code": 9119, "expected": "rice" },
@@ -299,6 +299,43 @@
       "session": { "index": 0, "day_offset": 0 },
       "days": [ { "day_offset": 0, "meals": [ { "type": "dinner", "time": "19:30", "rice_g": 0, "prep_session_ref": 0 } ] } ],
       "expected": null
+    }
+  ],
+  "session_prep": [
+    {
+      "label": "« À préparer » et IA : riz des repas à plus de 24 h retiré de la session, cuit le jour même ; le reste du repas toujours préparé",
+      "session": { "index": 0, "day_offset": 0 },
+      "days": [
+        { "day_offset": 0, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 0, "chicken_g": 120, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "19:30", "rice_g": 60, "chicken_g": 120, "prep_session_ref": 0 } ] },
+        { "day_offset": 1, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 50, "chicken_g": 120, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "20:00", "rice_g": 70, "chicken_g": 120, "prep_session_ref": 0 } ] },
+        { "day_offset": 2, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 60, "chicken_g": 120, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "19:30", "rice_g": 80, "chicken_g": 120 } ] }
+      ],
+      "expected": [
+        { "slot": [0, 0], "ingredients_g": [120], "same_day_rice_g": [] },
+        { "slot": [0, 1], "ingredients_g": [60, 120], "same_day_rice_g": [] },
+        { "slot": [1, 0], "ingredients_g": [50, 120], "same_day_rice_g": [] },
+        { "slot": [1, 1], "ingredients_g": [120], "same_day_rice_g": [70] },
+        { "slot": [2, 0], "ingredients_g": [120], "same_day_rice_g": [60] }
+      ]
+    },
+    {
+      "label": "tous les repas dans les 24 h : rien de retiré",
+      "session": { "index": 1, "day_offset": 3 },
+      "days": [
+        { "day_offset": 4, "meals": [
+          { "type": "lunch", "time": null, "rice_g": 60, "chicken_g": 100, "prep_session_ref": 1 },
+          { "type": "dinner", "time": null, "rice_g": 60, "prep_session_ref": 1 } ] }
+      ],
+      "expected": [
+        { "slot": [4, 0], "ingredients_g": [60, 100], "same_day_rice_g": [] },
+        { "slot": [4, 1], "ingredients_g": [60], "same_day_rice_g": [] }
+      ]
     }
   ],
   "rice_line": [

@@ -85,10 +85,14 @@ struct RigidStarchTests {
         (item["days"] as! [[String: Any]]).map { day in
             DayPlanDTO(dayOffset: day["day_offset"] as! Int, meals: (day["meals"] as! [[String: Any]]).map { meal in
                 let rice = meal["rice_g"] as! Double
+                var ingredients = rice > 0 ? [IngredientDTO(name: "Riz cru", quantity: rice, unit: "g", aisle: .epicerie,
+                                                            costEur: 0, foodCode: meal["rice_code"] as? Int ?? 9119)] : []
+                if let chicken = meal["chicken_g"] as? Double {
+                    ingredients.append(IngredientDTO(name: "Blanc de poulet", quantity: chicken, unit: "g", aisle: .viandePoisson, costEur: 0))
+                }
                 var dto = MealDTO(
                     type: MealType(rawValue: meal["type"] as! String)!, name: "Repas",
-                    ingredients: rice > 0 ? [IngredientDTO(name: "Riz cru", quantity: rice, unit: "g", aisle: .epicerie,
-                                                           costEur: 0, foodCode: meal["rice_code"] as? Int ?? 9119)] : [],
+                    ingredients: ingredients,
                     steps: [], prepMinutes: 20, costEur: 0, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0,
                     prepSessionRef: meal["prep_session_ref"] as? Int
                 )
@@ -152,6 +156,22 @@ struct RigidStarchTests {
             #expect(result.cooked.map { [$0.day, $0.index] } == expected["cooked"] as! [[Int]], "\(label)")
             #expect(result.rawG == expected["raw_g"] as! Double, "\(label)")
             #expect(result.sameDay.map { [$0.day, $0.index] } == expected["same_day"] as! [[Int]], "\(label)")
+        }
+    }
+
+    /// Session de batch cooking (FR-3313, 2026-12-20) : riz des repas à plus de 24 h cuit le jour même, hors session.
+    @Test func sharedSessionPrep() throws {
+        let file = try SharedRulesTests.fixture("starch_cases")
+        for case let item as [String: Any] in try #require(file["session_prep"] as? [Any]) {
+            let label = item["label"] as! String
+            let session = item["session"] as! [String: Int]
+            let found = RigidStarch.sessionPrep(in: Self.riceDays(item), session: PrepSessionDTO(
+                index: session["index"]!, dayOffset: session["day_offset"]!, title: "Session", durationMinutes: 60, steps: []
+            ))
+            let expected = item["expected"] as! [[String: Any]]
+            #expect(found.map { [$0.slot.day, $0.slot.index] } == expected.map { $0["slot"] as! [Int] }, "\(label)")
+            #expect(found.map { $0.ingredients.map(\.quantity) } == expected.map { $0["ingredients_g"] as! [Double] }, "\(label)")
+            #expect(found.map { $0.sameDayRice.map(\.quantity) } == expected.map { $0["same_day_rice_g"] as! [Double] }, "\(label)")
         }
     }
 

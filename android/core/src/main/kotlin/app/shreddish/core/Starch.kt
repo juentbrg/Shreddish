@@ -225,4 +225,24 @@ object RigidStarch {
             rice.filter { it.minute - start > LEFTOVER_WINDOW_MINUTES }.map { it.slot },
         )
     }
+
+    /** Repas lié à une session : ingrédients cuisinés pendant la session, riz cuit le jour même à part (`sameDayRice`). */
+    data class SessionPrepMeal(val slot: MealSlot, val ingredients: List<IngredientDTO>, val sameDayRice: List<IngredientDTO>)
+
+    /**
+     * Repas liés à la session, par jour puis rang, avec ce qui se cuisine pendant la session : tout, sauf le riz des repas
+     * mangés plus de 24 h après, cuit le jour même (FR-3313, note du 2026-12-20).
+     */
+    fun sessionPrep(days: List<DayPlanDTO>, session: PrepSessionDTO): List<SessionPrepMeal> {
+        val sameDay = sessionRice(days, session)?.sameDay.orEmpty().toSet()
+        return days.flatMap { day ->
+            day.meals.mapIndexedNotNull { index, meal ->
+                if (meal.prepSessionRef != session.index) return@mapIndexedNotNull null
+                val slot = MealSlot(day.dayOffset, index)
+                if (slot !in sameDay) return@mapIndexedNotNull SessionPrepMeal(slot, meal.ingredients, emptyList())
+                val (rice, rest) = meal.ingredients.partition { rawRiceG(it) != null }
+                SessionPrepMeal(slot, rest, rice)
+            }
+        }
+    }
 }

@@ -601,7 +601,10 @@ struct SharedPromptsGoldenTests {
                 "recipe": Self.json(PromptBuilder.recipeInput(meal: meals[index % meals.count], supplementDoses: ["Créatine : 5 g"], preferences: preferences)),
                 "prep_session": Self.json(PromptBuilder.prepSessionInput(
                     session: session,
-                    meals: meals.prefix(2).enumerated().map { .init(dayOffset: 1 + $0.offset, label: "jour \($0.offset)", meal: $0.element) },
+                    // Second repas : riz cuit le jour J (FR-3313).
+                    meals: meals.prefix(2).enumerated().map {
+                        .init(dayOffset: 1 + $0.offset, label: "jour \($0.offset)", meal: $0.element, riceSameDay: $0.offset == 1)
+                    },
                     householdPortions: 1.75, preferences: preferences
                 )),
                 "off_target_feedback": PromptBuilder.offTargetFeedback(totals: Totals.planned(meals), targets: targets),

@@ -72,7 +72,7 @@ class PromptsGoldenTest {
             check("recipe", PromptBuilder.recipeInput(meals[index % meals.size], listOf("Créatine : 5 g"), preferences))
             val session = PrepSessionDTO(0, 1, "Session", 90, listOf("Cuire", "Refroidir"))
             check("prep_session", PromptBuilder.prepSessionInput(session,
-                meals.take(2).mapIndexed { i, m -> PromptBuilder.PrepSessionMeal(1 + i, "jour $i", m) }, 1.75, preferences))
+                meals.take(2).mapIndexed { i, m -> PromptBuilder.PrepSessionMeal(1 + i, "jour $i", m, riceSameDay = i == 1) }, 1.75, preferences))
             fun text(key: String, value: String) { if (value != c[key]!!.str()) failures += "cas $index $key :\n$value\n≠ ${c[key]!!.str()}" }
             text("off_target_feedback", PromptBuilder.offTargetFeedback(Totals.planned(meals), targets))
             text("over_budget_feedback", feedback)

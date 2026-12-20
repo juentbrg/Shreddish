@@ -5,7 +5,8 @@ import Testing
 @testable import Shreddish
 
 /// Banc d'évaluation des féculents rigides (spec 033) : semaines réelles (facturées) sur des profils variés, plan final
-/// et réponses brutes de l'IA écrits en JSON pour les mesures (riz par cuisson, pain, écart aux cibles, reprises).
+/// et réponses brutes de l'IA écrits en JSON pour les mesures (riz par cuisson, pain, écart aux cibles, reprises, déroulés
+/// de batch cooking et riz cuit le jour même).
 /// Désactivé par défaut. Lancer avec :
 /// `TEST_RUNNER_SHREDDISH_STARCH_BENCH=1 TEST_RUNNER_SHREDDISH_STARCH_OUT=/dossier xcodebuild test ...
 ///  -only-testing:AppTests/LiveStarchBenchTests`
@@ -177,13 +178,16 @@ enum StarchBench {
             context.insert(preferences)
             if let portion = bench.memberPortion { context.insert(HouseholdMember(name: "Membre", portion: portion)) }
             let keys: any APIKeyStore = replay == nil ? BundledKeyStore() : ReplayKeyStore()
-            let generator = PlanGenerator(client: OpenAIClient(transport: transport), access: KeyAccess(keyStore: keys),
-                                          clock: SystemClock())
+            let client = OpenAIClient(transport: transport)
+            let access = KeyAccess(keyStore: keys)
+            let generator = PlanGenerator(client: client, access: access, clock: SystemClock())
             let warnings = try await generator.generateWeek(profile: profile, preferences: preferences, in: context)
             let plan = try #require(PlanStore.currentPlan(in: context))
             report["warnings"] = warnings.map { String(describing: $0) }
             report["portions"] = Household.portions(in: context)
             report.merge(describe(plan), uniquingKeysWith: { $1 })
+            // Déroulés de session écrits comme dans l'app (FR-3313 : riz cuit le jour même hors session).
+            report["sessions"] = try await writeSessions(plan, preferences: preferences, client: client, access: access, in: context)
         } catch {
             report["error"] = String(describing: error)
         }
@@ -193,6 +197,43 @@ enum StarchBench {
         write(report, to: "\(out)/\(bench.id).json")
         if replay == nil { write(transport.records, to: "\(out)/\(bench.id).responses.json") }
         print("BENCH \(bench.id) \(report["error"] ?? "ok") \(transport.kinds)")
+    }
+
+    /// Déroulé de chaque session (tâche `prep_session`) : entrée envoyée, riz cuit pendant la session ou le jour même,
+    /// « À préparer », étapes de la session et du jour J.
+    static func writeSessions(
+        _ plan: WeeklyPlan, preferences: Preferences, client: OpenAIClient, access: KeyAccess, in context: ModelContext
+    ) async throws -> [[String: Any]] {
+        let portions = Household.portions(in: context)
+        var prompt = preferences.promptPreferences
+        prompt.language = PlanGenerator.outputLanguage
+        var result: [[String: Any]] = []
+        for session in plan.prepSessions {
+            let content = BatchPlan.content(of: session, in: plan, portions: portions)
+            guard content.meals.count >= BatchPlan.minMeals else { continue }
+            let input = RecipeGenerator.sessionInput(content, portions: portions, preferences: prompt)
+            let data = try await client.generate(
+                kind: .prepSession, instructions: PromptBuilder.prepSessionInstructions(), input: input,
+                model: AIConfig.defaultModel, access: try await access.access(for: .recipe)
+            )
+            let response = try AIResponseDecoder.decodePrepSession(data)
+            let rice = RigidStarch.sessionRice(in: plan.sortedDays.map(\.dto), session: session)
+            result.append([
+                "index": session.index, "day_offset": session.dayOffset,
+                "input": (try? JSONSerialization.jsonObject(with: Data(input.utf8))) ?? input,
+                "rice_cooked_meals": rice?.cooked.compactMap { RiceLeftoverText.label($0, in: plan) } ?? [],
+                "rice_cooked_raw_g": (rice?.rawG ?? 0) * portions,
+                "rice_same_day_meals": rice?.sameDay.compactMap { RiceLeftoverText.label($0, in: plan) } ?? [],
+                "prep": content.ingredients.map { ["name": $0.name, "quantity": $0.totalQuantity, "unit": $0.unit.rawValue] },
+                "steps": response.steps, "duration_minutes": response.durationMinutes,
+                "meal_steps": response.meals.map { item -> [String: Any] in
+                    let meal = content.meals.indices.contains(item.index) ? content.meals[item.index] : nil
+                    return ["label": meal.flatMap { m in m.day.map { "\(Format.weekdayName($0.day)) \(RecipeGenerator.mealPart(m.type))" } } ?? "?",
+                            "rice_same_day": content.riceSameDay.contains(item.index), "steps": item.steps]
+                },
+            ])
+        }
+        return result
     }
 
     static func describe(_ plan: WeeklyPlan) -> [String: Any] {

@@ -328,4 +328,35 @@ extension RigidStarch {
             sameDay: rice.filter { $0.minute - start > leftoverWindowMinutes }.map(\.slot)
         )
     }
+
+    /// Repas liés à la session, par jour puis rang, avec ce qui se cuisine pendant la session : tout, sauf le riz des
+    /// repas mangés plus de 24 h après, cuit le jour même (FR-3313, note du 2026-12-20).
+    public static func sessionPrep(in days: [DayPlanDTO], session: PrepSessionDTO) -> [SessionPrepMeal] {
+        let sameDay = Set(sessionRice(in: days, session: session)?.sameDay ?? [])
+        return days.flatMap { day in
+            day.meals.enumerated().compactMap { index, meal -> SessionPrepMeal? in
+                guard meal.prepSessionRef == session.index else { return nil }
+                let slot = MealSlot(day: day.dayOffset, index: index)
+                guard sameDay.contains(slot) else { return SessionPrepMeal(slot: slot, ingredients: meal.ingredients, sameDayRice: []) }
+                return SessionPrepMeal(
+                    slot: slot, ingredients: meal.ingredients.filter { rawRiceG(of: $0) == nil },
+                    sameDayRice: meal.ingredients.filter { rawRiceG(of: $0) != nil }
+                )
+            }
+        }
+    }
+}
+
+/// Repas lié à une session de batch cooking : ingrédients cuisinés pendant la session, riz cuit le jour même à part.
+public struct SessionPrepMeal: Sendable, Equatable {
+    public var slot: MealSlot
+    public var ingredients: [IngredientDTO]
+    /// Riz du repas, cuit le jour même (repas mangé plus de 24 h après la session) ; vide sinon.
+    public var sameDayRice: [IngredientDTO]
+
+    public init(slot: MealSlot, ingredients: [IngredientDTO], sameDayRice: [IngredientDTO]) {
+        self.slot = slot
+        self.ingredients = ingredients
+        self.sameDayRice = sameDayRice
+    }
 }

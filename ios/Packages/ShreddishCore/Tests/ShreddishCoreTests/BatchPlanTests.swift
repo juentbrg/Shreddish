@@ -77,6 +77,29 @@ struct BatchPlanTests {
         #expect(!BatchPlan.content(of: try #require(plan.prepSessions.first), in: plan, portions: 1).isWritten)
     }
 
+    /// FR-3313 (2026-12-20) : riz d'un repas mangé plus de 24 h après la session hors de « À préparer », cuit le jour même.
+    @Test func riceEatenAfterADayIsNotPrepared() throws {
+        let container = try ShreddishStore.makeContainer(inMemory: true)
+        let context = container.mainContext
+        var week = try Fixture.week()
+        week.prepSessions = [session(0, day: 0)]
+        let rice = { (grams: Double) in
+            IngredientDTO(name: "Riz cru", quantity: grams, unit: "g", aisle: .epicerie, costEur: 0.2, foodCode: 9119)
+        }
+        let chicken = IngredientDTO(name: "Blanc de poulet", quantity: 120, unit: "g", aisle: .viandePoisson, costEur: 1.5)
+        week.days[0].meals[1].prepSessionRef = 0
+        week.days[0].meals[1].ingredients = [rice(60), chicken]
+        week.days[2].meals[3].prepSessionRef = 0
+        week.days[2].meals[3].ingredients = [rice(70), chicken]
+        let targets = try NutritionCalculator.targets(for: NutritionCalculatorTests.man)
+        let plan = try PlanStore.saveWeek(week, startDay: LocalDay(year: 2026, month: 11, day: 23), targets: targets,
+                                          createdAt: .now, in: context)
+        let content = BatchPlan.content(of: try #require(plan.prepSessions.first), in: plan, portions: 2)
+        #expect(content.riceSameDay == [1])
+        #expect(content.ingredients.filter { RigidStarch.isRiceLine(key: $0.key) }.map(\.totalQuantity) == [120])
+        #expect(content.ingredients.first { $0.name.localizedCaseInsensitiveContains("poulet") }?.totalQuantity == 480)
+    }
+
     @Test func storedSessionsWithoutWrittenFieldStillDecode() throws {
         let legacy = #"[{"index":0,"dayOffset":1,"title":"Prep","durationMinutes":60,"steps":["Cuire"]}]"#
         let sessions = try JSONDecoder().decode([PrepSessionDTO].self, from: Data(legacy.utf8))

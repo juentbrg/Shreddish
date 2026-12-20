@@ -130,7 +130,8 @@ private fun SessionContent(plan: PlanWithDays, content: RecipeWriter.SessionCont
     val hacks by app.shreddish.data.PlanHackStore.revision.collectAsState()
     val ingredients = remember(content.signature, hacks) {
         ShoppingListBuilder.build(
-            content.meals.flatMap { it.ingredients }.map { it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) },
+            // Sans le riz cuit le jour même (FR-3313).
+            content.prepIngredients.map { it.copy(quantity = it.quantity * portions, costEur = it.costEur * portions) },
             accepted = app.shreddish.core.PlanHacks.accepted(app.shreddish.data.PlanHackStore.uses(plan.plan.id)),
         )
     }

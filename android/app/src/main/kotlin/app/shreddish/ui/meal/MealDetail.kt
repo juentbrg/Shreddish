@@ -74,7 +74,10 @@ class MealActions(
     val openSession: (() -> Unit)?,
 )
 
-/** Riz cuit une fois pour deux repas qui se suivent (spec 033, FR-3307 ; `riceLeftoverNote` iOS), quantités du foyer. */
+/**
+ * Riz cuit une fois pour deux repas qui se suivent (spec 033, FR-3307 ; `riceLeftoverNote` iOS), quantités du foyer ; riz
+ * d'un repas de batch cooking mangé plus de 24 h après la session : cuit le jour même (FR-3313).
+ */
 @Composable
 private fun RiceLeftoverNote(meal: MealEntity, plan: app.shreddish.data.PlanWithDays, members: List<MemberEntity>) {
     if (meal.dto.ingredients.none { app.shreddish.core.RigidStarch.kind(it) == app.shreddish.core.RigidStarch.Kind.Rice }) return
@@ -84,7 +87,14 @@ private fun RiceLeftoverNote(meal: MealEntity, plan: app.shreddish.data.PlanWith
     val pairs = remember(plan) { app.shreddish.core.RigidStarch.leftovers(labels.days) }
     val portions = Household.portions(members)
     fun label(offset: Int, position: Int) = labels.label(offset, position)
-    val text = pairs.firstNotNullOfOrNull { pair ->
+    // Repas de batch cooking mangé plus de 24 h après la session : riz cuit ce jour-là (FR-3313).
+    val session = meal.prepSessionRef?.let { ref -> plan.plan.prepSessions.firstOrNull { it.index == ref } }
+    val sameDay = remember(plan, session) {
+        session != null && app.shreddish.core.RigidStarch.sessionRice(labels.days, session)?.sameDay
+            ?.contains(app.shreddish.core.RigidStarch.MealSlot(day.day.offset, index)) == true
+    }
+    if (session != null && !sameDay) return
+    val text = if (sameDay) stringResource(R.string.cuis_le_riz_le_jour_meme_pas) else pairs.firstNotNullOfOrNull { pair ->
         when {
             pair.cookDay == day.day.offset && pair.cookIndex == index -> label(pair.reuseDay, pair.reuseIndex)?.let { other ->
                 stringResource(

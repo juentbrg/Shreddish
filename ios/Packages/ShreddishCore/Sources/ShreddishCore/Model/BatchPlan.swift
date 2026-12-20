@@ -50,8 +50,10 @@ public enum BatchPlan {
         public let day: LocalDay
         /// Repas préparés, par jour puis heure.
         public let meals: [Meal]
-        /// Ingrédients des repas préparés additionnés par produit, pour tout le foyer.
+        /// Ingrédients des repas préparés additionnés par produit, pour tout le foyer, sans le riz cuit le jour même.
         public let ingredients: [ShoppingLine]
+        /// Repas (rangs dans `meals`) mangés plus de 24 h après la session : riz cuit le jour même (FR-3313).
+        public let riceSameDay: Set<Int>
         /// Dernier jour où l'on mange un repas de la session.
         public let lastDay: LocalDay?
         /// Empreinte des repas liés et du foyer : déroulé à réécrire si elle change.
@@ -68,18 +70,24 @@ public enum BatchPlan {
 
     public static func content(of session: PrepSessionDTO, in plan: WeeklyPlan, portions: Double) -> Content {
         let meals = plan.sortedDays.flatMap(\.sortedMeals).filter { $0.prepSessionRef == session.index }
-        let ingredients = Household.scaled(meals.flatMap(\.ingredients), portions: portions)
+        // Même ordre que `meals` : jour puis rang.
+        let prep = RigidStarch.sessionPrep(in: plan.sortedDays.map(\.dto), session: session)
+        let riceSameDay = Set(prep.indices.filter { !prep[$0].sameDayRice.isEmpty })
+        let ingredients = Household.scaled(prep.flatMap(\.ingredients), portions: portions)
         return Content(
             session: session, day: plan.startDay.adding(days: session.dayOffset), meals: meals,
             ingredients: ShoppingListBuilder.build(from: ingredients, accepted: PlanHacks.accepted(planId: plan.id)),
-            lastDay: meals.compactMap(\.day?.day).max(), signature: signature(of: meals, portions: portions)
+            riceSameDay: riceSameDay, lastDay: meals.compactMap(\.day?.day).max(),
+            signature: signature(of: meals, portions: portions, riceSameDay: riceSameDay)
         )
     }
 
-    /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer.
-    public static func signature(of meals: [Meal], portions: Double) -> Int {
+    /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer, repas dont
+    /// le riz se cuit le jour même (pris en compte seulement s'il y en a).
+    public static func signature(of meals: [Meal], portions: Double, riceSameDay: Set<Int> = []) -> Int {
         var hasher = Hasher()
         hasher.combine(portions)
+        if !riceSameDay.isEmpty { hasher.combine(riceSameDay.sorted()) }
         for meal in meals {
             hasher.combine(meal.day?.dayKey)
             hasher.combine(meal.order)
