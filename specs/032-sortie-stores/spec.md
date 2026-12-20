@@ -123,6 +123,24 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   cibles : Mifflin-St Jeor 1990, Compendium 2011 (MET), ISSN 2017 (protéines), Ciqual 2025 ; facteurs
   d'activité, lipides et planchers présentés comme choix de l'app.
 - S-14 Quotas de production arrêtés (spec 022, 023 ; spec 017 « À décider »).
+  Proposition du 2026-12-20 (valeurs inchangées, décision à prendre). Actuel (`backend/.env.example`) : quota par
+  jour `week` 3, `day` 10, `meal` 30, `recipe` 120 ; tickets `week` 150 appels, `day` 15, `meal` 8, `recipe` 1,
+  15 min. Coûts (spec 017) : semaine + 28 recettes ≈ 0,013 $, jour ≈ 0,002 $, repas ≈ 0,001 $ ; recette seule
+  ≈ 0,0005 $ (estimation). Les ≈ 6,4 appels par semaine générée (régénérations de jours, remplacements de
+  variété, spec 033) passent dans le ticket `week` (schémas `DayPlanResponse` admis) : aucune unité `day` ni
+  `meal` consommée, semaine réelle ≈ 0,013 + 5,4 × 0,002 ≈ 0,024 $.
+  | type | quota/jour proposé | ticket proposé | coût max/jour (usage normal) |
+  |---|---|---|---|
+  | `week` | 3 (inchangé) | 40 appels (au lieu de 150 : 6 fois la moyenne, foodMatch compris) | 3 × 0,024 = 0,07 $ |
+  | `day` | 10 | 10 appels | 10 × 0,002 = 0,02 $ |
+  | `meal` | 20 | 4 appels | 20 × 0,001 = 0,02 $ |
+  | `recipe` | 120 | 1 | 120 × 0,0005 = 0,06 $ |
+  Abonné moyen (1 semaine par semaine, quelques remplacements, recettes ouvertes) ≈ 0,03 $ / semaine, ≈ 0,13 $ /
+  mois. Pire usage normal, tous les quotas atteints chaque jour : ≈ 0,17 $ / jour, ≈ 5 $ / mois, au-dessus
+  du net par abonné (≈ 4 € au mensuel, 2,20 € à l'annuel) : cas extrême et rare, tolérable. Pire abus (app
+  modifiée, tickets épuisés) : actuel ≈ 3 × 150 × 0,002 + 10 × 15 × 0,002 + 30 × 8 × 0,001 + 0,06 ≈ 1,5 $ / jour ;
+  proposé ≈ 3 × 40 × 0,002 + 10 × 10 × 0,002 + 20 × 4 × 0,001 + 0,06 ≈ 0,5 $ / jour. À mesurer avant de
+  baisser le ticket `week` : appels réels par semaine au 99e centile (traces du proxy, foodMatch compris).
 - S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
   Room 1 → 2, parcours d'achat avec le fichier StoreKit.
 - S-16 Prix Espagne, Italie, Allemagne, Royaume-Uni (spec 024 « À faire avant la sortie »).
@@ -130,14 +148,42 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
 ## P2 : après soumission ou en parallèle
 - S-20 Serveur : sauvegardes copiées hors de la machine, supervision et alertes, arrêt propre sur SIGTERM, échec
   de `pg_dump` signalé, plages Cloudflare tenues à jour.
+  Fait le 2026-12-20 (code, non déployé) : arrêt propre sur SIGTERM (axum, délai de grâce de 30 s dans
+  `compose.prod.yaml`) ; échec de `pg_dump` signalé (« ÉCHEC sauvegarde » dans les journaux, fichier
+  `last-failure`, conteneur `shreddish-backup` « unhealthy » sans succès depuis 26 h, anciennes sauvegardes
+  gardées, dump écrit en temporaire puis renommé) ; `backend/deploy/check-cloudflare-ips.sh` (code 1 et ligne à
+  recopier si les plages changent), plages vérifiées à jour. `compose.prod.yaml` part sur le VPS au prochain
+  déploiement de `main`.
+  Proposition, à choisir : copie hors machine par restic chaque nuit après le dump, vers un stockage objet
+  européen (Backblaze B2 région EU, Scaleway Object Storage ou Hetzner Storage Box), dépôt chiffré par une clé
+  gardée hors du VPS, rétention 7 jours, 4 semaines, 6 mois, restauration essayée chaque trimestre (quelques
+  centimes par mois). Supervision : healthchecks.io (gratuit) pingé par le conteneur de sauvegarde après chaque
+  succès, alerte par e-mail après 26 h sans ping ; sonde de `GET /health` toutes les 5 min (Uptime Kuma ou le
+  même service) ; script Cloudflare chaque semaine en cron, alerte s'il rend 1.
 - S-21 Notifications Google Play (RTDN) authentifiées par jeton OIDC signé, plus seulement par jeton d'URL.
+  Fait le 2026-12-20 : jeton OIDC signé par Google exigé (`Authorization: Bearer`, RS256) : émetteur
+  `accounts.google.com` (avec ou sans `https://`), audience `GOOGLE_PLAY_PUSH_AUDIENCE`, adresse
+  `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT` vérifiée, expiration ; clés de Google gardées le temps de leur `max-age`,
+  relues au plus une fois par minute pour une clé inconnue, injoignables : 503 (Pub/Sub réessaie). Secret d'URL
+  `GOOGLE_PLAY_PUSH_TOKEN` en repli seulement s'il est configuré ; aucun des deux : 404. Testé avec des jetons
+  signés localement. Restent l'abonnement Pub/Sub en push authentifié et les valeurs de prod (compte Play).
 - S-22 Site en anglais (au moins confidentialité, conditions, aide).
 - S-23 Accessibilité : libellés des icônes, tailles de police fixes réduites.
+  Fait le 2026-12-20 : libellés déjà presque complets (boutons à icône seule) ; ajoutés : photo de progrès
+  Android (« Photo du … », appui long annoncé), onglets Android annoncés comme onglets sélectionnés ou non.
+  Tailles fixes : titres de navigation iOS et libellés des contrôles segmentés iOS agrandis avec la taille de
+  texte (plafonnés) ; Android : libellés segmentés, montants du budget, poids du profil réduits sur une ligne
+  plutôt que coupés en plein mot, champ du budget à la largeur mesurée, valeur « 0 / 160 g » du journal et
+  en-tête des courses qui passent à la ligne proprement. Vérifié au simulateur (texte XXXL et AX5) et à
+  l'émulateur (police × 2) ; icônes décoratives à taille fixe gardées (dans des cadres fixes).
 - S-24 iOS : `Shreddish.storekit` hors du bundle Release, `NSAllowsLocalNetworking` en Debug seulement, écran de
   lancement coloré, version marketing.
   Fait le 2026-12-11 (en partie) : `Shreddish.storekit` exclu en Release (`EXCLUDED_SOURCE_FILE_NAMES`),
   `NSAppTransportSecurity` retiré de l'Info.plist Release (script « ATS Release »). Restent écran de lancement
   et version marketing.
+  Fait le 2026-12-20 : écran de lancement à la couleur « papier » du thème (`LaunchBackground`, F5F1E8 clair,
+  131514 sombre, `UILaunchScreen.UIColorName`) ; version 1.0.0 (build 1) pour l'app et la Watch (réglage commun
+  de `ios/project.yml`), Android `versionName` 1.0.0, `versionCode` 1. Build à incrémenter à chaque envoi.
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
 
