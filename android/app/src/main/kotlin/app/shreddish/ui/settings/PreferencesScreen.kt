@@ -265,11 +265,17 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
             // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »), comme iOS.
             val symbol = java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault())
             val leads = Format.currencyLeads
-            // Symbole devant : champ à la largeur du montant, collé au symbole (« €60 »).
+            // Symbole devant : champ à la largeur du montant mesurée (taille de police de l'utilisateur comprise),
+            // collé au symbole (« €60 ») ; la largeur intrinsèque d'un champ aligné à droite le décalait (spec 032 S-23).
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val bodyLarge = MaterialTheme.typography.bodyLarge
+            val amountWidth = with(androidx.compose.ui.platform.LocalDensity.current) {
+                measurer.measure(text.ifEmpty { "60" }, bodyLarge, maxLines = 1, softWrap = false).size.width.toDp() + 4.dp
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (leads) 1.dp else 8.dp)) {
                 if (leads) Text(symbol, style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
                 InlineField(text, { text = it; Format.parse(it)?.let { v -> if (v in BUDGET_RANGE) save(p.copy(weeklyBudget = v)) } }, "60",
-                    (if (leads) Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 24.dp, max = 110.dp) else Modifier.width(110.dp)).testTag("weeklyBudget"),
+                    (if (leads) Modifier.width(amountWidth.coerceIn(24.dp, 160.dp)) else Modifier.width(110.dp)).testTag("weeklyBudget"),
                     number = true, align = TextAlign.End)
                 if (!leads) Text(symbol, style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
             }
@@ -290,7 +296,11 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
                         .clickable { budget(preset) }.testTag("budgetPreset-${preset.toInt()}"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(Format.money(preset, whole = true), fontWeight = FontWeight.SemiBold, color = if (selected) Theme.palette.onAccent else Theme.palette.ink)
+                    // Grande police : montant réduit sur une ligne plutôt que coupé (« €10 / 0 »).
+                    app.shreddish.ui.FitText(
+                        Format.money(preset, whole = true), MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 4.dp),
+                        color = if (selected) Theme.palette.onAccent else Theme.palette.ink, fontWeight = FontWeight.SemiBold, minScale = 0.5f,
+                    )
                 }
             }
         }

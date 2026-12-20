@@ -1,5 +1,6 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import app.shreddish.ui.cascadeIn
 import app.shreddish.ui.Feedback
@@ -173,10 +174,16 @@ fun Bar(value: Double, fill: Color, track: Color, height: Int) = app.shreddish.u
 fun androidx.compose.foundation.layout.RowScope.Tile(title: String, value: Double, target: Int?, soft: Color, ink: Color, bar: Color) {
     Column(Modifier.weight(1f).background(soft, RoundedCornerShape(14.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         app.shreddish.ui.FitText(title, MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(Format.number(value, 0), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-            target?.let { Text(stringResource(R.string.texte_012a, Format.grams(it.toDouble())), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted) }
-        }
+        // Un seul texte : en très grande police, « / 160 g » passe à la ligne après la valeur, jamais avant (S-23).
+        val big = MaterialTheme.typography.titleMedium
+        val targetText = target?.let { stringResource(R.string.texte_012a, Format.grams(it.toDouble())) }
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = big.fontSize, fontWeight = FontWeight.Bold, color = Theme.palette.ink)) { append(Format.number(value, 0)) }
+                targetText?.let { append(" "); append(it) }
+            },
+            style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted,
+        )
         if (target != null && target > 0) Bar(value / target, bar, ink.copy(alpha = 0.15f), 5)
     }
 }
