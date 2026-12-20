@@ -61,6 +61,9 @@ async fn register(
         revoked_at: Set(None),
         platform: Set(platform.into()),
         last_seen_at: Set(now),
+        ai_flagged_at: Set(None),
+        ai_flagged_until: Set(None),
+        ai_flag_reason: Set(None),
     }
     .insert(&state.db)
     .await?;
@@ -108,6 +111,12 @@ async fn erase(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<S
     .await?;
     txn.execute(sql("DELETE FROM installs WHERE id = $1", vec![id.into()]))
         .await?;
+    // Tokens consommés par l'installation ; ceux de l'abonnement et du serveur restent (anonymes, plafonds).
+    txn.execute(sql(
+        "DELETE FROM ai_spend WHERE scope = 'install' AND key = $1",
+        vec![id.to_string().into()],
+    ))
+    .await?;
     txn.commit().await?;
     tracing::info!("installation supprimée à la demande de l'app");
     Ok(StatusCode::NO_CONTENT)

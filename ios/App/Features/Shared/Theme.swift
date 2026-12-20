@@ -67,21 +67,31 @@ enum Theme {
         let navigation = UINavigationBarAppearance()
         navigation.configureWithDefaultBackground()
         navigation.largeTitleTextAttributes = [
-            .font: uiFont("BricolageGrotesque-96ptExtraBold_ExtraBold", size: 34),
+            .font: uiFont("BricolageGrotesque-96ptExtraBold_ExtraBold", size: 34, style: .largeTitle, maximum: 48),
         ]
         navigation.titleTextAttributes = [
-            .font: uiFont("BricolageGrotesque-96ptExtraBold_Bold", size: 17),
+            .font: uiFont("BricolageGrotesque-96ptExtraBold_Bold", size: 17, style: .headline, maximum: 28),
         ]
         UINavigationBar.appearance().standardAppearance = navigation
         // Contrôles segmentés sur petit écran (« Prise de masse », « Recomposition ») : texte réduit plutôt que tronqué.
         let segmentLabel = UILabel.appearance(whenContainedInInstancesOf: [UISegmentedControl.self])
         segmentLabel.adjustsFontSizeToFitWidth = true
         segmentLabel.minimumScaleFactor = 0.7
+        // Libellés des contrôles segmentés agrandis avec la taille de texte (13 pt par défaut, fixes sinon), S-23.
+        let segment = UISegmentedControl.appearance()
+        for (state, weight) in [(UIControl.State.normal, UIFont.Weight.medium), (.selected, .semibold)] {
+            let font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+                for: .systemFont(ofSize: 13, weight: weight), maximumPointSize: 24)
+            segment.setTitleTextAttributes([.font: font], for: state)
+        }
     }
 
-    /// Instance nommée de la police variable (nom PostScript), repli sur la police système.
-    private static func uiFont(_ name: String, size: CGFloat) -> UIFont {
-        UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+    /// Instance nommée de la police variable (nom PostScript), repli sur la police système ; agrandie selon la
+    /// taille de texte jusqu'à `maximum`, titres non tronqués (spec 032 S-23). Lue au lancement : un changement
+    /// en cours d'usage s'applique aux titres au prochain lancement, le contenu suit tout de suite.
+    private static func uiFont(_ name: String, size: CGFloat, style: UIFont.TextStyle, maximum: CGFloat) -> UIFont {
+        let font = UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: font, maximumPointSize: maximum)
     }
 }
 

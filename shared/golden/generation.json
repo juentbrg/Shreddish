@@ -649,15 +649,15 @@
       "main_protein" : "gibier",
       "meal" : {
         "carbs_g" : 3,
-        "cost_eur" : 2.1000000000000001,
-        "fat_g" : 22,
+        "cost_eur" : 2.27,
+        "fat_g" : 24,
         "ingredients" : [
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.81999999999999995,
+            "cost_eur" : 0.98999999999999999,
             "food_code" : 22000,
             "name" : "Œufs",
-            "quantity" : 100,
+            "quantity" : 120,
             "unit" : "g",
             "unit_price_eur" : 8.2200000000000006
           },
@@ -698,10 +698,10 @@
             "unit_price_eur" : 14.94
           }
         ],
-        "kcal" : 331,
+        "kcal" : 359,
         "name" : "Repas 2-breakfast",
         "prep_minutes" : 20,
-        "protein_g" : 30,
+        "protein_g" : 32,
         "type" : "breakfast"
       },
       "signature" : [
@@ -712,13 +712,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 100 g de Œufs, 50 g de Haricots verts, 25 g de Fromage blanc fondu en portion (carré)  non enrichi en vitamines, 18 g de Blanc de dinde, 40 g de Gibier à plumes  viande."
+            "Mélanger 120 g de Œufs, 50 g de Haricots verts, 25 g de Fromage blanc fondu en portion (carré)  non enrichi en vitamines, 18 g de Blanc de dinde, 40 g de Gibier à plumes  viande."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 101 g de Œufs puis 50 g de Haricots verts puis 25 g de Fromage blanc fondu en portion (carré)  non enrichi en vitamines puis 18 g de Blanc de dinde puis 40 g de Gibier à plumes  viande"
+            "Cuire 121 g de Œufs puis 50 g de Haricots verts puis 25 g de Fromage blanc fondu en portion (carré)  non enrichi en vitamines puis 18 g de Blanc de dinde puis 40 g de Gibier à plumes  viande"
           ]
         },
         {
@@ -3479,8 +3479,8 @@
       "main_protein" : "",
       "meal" : {
         "carbs_g" : 15,
-        "cost_eur" : 2.9399999999999999,
-        "fat_g" : 14,
+        "cost_eur" : 3.0699999999999998,
+        "fat_g" : 16,
         "ingredients" : [
           {
             "aisle" : "fruits_legumes",
@@ -3503,18 +3503,18 @@
           },
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.85999999999999999,
+            "cost_eur" : 0.98999999999999999,
             "food_code" : 22000,
             "name" : "oeuf",
-            "quantity" : 105,
+            "quantity" : 120,
             "unit" : "g",
             "unit_price_eur" : 8.2200000000000006
           }
         ],
-        "kcal" : 293,
+        "kcal" : 314,
         "name" : "Repas 11-snack",
         "prep_minutes" : 20,
-        "protein_g" : 24,
+        "protein_g" : 26,
         "type" : "snack"
       },
       "signature" : [
@@ -3524,13 +3524,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 220 g de Salade verte, 2 g de Lait demi-écrémé, 105 g de oeuf."
+            "Mélanger 220 g de Salade verte, 2 g de Lait demi-écrémé, 120 g de oeuf."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 221 g de Salade verte puis 2 g de Lait demi-écrémé puis 105 g de oeuf"
+            "Cuire 221 g de Salade verte puis 2 g de Lait demi-écrémé puis 120 g de oeuf"
           ]
         },
         {
@@ -11875,15 +11875,15 @@
       "main_protein" : "foie",
       "meal" : {
         "carbs_g" : 6,
-        "cost_eur" : 1.98,
-        "fat_g" : 15,
+        "cost_eur" : 2.0699999999999998,
+        "fat_g" : 16,
         "ingredients" : [
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.90000000000000002,
+            "cost_eur" : 0.98999999999999999,
             "food_code" : 22000,
             "name" : "oeuf",
-            "quantity" : 110,
+            "quantity" : 120,
             "unit" : "g",
             "unit_price_eur" : 8.2200000000000006
           },
@@ -11906,10 +11906,10 @@
             "unit_price_eur" : 2.9199999999999999
           }
         ],
-        "kcal" : 269,
+        "kcal" : 283,
         "name" : "Repas 39-snack",
         "prep_minutes" : 20,
-        "protein_g" : 27,
+        "protein_g" : 29,
         "type" : "snack"
       },
       "signature" : [
@@ -11920,13 +11920,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 110 g de oeuf, 60 g de Foie  lapin, 60 g de Lait entier."
+            "Mélanger 120 g de oeuf, 60 g de Foie  lapin, 60 g de Lait entier."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 111 g de oeuf puis 60 g de Foie  lapin puis 60 g de Lait entier"
+            "Cuire 121 g de oeuf puis 60 g de Foie  lapin puis 60 g de Lait entier"
           ]
         },
         {
@@ -17440,15 +17440,15 @@
       "main_protein" : "",
       "meal" : {
         "carbs_g" : 5,
-        "cost_eur" : 1.22,
-        "fat_g" : 24,
+        "cost_eur" : 1.55,
+        "fat_g" : 28,
         "ingredients" : [
           {
             "aisle" : "epicerie",
-            "cost_eur" : 0.66000000000000003,
+            "cost_eur" : 0.98999999999999999,
             "food_code" : 22000,
             "name" : "Œufs",
-            "quantity" : 80,
+            "quantity" : 120,
             "unit" : "g",
             "unit_price_eur" : 8.2200000000000006
           },
@@ -17471,10 +17471,10 @@
             "unit_price_eur" : 8
           }
         ],
-        "kcal" : 334,
+        "kcal" : 390,
         "name" : "Repas 58-breakfast",
         "prep_minutes" : 20,
-        "protein_g" : 24,
+        "protein_g" : 29,
         "type" : "breakfast"
       },
       "signature" : [
@@ -17486,13 +17486,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 80 g de Œufs, 40 g de Fromage de brebis à pâte molle et croûte fleurie, 55 g de Samoussa ou samossa ou brick garni  fait maison."
+            "Mélanger 120 g de Œufs, 40 g de Fromage de brebis à pâte molle et croûte fleurie, 55 g de Samoussa ou samossa ou brick garni  fait maison."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 81 g de Œufs puis 40 g de Fromage de brebis à pâte molle et croûte fleurie puis 55 g de Samoussa ou samossa ou brick garni  fait maison"
+            "Cuire 121 g de Œufs puis 40 g de Fromage de brebis à pâte molle et croûte fleurie puis 55 g de Samoussa ou samossa ou brick garni  fait maison"
           ]
         },
         {
@@ -17591,7 +17591,7 @@
       "main_protein" : "coquille",
       "meal" : {
         "carbs_g" : 37,
-        "cost_eur" : 5.5199999999999996,
+        "cost_eur" : 5.3399999999999999,
         "fat_g" : 29,
         "ingredients" : [
           {
@@ -17605,27 +17605,27 @@
           },
           {
             "aisle" : "viande_poisson",
-            "cost_eur" : 1.6399999999999999,
+            "cost_eur" : 1.49,
             "food_code" : 10003,
             "name" : "Coquille Saint-Jacques  noix et corail",
-            "quantity" : 110,
+            "quantity" : 100,
             "unit" : "g",
             "unit_price_eur" : 14.94
           },
           {
             "aisle" : "viande_poisson",
-            "cost_eur" : 0.29999999999999999,
+            "cost_eur" : 0.27000000000000002,
             "food_code" : 26110,
             "name" : "Rouget-barbet de roche  vapeur",
-            "quantity" : 20,
+            "quantity" : 18,
             "unit" : "g",
             "unit_price_eur" : 14.94
           }
         ],
-        "kcal" : 584,
+        "kcal" : 573,
         "name" : "Repas 58-snack",
         "prep_minutes" : 20,
-        "protein_g" : 44,
+        "protein_g" : 42,
         "type" : "snack"
       },
       "signature" : [
@@ -17636,13 +17636,13 @@
         {
           "match" : true,
           "steps" : [
-            "Mélanger 200g de Bouillon, 110g de Coquille Saint-Jacques  noix et corail, 20g de Rouget-barbet de roche  vapeur."
+            "Mélanger 200g de Bouillon, 100g de Coquille Saint-Jacques  noix et corail, 18g de Rouget-barbet de roche  vapeur."
           ]
         },
         {
           "match" : false,
           "steps" : [
-            "Cuire 201 g de Bouillon puis 110g de Coquille Saint-Jacques  noix et corail puis 20g de Rouget-barbet de roche  vapeur"
+            "Cuire 201 g de Bouillon puis 100g de Coquille Saint-Jacques  noix et corail puis 18g de Rouget-barbet de roche  vapeur"
           ]
         },
         {
@@ -19183,15 +19183,15 @@
       "planned" : [
         {
           "carbs_g" : 3,
-          "cost_eur" : 2.1000000000000001,
-          "fat_g" : 22,
+          "cost_eur" : 2.27,
+          "fat_g" : 24,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.81999999999999995,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "Œufs",
-              "quantity" : 91,
+              "quantity" : 109.2,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             },
@@ -19232,10 +19232,10 @@
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 331,
+          "kcal" : 359,
           "name" : "REPAS 2-BREAKFAST",
           "prep_minutes" : 20,
-          "protein_g" : 30,
+          "protein_g" : 32,
           "steps" : [
 
           ],
@@ -19396,15 +19396,15 @@
       "recipes" : [
         {
           "carbs_g" : 3,
-          "cost_eur" : 2.1000000000000001,
-          "fat_g" : 22,
+          "cost_eur" : 2.27,
+          "fat_g" : 24,
           "ingredients" : [
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.81999999999999995,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "Œufs",
-              "quantity" : 100,
+              "quantity" : 120,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             },
@@ -19445,10 +19445,10 @@
               "unit_price_eur" : 14.94
             }
           ],
-          "kcal" : 331,
+          "kcal" : 359,
           "name" : "Repas 2-breakfast",
           "prep_minutes" : 20,
-          "protein_g" : 30,
+          "protein_g" : 32,
           "steps" : [
             "Étape Repas 2-breakfast",
             "Servir"
@@ -22089,8 +22089,8 @@
         },
         {
           "carbs_g" : 15,
-          "cost_eur" : 2.9399999999999999,
-          "fat_g" : 14,
+          "cost_eur" : 3.0699999999999998,
+          "fat_g" : 16,
           "ingredients" : [
             {
               "aisle" : "fruits_legumes",
@@ -22113,18 +22113,18 @@
             },
             {
               "aisle" : "epicerie",
-              "cost_eur" : 0.85999999999999999,
+              "cost_eur" : 0.98999999999999999,
               "food_code" : 22000,
               "name" : "oeuf",
-              "quantity" : 110.25,
+              "quantity" : 126,
               "unit" : "g",
               "unit_price_eur" : 8.2200000000000006
             }
           ],
-          "kcal" : 293,
+          "kcal" : 314,
           "name" : "Repas 11-snack",
           "prep_minutes" : 20,
-          "protein_g" : 24,
+          "protein_g" : 26,
           "steps" : [
 
           ],
@@ -27903,8 +27903,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -27927,18 +27927,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -28471,8 +28471,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -28495,18 +28495,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -35342,15 +35342,15 @@
             },
             {
               "carbs_g" : 6,
-              "cost_eur" : 1.98,
-              "fat_g" : 15,
+              "cost_eur" : 2.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.90000000000000002,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 110,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -35373,10 +35373,10 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 269,
+              "kcal" : 283,
               "name" : "Repas 39-snack",
               "prep_minutes" : 20,
-              "protein_g" : 27,
+              "protein_g" : 29,
               "type" : "snack"
             },
             {
@@ -42356,8 +42356,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -42380,18 +42380,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -43340,8 +43340,8 @@
             },
             {
               "carbs_g" : 15,
-              "cost_eur" : 2.9399999999999999,
-              "fat_g" : 14,
+              "cost_eur" : 3.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "fruits_legumes",
@@ -43364,18 +43364,18 @@
                 },
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.85999999999999999,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 105,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 }
               ],
-              "kcal" : 293,
+              "kcal" : 314,
               "name" : "Repas 11-snack",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 26,
               "type" : "snack"
             },
             {
@@ -43509,15 +43509,15 @@
             },
             {
               "carbs_g" : 6,
-              "cost_eur" : 1.98,
-              "fat_g" : 15,
+              "cost_eur" : 2.0699999999999998,
+              "fat_g" : 16,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.90000000000000002,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "oeuf",
-                  "quantity" : 110,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -43540,10 +43540,10 @@
                   "unit_price_eur" : 2.9199999999999999
                 }
               ],
-              "kcal" : 269,
+              "kcal" : 283,
               "name" : "Repas 39-snack",
               "prep_minutes" : 20,
-              "protein_g" : 27,
+              "protein_g" : 29,
               "type" : "snack"
             },
             {
@@ -45720,15 +45720,15 @@
           "meals" : [
             {
               "carbs_g" : 3,
-              "cost_eur" : 2.1000000000000001,
-              "fat_g" : 22,
+              "cost_eur" : 2.27,
+              "fat_g" : 24,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.81999999999999995,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 100,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -45769,10 +45769,10 @@
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 331,
+              "kcal" : 359,
               "name" : "Repas 2-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 30,
+              "protein_g" : 32,
               "type" : "breakfast"
             },
             {
@@ -48656,15 +48656,15 @@
           "meals" : [
             {
               "carbs_g" : 5,
-              "cost_eur" : 1.22,
-              "fat_g" : 24,
+              "cost_eur" : 1.55,
+              "fat_g" : 28,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.66000000000000003,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 80,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -48687,10 +48687,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 334,
+              "kcal" : 390,
               "name" : "Repas 58-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 29,
               "type" : "breakfast"
             },
             {
@@ -48751,7 +48751,7 @@
             },
             {
               "carbs_g" : 37,
-              "cost_eur" : 5.5199999999999996,
+              "cost_eur" : 5.3399999999999999,
               "fat_g" : 29,
               "ingredients" : [
                 {
@@ -48765,27 +48765,27 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 1.6399999999999999,
+                  "cost_eur" : 1.49,
                   "food_code" : 10003,
                   "name" : "Coquille Saint-Jacques  noix et corail",
-                  "quantity" : 110,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.27000000000000002,
                   "food_code" : 26110,
                   "name" : "Rouget-barbet de roche  vapeur",
-                  "quantity" : 20,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 584,
+              "kcal" : 573,
               "name" : "Repas 58-snack",
               "prep_minutes" : 20,
-              "protein_g" : 44,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {
@@ -49030,15 +49030,15 @@
           "meals" : [
             {
               "carbs_g" : 5,
-              "cost_eur" : 1.22,
-              "fat_g" : 24,
+              "cost_eur" : 1.55,
+              "fat_g" : 28,
               "ingredients" : [
                 {
                   "aisle" : "epicerie",
-                  "cost_eur" : 0.66000000000000003,
+                  "cost_eur" : 0.98999999999999999,
                   "food_code" : 22000,
                   "name" : "Œufs",
-                  "quantity" : 80,
+                  "quantity" : 120,
                   "unit" : "g",
                   "unit_price_eur" : 8.2200000000000006
                 },
@@ -49061,10 +49061,10 @@
                   "unit_price_eur" : 8
                 }
               ],
-              "kcal" : 334,
+              "kcal" : 390,
               "name" : "Repas 58-breakfast",
               "prep_minutes" : 20,
-              "protein_g" : 24,
+              "protein_g" : 29,
               "type" : "breakfast"
             },
             {
@@ -49125,7 +49125,7 @@
             },
             {
               "carbs_g" : 37,
-              "cost_eur" : 5.5199999999999996,
+              "cost_eur" : 5.3399999999999999,
               "fat_g" : 29,
               "ingredients" : [
                 {
@@ -49139,27 +49139,27 @@
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 1.6399999999999999,
+                  "cost_eur" : 1.49,
                   "food_code" : 10003,
                   "name" : "Coquille Saint-Jacques  noix et corail",
-                  "quantity" : 110,
+                  "quantity" : 100,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 },
                 {
                   "aisle" : "viande_poisson",
-                  "cost_eur" : 0.29999999999999999,
+                  "cost_eur" : 0.27000000000000002,
                   "food_code" : 26110,
                   "name" : "Rouget-barbet de roche  vapeur",
-                  "quantity" : 20,
+                  "quantity" : 18,
                   "unit" : "g",
                   "unit_price_eur" : 14.94
                 }
               ],
-              "kcal" : 584,
+              "kcal" : 573,
               "name" : "Repas 58-snack",
               "prep_minutes" : 20,
-              "protein_g" : 44,
+              "protein_g" : 42,
               "type" : "snack"
             },
             {

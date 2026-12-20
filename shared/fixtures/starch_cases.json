@@ -1,5 +1,5 @@
 {
-  "about": "Féculents rigides (spec 033, RigidStarch) : classification, quantités pratiques, portions ajustées, restes de riz prévus, astuce de congélation du pain. Écrit à la main, joué par les tests iOS et Android.",
+  "about": "Féculents rigides et œufs entiers (spec 033, RigidStarch, WholeEgg) : classification, quantités pratiques, portions ajustées, restes de riz prévus (repas, liste de courses, session de batch cooking), astuce de congélation du pain. Écrit à la main, joué par les tests iOS et Android.",
   "classification": [
     { "name": "Riz basmati cru", "food_code": null, "expected": "rice" },
     { "name": "Riz thaï ou basmati, cru", "food_code": 9119, "expected": "rice" },
@@ -142,5 +142,171 @@
       "uses": [ { "day_offset": 0, "name": "Riz basmati cru", "food_code": 9119, "quantity": 80 } ],
       "expected": null
     }
+  ],
+  "egg_classification": [
+    { "name": "Oeuf", "food_code": 22000, "expected": true },
+    { "name": "Œufs durs", "food_code": 22010, "expected": true },
+    { "name": "Oeuf au plat", "food_code": 22505, "expected": true },
+    { "name": "Œufs brouillés", "food_code": 22502, "expected": true },
+    { "name": "Œufs", "food_code": null, "expected": true },
+    { "name": "Blanc d'œuf", "food_code": 22001, "expected": false },
+    { "name": "Jaune d'œuf", "food_code": null, "expected": false },
+    { "name": "Oeuf en poudre", "food_code": 22013, "expected": false },
+    { "name": "Œufs au lait", "food_code": 19684, "expected": false },
+    { "name": "Oeufs de caille", "food_code": 22050, "expected": false },
+    { "name": "Œufs de lump", "food_code": 26004, "expected": false },
+    { "name": "Omelette nature", "food_code": 22500, "expected": false },
+    { "name": "Pâtes fraîches aux œufs", "food_code": 9815, "expected": false }
+  ],
+  "egg_placed": [
+    { "label": "3 œufs × 0,6 : 2", "ingredient": { "name": "Oeuf", "quantity": 3, "unit": "piece", "food_code": 22000, "piece_g": 60 }, "factor": 0.6, "expected": { "quantity": 2, "unit": "piece" } },
+    { "label": "2 œufs × 0,6 : 1", "ingredient": { "name": "Oeuf", "quantity": 2, "unit": "piece", "food_code": 22000, "piece_g": 60 }, "factor": 0.6, "expected": { "quantity": 1, "unit": "piece" } },
+    { "label": "1 œuf × 0,6 : un au moins", "ingredient": { "name": "Oeuf", "quantity": 1, "unit": "piece", "food_code": 22000, "piece_g": 60 }, "factor": 0.6, "expected": { "quantity": 1, "unit": "piece" } },
+    { "label": "2 œufs × 1,25 : à mi-œuf, au-dessus", "ingredient": { "name": "Oeuf", "quantity": 2, "unit": "piece", "food_code": 22000, "piece_g": 60 }, "factor": 1.25, "expected": { "quantity": 3, "unit": "piece" } },
+    { "label": "2 œufs × 1,6 : 3", "ingredient": { "name": "Oeuf", "quantity": 2, "unit": "piece", "food_code": 22000, "piece_g": 60 }, "factor": 1.6, "expected": { "quantity": 3, "unit": "piece" } },
+    { "label": "œufs en g : multiple de 60 g", "ingredient": { "name": "Œufs durs", "quantity": 100, "unit": "g", "food_code": 22010 }, "factor": 1.0, "expected": { "quantity": 120, "unit": "g" } },
+    { "label": "œufs en g × 0,6 : un au moins", "ingredient": { "name": "Œufs durs", "quantity": 60, "unit": "g", "food_code": 22010 }, "factor": 0.6, "expected": { "quantity": 60, "unit": "g" } },
+    { "label": "blanc d'œuf : inchangé", "ingredient": { "name": "Blanc d'œuf", "quantity": 100, "unit": "g", "food_code": 22001 }, "factor": 0.6, "expected": { "quantity": 100, "unit": "g" } }
+  ],
+  "egg_adjust": [
+    {
+      "label": "prise de masse : 3 œufs au déjeuner et au dîner, lipides de l'IA à + 50 % ; œufs fixes : lipides + 30 %, régénéré ; après : 2 œufs chacun, lipides + 11 %, glucides - 6 %",
+      "targets": { "kcal": 3221, "protein_g": 126, "carbs_g": 553, "fat_g": 56 },
+      "meals": [
+        { "type": "breakfast", "ingredients": [
+          { "name": "Flocons d'avoine", "quantity": 100, "unit": "g", "food_code": 32140 },
+          { "name": "Lait demi-écrémé", "quantity": 300, "unit": "ml", "food_code": 19041 },
+          { "name": "Banane", "quantity": 1, "unit": "piece", "food_code": 13005, "piece_g": 120 } ] },
+        { "type": "lunch", "ingredients": [
+          { "name": "Oeuf", "quantity": 3, "unit": "piece", "food_code": 22000, "piece_g": 60 },
+          { "name": "Pâtes crues", "quantity": 150, "unit": "g", "food_code": 9810 },
+          { "name": "Courgette", "quantity": 200, "unit": "g", "food_code": 20020 },
+          { "name": "Huile d'olive", "quantity": 10, "unit": "ml", "food_code": 17270 } ] },
+        { "type": "snack", "ingredients": [
+          { "name": "Pain de mie", "quantity": 75, "unit": "g", "food_code": 7200 },
+          { "name": "Confiture", "quantity": 30, "unit": "g", "food_code": 31006 } ] },
+        { "type": "dinner", "ingredients": [
+          { "name": "Oeuf", "quantity": 3, "unit": "piece", "food_code": 22000, "piece_g": 60 },
+          { "name": "Riz basmati cru", "quantity": 150, "unit": "g", "food_code": 9119 },
+          { "name": "Emmental", "quantity": 30, "unit": "g", "food_code": 12115 },
+          { "name": "Huile d'olive", "quantity": 10, "unit": "ml", "food_code": 17270 } ] },
+        { "type": "snack", "ingredients": [
+          { "name": "Fromage blanc 0 %", "quantity": 200, "unit": "g", "food_code": 19644 },
+          { "name": "Miel", "quantity": 20, "unit": "g", "food_code": 31008 } ] }
+      ],
+      "expected_eggs": [0, 2, 0, 2, 0],
+      "regenerate": false
+    },
+    {
+      "label": "sèche : 2 œufs au petit-déjeuner, lipides bas ; œufs fixes : kcal + 12 %, régénéré ; après : 3 œufs, kcal + 8,5 % (levier protéines : 2 œufs, kcal + 12 %, régénéré)",
+      "targets": { "kcal": 2200, "protein_g": 160, "carbs_g": 248, "fat_g": 64 },
+      "meals": [
+        { "type": "breakfast", "ingredients": [
+          { "name": "Oeuf", "quantity": 2, "unit": "piece", "food_code": 22000, "piece_g": 60 },
+          { "name": "Pain complet", "quantity": 80, "unit": "g", "food_code": 7110 } ] },
+        { "type": "lunch", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 180, "unit": "g", "food_code": 36017 },
+          { "name": "Pâtes crues", "quantity": 90, "unit": "g", "food_code": 9810 },
+          { "name": "Courgette", "quantity": 200, "unit": "g", "food_code": 20020 } ] },
+        { "type": "snack", "ingredients": [
+          { "name": "Fromage blanc 0 %", "quantity": 250, "unit": "g", "food_code": 19644 },
+          { "name": "Banane", "quantity": 1, "unit": "piece", "food_code": 13005, "piece_g": 120 } ] },
+        { "type": "dinner", "ingredients": [
+          { "name": "Blanc de poulet", "quantity": 180, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 70, "unit": "g", "food_code": 9119 },
+          { "name": "Courgette", "quantity": 200, "unit": "g", "food_code": 20020 } ] }
+      ],
+      "expected_eggs": [3, 0, 0, 0],
+      "regenerate": false
+    },
+    {
+      "label": "prise de masse, cas mesuré : 4 œufs au déjeuner et au dîner, poulet, fromage blanc deux fois ; œufs fixes : P + 25 %, G - 29 %, L + 52 %, régénéré ; après : 2 œufs chacun, P + 8 %, G - 15 %, L + 14 %",
+      "targets": { "kcal": 3221, "protein_g": 126, "carbs_g": 553, "fat_g": 56 },
+      "meals": [
+        { "type": "breakfast", "ingredients": [
+          { "name": "Flocons d'avoine", "quantity": 80, "unit": "g", "food_code": 32140 },
+          { "name": "Lait demi-écrémé", "quantity": 250, "unit": "ml", "food_code": 19041 },
+          { "name": "Fromage blanc 0 %", "quantity": 200, "unit": "g", "food_code": 19644 } ] },
+        { "type": "lunch", "ingredients": [
+          { "name": "Oeuf", "quantity": 4, "unit": "piece", "food_code": 22000, "piece_g": 60 },
+          { "name": "Blanc de poulet", "quantity": 120, "unit": "g", "food_code": 36017 },
+          { "name": "Riz basmati cru", "quantity": 120, "unit": "g", "food_code": 9119 },
+          { "name": "Emmental", "quantity": 30, "unit": "g", "food_code": 12115 },
+          { "name": "Huile d'olive", "quantity": 10, "unit": "ml", "food_code": 17270 } ] },
+        { "type": "snack", "ingredients": [
+          { "name": "Pain de mie", "quantity": 50, "unit": "g", "food_code": 7200 },
+          { "name": "Banane", "quantity": 1, "unit": "piece", "food_code": 13005, "piece_g": 120 } ] },
+        { "type": "dinner", "ingredients": [
+          { "name": "Oeuf", "quantity": 4, "unit": "piece", "food_code": 22000, "piece_g": 60 },
+          { "name": "Pâtes crues", "quantity": 120, "unit": "g", "food_code": 9810 },
+          { "name": "Emmental", "quantity": 30, "unit": "g", "food_code": 12115 },
+          { "name": "Huile d'olive", "quantity": 10, "unit": "ml", "food_code": 17270 } ] },
+        { "type": "snack", "ingredients": [
+          { "name": "Fromage blanc 0 %", "quantity": 150, "unit": "g", "food_code": 19644 },
+          { "name": "Miel", "quantity": 20, "unit": "g", "food_code": 31008 } ] }
+      ],
+      "expected_eggs": [0, 2, 0, 2, 0],
+      "dense_sources": ["Blanc de poulet", "Fromage blanc 0 %", "Oeuf"],
+      "regenerate": false
+    }
+  ],
+  "leftovers_by_line": [
+    {
+      "label": "deux riz, deux paires : chaque ligne de courses garde la sienne",
+      "days": [
+        { "day_offset": 0, "meals": [ { "type": "dinner", "time": "19:30", "rice_g": 70 } ] },
+        { "day_offset": 1, "meals": [ { "type": "lunch", "time": "12:30", "rice_g": 60 } ] },
+        { "day_offset": 2, "meals": [ { "type": "dinner", "time": "19:30", "rice_g": 60, "rice_code": 9102 } ] },
+        { "day_offset": 3, "meals": [ { "type": "lunch", "time": "12:30", "rice_g": 50, "rice_code": 9102 } ] }
+      ],
+      "lines": [
+        { "line_key": "riz blanc|g", "expected": [ { "cook": [0, 0], "reuse": [1, 0], "cook_g": 70, "reuse_g": 60 } ] },
+        { "line_key": "riz complet|g", "expected": [ { "cook": [2, 0], "reuse": [3, 0], "cook_g": 60, "reuse_g": 50 } ] },
+        { "line_key": "pain de mie|g", "expected": [] }
+      ]
+    }
+  ],
+  "session_rice": [
+    {
+      "label": "session à l'heure du premier repas lié du jour : riz cuit pour 24 h, le jour même au-delà",
+      "session": { "index": 0, "day_offset": 0 },
+      "days": [
+        { "day_offset": 0, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 0, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "19:30", "rice_g": 60, "prep_session_ref": 0 } ] },
+        { "day_offset": 1, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 50, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "20:00", "rice_g": 70, "prep_session_ref": 0 } ] },
+        { "day_offset": 2, "meals": [
+          { "type": "lunch", "time": "12:30", "rice_g": 60, "prep_session_ref": 0 },
+          { "type": "dinner", "time": "19:30", "rice_g": 80 } ] }
+      ],
+      "expected": { "cooked": [[0, 1], [1, 0]], "raw_g": 110, "same_day": [[1, 1], [2, 0]] }
+    },
+    {
+      "label": "aucun repas lié le jour de la session : heure habituelle du dîner",
+      "session": { "index": 1, "day_offset": 3 },
+      "days": [
+        { "day_offset": 4, "meals": [
+          { "type": "lunch", "time": null, "rice_g": 60, "prep_session_ref": 1 },
+          { "type": "dinner", "time": null, "rice_g": 60, "prep_session_ref": 1 } ] },
+        { "day_offset": 5, "meals": [ { "type": "lunch", "time": null, "rice_g": 40, "prep_session_ref": 1 } ] }
+      ],
+      "expected": { "cooked": [[4, 0], [4, 1]], "raw_g": 120, "same_day": [[5, 0]] }
+    },
+    {
+      "label": "session sans riz",
+      "session": { "index": 0, "day_offset": 0 },
+      "days": [ { "day_offset": 0, "meals": [ { "type": "dinner", "time": "19:30", "rice_g": 0, "prep_session_ref": 0 } ] } ],
+      "expected": null
+    }
+  ],
+  "rice_line": [
+    { "line_key": "riz blanc|g", "expected": true },
+    { "line_key": "riz complet|g", "expected": true },
+    { "line_key": "riz basmati|g", "expected": true },
+    { "line_key": "riz au lait|g", "expected": false },
+    { "line_key": "galettes riz|g", "expected": false },
+    { "line_key": "pain de mie|g", "expected": false }
   ]
 }

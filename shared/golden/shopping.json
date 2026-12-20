@@ -1075,10 +1075,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.81999999999999995,
+          "cost_eur" : 0.98999999999999999,
           "food_code" : 22000,
           "name" : "Œufs",
-          "quantity" : 100,
+          "quantity" : 120,
           "unit" : "g",
           "unit_price_eur" : 8.2200000000000006
         },
@@ -4181,7 +4181,7 @@
           "from_pantry" : 0,
           "key" : "oeuf|piece",
           "name" : "Œufs",
-          "total" : 7,
+          "total" : 8,
           "unit" : "piece"
         },
         {
@@ -5157,10 +5157,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.85999999999999999,
+          "cost_eur" : 0.98999999999999999,
           "food_code" : 22000,
           "name" : "oeuf",
-          "quantity" : 105,
+          "quantity" : 120,
           "unit" : "g",
           "unit_price_eur" : 8.2200000000000006
         },
@@ -5731,7 +5731,7 @@
           "from_pantry" : 0,
           "key" : "oeuf|piece",
           "name" : "Œufs",
-          "total" : 7,
+          "total" : 8,
           "unit" : "piece"
         },
         {
@@ -6532,8 +6532,8 @@
         {
           "bought" : 10,
           "cost" : 4.9299999999999997,
-          "leftover" : 3,
-          "leftover_value" : 1.4790000000000001,
+          "leftover" : 2,
+          "leftover_value" : 0.98599999999999999,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -6972,7 +6972,7 @@
             "food_code" : 22000,
             "name" : "Œufs",
             "piece_g" : 60,
-            "quantity" : 3,
+            "quantity" : 2,
             "unit" : "piece"
           }
         },
@@ -7034,7 +7034,7 @@
       ],
       "summary" : {
         "checkout" : 130.48000000000002,
-        "kept" : 22.674659999999999,
+        "kept" : 22.181660000000004,
         "wasted" : 16.164459999999998
       },
       "usable" : [
@@ -21801,7 +21801,7 @@
           "from_pantry" : 0,
           "key" : "oeuf|piece",
           "name" : "Œufs",
-          "total" : 9,
+          "total" : 10,
           "unit" : "piece"
         },
         {
@@ -22444,10 +22444,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.90000000000000002,
+          "cost_eur" : 0.98999999999999999,
           "food_code" : 22000,
           "name" : "oeuf",
-          "quantity" : 110,
+          "quantity" : 120,
           "unit" : "g",
           "unit_price_eur" : 8.2200000000000006
         },
@@ -23336,7 +23336,7 @@
           "from_pantry" : 0,
           "key" : "oeuf|piece",
           "name" : "Œufs",
-          "total" : 9,
+          "total" : 10,
           "unit" : "piece"
         },
         {
@@ -24139,8 +24139,8 @@
         {
           "bought" : 10,
           "cost" : 4.9299999999999997,
-          "leftover" : 1,
-          "leftover_value" : 0.49299999999999999,
+          "leftover" : 0,
+          "leftover_value" : 0,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -24558,18 +24558,6 @@
           "ingredient" : {
             "aisle" : "epicerie",
             "cost_eur" : 0,
-            "food_code" : 22000,
-            "name" : "Œufs",
-            "piece_g" : 60,
-            "quantity" : 1,
-            "unit" : "piece"
-          }
-        },
-        {
-          "bought_day" : 100,
-          "ingredient" : {
-            "aisle" : "epicerie",
-            "cost_eur" : 0,
             "food_code" : 31016,
             "name" : "Sucre",
             "quantity" : 160,
@@ -24590,21 +24578,19 @@
       ],
       "summary" : {
         "checkout" : 148.63999999999993,
-        "kept" : 9.5993499999999994,
+        "kept" : 9.1063499999999991,
         "wasted" : 17.667729999999999
       },
       "usable" : [
         [
           "Beurre",
           "Café",
-          "Œufs",
           "Sucre",
           "Mélange de légumes surgelés"
         ],
         [
           "Beurre",
           "Café",
-          "Œufs",
           "Sucre",
           "Mélange de légumes surgelés"
         ],
@@ -32277,11 +32263,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0.29999999999999999,
+          "cost_eur" : 0.27000000000000002,
           "from_pantry" : 0,
           "key" : "rouget-barbet de roche vapeur|g",
           "name" : "Rouget-barbet de roche vapeur",
-          "total" : 20,
+          "total" : 18,
           "unit" : "g"
         },
         {
@@ -32587,7 +32573,7 @@
           "from_pantry" : 0,
           "key" : "noix|g",
           "name" : "Noix",
-          "total" : 110,
+          "total" : 100,
           "unit" : "g"
         },
         {
@@ -33355,10 +33341,10 @@
         },
         {
           "aisle" : "epicerie",
-          "cost_eur" : 0.66000000000000003,
+          "cost_eur" : 0.98999999999999999,
           "food_code" : 22000,
           "name" : "Œufs",
-          "quantity" : 80,
+          "quantity" : 120,
           "unit" : "g",
           "unit_price_eur" : 8.2200000000000006
         },
@@ -33435,19 +33421,19 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 1.6399999999999999,
+          "cost_eur" : 1.49,
           "food_code" : 10003,
           "name" : "Coquille Saint-Jacques  noix et corail",
-          "quantity" : 110,
+          "quantity" : 100,
           "unit" : "g",
           "unit_price_eur" : 14.94
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0.29999999999999999,
+          "cost_eur" : 0.27000000000000002,
           "food_code" : 26110,
           "name" : "Rouget-barbet de roche  vapeur",
-          "quantity" : 20,
+          "quantity" : 18,
           "unit" : "g",
           "unit_price_eur" : 14.94
         },
@@ -33935,11 +33921,11 @@
         },
         {
           "aisle" : "viande_poisson",
-          "cost_eur" : 0.29999999999999999,
+          "cost_eur" : 0.27000000000000002,
           "from_pantry" : 0,
           "key" : "rouget-barbet de roche vapeur|g",
           "name" : "Rouget-barbet de roche vapeur",
-          "total" : 20,
+          "total" : 18,
           "unit" : "g"
         },
         {
@@ -34245,7 +34231,7 @@
           "from_pantry" : 0,
           "key" : "noix|g",
           "name" : "Noix",
-          "total" : 110,
+          "total" : 100,
           "unit" : "g"
         },
         {
@@ -34707,7 +34693,7 @@
           "perishable" : true
         },
         {
-          "bought" : 20,
+          "bought" : 18,
           "cost" : null,
           "leftover" : 0,
           "leftover_value" : 0,
@@ -35125,8 +35111,8 @@
         {
           "bought" : 200,
           "cost" : 1.5580000000000001,
-          "leftover" : 90,
-          "leftover_value" : 0.70110000000000006,
+          "leftover" : 100,
+          "leftover_value" : 0.77900000000000003,
           "loose_pieces" : null,
           "packs" : [
             [
@@ -35525,7 +35511,7 @@
             "cost_eur" : 0,
             "food_code" : 15005,
             "name" : "Noix",
-            "quantity" : 90,
+            "quantity" : 100,
             "unit" : "g"
           }
         },
@@ -35564,8 +35550,8 @@
         }
       ],
       "summary" : {
-        "checkout" : 142.32999999999998,
-        "kept" : 12.270200000000003,
+        "checkout" : 142.29999999999998,
+        "kept" : 12.348100000000002,
         "wasted" : 19.033810000000003
       },
       "usable" : [

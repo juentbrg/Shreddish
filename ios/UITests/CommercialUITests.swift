@@ -232,10 +232,49 @@ extension OnboardingUITests {
         XCTAssertTrue(app.descendants(matching: .any)["prepSteps"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["prepIngredients"].exists)
         Self.saveScreenshot(app, name: "batch-session")
+        // Spec 033, FR-3313 : riz des repas liés, cuit pendant la session pour 24 h, le jour même au-delà.
+        let rice = element(app, "sessionRice", containing: "cuis-le le jour même")
+        reveal(rice, in: app)
+        XCTAssertTrue(rice.waitForExistence(timeout: 5))
         app.swipeUp()
         Self.saveScreenshot(app, name: "batch-session-2")
         app.swipeUp()
         Self.saveScreenshot(app, name: "batch-session-3")
+    }
+
+    /// Élément d'identifiant donné dont le texte contient `text` (une étiquette et son icône portent le même identifiant).
+    func element(_ app: XCUIApplication, _ identifier: String, containing text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", identifier, text)).firstMatch
+    }
+
+    /// Spec 033 : riz cuit une fois pour deux repas qui se suivent (fiche du repas, liste de courses), pain de mie entamé
+    /// avec l'astuce de congélation.
+    func testRiceLeftoversAndBreadFreezeTip() {
+        let app = launch()
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        let day = app.buttons["day-0"]
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        day.tap()
+        // Petit-déjeuner et déjeuner du jour 0 au riz : le premier cuit pour les deux (FR-3307).
+        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        meal.tap()
+        let note = element(app, "riceLeftover", containing: "Restes prévus")
+        reveal(note, in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "rice-leftover")
+        app.tab("Courses").tap()
+        // Liste de courses : paire de repas sur la ligne du riz (FR-3312), astuce sur le pain de mie entamé (FR-3308).
+        let shopping = element(app, "riceLeftoverShopping", containing: "cru en une fois")
+        reveal(shopping, in: app)
+        XCTAssertTrue(shopping.waitForExistence(timeout: 5))
+        let tip = element(app, "breadFreezeTip", containing: "grille-pain")
+        reveal(tip, in: app)
+        XCTAssertTrue(tip.waitForExistence(timeout: 5))
+        Self.saveScreenshot(app, name: "shopping-rice-bread")
     }
 
     /// Spec 017, FR-1718 : ticket réel saisi dans les courses, comparé à l'estimation, partageable.

@@ -1,11 +1,13 @@
 //! API Shreddish : installations anonymes, quota IA, droits d'accès (spec 022), proxy OpenAI (spec 023).
 
 pub mod admin;
+pub mod ai_guard;
 pub mod auth;
 pub mod config;
 pub mod entities;
 pub mod entitlement;
 pub mod error;
+pub mod google_oidc;
 pub mod google_play;
 pub mod invites;
 pub mod migration;
@@ -40,10 +42,14 @@ pub struct AppState {
     pub tickets: TicketPolicy,
     /// Absent : service IA coupé (spec 023 FR-2308).
     pub ai: Option<AiClient>,
+    /// Garde-fous de l'IA : plafonds de coût, signalements (spec 032 S-14).
+    pub ai_guard: Arc<ai_guard::AiGuard>,
     pub verifier: Arc<dyn Verifier>,
     /// Abonnements Google Play (spec 030).
     pub play: Arc<dyn google_play::PlayVerifier>,
-    /// Secret attendu dans l'adresse des notifications Google Play (`?token=`) ; absent : route refusée.
+    /// Jeton OIDC signé par Google attendu sur les notifications Google Play (spec 032 S-21).
+    pub play_push_oidc: Option<Arc<google_oidc::PushOidc>>,
+    /// Secret de l'adresse des notifications Google Play (`?token=`), repli. Sans OIDC ni secret : route refusée.
     pub play_push_token: Option<String>,
     /// Nom du paquet Android attendu dans les notifications ; absent : non vérifié (dev).
     pub play_package: Option<String>,

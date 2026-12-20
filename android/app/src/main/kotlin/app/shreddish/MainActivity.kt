@@ -397,7 +397,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     dismissCalibration = model::dismissCalibration,
                 ),
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
-                journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") }))
+                journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") },
+                    skipRemaining = model::skipRemaining, restorePlanned = model::restorePlanned))
           }
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
@@ -877,7 +878,7 @@ private fun Tabs(
                         if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
                     },
                 ) } ?: TabLoading()
-                Tab.JOURNAL -> plans?.let { JournalScreen(it, today, journal) } ?: TabLoading()
+                Tab.JOURNAL -> allPlans?.let { JournalScreen(it, today, journal) } ?: TabLoading()
                 Tab.SHOPPING -> {
                     val level by model.prices.level.collectAsState()
                     val plans = plans

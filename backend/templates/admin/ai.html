@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}
+{% import "admin/icons.html" as icons %}
+{% block title %}IA{% endblock %}
+{% block content %}
+<header class="page-hero"><div class="tile">{% call icons::icon("alert") %}</div><div><p class="eyebrow">Garde-fous</p><h1>IA</h1><p class="sub">Coût estimé du jour (UTC) par installation et installations signalées pour abus : refus répétés (limite de débit IA, plafond de coût). Une installation signalée n'a plus d'IA jusqu'à la fin du signalement.</p></div></header>
+<div id="ai">{{ table|safe }}</div>
+{% endblock %}

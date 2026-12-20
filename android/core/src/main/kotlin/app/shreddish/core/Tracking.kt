@@ -145,13 +145,9 @@ data class MonthlyReport(
          * planning actif, sinon du plus récent (portage de `MonthlyReport.trackedMeals`).
          */
         fun trackedMeals(days: List<PlannedDayMeals>, today: LocalDate): List<Pair<LocalDate, MealStatus>> {
-            val kept = LinkedHashMap<LocalDate, PlannedDayMeals>()
-            val rank = compareBy<PlannedDayMeals>({ it.isCurrent }, { it.createdAtMillis })
-            for (day in days.filter { !it.day.isAfter(today) }) {
-                val other = kept[day.day]
-                if (other == null || rank.compare(day, other) > 0) kept[day.day] = day
-            }
-            return kept.values.sortedBy { it.day }.flatMap { d -> d.statuses.map { d.day to it } }
+            // Même exemplaire du jour que le journal (`JournalWindow`) : une coche après coup compte ici.
+            return JournalWindow.onePerDay(days.filter { !it.day.isAfter(today) }, { it.day }, { it.isCurrent }, { it.createdAtMillis })
+                .flatMap { d -> d.statuses.map { d.day to it } }
         }
 
         /** Écart vertical d'au moins 1 kg : une variation de 200 g ne paraît pas spectaculaire. */

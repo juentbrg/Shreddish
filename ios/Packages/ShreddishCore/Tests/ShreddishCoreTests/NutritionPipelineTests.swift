@@ -89,7 +89,9 @@ struct NutritionPipelineTests {
         let after = Totals.planned(adjusted)
         #expect(abs(after.proteinG - referenceTargets.proteinG) < abs(before.proteinG - referenceTargets.proteinG))
         #expect(abs(after.carbsG - referenceTargets.carbsG) < abs(before.carbsG - referenceTargets.carbsG))
-        #expect(adjusted[0].ingredients[0].quantity == 2, "pièces fixes")
+        // Œufs à l'œuf près, un au moins (spec 033, FR-3311) : pièces entières, jamais fractionnées.
+        let eggs = adjusted[0].ingredients[0].quantity
+        #expect(eggs >= 1 && eggs <= (2 * PortionAdjuster.factorRange.upperBound).rounded() && eggs == eggs.rounded(), "œufs entiers")
         #expect(adjusted.flatMap(\.ingredients).allSatisfy { $0.quantity.truncatingRemainder(dividingBy: 1) == 0 })
     }
 

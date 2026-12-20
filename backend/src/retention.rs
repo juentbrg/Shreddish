@@ -76,12 +76,16 @@ pub async fn purge(db: &DatabaseConnection) -> Result<Purged, DbErr> {
     )
     .await?
     .rows_affected();
-    let usage = run(
-        "DELETE FROM ai_usage WHERE day < current_date - $1::integer",
-        vec![USAGE_DAYS.into()],
-    )
-    .await?
-    .rows_affected();
+    let mut usage = 0;
+    // Compteurs par installation, par abonnement (spec 032 S-14) et tokens consommés.
+    for table in ["ai_usage", "ai_subscription_usage", "ai_spend"] {
+        usage += run(
+            &format!("DELETE FROM {table} WHERE day < current_date - $1::integer"),
+            vec![USAGE_DAYS.into()],
+        )
+        .await?
+        .rows_affected();
+    }
     let tickets = run(
         "DELETE FROM ai_tickets WHERE expires_at < now() - interval '1 day'",
         vec![],

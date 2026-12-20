@@ -148,7 +148,7 @@ async fn quota_resets_next_utc_day() {
             &db,
             id,
             Kind::Week,
-            &LIMITS,
+            &LIMITS, &SUBSCRIPTION_LIMITS,
             &TicketPolicy::default(),
             today,
         )
@@ -160,7 +160,7 @@ async fn quota_resets_next_utc_day() {
             &db,
             id,
             Kind::Week,
-            &LIMITS,
+            &LIMITS, &SUBSCRIPTION_LIMITS,
             &TicketPolicy::default(),
             today
         )
@@ -173,7 +173,7 @@ async fn quota_resets_next_utc_day() {
             &db,
             id,
             Kind::Week,
-            &LIMITS,
+            &LIMITS, &SUBSCRIPTION_LIMITS,
             &TicketPolicy::default(),
             tomorrow
         )
@@ -199,7 +199,7 @@ async fn concurrent_consumes_never_exceed_limit() {
                 &db,
                 id,
                 Kind::Recipe,
-                &LIMITS,
+                &LIMITS, &SUBSCRIPTION_LIMITS,
                 &TicketPolicy::default(),
                 now,
             )
@@ -236,7 +236,7 @@ async fn install_without_proof_gets_no_action_even_concurrently() {
     let results = join_all((0..20).map(|_| {
         let db = db.clone();
         tokio::spawn(async move {
-            quota::consume(&db, id, Kind::Meal, &LIMITS, &TicketPolicy::default(), now).await
+            quota::consume(&db, id, Kind::Meal, &LIMITS, &SUBSCRIPTION_LIMITS, &TicketPolicy::default(), now).await
         })
     }))
     .await;
@@ -277,7 +277,7 @@ async fn seven_day_trial_proof_grants_quota_until_expiry() {
 
     let now = Utc::now();
     assert!(
-        quota::consume(&db, id, Kind::Week, &LIMITS, &TicketPolicy::default(), now)
+        quota::consume(&db, id, Kind::Week, &LIMITS, &SUBSCRIPTION_LIMITS, &TicketPolicy::default(), now)
             .await
             .is_ok()
     );
@@ -287,7 +287,7 @@ async fn seven_day_trial_proof_grants_quota_until_expiry() {
             &db,
             id,
             Kind::Week,
-            &LIMITS,
+            &LIMITS, &SUBSCRIPTION_LIMITS,
             &TicketPolicy::default(),
             in_eight_days
         )

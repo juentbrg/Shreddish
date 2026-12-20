@@ -65,7 +65,24 @@ async fn erases_the_install_and_keeps_the_subscription_unlinked() {
     )
     .await;
 
+    common::exec(
+        &db,
+        "INSERT INTO ai_spend (scope, key, day, calls) VALUES ('install', $1::uuid::text, current_date, 1)",
+        install,
+    )
+    .await;
+
     assert_eq!(erase(&app, Some(&token)).await, StatusCode::NO_CONTENT);
+    // Tokens consommés par l'installation effacés avec elle.
+    assert_eq!(
+        count(
+            &db,
+            "SELECT count(*) FROM ai_spend WHERE scope = 'install' AND key = $1",
+            install.to_string()
+        )
+        .await,
+        0
+    );
 
     for table in [
         "installs WHERE id",

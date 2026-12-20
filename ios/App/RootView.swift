@@ -19,6 +19,12 @@ struct RootView: View {
         } else {
             tabs
                 .task {
+                    #if DEBUG
+                    // UI tests du journal après coup : semaine finie hier déjà en base (2026-12-20).
+                    if model.isUITest, ProcessInfo.processInfo.arguments.contains("-uitest-past-week"), let profile {
+                        UITestAITransport.seedPastWeek(profile: profile, model: model, in: context)
+                    }
+                    #endif
                     Self.cleanUpStoredData(in: context, today: model.today)
                     Prices.shared.refresh(in: context)
                     // Une fois : recettes écrites avant l'ajustement des portions, réécrites aux bonnes quantités.

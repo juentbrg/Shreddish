@@ -3,6 +3,8 @@ package app.shreddish.core
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
@@ -86,28 +88,69 @@ class StarchCasesTest {
         }
     }
 
+    /** Jours du fichier partagé : repas avec `rice_g` g de riz cru (`rice_code`, riz basmati par défaut), heure, session. */
+    private fun riceDays(item: JsonObject) = item["days"]!!.jsonArray.map { d ->
+        val day = d.jsonObject
+        DayPlanDTO(day.i("day_offset")!!, day["meals"]!!.jsonArray.map { m ->
+            val o = m.jsonObject
+            val rice = o.d("rice_g")!!
+            meal(
+                type(o["type"]), if (rice > 0) listOf(IngredientDTO("Riz cru", rice, "g", Aisle.EPICERIE, foodCode = o.i("rice_code") ?: 9119)) else emptyList(),
+                o.s("time"), o.i("prep_session_ref"),
+            )
+        })
+    }
+
+    private fun pairs(found: List<RigidStarch.RiceLeftover>) = found.map { listOf(it.cookDay, it.cookIndex, it.reuseDay, it.reuseIndex, it.cookRawG, it.reuseRawG) }
+
+    private fun expectedPairs(e: JsonElement) = e.jsonArray.map {
+        val o = it.jsonObject
+        val cook = o["cook"]!!.jsonArray.map { v -> v.jsonPrimitive.int }
+        val reuse = o["reuse"]!!.jsonArray.map { v -> v.jsonPrimitive.int }
+        listOf(cook[0], cook[1], reuse[0], reuse[1], o.d("cook_g")!!, o.d("reuse_g")!!)
+    }
+
     @Test
     fun leftovers() {
         for (item in file["leftovers"]!!.jsonArray.map { it.jsonObject }) {
-            val days = item["days"]!!.jsonArray.map { d ->
-                val day = d.jsonObject
-                DayPlanDTO(day.i("day_offset")!!, day["meals"]!!.jsonArray.map { m ->
-                    val o = m.jsonObject
-                    val rice = o.d("rice_g")!!
-                    meal(
-                        type(o["type"]), if (rice > 0) listOf(IngredientDTO("Riz basmati cru", rice, "g", Aisle.EPICERIE, foodCode = 9119)) else emptyList(),
-                        o.s("time"), o.i("prep_session_ref"),
-                    )
-                })
+            assertEquals(expectedPairs(item["expected"]!!), pairs(RigidStarch.leftovers(riceDays(item))), item.s("label"))
+        }
+    }
+
+    /** Liste de courses (FR-3312) : paires d'une ligne de riz. */
+    @Test
+    fun leftoversByLine() {
+        for (item in file["leftovers_by_line"]!!.jsonArray.map { it.jsonObject }) {
+            val days = riceDays(item)
+            for (line in item["lines"]!!.jsonArray.map { it.jsonObject }) {
+                val key = line.s("line_key")!!
+                assertEquals(expectedPairs(line["expected"]!!), pairs(RigidStarch.leftovers(key, days)), "${item.s("label")} $key")
             }
-            val found = RigidStarch.leftovers(days).map { listOf(it.cookDay, it.cookIndex, it.reuseDay, it.reuseIndex, it.cookRawG, it.reuseRawG) }
-            val expected = item["expected"]!!.jsonArray.map {
-                val o = it.jsonObject
-                val cook = o["cook"]!!.jsonArray.map { v -> v.jsonPrimitive.int }
-                val reuse = o["reuse"]!!.jsonArray.map { v -> v.jsonPrimitive.int }
-                listOf(cook[0], cook[1], reuse[0], reuse[1], o.d("cook_g")!!, o.d("reuse_g")!!)
+        }
+    }
+
+    @Test
+    fun riceLines() {
+        val failures = file["rice_line"]!!.jsonArray.map { it.jsonObject }
+            .filter { RigidStarch.isRiceLine(it.s("line_key")!!) != it["expected"]!!.jsonPrimitive.boolean }
+        assertEquals(emptyList(), failures)
+    }
+
+    /** Session de batch cooking (FR-3313) : riz cuit pendant la session pour 24 h, le jour même au-delà. */
+    @Test
+    fun sessionRice() {
+        for (item in file["session_rice"]!!.jsonArray.map { it.jsonObject }) {
+            val session = item["session"]!!.jsonObject
+            val found = RigidStarch.sessionRice(riceDays(item), PrepSessionDTO(session.i("index")!!, session.i("day_offset")!!, "Session", 60, emptyList()))
+            val expected = item["expected"]?.takeIf { it !is JsonNull }?.jsonObject
+            if (expected == null) {
+                assertEquals(null, found, item.s("label"))
+                continue
             }
-            assertEquals(expected, found, item.s("label"))
+            fun slots(e: JsonElement) = e.jsonArray.map { s -> s.jsonArray.map { it.jsonPrimitive.int } }
+            assertEquals(slots(expected["cooked"]!!), found!!.cooked.map { listOf(it.day, it.index) }, item.s("label"))
+            assertEquals(expected.d("raw_g"), found.rawG, item.s("label"))
+            assertEquals(slots(expected["same_day"]!!), found.sameDay.map { listOf(it.day, it.index) }, item.s("label"))
         }
     }
 
@@ -120,6 +163,59 @@ class StarchCasesTest {
             }
             val tip = RigidStarch.freezeTip(item.s("line_key")!!, item.d("leftover")!!, item.i("keeps_days")!!, days)
             assertEquals(item.s("expected"), tip?.raw, item.s("label"))
+        }
+    }
+
+    @Test
+    fun eggClassification() {
+        val failures = file["egg_classification"]!!.jsonArray.map { it.jsonObject }
+            .filter { WholeEgg.isWholeEgg(ingredient(it)) != it["expected"]!!.jsonPrimitive.boolean }
+        assertEquals(emptyList(), failures)
+    }
+
+    @Test
+    fun eggPlacedQuantities() {
+        for (item in file["egg_placed"]!!.jsonArray.map { it.jsonObject }) {
+            val result = WholeEgg.placed(ingredient(item["ingredient"]!!.jsonObject), item.d("factor")!!)
+            val expected = item["expected"]!!.jsonObject
+            assertEquals(expected.d("quantity"), result.quantity, item.s("label"))
+            assertEquals(expected.s("unit"), result.unit, item.s("label"))
+        }
+    }
+
+    /** Œufs à l'œuf près (un au moins, au plus 1,6 fois l'IA), macros exactes, jour dans les cibles (FR-3311). */
+    @Test
+    fun eggAdjust() {
+        for (item in file["egg_adjust"]!!.jsonArray.map { it.jsonObject }) {
+            val label = item.s("label")
+            val t = item["targets"]!!.jsonObject
+            val targets = MacroTotals(t.d("kcal")!!, t.d("protein_g")!!, t.d("carbs_g")!!, t.d("fat_g")!!)
+            val meals = item["meals"]!!.jsonArray.map { m ->
+                val o = m.jsonObject
+                resolver.resolve(meal(type(o["type"]), o["ingredients"]!!.jsonArray.map { ingredient(it.jsonObject) }), keepCodes = true).first
+            }
+            val adjusted = PortionAdjuster.adjust(meals, targets, resolver)
+            val eggs = adjusted.map { m -> m.ingredients.mapNotNull { WholeEgg.count(it) }.fold(0.0, Double::plus) }
+            assertEquals(item["expected_eggs"]!!.jsonArray.map { it.jsonPrimitive.double }, eggs, label)
+            for ((before, after) in meals.zip(adjusted)) {
+                for ((old, new) in before.ingredients.zip(after.ingredients)) {
+                    val count = WholeEgg.count(new)
+                    val previous = WholeEgg.count(old)
+                    if (count == null || previous == null) {
+                        // Autres pièces (banane) : toujours fixes.
+                        if (old.measureUnit == MeasureUnit.PIECE) assertEquals(old.quantity, new.quantity, "$label ${old.name}")
+                        continue
+                    }
+                    assertTrue(count >= 1 && count == count.roundedSwift() && count <= (previous * 1.6).roundedSwift(), label)
+                }
+                val sum = after.ingredients.fold(MacroTotals.ZERO) { acc, i -> acc + (resolver.macrosPerGram(i) ?: MacroTotals.ZERO) * (i.grams ?: 0.0) }.rounded
+                assertEquals(sum, after.macros, label)
+            }
+            assertEquals(item["regenerate"]!!.jsonPrimitive.boolean, Totals.needsRegeneration(Totals.planned(adjusted), targets), label)
+            // Retour chiffré des protéines : œuf entier compté comme source dense.
+            item["dense_sources"]?.jsonArray?.let { dense ->
+                assertEquals(dense.map { it.jsonPrimitive.content }, ProteinLoad.of(meals, resolver).dense.map { it.name }.sorted(), label)
+            }
         }
     }
 

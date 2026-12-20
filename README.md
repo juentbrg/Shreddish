@@ -76,8 +76,15 @@ aux clés que l'app envoie, `backend/prompts/input_keys.json`).
 Prompts ou entrées modifiés dans l'app : `SHREDDISH_WRITE_PROMPTS=1 swift test --package-path
 ios/Packages/ShreddishCore --filter PromptExport` recopie consignes, entrées types et clés admises dans
 `backend/`. Nouvelle clé envoyée à l'IA : serveur déployé avant l'app, sinon requêtes refusées.
-Réglages dans `.env` (`QUOTA_*`, `TICKET_*`, `OPENAI_*`) ; `ENTITLEMENT_VERIFIER=dev` refusé si
+Réglages dans `.env` (`QUOTA_*`, `TICKET_*`, `OPENAI_*`, `AI_*`, `RATE_*`) ; `ENTITLEMENT_VERIFIER=dev` refusé si
 `APP_ENV=production`. Tests : OpenAI simulé, aucun appel facturé.
+Garde-fous contre une app modifiée (spec 032 S-14, valeurs par défaut = production) : quota par installation
+(semaine 3, jour 10, repas 20, recette 120 par jour) et par abonnement toutes installations confondues (2×) ;
+tickets (semaine 40 appels, jour 10, repas 4, recette 1) ; débit du proxy par installation (120 / min, 300 / h,
+429 + `Retry-After`) ; coût estimé à partir des tokens réels (`usage` d'OpenAI, flux compris), plafond 0,30 $ par
+jour et par abonnement (`quota_exceeded`), coupe-circuit 20 $ par jour pour le serveur (503, « ALERTE IA » dans
+les journaux) ; installation signalée après 5 minutes de refus en une heure, IA coupée 24 h. Back-office
+`/admin/ai` : coût du jour par installation, installations signalées, levée du signalement.
 
 ## Clé API OpenAI
 

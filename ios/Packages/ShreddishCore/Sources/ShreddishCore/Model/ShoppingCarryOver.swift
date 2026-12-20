@@ -116,10 +116,22 @@ extension PlanStore {
             let before = carried(into: index + 1)
             // Stock consommé par tous ses repas, recalculé avec ce stock entrant : les articles enregistrés ne gardent pas
             // la part prise dans le stock.
+            // Repas sautés exclus : ce qu'ils devaient prendre aux achats reste en stock (2026-12-20).
             let consumed = shoppingLines(for: source, in: context, allMeals: true, carried: before.map(\.ingredient))
+            // Article coché sous une ancienne clé (spec 020) : rattaché à sa clé actuelle, comparé aux repas.
+            let keys = Set(consumed.map(\.key))
+            let bought = source.shoppingItems.filter(\.isChecked).map { item in
+                var line = item.line
+                if !keys.contains(line.key),
+                   let current = ShoppingListBuilder.currentKey(of: item.name, unit: item.unit, aisle: item.aisle) {
+                    line.key = current
+                }
+                return line
+            }
             let after = ShoppingListBuilder.stockAfter(
-                lines: consumed, bought: source.shoppingItems.filter(\.isChecked).map(\.line),
-                carried: before, declared: source.pantry, boughtDay: source.startDay.julianDayNumber, accepted: accepted
+                lines: consumed, bought: bought,
+                carried: before, declared: source.pantry, boughtDay: source.startDay.julianDayNumber,
+                skipped: skippedLines(for: source, in: context), accepted: accepted
             )
             let present = ManualStock.withoutRemoved(after + (manual[index] ?? []), removals: removals, accepted: accepted)
             return ShoppingListBuilder.usable(present, through: last, accepted: accepted)
@@ -134,6 +146,17 @@ extension PlanStore {
                     ingredient: item.ingredient, lastDay: LocalDay(julianDayNumber: item.boughtDay + keeps), manualID: item.manualID
                 )
             }
+    }
+
+    /// Courses des repas sautés d'un planning, sans stock : part des achats qu'ils devaient prendre (2026-12-20).
+    static func skippedLines(for plan: WeeklyPlan, in context: ModelContext) -> [ShoppingLine] {
+        let meals = plan.days.flatMap(\.meals).filter { $0.status == .skipped }
+        guard !meals.isEmpty else { return [] }
+        let owned = (try? context.fetch(FetchDescriptor<Preferences>()))?.first?.supplementList ?? []
+        return ShoppingListBuilder.build(
+            from: Household.scaled(meals.flatMap(\.ingredients), portions: Household.portions(in: context)), owned: owned,
+            pantry: [], accepted: PlanHacks.accepted(planId: plan.id)
+        )
     }
 
     /// Courses du planning suivant recalculées après une coche (reste déjà acheté), coches conservées.

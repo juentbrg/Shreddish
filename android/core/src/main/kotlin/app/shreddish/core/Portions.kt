@@ -89,8 +89,8 @@ object Totals {
 
 /**
  * Portions ajustées pour atteindre les cibles (portage de `PortionAdjuster.swift`). Féculents rigides (`RigidStarch`,
- * spec 033) et compléments à macros (spec 007, FR-606 : par demi-dose) posés d'abord à leur quantité pratique, puis
- * fixes.
+ * spec 033), compléments à macros (spec 007, FR-606 : par demi-dose) et œufs entiers (`WholeEgg`, spec 033, FR-3311 : à
+ * l'œuf près) posés d'abord à leur quantité pratique, puis fixes.
  */
 object PortionAdjuster {
     val FACTOR = 0.6..1.6
@@ -102,6 +102,8 @@ object PortionAdjuster {
     private val LEAN_PROTEIN_GROUPS = setOf(4, 5)
     /** Poids des protéines au-dessus de la cible (6 en dessous) : un excès gêne moins qu'un manque (spec 033). */
     private const val PROTEIN_OVER_WEIGHT = 3.0
+    /** Levier qui porte les œufs entiers (FR-3311) ; facteur borné à `FACTOR` avant l'arrondi à l'œuf. */
+    private val EGG_LEVER = Lever.FAT
     private const val MAX_OIL_PER_MEAL_ML = 20.0
     private const val FAT_GAP_TOLERANCE = 5.0
 
@@ -122,25 +124,30 @@ object PortionAdjuster {
     private fun scale(input: List<MealDTO>, targets: MacroTotals, resolver: NutritionResolver): List<MealDTO> {
         var meals = input
         val first = split(meals, resolver)
-        if (first.rigid.kcal > 0 || first.dosed.kcal > 0) {
+        if (first.rigid.kcal > 0 || first.dosed.kcal > 0 || first.eggs.kcal > 0) {
             val levers = first.levers.toMutableList()
             levers[Lever.CARBS.ordinal] = levers[Lever.CARBS.ordinal] + first.rigid
             levers[Lever.PROTEIN.ordinal] = levers[Lever.PROTEIN.ordinal] + first.dosed
+            levers[EGG_LEVER.ordinal] = levers[EGG_LEVER.ordinal] + first.eggs
             val factors = solve(first.fixed, levers, targets)
-            meals = meals.map { placeDoses(factors[Lever.PROTEIN.ordinal], placeRigid(factors[Lever.CARBS.ordinal], it, resolver), resolver) }
+            val eggFactor = factors[EGG_LEVER.ordinal].coerceIn(FACTOR.start, FACTOR.endInclusive)
+            meals = meals.map {
+                placeEggs(eggFactor, placeDoses(factors[Lever.PROTEIN.ordinal], placeRigid(factors[Lever.CARBS.ordinal], it, resolver), resolver), resolver)
+            }
         }
         val second = split(meals, resolver)
-        val factors = solve(second.fixed + second.rigid + second.dosed, second.levers, targets)
+        val factors = solve(second.fixed + second.rigid + second.dosed + second.eggs, second.levers, targets)
         if (factors.none { abs(it - 1) > 0.02 }) return meals
         return meals.map { apply(factors, it, resolver) }
     }
 
-    private class Split(val fixed: MacroTotals, val levers: List<MacroTotals>, val rigid: MacroTotals, val dosed: MacroTotals)
+    private class Split(val fixed: MacroTotals, val levers: List<MacroTotals>, val rigid: MacroTotals, val dosed: MacroTotals, val eggs: MacroTotals)
 
     private fun split(meals: List<MealDTO>, resolver: NutritionResolver): Split {
         var fixed = MacroTotals.ZERO
         var rigid = MacroTotals.ZERO
         var dosed = MacroTotals.ZERO
+        var eggs = MacroTotals.ZERO
         val levers = MutableList(Lever.entries.size) { MacroTotals.ZERO }
         for (meal in meals) {
             val parts = parts(meal, resolver)
@@ -149,12 +156,13 @@ object PortionAdjuster {
                 when {
                     part.rigid -> rigid += part.macros
                     part.dosed -> dosed += part.macros
+                    part.egg -> eggs += part.macros
                     part.lever != null -> levers[part.lever.ordinal] = levers[part.lever.ordinal] + part.macros
                     else -> fixed += part.macros
                 }
             }
         }
-        return Split(fixed, levers, rigid, dosed)
+        return Split(fixed, levers, rigid, dosed, eggs)
     }
 
     /** Rigide posé par le solveur : riz et pain en g (pièces déjà ramenées en g par `RigidStarch.snap`). */
@@ -187,6 +195,19 @@ object PortionAdjuster {
             ingredient
         }
         return meal.copy(ingredients = ingredients).withMacros(total.rounded)
+    }
+
+    /** Œufs entiers multipliés par `factor`, à l'œuf entier le plus proche (un au moins) ; macros et coût recalculés (FR-3311). */
+    private fun placeEggs(factor: Double, meal: MealDTO, resolver: NutritionResolver): MealDTO {
+        if (parts(meal, resolver) == null || meal.ingredients.none { WholeEgg.isWholeEgg(it) }) return meal
+        var total = MacroTotals.ZERO
+        val ingredients = meal.ingredients.map { original ->
+            val ingredient = WholeEgg.placed(original, factor)
+            total += (resolver.macrosPerGram(ingredient) ?: MacroTotals.ZERO) * (ingredient.grams ?: 0.0)
+            ingredient
+        }
+        return meal.copy(ingredients = ingredients).withMacros(total.rounded)
+            .copy(costEur = BudgetMath.cents(ingredients.fold(0.0) { acc, i -> acc + i.costEur }))
     }
 
     /** Taille de dose d'un complément à macros posé par demi-dose ; null pour tout autre ingrédient. */
@@ -224,10 +245,10 @@ object PortionAdjuster {
         return result
     }
 
-    /** Élastique : ni pièce, ni complément, ni fruit ou légume par moitié, ni féculent rigide. */
+    /** Élastique : ni pièce, ni complément, ni fruit ou légume par moitié, ni féculent rigide, ni œuf entier. */
     internal fun adjustable(ingredient: IngredientDTO, resolver: NutritionResolver) =
         ingredient.measureUnit != MeasureUnit.PIECE && resolver.supplement(ingredient.name) == null && !WholeProduce.isWhole(ingredient) &&
-            !RigidStarch.isRigid(ingredient)
+            !RigidStarch.isRigid(ingredient) && !WholeEgg.isWholeEgg(ingredient)
 
     /** Au moins un féculent élastique dans ces repas (FR-3304). */
     fun hasElasticStarch(meals: List<MealDTO>, resolver: NutritionResolver) = meals.any { meal ->
@@ -237,14 +258,14 @@ object PortionAdjuster {
         }
     }
 
-    private class Part(val macros: MacroTotals, val lever: Lever?, val rigid: Boolean, val dosed: Boolean)
+    private class Part(val macros: MacroTotals, val lever: Lever?, val rigid: Boolean, val dosed: Boolean, val egg: Boolean)
 
     private fun parts(meal: MealDTO, resolver: NutritionResolver): List<Part>? = meal.ingredients.map { ingredient ->
         val perGram = resolver.macrosPerGram(ingredient) ?: return null
         val grams = ingredient.grams ?: return null
         Part(
             perGram * grams, if (adjustable(ingredient, resolver)) lever(ingredient, perGram, resolver) else null, isPlaced(ingredient),
-            servingG(ingredient, resolver) != null,
+            servingG(ingredient, resolver) != null, WholeEgg.isWholeEgg(ingredient),
         )
     }
 

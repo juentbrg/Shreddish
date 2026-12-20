@@ -150,7 +150,8 @@ private fun WeightCard(profile: ProfileEntity, entries: List<app.shreddish.data.
         // et la courbe se partagent le reste.
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.poids), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-            Text("${Format.number(current)}\u00A0kg", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink)
+            // Très grande police : poids réduit sur une ligne plutôt que coupé (« 80 k / g », spec 032 S-23).
+            app.shreddish.ui.FitText("${Format.number(current)}\u00A0kg", MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Theme.palette.ink, minScale = 0.5f)
             val first = recent.firstOrNull()
             if (first != null && recent.size > 1) {
                 val delta = current - first.weightKg

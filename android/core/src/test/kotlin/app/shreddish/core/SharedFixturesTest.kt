@@ -91,4 +91,22 @@ class SharedFixturesTest {
         }
         assertEquals(emptyList(), failures)
     }
+
+    /** Jours atteignables depuis le journal (2026-12-20), joué aussi côté iOS. */
+    @Test
+    fun journalDaysCases() {
+        val failures = mutableListOf<String>()
+        fun date(key: Int) = java.time.LocalDate.of(key / 10_000, key / 100 % 100, key % 100)
+        for (item in Shared.json("fixtures/journal_days.json")["cases"]!!.jsonArray) {
+            val c = item.jsonObject
+            data class Day(val id: String, val day: java.time.LocalDate, val current: Boolean, val created: Long)
+            val days = c["days"]!!.jsonArray.map { it.jsonObject }.map {
+                Day(it["id"]!!.jsonPrimitive.content, date(it["day"]!!.jsonPrimitive.content.toInt()), it["current"]!!.jsonPrimitive.boolean, it["created"]!!.jsonPrimitive.content.toLong())
+            }
+            val focus = c["focus"]!!.jsonArray.map { date(it.jsonPrimitive.content.toInt()) }.toSet()
+            val resolved = JournalWindow.days(days, focus, date(c["today"]!!.jsonPrimitive.content.toInt()), { it.day }, { it.current }, { it.created }).map { it.id }
+            if (resolved != strings(c["expected"])) failures += "${c["label"]} → $resolved"
+        }
+        assertEquals(emptyList(), failures)
+    }
 }

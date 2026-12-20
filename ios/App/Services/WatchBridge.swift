@@ -62,6 +62,7 @@ final class WatchBridge: NSObject {
                 .meals.first { $0.order == order }
             meal?.setStatus(MealStatus(rawValue: status) ?? .planned, at: model.clock.now)
             meal?.eatenFraction = nil
+            if let plan = meal?.day?.plan { PlanStore.loggingChanged(in: plan, in: context) }
         case let .weight(kg):
             guard NutritionCalculator.weightRange.contains(kg) else { return }
             let today = model.today

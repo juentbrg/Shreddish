@@ -1,5 +1,6 @@
 import Foundation
 import ShreddishCore
+import SwiftData
 
 // Spec 032 S-11 : jamais compilé en Release.
 #if DEBUG
@@ -105,6 +106,22 @@ struct UITestAITransport: AITransport {
         return String(bytes: try encoder.encode(object), encoding: .utf8) ?? "{}"
     }
 
+    /// Semaine simulée finie hier (`-uitest-past-week`), une seule fois : journal après coup (2026-12-20).
+    @MainActor
+    static func seedPastWeek(profile: Profile, model: AppModel, in context: ModelContext) {
+        guard ((try? context.fetchCount(FetchDescriptor<WeeklyPlan>())) ?? 0) == 0,
+              let targets = profile.targets(clock: model.clock),
+              let text = try? response(for: ["task": "week", "targets": [
+                  "kcal": targets.targetKcal, "protein_g": targets.proteinG, "carbs_g": targets.carbsG, "fat_g": targets.fatG,
+              ]]),
+              let week = try? AIResponseDecoder.decodeWeek(Data(text.utf8)) else { return }
+        let start = model.today.adding(days: -7)
+        _ = try? PlanStore.saveWeek(
+            week, startDay: start, targets: targets, createdAt: model.clock.now.addingTimeInterval(-7 * 86_400), today: start,
+            in: context
+        )
+    }
+
     static func mealTypes(count: Int) -> [MealType] {
         switch count {
         case 2: [.lunch, .dinner]
@@ -201,11 +218,19 @@ struct UITestAITransport: AITransport {
                 ),
                 IngredientDTO(name: meat.name, quantity: meatG, unit: "g", aisle: meat.aisle, costEur: 0, unitPriceEur: meat.price),
                 IngredientDTO(name: "Huile de colza", quantity: oil, unit: "ml", aisle: .epicerie, costEur: 0, unitPriceEur: 3),
-            ],
+            ] + breakfastBread(type: type, combo: combo),
             steps: draft ? [] : ["Cuire le féculent.", "Saisir la protéine.", "Servir."], prepMinutes: 10, costEur: 1.45,
             kcal: 4 * protein + 4 * carbs + 9 * fat, proteinG: protein, carbsG: carbs, fatG: fat, prepSessionRef: nil,
             time: times[type]
         )
+    }
+
+    /// Pain de mie au premier petit-déjeuner de la semaine : ligne de pain entamée, astuce de congélation (spec 033).
+    static func breakfastBread(type: MealType, combo: Int) -> [IngredientDTO] {
+        guard type == .breakfast, combo == 0 else { return [] }
+        return [IngredientDTO(
+            name: "Pain de mie blanc, préemballé", quantity: 50, unit: "g", aisle: .boulangerie, costEur: 0, unitPriceEur: 3.6
+        )]
     }
 
     private struct PrepSessionEnvelope: Encodable {

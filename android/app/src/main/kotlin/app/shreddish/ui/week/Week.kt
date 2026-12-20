@@ -502,25 +502,29 @@ private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, excludedFoods: 
 fun DayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (day in days) {
-            val isSelected = day.day.offset == selected
-            val date = day.day.day
-            Column(
-                Modifier.weight(1f).heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (isSelected) Theme.palette.accent else Theme.palette.card)
-                    .clickable { select(day.day.offset) }.padding(vertical = 8.dp).testTag("day-${day.day.offset}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
-                // Une ligne, réduite plutôt que coupée en très grande police (« MA / R »).
-                app.shreddish.ui.FitText(Format.weekdayShort(date), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 2.dp), color = ink, minScale = 0.5f)
-                app.shreddish.ui.FitText("${date.dayOfMonth}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = FontWeight.Bold, minScale = 0.5f)
-                Box(
-                    Modifier.size(5.dp).background(
-                        if (date == today) (if (isSelected) Theme.palette.onAccent else Theme.palette.accent) else Color.Transparent, CircleShape,
-                    ),
-                )
-            }
+            DayStripCell(day.day.day, day.day.offset == selected, today, Modifier.weight(1f).heightIn(min = 60.dp).testTag("day-${day.day.offset}")) { select(day.day.offset) }
         }
+    }
+}
+
+/** Case d'un jour du sélecteur (semaine, journal). */
+@Composable
+fun DayStripCell(date: LocalDate, isSelected: Boolean, today: LocalDate, modifier: Modifier = Modifier, select: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) Theme.palette.accent else Theme.palette.card)
+            .clickable { select() }.padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val ink = if (isSelected) Theme.palette.onAccent else Theme.palette.ink
+        // Une ligne, réduite plutôt que coupée en très grande police (« MA / R »).
+        app.shreddish.ui.FitText(Format.weekdayShort(date), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 2.dp), color = ink, minScale = 0.5f)
+        app.shreddish.ui.FitText("${date.dayOfMonth}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = FontWeight.Bold, minScale = 0.5f)
+        Box(
+            Modifier.size(5.dp).background(
+                if (date == today) (if (isSelected) Theme.palette.onAccent else Theme.palette.accent) else Color.Transparent, CircleShape,
+            ),
+        )
     }
 }
 

@@ -4,20 +4,26 @@ import StoreKit
 import SwiftUI
 
 /// Journal alimentaire : repas mangés / sautés, extras, réel face à la cible (US4 ; design « Écrans clairs »).
+/// Jours du planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c).
 struct JournalView: View {
     @Environment(AppModel.self) private var model
-    @Query(filter: #Predicate<WeeklyPlan> { $0.isCurrent }, sort: \WeeklyPlan.createdAt, order: .reverse)
-    var plans: [WeeklyPlan]
+    /// Tous les plannings, historique compris : jours passés d'une semaine finie encore à cocher.
+    @Query(sort: \WeeklyPlan.createdAt, order: .reverse) var plans: [WeeklyPlan]
     @State private var selectedKey: Int?
 
-    /// Planning du jour (spec 006 : semaine en cours avant la semaine à venir).
-    private var plan: WeeklyPlan? { PlanStore.focusPlan(plans, today: model.today) }
-
     var body: some View {
+        let today = model.today
+        let days = PlanStore.journalDays(plans, today: today)
+        // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
+        let focus = PlanStore.focusPlan(plans.filter(\.isCurrent), today: today)
+        let defaultKey = days.first { $0.day >= today }?.dayKey ?? days.last?.dayKey
+        // Jour choisi sorti du journal (nouvelle semaine, planning supprimé) : retour au jour par défaut.
+        let key = selectedKey.flatMap { selected in days.contains { $0.dayKey == selected } ? selected : nil } ?? defaultKey
+        let day = days.first { $0.dayKey == key }
         NavigationStack {
             Group {
-                if let plan {
-                    content(plan)
+                if !days.isEmpty {
+                    content(days, selected: day)
                 } else {
                     EmptyState(
                         title: "Pas de planning", systemImage: "checklist",
@@ -29,7 +35,8 @@ struct JournalView: View {
             .navigationTitle("Journal")
             .onChange(of: model.dayKey) { selectedKey = nil }
             .toolbar {
-                if let plan {
+                // Bilan de la semaine du jour choisi (semaine finie pour un jour passé).
+                if let plan = day?.plan ?? focus {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
                             WeeklySummaryView(plan: plan)
@@ -43,28 +50,64 @@ struct JournalView: View {
         }
     }
 
-    private func content(_ plan: WeeklyPlan) -> some View {
-        let days = plan.sortedDays
-        let todayKey = model.today.key
-        let defaultKey = days.first { $0.dayKey == todayKey }?.dayKey ?? days.first?.dayKey
-        // Jour choisi absent du planning affiché (nouvelle semaine) : retour au jour par défaut.
-        let key = selectedKey.flatMap { selected in days.contains { $0.dayKey == selected } ? selected : nil } ?? defaultKey
-        return ScrollView {
+    private func content(_ days: [DayPlan], selected: DayPlan?) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                DayStrip(
-                    days: days, selected: days.first { $0.dayKey == key }?.offset, today: model.today,
-                    idPrefix: "journal-day-"
-                ) { offset in
-                    selectedKey = days.first { $0.offset == offset }?.dayKey
-                }
-                if let day = days.first(where: { $0.dayKey == key }) {
-                    JournalDayView(day: day)
+                JournalDayStrip(days: days, selected: selected?.dayKey, today: model.today) { selectedKey = $0 }
+                if let selected {
+                    JournalDayView(day: selected)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
         .paperBackground()
+    }
+}
+
+/// Sélecteur des jours du journal : 7 cases visibles, défilement vers les jours passés au-delà ; identifiants
+/// relatifs à aujourd'hui (`journal-day-0`, `journal-day--1`…).
+struct JournalDayStrip: View {
+    let days: [DayPlan]
+    let selected: Int?
+    let today: LocalDay
+    let select: (Int) -> Void
+
+    var body: some View {
+        if days.count <= 7 {
+            HStack(spacing: 6) { cells }
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 6) {
+                        cells.containerRelativeFrame(.horizontal, count: 7, spacing: 6)
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+                .onAppear { if let selected { proxy.scrollTo(selected, anchor: .center) } }
+                .onChange(of: selected) { _, key in
+                    if let key { withAnimation(.snappy) { proxy.scrollTo(key, anchor: .center) } }
+                }
+            }
+        }
+    }
+
+    private var cells: some View {
+        ForEach(days, id: \.dayKey) { day in
+            let isSelected = day.dayKey == selected
+            Button {
+                select(day.dayKey)
+            } label: {
+                DayStripCell(day: day.day, isSelected: isSelected, today: today)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(DayStripCell.label(day.day, today: today))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityIdentifier("journal-day-\(day.day.days(since: today))")
+            .id(day.dayKey)
+        }
     }
 }
 
@@ -75,6 +118,10 @@ struct JournalDayView: View {
     let day: DayPlan
     @State private var showAddExtra = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Repas tout juste sautés d'un coup (« Marquer les repas restants comme sautés ») : remis à prévu par « Annuler ».
+    @State private var bulkSkipped: [Meal] = []
+    /// Courses du planning suivant recalculées une fois pour une série de coches.
+    @State private var rebuild: Task<Void, Never>?
 
     /// Prochain repas à cocher, mis en avant le jour même.
     private var nextMeal: Meal? {
@@ -107,9 +154,11 @@ struct JournalDayView: View {
             }
             // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
             .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
+            pastDayActions(meals)
             extras
                 .cascadeIn(meals.count + 1)
         }
+        .onChange(of: day.dayKey) { bulkSkipped = [] }
         // Retour haptique : repas mangé (succès), sauté (léger).
         .sensoryFeedback(trigger: meals.map(\.statusRaw)) { old, new in
             let eaten = MealStatus.eaten.rawValue
@@ -127,7 +176,63 @@ struct JournalDayView: View {
         meal.setStatus(status, at: model.clock.now)
         meal.eatenFraction = status == .eaten && fraction != 1 ? fraction : nil
         try? context.save()
+        loggingChanged()
         if status == .eaten { askForReviewIfDeserved() }
+    }
+
+    /// Jour passé (écart, cheat meal) : repas encore prévus sautés d'un coup, annulable (2026-12-20, FR-018d).
+    @ViewBuilder private func pastDayActions(_ meals: [Meal]) -> some View {
+        if !bulkSkipped.isEmpty {
+            HStack(alignment: .center, spacing: 12) {
+                Text("\(bulkSkipped.count) repas marqués comme sautés.")
+                    .font(Theme.text(.subheadline, .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Annuler") { undoBulkSkip() }
+                    .buttonStyle(CompactButtonStyle(prominent: false))
+                    .accessibilityIdentifier("undoSkipRemaining")
+            }
+            .card()
+        } else if day.day < model.today, meals.contains(where: { $0.status == .planned }) {
+            VStack(alignment: .leading, spacing: 6) {
+                Button("Marquer les repas restants comme sautés", systemImage: "xmark.circle") { skipRemaining() }
+                    .buttonStyle(PillButtonStyle(prominent: false))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("skipRemaining")
+                Text("Les ingrédients des repas sautés restent dans ton stock.")
+                    .font(Theme.text(.footnote))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private func skipRemaining() {
+        bulkSkipped = PlanStore.skipRemaining(in: day, at: model.clock.now)
+        try? context.save()
+        loggingChanged()
+    }
+
+    private func undoBulkSkip() {
+        for meal in bulkSkipped where meal.status == .skipped { meal.setStatus(.planned, at: model.clock.now) }
+        bulkSkipped = []
+        try? context.save()
+        loggingChanged()
+    }
+
+    /// Statut changé : stock entrant et courses du planning suivant recalculés (FR-2725), après une série de coches.
+    private func loggingChanged() {
+        guard let plan = day.plan else { return }
+        let context = context
+        rebuild?.cancel()
+        rebuild = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            PlanStore.loggingChanged(in: plan, in: context)
+            try? context.save()
+        }
     }
 
     /// Note App Store demandée après plusieurs jours suivis (ReviewPrompt).

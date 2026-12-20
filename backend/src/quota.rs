@@ -114,12 +114,14 @@ pub async fn snapshot(
 
 /// Consomme une action IA : droit puis quota, en une transaction ; l'installation est verrouillée pour
 /// sérialiser ses demandes (FR-2206). Abonnement exigé (FR-2209). Ticket d'appels créé dans la même
-/// transaction (spec 023 FR-2301).
+/// transaction (spec 023 FR-2301). Installation liée à un abonnement : plafond `subscription` aussi, toutes
+/// installations de l'abonnement confondues, compté par abonnement (spec 032 S-14).
 pub async fn consume(
     db: &DatabaseConnection,
     install_id: Uuid,
     kind: Kind,
     limits: &Limits,
+    subscription: &Limits,
     tickets: &TicketPolicy,
     now: DateTime<Utc>,
 ) -> Result<(Usage, Ticket), AppError> {
@@ -180,6 +182,58 @@ pub async fn consume(
         });
     };
     let used = row.try_get::<i32>("", "count")?;
+    let linked = txn
+        .query_one(Statement::from_sql_and_values(
+            DatabaseBackend::Postgres,
+            "SELECT original_transaction_id FROM install_subscriptions WHERE install_id = $1",
+            [install_id.into()],
+        ))
+        .await?
+        .map(|row| row.try_get::<String>("", "original_transaction_id"))
+        .transpose()?;
+    if let Some(original) = linked {
+        // Ligne de l'abonnement verrouillée par la mise à jour : installations du foyer sérialisées.
+        let shared_limit = subscription.of(kind);
+        let counted = if shared_limit > 0 {
+            txn.query_one(Statement::from_sql_and_values(
+                DatabaseBackend::Postgres,
+                "INSERT INTO ai_subscription_usage (original_transaction_id, day, kind, count) VALUES ($1, $2, $3, 1)
+                 ON CONFLICT (original_transaction_id, day, kind)
+                    DO UPDATE SET count = ai_subscription_usage.count + 1
+                 WHERE ai_subscription_usage.count < $4
+                 RETURNING count",
+                [
+                    original.clone().into(),
+                    day.into(),
+                    kind.as_str().into(),
+                    shared_limit.into(),
+                ],
+            ))
+            .await?
+        } else {
+            None
+        };
+        if counted.is_none() {
+            let shared_used = txn
+                .query_one(Statement::from_sql_and_values(
+                    DatabaseBackend::Postgres,
+                    "SELECT count FROM ai_subscription_usage
+                     WHERE original_transaction_id = $1 AND day = $2 AND kind = $3",
+                    [original.into(), day.into(), kind.as_str().into()],
+                ))
+                .await?
+                .map(|row| row.try_get::<i32>("", "count"))
+                .transpose()?
+                .unwrap_or(0);
+            // Transaction abandonnée : l'action de l'installation n'est pas comptée.
+            return Err(AppError::QuotaExceeded {
+                kind,
+                limit: shared_limit,
+                used: shared_used,
+                resets_at,
+            });
+        }
+    }
     let ticket = ticket::create(&txn, install_id, kind, tickets, now).await?;
     txn.commit().await?;
     Ok((Usage::new(limit, used), ticket))
