@@ -1,6 +1,6 @@
 # Spec 034 : hydratation (objectif d'eau, rappels pour boire, eau d'Apple Santé et Health Connect)
 
-Statut : en cours (2026-12-21). Suite des specs 017 (FR-1709, Apple Santé), 030 (Android ; Health Connect laissé
+Statut : implémentée (2026-12-21, branche feat/hydratation-impl). Suite des specs 017 (FR-1709, Apple Santé), 030 (Android ; Health Connect laissé
 ouvert), 001 (notifications, journal).
 
 ## Problème
@@ -51,3 +51,30 @@ eau ni séances. Android : aucune intégration Health Connect.
 - Montre (saisie depuis la Watch, complication) : plus tard.
 - Autres données Health Connect (poids, dépense active) : plus tard, spec 030.
 - Pas de serveur ni d'IA.
+
+## Notes d'implémentation (2026-12-21)
+- Source FR-3402 : EFSA NDA Panel, *Scientific Opinion on Dietary Reference Values for water*, EFSA Journal
+  2010;8(3):1459, https://doi.org/10.2903/j.efsa.2010.1459 (DOI vérifié, doi.org et Crossref). Retenu : 30 ml/kg
+  et par jour d'eau totale (NNR 2004 cité p. 26 ; AFSSA 25-35 ml/kg), dont 80 % en boissons (§ 6.1, 6.6), soit
+  24 ml/kg à boire. Plancher 1,6 L (boissons des apports adéquats femmes, § 6.6). Code : `Hydration.swift` et
+  `Hydration.kt` du core, carte Sources des deux apps.
+- Écart FR-3402 : plafond 3,2 L = choix de l'app (forts buveurs hommes, § 6.6 ; l'EFSA ne pose pas de limite
+  haute, § 6.10). Plancher 1,6 L pour tous, sans distinction de sexe.
+- Écart FR-3402 : bonus d'activité = choix de l'app, max(1 L par heure de sport, 1 ml par kcal active au-dessus
+  de la moyenne). Le profil n'a pas de jours d'entraînement : séances × durée / 7 chaque jour. Dépense active :
+  iOS seulement (Santé) ; Android sans dépense active (Health Connect limité à l'eau).
+- Écart FR-3403 : jours passés du journal affichés avec l'objectif actuel (objectif du jour non archivé).
+- Écart FR-3405 : mode intelligent, rappel posé à l'heure où le plan dépasse le bu d'un verre, au plus tôt
+  15 min après l'ouverture ; deux rappels d'eau jamais à moins de 15 min ; rappel à moins de 20 min d'un rappel
+  de repas repoussé à repas + 20 min.
+- Écart FR-3407 : rappels d'eau posés pour aujourd'hui et demain seulement, dans la place laissée par les autres
+  rappels (60 au plus, repas d'abord). Même règle sur Android (pas de limite système, même planificateur).
+- FR-3408 iOS : eau des autres sources lue en mémoire sur 7 jours (pas copiée dans SwiftData) ; source de l'app
+  exclue par bundle et par identifiant de synchro `shreddish-water-<uuid>`. Android : interrupteur Health
+  Connect à part dans les réglages de l'hydratation, désactivé par défaut ; exclusion par `dataOrigin` et
+  `clientRecordId` ; testé sur émulateur API 35 avec une app tierce (400 ml comptés une fois).
+- FR-3409 : pas de livraison en arrière-plan HealthKit (entitlement `com.apple.developer.healthkit.background-
+  delivery` non ajouté, provisioning non vérifiable ici). Limite assumée : une gourde qui synchronise app
+  fermée n'annule pas un rappel déjà posé ; recalcul à l'ouverture. Même limite sur Android (pas de lecture
+  Health Connect en arrière-plan).
+- FR-3410 : page de confidentialité du site en français seulement (comme le reste de la page).

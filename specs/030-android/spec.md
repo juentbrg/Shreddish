@@ -127,6 +127,8 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 ## Hors champ (propre à Apple)
 - Apple Watch et complication ; Apple Santé. Health Connect (équivalent Android : poids, dépense active,
   apports) : à décider, absent de la V1 sauf décision contraire.
+  Mis à jour le 2026-12-21 (spec 034) : Health Connect utilisé pour l'eau bue seulement (lecture et écriture,
+  désactivé par défaut) ; poids, dépense active et apports toujours absents.
 - iCloud (non implémenté sur iOS non plus).
 - « Envoyer vers Rappels » de la liste de courses (app Rappels d'Apple, 2026-12-08) : sur Android, « Partager la
   liste » envoie la liste en texte par le menu de partage (Google Keep, Tasks, messagerie…), sans autre écran.
@@ -185,4 +187,5 @@ Gradle). Côté iOS, un test vérifie que chaque fichier exporté correspond au 
 
 ## À décider
 - Health Connect en V1 ou plus tard.
+  Mis à jour le 2026-12-21 : décidé pour l'eau (spec 034) ; le reste reste à décider.
 - Tablettes et pliables : mise en page adaptée en V1 ou plus tard.

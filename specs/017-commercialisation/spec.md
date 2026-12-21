@@ -31,6 +31,7 @@ mention « option » ou « à décider ».
   l'appareil et iCloud, jamais envoyées à l'IA), bilan mensuel (poids, tendance, adhérence au plan).
 - FR-1709 Apple Santé, **option désactivée par défaut** : lecture du poids et de la dépense active (pour la
   calibration), écriture des apports du journal. Autorisations demandées seulement à l'activation.
+  Mis à jour le 2026-12-21 (spec 034) : eau bue (`dietaryWater`) lue et écrite quand l'hydratation est activée.
 
 - FR-1716 Journal rapide : écart hors planning saisi en secondes. Scan de code-barres (Open Food Facts,
   macros pour 100 g, portion ajustable), recherche Ciqual pour le frais, favoris et récents en un toucher.
