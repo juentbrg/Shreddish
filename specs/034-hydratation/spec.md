@@ -69,6 +69,8 @@ eau ni séances. Android : aucune intégration Health Connect.
   de repas repoussé à repas + 20 min.
 - Écart FR-3407 : rappels d'eau posés pour aujourd'hui et demain seulement, dans la place laissée par les autres
   rappels (60 au plus, repas d'abord). Même règle sur Android (pas de limite système, même planificateur).
+  Conséquence iOS : app jamais ouverte, plus de rappel d'eau après demain. Android : rappels replanifiés à chaque
+  rappel d'eau affiché, l'horizon avance tout seul.
 - FR-3408 iOS : eau des autres sources lue en mémoire sur 7 jours (pas copiée dans SwiftData) ; source de l'app
   exclue par bundle et par identifiant de synchro `shreddish-water-<uuid>`. Android : interrupteur Health
   Connect à part dans les réglages de l'hydratation, désactivé par défaut ; exclusion par `dataOrigin` et
