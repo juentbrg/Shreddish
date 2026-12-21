@@ -349,7 +349,8 @@ object PromptBuilder {
         ),
     )
 
-    data class PrepSessionMeal(val dayOffset: Int, val label: String, val meal: MealDTO)
+    /** Repas lié d'une session ; `riceSameDay` : son riz se cuit le jour J (FR-3313). */
+    data class PrepSessionMeal(val dayOffset: Int, val label: String, val meal: MealDTO, val riceSameDay: Boolean = false)
 
     @Serializable
     data class PrepSession(@SerialName("day_offset") val dayOffset: Int, val title: String, val outline: List<String>)
@@ -358,6 +359,8 @@ object PromptBuilder {
     data class PrepMeal(
         val index: Int, val label: String, @SerialName("days_after_session") val daysAfterSession: Int, val type: MealType,
         val name: String, val ingredients: List<RecipeItemPayload>,
+        /** Riz cuit le jour J, retiré de `ingredients` ; absent sinon. */
+        @SerialName("cook_same_day") val cookSameDay: List<RecipeItemPayload>? = null,
     )
 
     @Serializable
@@ -372,7 +375,12 @@ object PromptBuilder {
             PrepSessionInput(
                 session = PrepSession(session.dayOffset, session.title, session.steps),
                 meals = meals.mapIndexed { index, item ->
-                    PrepMeal(index, item.label, item.dayOffset - session.dayOffset, item.meal.type, item.meal.name, items(item.meal, preferences))
+                    val (rice, rest) = item.meal.ingredients.partition { item.riceSameDay && RigidStarch.rawRiceG(it) != null }
+                    PrepMeal(
+                        index, item.label, item.dayOffset - session.dayOffset, item.meal.type, item.meal.name,
+                        items(item.meal.copy(ingredients = rest), preferences),
+                        rice.takeIf { it.isNotEmpty() }?.let { items(item.meal.copy(ingredients = it), preferences) },
+                    )
                 },
                 householdPortions = householdPortions, equipment = preferences.equipment, language = preferences.language,
             ),

@@ -13,10 +13,17 @@ enum RiceLeftoverText {
         return "\(Format.weekdayName(day.day)) \(RecipeGenerator.mealPart(meals[slot.index].type))"
     }
 
-    /// Fiche d'un repas : riz à cuire aussi pour le repas suivant, ou riz cuit la veille à réchauffer.
+    /// Fiche d'un repas : riz à cuire aussi pour le repas suivant, riz cuit la veille à réchauffer, ou riz d'un repas de
+    /// batch cooking à cuire le jour même.
     static func meal(_ meal: Meal, portions: Double) -> String? {
         guard meal.ingredients.contains(where: { RigidStarch.kind(of: $0) == .rice }), let day = meal.day, let plan = day.plan,
               let index = day.sortedMeals.firstIndex(where: { $0 === meal }) else { return nil }
+        // Repas de batch cooking mangé plus de 24 h après la session : riz cuit ce jour-là (FR-3313).
+        if let ref = meal.prepSessionRef, let session = plan.prepSessions.first(where: { $0.index == ref }) {
+            let rice = RigidStarch.sessionRice(in: plan.sortedDays.map(\.dto), session: session)
+            guard rice?.sameDay.contains(MealSlot(day: day.offset, index: index)) == true else { return nil }
+            return String(localized: "Cuis le riz le jour même, pas pendant la session : le riz cuit ne se garde pas plus de 24 h.")
+        }
         for pair in RigidStarch.leftovers(in: plan.sortedDays.map(\.dto)) {
             if pair.cookDay == day.offset, pair.cookIndex == index,
                let other = label(MealSlot(day: pair.reuseDay, index: pair.reuseIndex), in: plan) {

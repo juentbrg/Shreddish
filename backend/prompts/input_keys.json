@@ -66,6 +66,7 @@
     "task"
   ],
   "prep_session" : [
+    "cook_same_day",
     "day_offset",
     "days_after_session",
     "equipment",

@@ -10731,6 +10731,40 @@
         }
       }
     },
+    "Cuis le riz le jour même, pas pendant la session : le riz cuit ne se garde pas plus de 24 h.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koche den Reis am selben Tag, nicht während der Session: Gekochter Reis hält sich höchstens 24 Std."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cook the rice on the day, not during the session: cooked rice keeps no longer than 24 h."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuece el arroz el mismo día, no durante la sesión: el arroz cocido no se conserva más de 24 h."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuis le riz le jour même, pas pendant la session : le riz cuit ne se garde pas plus de 24 h."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuoci il riso il giorno stesso, non durante la sessione: il riso cotto non si conserva più di 24 h."
+          }
+        }
+      }
+    },
     "Cuiseur vapeur": {
       "localizations": {
         "de": {

@@ -83,9 +83,10 @@ struct PromptExportTests {
                         ingredient("Cuisse de poulet", 300), ingredient("Riz basmati cru", 160),
                         ingredient("Banane", 1, "piece"),
                     ])),
+                    // Mangé plus de 24 h après : riz cuit le jour J (FR-3313).
                     .init(dayOffset: 2, label: "lundi soir", meal: meal(.dinner, name: "Bowl poulet légumes rôtis", ingredients: [
-                        ingredient("Whey", 30), ingredient("Courgette", 200),
-                    ])),
+                        ingredient("Whey", 30), ingredient("Courgette", 200), ingredient("Riz basmati cru", 140),
+                    ]), riceSameDay: true),
                 ],
                 householdPortions: 2, preferences: preferences
             ),

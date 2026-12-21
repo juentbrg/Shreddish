@@ -137,6 +137,18 @@ Choix faits ici :
   jusqu'à 3 jours après la session, spec 025) : « Riz de <repas> : cuis-le le jour même, le riz cuit ne se garde pas
   plus de 24 h. » Jamais la règle des 24 h à côté d'un repas à J+2 ou J+3. Quantités du foyer. Déroulé écrit par l'IA
   et liste « À préparer » inchangés. Identifiant `sessionRice`. Paires de FR-3307 toujours hors repas liés.
+  - Note (2026-12-20, décision produit) : le riz des repas liés mangés plus de 24 h après la session n'est plus cuit
+    pendant la session (remplace « Déroulé écrit par l'IA et liste « À préparer » inchangés » pour ce riz) : retiré de
+    « À préparer » (`RigidStarch.sessionPrep`, même heure de session que ci-dessus), le reste du repas (protéine, sauce,
+    légumes) toujours préparé. IA (`prep_session`) : ce riz passe de `ingredients` à `cook_same_day` du repas, consigne
+    « jamais pendant la session ni dans ses quantités ; étapes du jour J commencent par cette cuisson ». Clé admise par le
+    serveur (`input_keys.json`) : déployer le serveur avant les apps. Fiche du repas (`riceLeftover`) : « Cuis le riz le
+    jour même, pas pendant la session : le riz cuit ne se garde pas plus de 24 h. » Empreinte du déroulé : repas
+    concernés inclus (déroulés déjà écrits réécrits une fois). Cas partagés `session_prep` (`starch_cases.json`).
+    Banc réel (`batch_on`, 3 semaines, déroulés écrits) : 5 sessions sur 6 avec du riz exclu, aucune ne le cuit, chaque
+    repas concerné commence par « Cuire <quantité> de riz basmati cru » au jour J ; « À préparer » = riz des 24 h
+    seulement. Écart moyen aux cibles 3,40 / 3,28 / 2,23 % (moyenne 2,97 %, référence batch ≈ 3,0 %) ; appels par
+    semaine inchangés (1 semaine, 1 choix Ciqual, 0 reprise ; + 1 `prep_session` par session, comme dans l'app).
 
 ## Critères de réussite (banc en génération réelle, mêmes profils avant et après)
 - SC-3301 0 riz sous 40 g cru par cuisson.

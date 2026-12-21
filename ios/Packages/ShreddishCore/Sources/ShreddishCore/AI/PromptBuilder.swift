@@ -541,6 +541,9 @@ public enum PromptBuilder {
         - Désigne toujours un repas par son label (ex. « samedi midi »), jamais par un numéro ou un index.
         - Ne cuisine pas pendant la session ce qui se dégrade (crudités assaisonnées, salade verte, avocat, \
         croustillant, œuf au plat, herbes fraîches) : garde-le pour le jour J.
+        - cook_same_day d'un repas : riz cuit le jour J de ce repas, jamais pendant la session ni dans ses quantités \
+        (le riz cuit ne se garde pas plus de 24 h) ; ses étapes du jour J commencent par cette cuisson, quantité crue \
+        comprise.
         - duration_minutes : durée réaliste de la session, cuissons en parallèle comprises.
         - meals : pour chaque repas de meals, son index et 2 à 4 étapes du jour J : sortir la boîte, réchauffer \
         (micro-ondes ou poêle, bien chaud à cœur), assembler et ajouter le frais. Quantités seulement pour ce \
@@ -567,6 +570,8 @@ public enum PromptBuilder {
             var type: MealType
             var name: String
             var ingredients: [RecipeInput.Item]
+            /// Riz cuit le jour J (repas mangé plus de 24 h après la session), retiré de `ingredients` ; absent sinon.
+            var cookSameDay: [RecipeInput.Item]?
         }
 
         var task = "prep_session"
@@ -578,16 +583,18 @@ public enum PromptBuilder {
     }
 
     /// Repas lié d'une session : jour (décalage depuis le début du planning), nom lisible (« samedi midi »),
-    /// ingrédients déjà multipliés pour le foyer.
+    /// ingrédients déjà multipliés pour le foyer ; `riceSameDay` : son riz se cuit le jour J (FR-3313).
     public struct PrepSessionMeal: Sendable {
         public var dayOffset: Int
         public var label: String
         public var meal: MealDTO
+        public var riceSameDay: Bool
 
-        public init(dayOffset: Int, label: String, meal: MealDTO) {
+        public init(dayOffset: Int, label: String, meal: MealDTO, riceSameDay: Bool = false) {
             self.dayOffset = dayOffset
             self.label = label
             self.meal = meal
+            self.riceSameDay = riceSameDay
         }
     }
 
@@ -597,15 +604,20 @@ public enum PromptBuilder {
         encodeAny(PrepSessionInput(
             session: .init(dayOffset: session.dayOffset, title: session.title, outline: session.steps),
             meals: meals.enumerated().map { index, item in
-                PrepSessionInput.MealPayload(
-                    index: index, label: item.label, daysAfterSession: item.dayOffset - session.dayOffset, type: item.meal.type,
-                    name: item.meal.name,
-                    ingredients: item.meal.ingredients.map {
+                func items(_ ingredients: [IngredientDTO]) -> [RecipeInput.Item] {
+                    ingredients.map {
                         .init(
                             name: $0.name, quantity: $0.quantity, unit: $0.unit, pieces: WholeProduce.pieces(of: $0),
                             flavor: flavor(of: $0.name, in: preferences.ownedSupplements)
                         )
                     }
+                }
+                let sameDay = item.riceSameDay ? item.meal.ingredients.filter { RigidStarch.rawRiceG(of: $0) != nil } : []
+                return PrepSessionInput.MealPayload(
+                    index: index, label: item.label, daysAfterSession: item.dayOffset - session.dayOffset, type: item.meal.type,
+                    name: item.meal.name,
+                    ingredients: items(item.meal.ingredients.filter { !(item.riceSameDay && RigidStarch.rawRiceG(of: $0) != nil) }),
+                    cookSameDay: sameDay.isEmpty ? nil : items(sameDay)
                 )
             },
             householdPortions: householdPortions, equipment: preferences.equipment, language: preferences.language

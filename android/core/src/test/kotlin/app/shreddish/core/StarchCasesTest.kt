@@ -95,7 +95,9 @@ class StarchCasesTest {
             val o = m.jsonObject
             val rice = o.d("rice_g")!!
             meal(
-                type(o["type"]), if (rice > 0) listOf(IngredientDTO("Riz cru", rice, "g", Aisle.EPICERIE, foodCode = o.i("rice_code") ?: 9119)) else emptyList(),
+                type(o["type"]),
+                (if (rice > 0) listOf(IngredientDTO("Riz cru", rice, "g", Aisle.EPICERIE, foodCode = o.i("rice_code") ?: 9119)) else emptyList()) +
+                    listOfNotNull(o.d("chicken_g")?.let { IngredientDTO("Blanc de poulet", it, "g", Aisle.VIANDE_POISSON) }),
                 o.s("time"), o.i("prep_session_ref"),
             )
         })
@@ -151,6 +153,21 @@ class StarchCasesTest {
             assertEquals(slots(expected["cooked"]!!), found!!.cooked.map { listOf(it.day, it.index) }, item.s("label"))
             assertEquals(expected.d("raw_g"), found.rawG, item.s("label"))
             assertEquals(slots(expected["same_day"]!!), found.sameDay.map { listOf(it.day, it.index) }, item.s("label"))
+        }
+    }
+
+    /** Session de batch cooking (FR-3313, 2026-12-20) : riz des repas à plus de 24 h cuit le jour même, hors session. */
+    @Test
+    fun sessionPrep() {
+        for (item in file["session_prep"]!!.jsonArray.map { it.jsonObject }) {
+            val session = item["session"]!!.jsonObject
+            val found = RigidStarch.sessionPrep(riceDays(item), PrepSessionDTO(session.i("index")!!, session.i("day_offset")!!, "Session", 60, emptyList()))
+            val expected = item["expected"]!!.jsonArray.map { it.jsonObject }
+            fun ints(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.int }
+            fun doubles(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.double }
+            assertEquals(expected.map { ints(it["slot"]!!) }, found.map { listOf(it.slot.day, it.slot.index) }, item.s("label"))
+            assertEquals(expected.map { doubles(it["ingredients_g"]!!) }, found.map { m -> m.ingredients.map { it.quantity } }, item.s("label"))
+            assertEquals(expected.map { doubles(it["same_day_rice_g"]!!) }, found.map { m -> m.sameDayRice.map { it.quantity } }, item.s("label"))
         }
     }
 
