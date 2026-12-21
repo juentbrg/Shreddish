@@ -1,0 +1,118 @@
+{
+  "about": "Hydratation (spec 034, HydrationGoal, HydrationPlan) : objectif d'eau bue du jour (FR-3402), plan du jour (FR-3404), heures des rappels intelligents et à intervalle fixe (FR-3405, FR-3406). Heures « HH:MM » du jour ; now null : jour à venir. Écrit à la main, joué par les tests iOS et Android.",
+  "goal": [
+    { "label": "80 kg, 24 ml/kg", "weight_kg": 80, "expected": 1900 },
+    { "label": "72,3 kg, arrondi aux 50 ml", "weight_kg": 72.3, "expected": 1750 },
+    { "label": "demi-pas arrondi vers le haut (2025 → 2050)", "weight_kg": 80, "extra_active_kcal": 105, "expected": 2050 },
+    { "label": "sport moyen du jour, 1 L/h", "weight_kg": 70, "training_minutes": 26, "expected": 2100 },
+    { "label": "le plus grand des deux bonus, sans addition", "weight_kg": 70, "training_minutes": 30, "extra_active_kcal": 300, "expected": 2200 },
+    { "label": "dépense active sous la moyenne : aucun bonus", "weight_kg": 70, "extra_active_kcal": -200, "expected": 1700 },
+    { "label": "plancher 1,6 L", "weight_kg": 55, "expected": 1600 },
+    { "label": "plafond 3,2 L", "weight_kg": 120, "training_minutes": 60, "expected": 3200 },
+    { "label": "sans poids : plancher", "weight_kg": null, "expected": 1600 },
+    { "label": "objectif manuel arrondi", "weight_kg": 80, "manual_ml": 2725, "expected": 2750 },
+    { "label": "objectif manuel sous le plancher accepté", "weight_kg": 80, "manual_ml": 1200, "expected": 1200 },
+    { "label": "objectif manuel borné à 500 ml", "weight_kg": 80, "manual_ml": 300, "expected": 500 }
+  ],
+  "checkpoints": [
+    {
+      "label": "2,4 L de 08:00 à 22:00, rien après 21:00",
+      "goal_ml": 2400, "start": "08:00", "end": "22:00",
+      "expected": [
+        ["09:00", 185], ["10:00", 369], ["11:00", 554], ["12:00", 738], ["13:00", 923], ["14:00", 1108],
+        ["15:00", 1292], ["16:00", 1477], ["17:00", 1662], ["18:00", 1846], ["19:00", 2031], ["20:00", 2215],
+        ["21:00", 2400]
+      ]
+    },
+    {
+      "label": "plage courte décalée",
+      "goal_ml": 1600, "start": "09:30", "end": "12:00",
+      "expected": [["10:30", 1067], ["11:00", 1600]]
+    }
+  ],
+  "expected_at": [
+    { "label": "avant la plage", "goal_ml": 2400, "start": "08:00", "end": "22:00", "at": "07:00", "expected": 0 },
+    { "label": "dernière heure : objectif entier", "goal_ml": 2400, "start": "08:00", "end": "22:00", "at": "21:30", "expected": 2400 },
+    { "label": "milieu de plan", "goal_ml": 2000, "start": "08:00", "end": "22:00", "at": "14:30", "expected": 1000 }
+  ],
+  "reminders": [
+    {
+      "label": "intelligent, jour à venir : un rappel par verre du plan",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": null,
+      "expected": ["09:22", "10:43", "12:04", "13:25", "14:47", "16:08", "17:29", "18:50", "20:12"]
+    },
+    {
+      "label": "intelligent, en retard : premier rappel 15 min après maintenant, retards rattrapés en un seul",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2400, "drunk_ml": 500, "now": "14:00",
+      "expected": ["14:15", "14:47", "16:08", "17:29", "18:50", "20:12"]
+    },
+    {
+      "label": "intelligent, objectif atteint : aucun rappel",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2000, "drunk_ml": 2000, "now": "12:00",
+      "expected": []
+    },
+    {
+      "label": "intelligent, moins d'un verre restant : aucun rappel",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2000, "drunk_ml": 1800, "now": "12:00",
+      "expected": []
+    },
+    {
+      "label": "intelligent, rappel de repas à 09:30 : décalé à 09:50",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": null, "meals": ["09:30", "12:30"],
+      "expected": ["09:50", "10:43", "12:04", "13:25", "14:47", "16:08", "17:29", "18:50", "20:12"]
+    },
+    {
+      "label": "intelligent, « Plus tard » : rien avant le report",
+      "settings": { "mode": "smart", "start": "08:00", "end": "22:00", "glass_ml": 250 },
+      "goal_ml": 2000, "drunk_ml": 0, "now": "10:00", "snoozed_until": "10:30",
+      "expected": ["10:30", "11:15", "12:53", "14:30", "16:08", "17:45", "19:23", "21:00"]
+    },
+    {
+      "label": "intervalle 2 h, depuis 11:00, repas à 12:10",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 120 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": "11:00", "meals": ["12:10"],
+      "expected": ["12:30", "14:00", "16:00", "18:00", "20:00"]
+    },
+    {
+      "label": "intervalle, deux repas proches : décalé après le second",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 120 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": null, "meals": ["12:00", "12:25"],
+      "expected": ["10:00", "12:45", "14:00", "16:00", "18:00", "20:00"]
+    },
+    {
+      "label": "intervalle, « Plus tard » à 13:30",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 120 },
+      "goal_ml": 2400, "drunk_ml": 300, "now": "13:00", "snoozed_until": "13:30",
+      "expected": ["13:30", "14:00", "16:00", "18:00", "20:00"]
+    },
+    {
+      "label": "intervalle, report passé ignoré",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 120 },
+      "goal_ml": 2400, "drunk_ml": 300, "now": "11:40", "snoozed_until": "10:00",
+      "expected": ["12:00", "14:00", "16:00", "18:00", "20:00"]
+    },
+    {
+      "label": "intervalle, objectif atteint : aucun rappel",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 120 },
+      "goal_ml": 2000, "drunk_ml": 2100, "now": "09:00",
+      "expected": []
+    },
+    {
+      "label": "intervalle 4 h, rien dans la dernière heure",
+      "settings": { "mode": "interval", "start": "07:00", "end": "23:00", "glass_ml": 250, "interval_minutes": 240 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": null,
+      "expected": ["11:00", "15:00", "19:00"]
+    },
+    {
+      "label": "intervalle 1 h, repas à 20:55 : rappel de 21:00 décalé dans la dernière heure, retiré",
+      "settings": { "mode": "interval", "start": "08:00", "end": "22:00", "glass_ml": 250, "interval_minutes": 60 },
+      "goal_ml": 2400, "drunk_ml": 0, "now": null, "meals": ["20:55"],
+      "expected": ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"]
+    }
+  ]
+}
