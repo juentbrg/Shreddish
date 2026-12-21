@@ -96,6 +96,22 @@ final class RecipeGenerator {
         }
     }
 
+    /// Entrée de la tâche `prep_session` : repas liés aux quantités du foyer, riz cuit le jour même signalé (FR-3313).
+    static func sessionInput(_ content: BatchPlan.Content, portions: Double, preferences: PromptPreferences) -> String {
+        let meals = content.meals.enumerated().map { index, meal in
+            var dto = meal.dto
+            dto.ingredients = Household.scaled(dto.ingredients, portions: portions)
+            let label = meal.day.map { "\(Format.weekdayName($0.day)) \(mealPart(meal.type))" } ?? meal.type.label
+            return PromptBuilder.PrepSessionMeal(
+                dayOffset: meal.day?.offset ?? content.session.dayOffset, label: label, meal: dto,
+                riceSameDay: content.riceSameDay.contains(index)
+            )
+        }
+        return PromptBuilder.prepSessionInput(
+            session: content.session, meals: meals, householdPortions: portions, preferences: preferences
+        )
+    }
+
     /// Déroulés manquants ou périmés (repas liés changés) écrits, un appel par session.
     private func writeSessions(in context: ModelContext) {
         guard AIConsent.isGranted, access.isConfigured,
@@ -106,15 +122,7 @@ final class RecipeGenerator {
             let key = Self.sessionKey(planID: plan.id, index: content.session.index)
             guard !sessionsInFlight.contains(key), !failedSessions.contains(key) else { continue }
             sessionsInFlight.insert(key)
-            let meals = content.meals.map { meal in
-                var dto = meal.dto
-                dto.ingredients = Household.scaled(dto.ingredients, portions: portions)
-                let label = meal.day.map { "\(Format.weekdayName($0.day)) \(Self.mealPart(meal.type))" } ?? meal.type.label
-                return PromptBuilder.PrepSessionMeal(dayOffset: meal.day?.offset ?? content.session.dayOffset, label: label, meal: dto)
-            }
-            let input = PromptBuilder.prepSessionInput(
-                session: content.session, meals: meals, householdPortions: portions, preferences: prompt
-            )
+            let input = Self.sessionInput(content, portions: portions, preferences: prompt)
             let client = client
             let access = access
             let planID = plan.persistentModelID

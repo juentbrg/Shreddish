@@ -68,7 +68,13 @@ class RecipeWriter(
     }
 
     /** Contenu d'une session tiré du planning tel qu'il est (`BatchPlan.Content`). */
-    data class SessionContent(val planId: String, val session: PrepSessionDTO, val meals: List<MealEntity>, val signature: Int) {
+    data class SessionContent(
+        val planId: String, val session: PrepSessionDTO, val meals: List<MealEntity>, val signature: Int,
+        /** Ingrédients cuisinés pendant la session (portion), sans le riz cuit le jour même (FR-3313). */
+        val prepIngredients: List<app.shreddish.core.IngredientDTO> = emptyList(),
+        /** Repas (rangs dans `meals`) mangés plus de 24 h après la session : riz cuit le jour même. */
+        val riceSameDay: Set<Int> = emptySet(),
+    ) {
         val isWritten get() = session.written?.signature == signature
     }
 
@@ -78,14 +84,21 @@ class RecipeWriter(
 
         fun sessionKey(planId: String, index: Int) = "$planId-$index"
 
-        /** Repas d'une session, par jour puis rang, et empreinte (jour, rang, nom, ingrédients, portions). */
+        /**
+         * Repas d'une session, par jour puis rang, et empreinte (jour, rang, nom, ingrédients, portions, repas dont le riz se
+         * cuit le jour même s'il y en a).
+         */
         fun content(plan: PlanWithDays, session: PrepSessionDTO, portions: Double): SessionContent {
             val withDays = plan.days.flatMap { day -> day.meals.filter { it.prepSessionRef == session.index }.map { day.day to it } }
+            // Même ordre que `withDays` : jour puis rang.
+            val prep = app.shreddish.core.RigidStarch.sessionPrep(plan.days.map { it.dto }, session)
+            val riceSameDay = prep.indices.filter { prep[it].sameDayRice.isNotEmpty() }.toSet()
             val signature = buildString {
                 append(portions)
                 for ((day, meal) in withDays) append('|').append(day.dayKey).append(':').append(meal.order).append(':').append(meal.name).append(':').append(meal.ingredientsJson)
+                if (riceSameDay.isNotEmpty()) append("|riz:").append(riceSameDay.sorted().joinToString(","))
             }.hashCode()
-            return SessionContent(plan.plan.id, session, withDays.map { it.second }, signature)
+            return SessionContent(plan.plan.id, session, withDays.map { it.second }, signature, prep.flatMap { it.ingredients }, riceSameDay)
         }
 
         fun sessionsToWrite(plans: List<PlanWithDays>, portions: Double) = plans.flatMap { plan ->
@@ -166,10 +179,10 @@ class RecipeWriter(
             sessionsInFlight += key
             publish()
             val plan = plans.first { it.plan.id == content.planId }
-            val meals = content.meals.map { meal ->
+            val meals = content.meals.mapIndexed { index, meal ->
                 val day = plan.days.first { d -> d.meals.any { it.id == meal.id } }.day
                 val dto = meal.dto.let { it.copy(ingredients = it.ingredients.map { i -> i.copy(quantity = i.quantity * portions, costEur = i.costEur * portions) }) }
-                PromptBuilder.PrepSessionMeal(day.offset, "${weekdayName(day.day)} ${mealPart(meal.type)}", dto)
+                PromptBuilder.PrepSessionMeal(day.offset, "${weekdayName(day.day)} ${mealPart(meal.type)}", dto, index in content.riceSameDay)
             }
             val input = PromptBuilder.prepSessionInput(content.session, meals, portions, prompt)
             scope.launch {

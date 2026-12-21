@@ -50,8 +50,10 @@ public enum BatchPlan {
         public let day: LocalDay
         /// Repas préparés, par jour puis heure.
         public let meals: [Meal]
-        /// Ingrédients des repas préparés additionnés par produit, pour tout le foyer.
+        /// Ingrédients des repas préparés additionnés par produit, pour tout le foyer, sans le riz cuit le jour même.
         public let ingredients: [ShoppingLine]
+        /// Repas (rangs dans `meals`) mangés plus de 24 h après la session : riz cuit le jour même (FR-3313).
+        public let riceSameDay: Set<Int>
         /// Dernier jour où l'on mange un repas de la session.
         public let lastDay: LocalDay?
         /// Empreinte des repas liés et du foyer : déroulé à réécrire si elle change.
@@ -68,25 +70,54 @@ public enum BatchPlan {
 
     public static func content(of session: PrepSessionDTO, in plan: WeeklyPlan, portions: Double) -> Content {
         let meals = plan.sortedDays.flatMap(\.sortedMeals).filter { $0.prepSessionRef == session.index }
-        let ingredients = Household.scaled(meals.flatMap(\.ingredients), portions: portions)
+        // Même ordre que `meals` : jour puis rang.
+        let prep = RigidStarch.sessionPrep(in: plan.sortedDays.map(\.dto), session: session)
+        let riceSameDay = Set(prep.indices.filter { !prep[$0].sameDayRice.isEmpty })
+        let ingredients = Household.scaled(prep.flatMap(\.ingredients), portions: portions)
         return Content(
             session: session, day: plan.startDay.adding(days: session.dayOffset), meals: meals,
             ingredients: ShoppingListBuilder.build(from: ingredients, accepted: PlanHacks.accepted(planId: plan.id)),
-            lastDay: meals.compactMap(\.day?.day).max(), signature: signature(of: meals, portions: portions)
+            riceSameDay: riceSameDay, lastDay: meals.compactMap(\.day?.day).max(),
+            signature: signature(of: meals, portions: portions, riceSameDay: riceSameDay)
         )
     }
 
-    /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer.
-    public static func signature(of meals: [Meal], portions: Double) -> Int {
-        var hasher = Hasher()
-        hasher.combine(portions)
+    /// Empreinte : jour, rang, nom et ingrédients (tous les octets) de chaque repas lié, portions du foyer, repas dont
+    /// le riz se cuit le jour même (pris en compte seulement s'il y en a).
+    /// Empreinte stable d'un lancement à l'autre (enregistrée avec le déroulé) : FNV-1a 64 bits, jamais `Hasher`,
+    /// dont la graine change à chaque lancement (déroulé réécrit et progression perdue à chaque ouverture).
+    public static func signature(of meals: [Meal], portions: Double, riceSameDay: Set<Int> = []) -> Int {
+        var hash = StableHash()
+        hash.add(portions.bitPattern)
+        if !riceSameDay.isEmpty { for index in riceSameDay.sorted() { hash.add(UInt64(bitPattern: Int64(index))) } }
         for meal in meals {
-            hasher.combine(meal.day?.dayKey)
-            hasher.combine(meal.order)
-            hasher.combine(meal.name)
-            meal.ingredientsData.withUnsafeBytes { hasher.combine(bytes: $0) }
+            hash.add(UInt64(bitPattern: Int64(meal.day?.dayKey ?? -1)))
+            hash.add(UInt64(bitPattern: Int64(meal.order)))
+            hash.add(Data(meal.name.utf8))
+            hash.add(meal.ingredientsData)
         }
-        return hasher.finalize()
+        return Int(bitPattern: UInt(hash.value))
+    }
+
+    /// FNV-1a 64 bits, chaque champ préfixé de sa longueur.
+    struct StableHash {
+        private(set) var value: UInt64 = 0xcbf2_9ce4_8422_2325
+
+        mutating func add(_ number: UInt64) {
+            withUnsafeBytes(of: number.littleEndian) { feed($0) }
+        }
+
+        mutating func add(_ data: Data) {
+            add(UInt64(data.count))
+            data.withUnsafeBytes { feed($0) }
+        }
+
+        private mutating func feed(_ bytes: UnsafeRawBufferPointer) {
+            for byte in bytes {
+                value ^= UInt64(byte)
+                value &*= 0x0000_0100_0000_01b3
+            }
+        }
     }
 
     // MARK: Déroulé écrit (FR-2505)

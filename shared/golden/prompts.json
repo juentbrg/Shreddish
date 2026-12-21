@@ -28949,6 +28949,13 @@
             "type" : "breakfast"
           },
           {
+            "cook_same_day" : [
+              {
+                "name" : "Riz complet",
+                "quantity" : 210,
+                "unit" : "g"
+              }
+            ],
             "days_after_session" : 1,
             "index" : 1,
             "ingredients" : [
@@ -28969,11 +28976,6 @@
               },
               {
                 "name" : "Graine de couscous (semoule de blé dur précuite)  à cuire",
-                "quantity" : 210,
-                "unit" : "g"
-              },
-              {
-                "name" : "Riz complet",
                 "quantity" : 210,
                 "unit" : "g"
               }

@@ -240,6 +240,18 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "batch-session-2")
         app.swipeUp()
         Self.saveScreenshot(app, name: "batch-session-3")
+        // FR-3313 (2026-12-20) : fiche d'un repas mangé plus de 24 h après la session, riz cuit le jour même.
+        let chips = app.descendants(matching: .any)["prepMeals"].buttons
+        var found = false
+        for index in stride(from: chips.count - 1, through: 0, by: -1) where !found {
+            let chip = chips.element(boundBy: index)
+            reveal(chip, in: app)
+            chip.tap()
+            found = element(app, "riceLeftover", containing: "pas pendant la session").waitForExistence(timeout: 3)
+            if found { Self.saveScreenshot(app, name: "batch-meal-rice") }
+            app.back()
+        }
+        XCTAssertTrue(found)
     }
 
     /// Élément d'identifiant donné dont le texte contient `text` (une étiquette et son icône portent le même identifiant).
