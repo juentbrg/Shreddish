@@ -90,7 +90,7 @@ class JournalActions(
  * planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c). `plans` : tous les plannings.
  */
 @Composable
-fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions) {
+fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions, hydration: HydrationUi? = null) {
     val days = remember(plans, today) { PlanStore.journalDays(plans, today) }
     val focus = PlanStore.focusPlan(plans.filter { it.plan.isCurrent }, today)
     var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
@@ -105,6 +105,8 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
     }) { scroll ->
         Column(scroll.fillMaxSize()) {
         if (days.isEmpty()) {
+            // Sans planning : l'eau se suit quand même (spec 034).
+            if (hydration != null) Box(Modifier.padding(horizontal = 20.dp).padding(top = 8.dp)) { HydrationCard(today, today, hydration) }
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
                 Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
@@ -114,7 +116,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         }
         Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             JournalDayStrip(days.map { it.first }, key, today) { selectedKey = it }
-            selected?.let { (day, plan) -> JournalDay(day, plan, today, actions) }
+            selected?.let { (day, plan) -> JournalDay(day, plan, today, actions, hydration) }
         }
     }
     }
@@ -146,11 +148,12 @@ private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: Loc
 }
 
 @Composable
-private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, actions: JournalActions) {
+private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, actions: JournalActions, hydration: HydrationUi?) {
     val isToday = day.day.day == today
     val meals = day.meals
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
     Box(Modifier.cascadeIn(0)) { JournalHero(day, plan, isToday) }
+    if (hydration != null) Box(Modifier.cascadeIn(0)) { HydrationCard(day.day.day, today, hydration) }
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()

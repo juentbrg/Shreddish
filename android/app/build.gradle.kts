@@ -322,6 +322,7 @@ dependencies {
     implementation(libs.code.scanner)
     implementation(libs.billing)
     implementation(libs.play.review)
+    implementation(libs.health.connect)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)

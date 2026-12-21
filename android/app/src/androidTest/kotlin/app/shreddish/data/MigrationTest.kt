@@ -37,4 +37,22 @@ class MigrationTest {
         assertEquals(45.0, food.lastGrams, 0.0)
         assertTrue(food.isFavorite && food.allergens.isEmpty() && food.traces.isEmpty())
     }
+
+    @Test
+    fun version2StoreOpensInVersion3WithWaterTable() {
+        helper.createDatabase(name, 2).apply {
+            execSQL("INSERT INTO weight_entry (dayKey, weightKg, recordedAtMillis) VALUES (20261221, 80.5, 0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 3, true, ShreddishDatabase.MIGRATION_1_2, ShreddishDatabase.MIGRATION_2_3).close()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.databaseBuilder(context, ShreddishDatabase::class.java, name)
+            .addMigrations(ShreddishDatabase.MIGRATION_1_2, ShreddishDatabase.MIGRATION_2_3).build()
+        val weights = runBlocking { database.profiles().allWeights() }
+        runBlocking { database.water().insert(WaterEntryEntity(dayKey = 20261221, drankAtMillis = 0, ml = 250)) }
+        val water = runBlocking { database.water().all() }
+        database.close()
+        assertEquals(80.5, weights.single().weightKg, 0.0)
+        assertEquals(250, water.single().ml)
+    }
 }

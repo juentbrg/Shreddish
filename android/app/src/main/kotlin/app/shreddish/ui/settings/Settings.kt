@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -67,6 +68,9 @@ import java.time.LocalDate
 class SettingsActions(
     val notifications: () -> Unit = {},
     val notificationsOn: Boolean = true,
+    /** Hydratation (spec 034). */
+    val hydration: () -> Unit = {},
+    val hydrationOn: Boolean = false,
     val preferences: () -> Unit,
     val household: () -> Unit,
     val privacy: () -> Unit,
@@ -111,6 +115,11 @@ fun SettingsScreen(
                 stringResource(R.string.mon_foyer),
                 if (members.isEmpty()) stringResource(R.string.toi_seul) else androidx.compose.ui.res.pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1),
                 Icons.Outlined.People, Theme.palette.carbsInk, "householdSettings", actions.household,
+            )
+            RowDivider()
+            SettingRow(
+                stringResource(R.string.hydratation), stringResource(if (actions.hydrationOn) R.string.activee else R.string.desactivee),
+                Icons.Outlined.WaterDrop, Theme.palette.fatInk, "hydrationSettings", actions.hydration,
             )
         }
         Group(stringResource(R.string.application), 2) {

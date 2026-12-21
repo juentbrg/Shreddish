@@ -292,6 +292,7 @@ private object Route {
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
     const val NOTIFICATIONS = "settings/notifications"
+    const val HYDRATION = "settings/hydration"
     const val PROFILE_EDIT = "profile/edit"
     const val WEIGHT = "profile/weight?entry={entry}"
     const val PROGRESS = "profile/progress"
@@ -339,6 +340,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             "PLAN_NEXT" -> { tabState.value = Tab.WEEK; nav.navigate("plan/new") }
             "WEIGH_IN" -> { tabState.value = Tab.PROFILE; nav.navigate("profile/weight?entry=true") }
             "SHOPPING" -> tabState.value = Tab.SHOPPING
+            "HYDRATION" -> tabState.value = Tab.JOURNAL
             // Bilan du planning qui se termine ce jour-là, même archivé depuis (toucher le lendemain).
             "RECAP" -> {
                 tabState.value = Tab.JOURNAL
@@ -544,6 +546,14 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     recalibrate = model::recalibrate, reset = model::resetCalibration, back)
             }
         }
+        composable(Route.HYDRATION) {
+            val settings by model.hydrationSettings.collectAsState()
+            val automatic by model.automaticHydrationGoal.collectAsState()
+            LaunchedEffect(Unit) { model.refreshHydration() }
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                app.shreddish.ui.settings.HydrationScreen(settings, automatic, model.healthConnect, { model.reminders.areAllowed }, model::saveHydrationSettings, back)
+            }
+        }
         composable(Route.NOTIFICATIONS) {
             val settings by model.notificationSettings.collectAsState()
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) { NotificationsScreen(settings, { model.reminders.areAllowed }, model::saveNotificationSettings, back, rescheduled = model::reschedule) }
@@ -666,6 +676,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                     profile, prefs, members, appearance, model::setAppearance,
                     SettingsActions(
                         notifications = { nav.navigate(Route.NOTIFICATIONS) }, notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled,
+                        hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
                         privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
                         eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
@@ -878,7 +889,7 @@ private fun Tabs(
                         if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
                     },
                 ) } ?: TabLoading()
-                Tab.JOURNAL -> allPlans?.let { JournalScreen(it, today, journal) } ?: TabLoading()
+                Tab.JOURNAL -> allPlans?.let { JournalScreen(it, today, journal, hydrationUi(model, database)) } ?: TabLoading()
                 Tab.SHOPPING -> {
                     val level by model.prices.level.collectAsState()
                     val plans = plans
@@ -949,4 +960,20 @@ private fun OfflineBanner() {
         Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.hors_ligne_planning_journal_et_courses_restent), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
     }
+}
+
+/** Carte de l'eau bue du journal (spec 034) : null tant que l'hydratation est désactivée. */
+@Composable
+private fun hydrationUi(model: AppModel, database: app.shreddish.data.ShreddishDatabase): app.shreddish.ui.journal.HydrationUi? {
+    val settings by model.hydrationSettings.collectAsState()
+    if (!settings.enabled) return null
+    val entries by remember { database.water().observe() }.collectAsState(initial = emptyList())
+    val other by model.otherWater.collectAsState()
+    val goal by model.hydrationGoal.collectAsState()
+    LaunchedEffect(settings) { model.refreshHydration() }
+    val todayKey = LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }
+    return app.shreddish.ui.journal.HydrationUi(
+        settings, goal.takeIf { it > 0 } ?: app.shreddish.core.HydrationGoal.FLOOR_ML, app.shreddish.data.HydrationStore.totals(entries, other),
+        entries.any { it.dayKey == todayKey }, add = model::addWaterAsync, undo = model::undoWater,
+    )
 }

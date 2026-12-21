@@ -16,6 +16,9 @@ import androidx.core.content.ContextCompat
 import app.shreddish.MainActivity
 import app.shreddish.R
 import app.shreddish.ShreddishApplication
+import app.shreddish.core.HydrationPlan
+import app.shreddish.core.HydrationReminderMode
+import app.shreddish.core.HydrationSettings
 import app.shreddish.core.MealStatus
 import app.shreddish.core.MealType
 import app.shreddish.core.PrepSessionDTO
@@ -23,6 +26,7 @@ import app.shreddish.core.clockMinutes
 import app.shreddish.data.PlanStore
 import app.shreddish.data.ShoppingStore
 import app.shreddish.data.ShreddishDatabase
+import app.shreddish.data.HydrationStore
 import app.shreddish.data.dayOf
 import app.shreddish.data.key
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +62,7 @@ data class NotificationSettings(
 }
 
 /** Nature d'un rappel : onglet ouvert au toucher. */
-enum class ReminderKind { MEAL, WEIGH_IN, PLAN_NEXT, PREP, SHOPPING, RECAP }
+enum class ReminderKind { MEAL, WEIGH_IN, PLAN_NEXT, PREP, SHOPPING, RECAP, HYDRATION }
 
 data class PlannedReminder(val id: String, val kind: ReminderKind, val at: LocalDateTime, val title: String, val body: String, val dayKey: Int? = null, val order: Int? = null)
 
@@ -132,9 +136,50 @@ class NotificationPlanner(private val context: Context) {
         return list.sortedBy { it.at }.take(MAX_REMINDERS)
     }
 
+    /** Données de l'hydratation utiles aux rappels (`HydrationInput` iOS, spec 034). */
+    data class Hydration(val settings: HydrationSettings, val goalTodayMl: Int, val goalLaterMl: Int, val drunkTodayMl: Int, val snoozedUntil: LocalDateTime?)
+
+    /** Rappels du planning, puis rappels pour boire dans la place restante (FR-3407 : les repas d'abord). */
+    fun reminders(settings: NotificationSettings, input: ReminderInput, hydration: Hydration?, now: LocalDateTime): List<PlannedReminder> {
+        val planned = reminders(settings, input, now)
+        if (hydration == null || !hydration.settings.enabled) return planned
+        val room = MAX_REMINDERS - planned.size
+        if (room <= 0) return planned
+        return planned + hydration(hydration, planned.filter { it.kind == ReminderKind.MEAL }, now).take(room)
+    }
+
+    /** Aujourd'hui et demain seulement, recalculés à chaque passage dans l'app. */
+    fun hydration(input: Hydration, meals: List<PlannedReminder>, now: LocalDateTime): List<PlannedReminder> {
+        val glass = input.settings.glassMl
+        return hydrationTimes(input, meals.map { it.at }, now).map { at ->
+            val day = at.toLocalDate()
+            val isToday = day == now.toLocalDate()
+            val goal = if (isToday) input.goalTodayMl else input.goalLaterMl
+            val body = if (isToday && input.settings.mode == HydrationReminderMode.SMART) text(R.string.un_verre_de_ml_pour_rester_sur, glass, input.drunkTodayMl, goal)
+            else text(R.string.un_verre_de_ml_pour_suivre_ton, glass)
+            PlannedReminder("hydration-${day.key}-${at.hour * 60 + at.minute}", ReminderKind.HYDRATION, at, text(R.string.c_est_le_moment_de_boire), body, day.key)
+        }
+    }
+
     companion object {
         const val HORIZON_DAYS = 7
         const val MAX_REMINDERS = 60
+        const val HYDRATION_HORIZON_DAYS = 2
+
+        /** Heures des rappels pour boire (`HydrationPlan` du core), à l'écart des rappels de repas du même jour. */
+        fun hydrationTimes(input: Hydration, meals: List<LocalDateTime>, now: LocalDateTime): List<LocalDateTime> {
+            val today = now.toLocalDate()
+            return (0 until HYDRATION_HORIZON_DAYS).flatMap { offset ->
+                val day = today.plusDays(offset.toLong())
+                val isToday = offset == 0
+                val goal = if (isToday) input.goalTodayMl else input.goalLaterMl
+                val drunk = if (isToday) input.drunkTodayMl else 0
+                val snooze = input.snoozedUntil?.takeIf { isToday && it.toLocalDate() == day }?.let { it.hour * 60 + it.minute }
+                val mealMinutes = meals.filter { it.toLocalDate() == day }.map { it.hour * 60 + it.minute }
+                HydrationPlan.reminderMinutes(input.settings, goal, drunk, if (isToday) now.hour * 60 + now.minute else null, mealMinutes, snooze)
+                    .map { day.atStartOfDay().plusMinutes(it.toLong()) }.filter { it.isAfter(now) }
+            }
+        }
     }
 }
 
@@ -164,7 +209,8 @@ class Reminders(private val context: Context, private val database: ShreddishDat
             plans = plans.map { p -> ReminderInput.PlanSlot(p.plan.startDay, p.endDay, p.plan.prepSessions, shopping.items(p.plan.id).count { !it.isChecked && it.totalQuantity > 0 }) },
             weighedDays = database.profiles().allWeights().map { dayOf(it.dayKey) }.toSet(),
         )
-        val reminders = NotificationPlanner(context).reminders(settings, input, LocalDateTime.now())
+        val now = LocalDateTime.now()
+        val reminders = NotificationPlanner(context).reminders(settings, input, hydrationInput(now), now)
         // Heure exacte quand le système le permet (Android 12+ : « Alarmes et rappels ») ; sinon alarme que le système
         // peut décaler de quelques minutes.
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
@@ -176,6 +222,18 @@ class Reminders(private val context: Context, private val database: ShreddishDat
             }
         }
         store.edit().putStringSet(SCHEDULED, reminders.map { it.id }.toSet()).apply()
+    }
+
+    /** Hydratation (spec 034) : objectif, bu aujourd'hui (app et Health Connect lu en dernier), « Plus tard ». */
+    private suspend fun hydrationInput(now: LocalDateTime): NotificationPlanner.Hydration? {
+        val store = HydrationStore(context)
+        val settings = store.settings
+        if (!settings.enabled) return null
+        val today = now.toLocalDate().key
+        val drunk = HydrationStore.totals(database.water().between(today, today), if (settings.healthConnect) store.otherWater else emptyMap())[today] ?: 0
+        val goal = HydrationStore.goalMl(database, settings)
+        val snooze = store.snoozedUntilMillis.takeIf { it > 0 }?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
+        return NotificationPlanner.Hydration(settings, goal, goal, drunk, snooze?.takeIf { it.isAfter(now) })
     }
 
     private fun pending(id: String, reminder: PlannedReminder?): PendingIntent {
@@ -203,6 +261,7 @@ class Reminders(private val context: Context, private val database: ShreddishDat
             ReminderKind.PREP -> R.string.batch_cooking_31e9
             ReminderKind.SHOPPING -> R.string.courses
             ReminderKind.RECAP -> R.string.bilan
+            ReminderKind.HYDRATION -> R.string.hydratation
         }
 
         fun ensureChannel(context: Context) {
@@ -237,6 +296,12 @@ class ReminderReceiver : BroadcastReceiver() {
         if (kind == ReminderKind.MEAL && dayKey >= 0 && order >= 0) {
             for ((status, label) in listOf(MealStatus.EATEN to R.string.mange_8e1d, MealStatus.SKIPPED to R.string.saute)) {
                 builder.addAction(0, context.getString(label), MealActionReceiver.intent(context, id, dayKey, order, status))
+            }
+        }
+        // Rappel pour boire : « J'ai bu » et « Plus tard » sans ouvrir l'app (FR-3407).
+        if (kind == ReminderKind.HYDRATION) {
+            for ((action, label) in listOf(HydrationActionReceiver.DRANK to R.string.j_ai_bu, HydrationActionReceiver.LATER to R.string.plus_tard)) {
+                builder.addAction(0, context.getString(label), HydrationActionReceiver.intent(context, id, action))
             }
         }
         // Android 13+ : notifications refusées, rien à afficher.
@@ -275,6 +340,33 @@ class MealActionReceiver : BroadcastReceiver() {
             val intent = Intent(context, MealActionReceiver::class.java).setAction("meal:$id:${status.name}")
                 .putExtra("id", id).putExtra("dayKey", dayKey).putExtra("order", order).putExtra("status", status.name)
             return PendingIntent.getBroadcast(context, "$id:${status.name}".hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+    }
+}
+
+/** « J'ai bu » (un verre ajouté, écrit dans Health Connect s'il est actif) ou « Plus tard » (30 min) touché sur un rappel. */
+class HydrationActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("id") ?: return
+        val action = intent.getStringExtra("action") ?: return
+        val app = context.applicationContext as ShreddishApplication
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                if (action == DRANK) app.model.addWater(null) else app.model.snoozeWater()
+                NotificationManagerCompat.from(context).cancel(id.hashCode())
+            }
+            pending.finish()
+        }
+    }
+
+    companion object {
+        const val DRANK = "drank"
+        const val LATER = "later"
+
+        fun intent(context: Context, id: String, action: String): PendingIntent {
+            val intent = Intent(context, HydrationActionReceiver::class.java).setAction("water:$id:$action").putExtra("id", id).putExtra("action", action)
+            return PendingIntent.getBroadcast(context, "$id:$action".hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
     }
 }
