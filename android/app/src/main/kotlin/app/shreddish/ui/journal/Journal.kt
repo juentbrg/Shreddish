@@ -105,13 +105,18 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
     }) { scroll ->
         Column(scroll.fillMaxSize()) {
         if (days.isEmpty()) {
-            // Sans planning : l'eau se suit quand même (spec 034).
-            if (hydration != null) Box(Modifier.padding(horizontal = 20.dp).padding(top = 8.dp)) { HydrationCard(today, today, hydration) }
-            Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
-                Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
-                Text(stringResource(R.string.planifie_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+            // Sans planning : l'eau se suit quand même (spec 034), carte et message dans une page qui défile.
+            if (hydration != null) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp)
+                        .padding(top = 8.dp, bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
+                ) {
+                    HydrationCard(today, today, hydration)
+                    NoPlan(Modifier.fillMaxWidth().padding(vertical = 32.dp))
+                }
+                return@Column
             }
+            NoPlan(Modifier.fillMaxSize().padding(32.dp))
             return@Column
         }
         Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -174,6 +179,15 @@ private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, 
     }
     PastDayActions(day, today, actions)
     Box(Modifier.cascadeIn(meals.size + 1)) { Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra) }
+}
+
+@Composable
+private fun NoPlan(modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
+        Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
+        Text(stringResource(R.string.planifie_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
+    }
 }
 
 /** Jour passé (écart, cheat meal) : repas encore prévus sautés d'un coup, annulable (2026-12-20, FR-018d). */

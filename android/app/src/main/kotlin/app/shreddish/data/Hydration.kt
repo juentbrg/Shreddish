@@ -63,6 +63,9 @@ class HydrationStore(context: Context) {
         } ?: emptyMap()
         set(value) { store.edit().putString(OTHER, value.entries.joinToString(",") { "${it.key}=${it.value}" }).apply() }
 
+    /** « Plus tard » : 30 min sans rappel pour boire. */
+    fun snooze() { snoozedUntilMillis = System.currentTimeMillis() + app.shreddish.core.HydrationPlan.SNOOZE_MINUTES * 60_000L }
+
     fun clear() = store.edit().remove(SETTINGS).remove(SNOOZE).remove(OTHER).apply()
 
     companion object {
@@ -86,5 +89,18 @@ class HydrationStore(context: Context) {
         }
 
         fun todayKey(today: LocalDate = LocalDate.now()) = today.key
+
+        /** Eau bue (carte, « J'ai bu ») : enregistrée, « Plus tard » levé, écrite dans Health Connect s'il est actif. null : un verre. */
+        suspend fun addWater(context: Context, database: ShreddishDatabase, ml: Int?): WaterEntryEntity? {
+            val store = HydrationStore(context)
+            val settings = store.settings
+            val amount = ml ?: settings.glassMl
+            if (amount <= 0) return null
+            val entry = WaterEntryEntity(dayKey = LocalDate.now().key, drankAtMillis = System.currentTimeMillis(), ml = amount)
+            database.water().insert(entry)
+            store.snoozedUntilMillis = 0
+            if (settings.enabled && settings.healthConnect) app.shreddish.health.HealthConnectWater(context).write(listOf(entry))
+            return entry
+        }
     }
 }

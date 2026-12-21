@@ -1165,12 +1165,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** Eau bue (carte du jour, « J'ai bu ») : enregistrée, écrite dans Health Connect, rappels recalculés. null : un verre. */
     suspend fun addWater(ml: Int?) {
-        val amount = ml ?: hydrationStore.settings.glassMl
-        if (amount <= 0) return
-        val entry = app.shreddish.data.WaterEntryEntity(dayKey = LocalDate.now().key, drankAtMillis = System.currentTimeMillis(), ml = amount)
-        database.water().insert(entry)
-        hydrationStore.snoozedUntilMillis = 0
-        if (hydrationStore.settings.let { it.enabled && it.healthConnect }) healthConnect.write(listOf(entry))
+        app.shreddish.data.HydrationStore.addWater(context, database, ml) ?: return
         runCatching { reminders.reschedule() }
     }
 
@@ -1189,7 +1184,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** « Plus tard » : 30 min sans rappel pour boire. */
     suspend fun snoozeWater() {
-        hydrationStore.snoozedUntilMillis = System.currentTimeMillis() + app.shreddish.core.HydrationPlan.SNOOZE_MINUTES * 60_000L
+        hydrationStore.snooze()
         runCatching { reminders.reschedule() }
     }
     private val _calibrationMessage = MutableStateFlow<String?>(null)

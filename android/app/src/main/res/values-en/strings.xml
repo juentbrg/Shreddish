@@ -36,4 +36,5 @@
     <string name="android_health_connect_unavailable">Health Connect is not available on this device. Hydration works without it, with your own entries.</string>
     <string name="android_health_connect_update">Install or update Health Connect to count water from a smart bottle or another app.</string>
     <string name="android_health_connect_install">Install Health Connect</string>
+    <string name="android_hydration_goal_footer">Automatic: 24 ml per kg of your latest weight (drinks, not water from food), plus your average daily exercise. Between 1.6 and 3.2 L. Sources in Profile.</string>
 </resources>

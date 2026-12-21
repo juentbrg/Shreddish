@@ -36,4 +36,5 @@
     <string name="android_health_connect_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar. Die Trinkplanung funktioniert auch ohne, mit deinen Einträgen.</string>
     <string name="android_health_connect_update">Installiere oder aktualisiere Health Connect, um Wasser aus einer smarten Flasche oder einer anderen App zu zählen.</string>
     <string name="android_health_connect_install">Health Connect installieren</string>
+    <string name="android_hydration_goal_footer">Automatisch: 24 ml pro kg deines letzten Gewichts (Getränke, ohne Wasser aus Lebensmitteln), plus dein durchschnittlicher Sport pro Tag. Zwischen 1,6 und 3,2 L. Quellen im Profil.</string>
 </resources>

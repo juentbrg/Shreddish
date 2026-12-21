@@ -36,4 +36,5 @@
     <string name="android_health_connect_unavailable">Health Connect non è disponibile su questo dispositivo. L\'idratazione funziona anche senza, con le tue registrazioni.</string>
     <string name="android_health_connect_update">Installa o aggiorna Health Connect per contare l\'acqua di una borraccia smart o di un\'altra app.</string>
     <string name="android_health_connect_install">Installa Health Connect</string>
+    <string name="android_hydration_goal_footer">Automatico: 24 ml per kg del tuo peso più recente (bevande, esclusa l\'acqua degli alimenti), più il tuo sport medio giornaliero. Tra 1,6 e 3,2 L. Fonti nel Profilo.</string>
 </resources>

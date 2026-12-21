@@ -305,9 +305,20 @@ class ReminderReceiver : BroadcastReceiver() {
             }
         }
         // Android 13+ : notifications refusées, rien à afficher.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), builder.build()) }
+        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (allowed) runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), builder.build()) }
+        if (kind == ReminderKind.HYDRATION) rescheduleAfterHydration(context, this)
+    }
+}
+
+/** Rappel pour boire affiché : rappels reprogrammés, l'horizon de deux jours avance même sans ouvrir l'app. */
+private fun rescheduleAfterHydration(context: Context, receiver: BroadcastReceiver) {
+    val app = context.applicationContext as ShreddishApplication
+    val pending = receiver.goAsync()
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        runCatching { app.openDatabase()?.let { Reminders(context, it).reschedule() } }
+        pending.finish()
     }
 }
 
@@ -353,8 +364,11 @@ class HydrationActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
-                if (action == DRANK) app.model.addWater(null) else app.model.snoozeWater()
+                val database = app.openDatabase() ?: return@runCatching
+                val store = HydrationStore(context)
+                if (action == DRANK) HydrationStore.addWater(context, database, null) else store.snooze()
                 NotificationManagerCompat.from(context).cancel(id.hashCode())
+                Reminders(context, database).reschedule()
             }
             pending.finish()
         }

@@ -75,7 +75,7 @@ fun HydrationScreen(
             ToggleRow(stringResource(R.string.suivre_mon_hydratation), s.enabled, Modifier.testTag("hydrationToggle")) { save(s.copy(enabled = it)) }
         }
         if (!s.enabled) return@PushedScreen
-        FormSection(stringResource(R.string.objectif_du_jour), stringResource(R.string.automatique_24_ml_par_kg_de_ton)) {
+        FormSection(stringResource(R.string.objectif_du_jour), stringResource(R.string.android_hydration_goal_footer)) {
             val manual = s.manualGoalMl
             ToggleRow(stringResource(R.string.objectif_manuel), manual != null, Modifier.testTag("hydrationManualGoal")) {
                 save(s.copy(manualGoalMl = if (it) HydrationGoal.roundToStep(automaticGoal) else null))
