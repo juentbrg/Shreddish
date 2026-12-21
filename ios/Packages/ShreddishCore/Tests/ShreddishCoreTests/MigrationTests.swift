@@ -357,6 +357,30 @@ struct MigrationTests {
         try context.save()
     }
 
+    @Test func v16StoreMigratesToV17WithoutDataLoss() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "shreddish-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "store.sqlite")
+        do {
+            let schema = Schema(versionedSchema: SchemaV16.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let food = QuickFood(name: "Skyr", per100g: MacroTotals(kcal: 60, proteinG: 10, carbsG: 4, fatG: 0.2), grams: 150, usedAt: .now)
+            food.allergens = [.milk]
+            container.mainContext.insert(food)
+            Self.insertV11Plan(mealName: "Poulet riz", in: container.mainContext)
+            try container.mainContext.save()
+        }
+        let container = try ShreddishStore.makeContainer(url: url)
+        let context = container.mainContext
+        #expect(try context.fetch(FetchDescriptor<QuickFood>()).first?.allergens == [.milk])
+        #expect(try context.fetch(FetchDescriptor<Meal>()).first?.name == "Poulet riz")
+        #expect(try context.fetchCount(FetchDescriptor<WaterEntry>()) == 0)
+        context.insert(WaterEntry(day: LocalDay(key: 20_261_221), ml: 250, at: .now))
+        try context.save()
+        #expect(WaterEntry.totals(try context.fetch(FetchDescriptor<WaterEntry>())) == [LocalDay(key: 20_261_221): 250])
+    }
+
     /// Planning à la forme V11 et suivantes (classes actuelles) : un jour, un repas.
     static func insertV11Plan(mealName: String, in context: ModelContext) {
         let plan = WeeklyPlan(startDay: LocalDay(key: 20_261_115), createdAt: .now, targetsData: Data())

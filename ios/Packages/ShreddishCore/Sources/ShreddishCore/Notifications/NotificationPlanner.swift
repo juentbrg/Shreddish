@@ -50,7 +50,7 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
 
 /// Nature d'un rappel : catégorie iOS et onglet ouvert au toucher.
 public enum ReminderKind: String, Sendable, CaseIterable {
-    case meal, weighIn, planNext, prep, shopping, recap
+    case meal, weighIn, planNext, prep, shopping, recap, hydration
 }
 
 /// Rappel à programmer.
@@ -114,6 +114,18 @@ public struct ReminderInput: Sendable {
 public enum NotificationPlanner {
     public static let horizonDays = 7
     public static let maxReminders = 60
+
+    /// Rappels du planning, puis rappels pour boire dans la place restante (spec 034, FR-3407 : les repas d'abord).
+    public static func reminders(
+        settings: NotificationSettings, input: ReminderInput, hydration: HydrationInput?, now: Date, calendar: Calendar
+    ) -> [PlannedReminder] {
+        let planned = reminders(settings: settings, input: input, now: now, calendar: calendar)
+        guard let hydration, hydration.settings.enabled else { return planned }
+        let room = maxReminders - planned.count
+        guard room > 0 else { return planned }
+        let water = Self.hydration(hydration, meals: planned.filter { $0.kind == .meal }, window: Window(now: now, calendar: calendar))
+        return planned + water.prefix(room)
+    }
 
     public static func reminders(
         settings: NotificationSettings, input: ReminderInput, now: Date, calendar: Calendar
@@ -231,6 +243,62 @@ extension NotificationPlanner {
                 title: String(localized: "Bilan de ta semaine", bundle: .module),
                 body: String(localized: "Repas suivis, poids, budget : vois comment s'est passée ta semaine.", bundle: .module)
             )
+        }
+    }
+}
+
+/// Données de l'hydratation utiles aux rappels (spec 034).
+public struct HydrationInput: Sendable {
+    public var settings: HydrationSettings
+    /// Objectif du jour, et des jours suivants (sans la dépense active du jour).
+    public var goalTodayMl: Int
+    public var goalLaterMl: Int
+    /// Bu aujourd'hui : saisies de l'app et eau des autres sources Santé.
+    public var drunkTodayMl: Int
+    /// « Plus tard » touché : pas de rappel avant.
+    public var snoozedUntil: Date?
+
+    public init(settings: HydrationSettings, goalTodayMl: Int, goalLaterMl: Int, drunkTodayMl: Int, snoozedUntil: Date? = nil) {
+        self.settings = settings
+        self.goalTodayMl = goalTodayMl
+        self.goalLaterMl = goalLaterMl
+        self.drunkTodayMl = drunkTodayMl
+        self.snoozedUntil = snoozedUntil
+    }
+}
+
+extension NotificationPlanner {
+    /// Rappels pour boire : aujourd'hui et demain seulement, recalculés à chaque passage dans l'app.
+    public static let hydrationHorizonDays = 2
+
+    static func hydration(_ input: HydrationInput, meals: [PlannedReminder], window: Window) -> [PlannedReminder] {
+        let calendar = window.calendar
+        func minutes(_ date: Date) -> Int {
+            let parts = calendar.dateComponents([.hour, .minute], from: date)
+            return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        }
+        let glass = input.settings.glassMl
+        return (0..<hydrationHorizonDays).flatMap { offset -> [PlannedReminder] in
+            let day = window.today.adding(days: offset)
+            let isToday = offset == 0
+            let goal = isToday ? input.goalTodayMl : input.goalLaterMl
+            let drunk = isToday ? input.drunkTodayMl : 0
+            let snooze = input.snoozedUntil.flatMap { isToday && LocalDay(date: $0, calendar: calendar) == day ? minutes($0) : nil }
+            let mealMinutes = meals.filter { LocalDay(date: $0.date, calendar: calendar) == day }.map { minutes($0.date) }
+            let times = HydrationPlan.reminderMinutes(
+                settings: input.settings, goalMl: goal, drunkMl: drunk, nowMinutes: isToday ? minutes(window.now) : nil,
+                mealMinutes: mealMinutes, snoozedUntil: snooze
+            )
+            return times.compactMap { time in
+                guard let date = window.upcoming(day, time) else { return nil }
+                let body = isToday && input.settings.mode == .smart
+                    ? String(localized: "Un verre de \(glass) ml pour rester sur ton plan : \(drunk) ml sur \(goal).", bundle: .module)
+                    : String(localized: "Un verre de \(glass) ml pour suivre ton plan d'hydratation.", bundle: .module)
+                return PlannedReminder(
+                    id: "hydration-\(day.key)-\(time)", kind: .hydration, date: date,
+                    title: String(localized: "C'est le moment de boire", bundle: .module), body: body, dayKey: day.key
+                )
+            }
         }
     }
 }

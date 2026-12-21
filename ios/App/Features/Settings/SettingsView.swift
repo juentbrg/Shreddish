@@ -25,6 +25,10 @@ struct SettingsView: View {
                     RowDivider()
                     row("Mon foyer", detail: householdDetail, symbol: "person.2.fill", tint: Theme.carbs.ink,
                         id: "householdSettings") { HouseholdView() }
+                    RowDivider()
+                    row("Hydratation", detail: model.hydration.settings.enabled
+                        ? String(localized: "Activée") : String(localized: "Désactivée"),
+                        symbol: "drop.fill", tint: Theme.fat.ink, id: "hydrationSettings") { HydrationSettingsView() }
                 }
                 group("Application", index: 2) {
                     row("Notifications", detail: model.notifications.settings.anyEnabled
@@ -275,12 +279,14 @@ extension SettingsView {
         try? context.delete(model: HouseholdMember.self)
         try? context.delete(model: ShoppingReceipt.self)
         try? context.delete(model: ShoppingValidation.self)
+        try? context.delete(model: WaterEntry.self)
         UserDefaultsFoodMatchCache().removeAll()
         // Réglages stockés hors de la base : consentement IA, Santé, rappels, pesée remise à plus tard.
         // Accès gratuit déjà utilisé gardé : pas de nouvel essai en effaçant ses données.
         AIConsent.revoke()
         model.health.isEnabled = false
         model.notifications.settings = NotificationSettings()
+        model.hydration.reset()
         UserDefaults.standard.removeObject(forKey: NotificationService.settingsKey)
         UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
         appearance = .system

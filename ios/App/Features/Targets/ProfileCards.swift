@@ -196,7 +196,8 @@ struct CalculationLadder: View {
 }
 
 /// Sources des formules utilisées par le calcul (règle App Store 1.4.1, spec 032 S-13). Ne citer que ce que fait
-/// `NutritionCalculator` : Mifflin-St Jeor, MET nets, protéines par défaut ; le reste est un choix de l'app.
+/// `NutritionCalculator` : Mifflin-St Jeor, MET nets, protéines par défaut ; `HydrationGoal` (spec 034) : eau ; le
+/// reste est un choix de l'app.
 struct CalculationSources: View {
     @State private var expanded = false
 
@@ -220,6 +221,14 @@ struct CalculationSources: View {
                     url: "https://doi.org/10.1186/s12970-017-0177-8"
                 )
                 source("Lipides, plancher calorique et écart selon l'objectif : choix de l'app, pas une norme publiée.")
+                source(
+                    """
+                    Eau : 30 ml/kg par jour dont 80 % en boissons, soit 24 ml/kg à boire, entre 1,6 et 3,2 L. \
+                    Bonus d'activité : choix de l'app.
+                    """,
+                    citation: "EFSA NDA Panel. Dietary Reference Values for water. EFSA Journal 2010;8(3):1459.",
+                    url: "https://doi.org/10.2903/j.efsa.2010.1459"
+                )
                 source(
                     "Valeurs des aliments : table Ciqual 2025 de l'ANSES.",
                     citation: "ciqual.anses.fr",

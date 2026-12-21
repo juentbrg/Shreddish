@@ -246,3 +246,10 @@ public enum SchemaV16: VersionedSchema {
         SchemaV15.models.filter { ObjectIdentifier($0) != ObjectIdentifier(SchemaV11.QuickFood.self) } + [QuickFood.self]
     }
 }
+
+/// Schéma V17 (spec 034) : eau bue saisie dans l'app.
+public enum SchemaV17: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(17, 0, 0)
+
+    public static var models: [any PersistentModel.Type] { SchemaV16.models + [WaterEntry.self] }
+}

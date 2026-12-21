@@ -24,10 +24,15 @@ struct DataExportTests {
         measure.thighCm = 55
         context.insert(measure)
         context.insert(SavedRecipe(meal: meal(name: "Poulet riz"), savedAt: .now))
+        context.insert(WaterEntry(day: start, ml: 330, at: .now))
         try context.save()
 
         let data = try DataExport.data(in: context)
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        // Spec 034 : eau bue saisie dans l'app.
+        let water = try #require(json["water"] as? [[String: Any]])
+        #expect(water.first?["day"] as? String == "2026-11-23")
+        #expect(water.first?["ml"] as? Int == 330)
 
         let measurements = try #require(json["measurements"] as? [[String: Any]])
         #expect(measurements.first?["day"] as? String == "2026-11-23")

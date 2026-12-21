@@ -198,8 +198,10 @@ enum LegalTexts {
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
-    Apple Santé : désactivé par défaut. Une fois activé, les échanges restent entre Shreddish et Santé, sur ton iPhone \
-    ; rien n'est envoyé à OpenAI ni à notre serveur.
+    Apple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les \
+    apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde \
+    connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton iPhone ; rien \
+    n'est envoyé à OpenAI ni à notre serveur.
 
     Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes \
     mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). \

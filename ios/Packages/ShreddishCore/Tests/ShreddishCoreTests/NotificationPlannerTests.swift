@@ -139,3 +139,58 @@ struct NotificationPlannerTests {
         #expect(decoded.weighInMinutes == 8 * 60)
     }
 }
+
+/// Rappels pour boire (spec 034, FR-3407) : dans la place laissée par les rappels du planning.
+extension NotificationPlannerTests {
+    func hydration(enabled: Bool = true, drunk: Int = 0, snoozed: Date? = nil) -> HydrationInput {
+        var settings = HydrationSettings()
+        settings.enabled = enabled
+        return HydrationInput(settings: settings, goalTodayMl: 2400, goalLaterMl: 2400, drunkTodayMl: drunk, snoozedUntil: snoozed)
+    }
+
+    func withWater(_ meals: [ReminderInput.MealSlot], hydration: HydrationInput?, now: Date) -> [PlannedReminder] {
+        var settings = NotificationSettings()
+        settings.weighInEnabled = false
+        settings.planNextEnabled = false
+        return NotificationPlanner.reminders(
+            settings: settings, input: ReminderInput(meals: meals, plans: [], weighedDays: []), hydration: hydration,
+            now: now, calendar: calendar
+        )
+    }
+
+    @Test func hydrationOffAddsNothing() {
+        let result = withWater([slot(today, 0, "12:30")], hydration: hydration(enabled: false), now: at(today, 7))
+        #expect(result.map(\.kind) == [.meal])
+        #expect(withWater([], hydration: nil, now: at(today, 7)).isEmpty)
+    }
+
+    @Test func hydrationTodayAndTomorrowAroundMeals() {
+        let result = withWater([slot(today, 0, "09:30")], hydration: hydration(), now: at(today, 7)).filter { $0.kind == .hydration }
+        // 9 rappels par jour (2,4 L, verres de 250 ml), aujourd'hui et demain ; celui de 09:22 décalé après le repas.
+        #expect(result.count == 18)
+        #expect(result.first?.date == at(today, 9, 50))
+        #expect(result.first?.id == "hydration-20261119-590")
+        #expect(result.allSatisfy { $0.date < at(today.adding(days: 2), 0) })
+        #expect(result.first?.title == String(localized: "C'est le moment de boire", bundle: CoreResources.bundle))
+    }
+
+    @Test func mealsFirstWithinThePendingBudget() {
+        // 58 repas à venir sur 7 jours : il reste 2 places pour l'eau, les plus proches.
+        let meals = (0..<7).flatMap { offset in
+            (0..<9).map { order in slot(today.adding(days: offset), order, String(format: "%02d:00", 8 + order)) }
+        }.prefix(58)
+        let result = withWater(Array(meals), hydration: hydration(), now: at(today, 7))
+        #expect(result.count == NotificationPlanner.maxReminders)
+        #expect(result.filter { $0.kind == .meal }.count == 58)
+        let water = result.filter { $0.kind == .hydration }
+        #expect(water.count == 2)
+        #expect(water.map(\.date) == water.map(\.date).sorted())
+    }
+
+    @Test func hydrationGoalReachedOrSnoozed() {
+        let reached = withWater([], hydration: hydration(drunk: 2400), now: at(today, 10))
+        #expect(reached.allSatisfy { $0.dayKey == today.adding(days: 1).key })
+        let snoozed = withWater([], hydration: hydration(drunk: 0, snoozed: at(today, 10, 30)), now: at(today, 10))
+        #expect(snoozed.first?.date == at(today, 10, 30))
+    }
+}

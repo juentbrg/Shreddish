@@ -48,6 +48,8 @@ public enum DataExport {
                     "paid": receipt.amountEUR, "recordedAt": date(receipt.recordedAt),
                 ] as [String: Any]
             },
+            "water": fetch(WaterEntry.self).sorted { $0.drankAt < $1.drankAt }
+                .map { ["day": day($0.dayKey), "ml": $0.ml, "at": date($0.drankAt)] as [String: Any] },
             "quickFoods": fetch(QuickFood.self).sorted { $0.name < $1.name }.map { food in
                 [
                     "name": food.name, "per100g": macros(food.per100g), "lastGrams": food.lastGrams,
