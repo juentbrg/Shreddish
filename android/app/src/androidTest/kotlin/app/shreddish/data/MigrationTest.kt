@@ -30,7 +30,9 @@ class MigrationTest {
         }
         helper.runMigrationsAndValidate(name, 2, true, ShreddishDatabase.MIGRATION_1_2).close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val database = Room.databaseBuilder(context, ShreddishDatabase::class.java, name).addMigrations(ShreddishDatabase.MIGRATION_1_2).build()
+        // Base ouverte à la version courante : toutes les migrations.
+        val database = Room.databaseBuilder(context, ShreddishDatabase::class.java, name)
+            .addMigrations(ShreddishDatabase.MIGRATION_1_2, ShreddishDatabase.MIGRATION_2_3).build()
         val food = runBlocking { database.journal().quickFoods().single() }
         database.close()
         assertEquals("Barre protéinée", food.name)
