@@ -133,6 +133,8 @@ final class IPadUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].firstMatch.waitForExistence(timeout: 15))
         let full = app.windows.firstMatch.frame.width
         dragWindowCorner(toWidth: 400)
+        // Taille gardée par le système : plein écran rendu aux tests suivants, même après un échec.
+        addTeardownBlock { @MainActor in self.zoomIfNarrow(below: full) }
         let narrow = app.windows.firstMatch.frame.width
         try XCTSkipUnless(narrow < full * 0.7, "fenêtre non redimensionnable (\(narrow) sur \(full))")
         // Même fiche, de nouveau en onglets.
@@ -147,9 +149,7 @@ final class IPadUITests: XCTestCase {
         }
         app.buttons["settings"].tap()
         shot("46-narrow-settings")
-        // Double toucher sur la barre de titre : plein écran (la taille est gardée pour les lancements suivants).
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).doubleTap()
-        Thread.sleep(forTimeInterval: 1.5)
+        zoomIfNarrow(below: full)
         shot("47-zoomed")
         XCTAssertGreaterThan(app.windows.firstMatch.frame.width, narrow * 1.5)
         XCTAssertTrue(app.buttons["preferencesSettings"].exists)
@@ -255,6 +255,14 @@ final class IPadUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
+    /// Double toucher sur la barre de titre : la fenêtre reprend tout l'écran.
+    @MainActor
+    private func zoomIfNarrow(below full: CGFloat) {
+        guard app.windows.firstMatch.frame.width < full * 0.9 else { return }
+        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).doubleTap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
     /// Poignée en bas à droite de la fenêtre (pleine au départ), glissée jusqu'à la largeur demandée.
     @MainActor
     private func dragWindowCorner(toWidth width: CGFloat) {
@@ -309,11 +317,15 @@ final class IPadUITests: XCTestCase {
         let german = ProcessInfo.processInfo.environment["IPAD_LANG"] == "de"
         let names = german
             ? ["Woche", "Tagebuch", "Einkauf", "Rezepte", "Profil"] : ["Semaine", "Journal", "Courses", "Recettes", "Profil"]
-        // iPad mini en portrait : dernier onglet derrière le chevron de la barre du système, visible en paysage.
-        let hidden = !(app.tab(names[index]).exists && app.tab(names[index]).isHittable)
-        if hidden { rotate(.landscapeLeft) }
-        app.tab(names[index]).tap()
-        if hidden { rotate(.portrait) }
+        let item = app.tab(names[index])
+        if item.exists { item.tap() }
+        // iPad mini en portrait : derniers onglets derrière le chevron de la barre du système (parfois annoncés
+        // touchables), tous visibles en paysage.
+        if (700..<800).contains(app.windows.firstMatch.frame.width), !(item.exists && item.isSelected) {
+            rotate(.landscapeLeft)
+            app.tab(names[index]).tap()
+            rotate(.portrait)
+        }
         Thread.sleep(forTimeInterval: 0.5)
     }
 
