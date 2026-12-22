@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
+import app.shreddish.core.IngredientDTO
 import app.shreddish.core.ManualStock
 import app.shreddish.core.ManualStockItem
 import app.shreddish.core.MeasureUnit
@@ -62,6 +64,7 @@ import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.meal.quantityText
 import app.shreddish.ui.theme.Theme
 import java.time.LocalDate
+import kotlinx.serialization.json.Json
 
 /** Stock du jour (`StockView` iOS) : articles montrés, ajoutés trop courts, articles ajoutés par identifiant. */
 class StockState(
@@ -84,8 +87,8 @@ class StockActions(
 fun StockScreen(actions: StockActions, back: () -> Unit) {
     val revision by app.shreddish.data.ManualStockStore.revision.collectAsState()
     val state by produceState<StockState?>(null, revision) { value = actions.load() }
-    var editing by remember { mutableStateOf<StockEntry?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var editing by rememberSaveable(stateSaver = entrySaver) { mutableStateOf<StockEntry?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.ton_stock), back) {
         val s = state ?: return@PushedScreen
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -206,6 +209,12 @@ private fun StockRow(entry: StockEntry, state: StockState, edit: (() -> Unit)?, 
     }
 }
 
+/** Article en cours de correction gardé à la rotation ; liste vide : aucun. */
+private val entrySaver = androidx.compose.runtime.saveable.listSaver<StockEntry?, Any?>(
+    save = { e -> if (e == null) emptyList() else listOf(Json.encodeToString(IngredientDTO.serializer(), e.ingredient), e.lastDay, e.manualId, e.eaten) },
+    restore = { v -> if (v.isEmpty()) null else StockEntry(Json.decodeFromString(IngredientDTO.serializer(), v[0] as String), v[1] as Int, v[2] as String?, v[3] as Double) },
+)
+
 /** Remplissage d'un paquet entamé : plein, ¾, ½, ¼, un fond. */
 private val FILLS = listOf(1.0, 0.75, 0.5, 0.25, 0.1)
 
@@ -226,21 +235,22 @@ private fun fillLabel(fill: Double) = stringResource(
 private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismiss: () -> Unit, save: (String, Double, Boolean, Boolean) -> Unit) {
     val initial = entry?.let { productId(it) }?.let { PriceCatalog.shared.product(it) }
     // Article ajouté : son option ; viande à la coupe congelée sur la ligne du frais (FR-2726).
-    var frozen by remember { mutableStateOf(manual?.frozen ?: entry?.let(::isFrozen) ?: false) }
-    var product by remember { mutableStateOf(initial) }
-    var query by remember { mutableStateOf("") }
-    var estimated by remember { mutableStateOf(entry == null) }
+    var frozen by rememberSaveable { mutableStateOf(manual?.frozen ?: entry?.let(::isFrozen) ?: false) }
+    var productKey by rememberSaveable { mutableStateOf(initial?.id) }
+    val product = productKey?.let { PriceCatalog.shared.product(it) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var estimated by rememberSaveable { mutableStateOf(entry == null) }
     // Sans séparateur de milliers (« 1 500 » ne se relit pas) ; article estimé gardé tel quel : reste « ~ ».
     val prefilled = remember { entry?.let { Format.input(purchased(it)) } }
-    var exact by remember { mutableStateOf(prefilled ?: "") }
-    var pieces by remember { mutableIntStateOf(1) }
-    var packSize by remember { mutableStateOf(initial?.let { sizes(it, frozen).last() } ?: 500.0) }
+    var exact by rememberSaveable { mutableStateOf(prefilled ?: "") }
+    var pieces by rememberSaveable { mutableIntStateOf(1) }
+    var packSize by rememberSaveable { mutableStateOf(initial?.let { sizes(it, frozen).last() } ?: 500.0) }
     // Surgelé : formats des sachets surgelés ; frais : ceux du catalogue.
     fun setFrozen(on: Boolean, p: PurchaseProduct) {
         frozen = on
         if (packSize !in sizes(p, on)) packSize = sizes(p, on).last()
     }
-    var fill by remember { mutableStateOf(1.0) }
+    var fill by rememberSaveable { mutableStateOf(1.0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val typed = TextNormalizer.basic(query)
     val suggestions = if (typed.isEmpty()) emptyList() else PriceCatalog.shared.productsById.values
@@ -262,12 +272,12 @@ private fun StockEditDialog(entry: StockEntry?, manual: ManualStockItem?, dismis
                 if (p == null) {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("stockProductField"), placeholder = { Text(stringResource(R.string.riz_lentilles_huile)) }, singleLine = true)
                     suggestions.forEach { candidate ->
-                        Text(app.shreddish.ui.FoodNames.label(candidate.label), Modifier.fillMaxWidth().clickable { product = candidate; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
+                        Text(app.shreddish.ui.FoodNames.label(candidate.label), Modifier.fillMaxWidth().clickable { productKey = candidate.id; frozen = false; packSize = sizes(candidate, false).last() }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("stockProduct-${candidate.id}"), color = Theme.palette.ink)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(app.shreddish.ui.FoodNames.label(p.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-                        if (entry == null) TextButton(onClick = { product = null; query = "" }) { Text(stringResource(R.string.changer)) }
+                        if (entry == null) TextButton(onClick = { productKey = null; query = "" }) { Text(stringResource(R.string.changer)) }
                     }
                     if (ManualStock.canFreeze(p)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice(stringResource(R.string.frais), !frozen) { setFrozen(false, p) }

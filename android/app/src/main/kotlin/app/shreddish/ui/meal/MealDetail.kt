@@ -149,7 +149,7 @@ fun MealDetailScreen(
     plan: app.shreddish.data.PlanWithDays? = null,
 ) {
     val dto = meal.dto
-    var confirmReplace by remember { mutableStateOf(false) }
+    var confirmReplace by rememberSaveable { mutableStateOf(false) }
     var forHousehold by rememberSaveable { mutableStateOf(false) }
     var banned by remember { mutableStateOf<String?>(null) }
     var bannedMeals by remember { mutableStateOf<List<MealEntity>>(emptyList()) }

@@ -275,6 +275,13 @@ fun InlineField(
     )
 }
 
+/** Saisie gardée à la rotation (`rememberSaveable`) pour une valeur sérialisable, en JSON. */
+fun <T : Any> jsonSaver(serializer: kotlinx.serialization.KSerializer<T>): androidx.compose.runtime.saveable.Saver<T, String> =
+    androidx.compose.runtime.saveable.Saver(
+        save = { kotlinx.serialization.json.Json.encodeToString(serializer, it) },
+        restore = { text -> runCatching { kotlinx.serialization.json.Json.decodeFromString(serializer, text) }.getOrNull() },
+    )
+
 /** Valeur numérique saisie dans une ligne (« Calories … kcal »). */
 @Composable
 fun NumberRow(label: String, value: Double?, unit: String, modifier: Modifier = Modifier, digits: Int = 1, onChange: (Double?) -> Unit) {
