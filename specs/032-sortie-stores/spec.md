@@ -86,6 +86,14 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   tomate avec « Réduire le coût », effaçable aussi. Effacé pour un planning, il reste caché tant que la position
   des courses (sous le plafond, au-dessus, au-dessus par le seul stock) ne change pas ; gardé au redémarrage.
 
+Note du 2026-12-22 (iPad, spec 021 FR-2117) :
+- Décidé : app iPhone et iPad dès la V1. Cible `1,2` écrite dans la cible de l'app (avant : `1` au projet, mais `1,2`
+  par le préréglage de XcodeGen, en portrait seul : refus probable à l'envoi), quatre orientations sur iPad
+  (`UISupportedInterfaceOrientations~ipad`), pas de `UIRequiresFullScreen`. Watch inchangée.
+- Textes « ton iPhone » remplacés par « ton appareil » (5 langues, politique de confidentialité comprise) ; clés du
+  catalogue inchangées, aucun de ces textes n'est utilisé sur Android. Site inchangé.
+- À faire pour la fiche App Store : captures iPad 13 pouces, obligatoires dès que l'app accepte l'iPad.
+
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
 - S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le
