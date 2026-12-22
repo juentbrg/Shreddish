@@ -353,7 +353,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     // Transitions iOS : écran poussé depuis la droite (l'ancien recule un peu), feuilles montant du bas.
     val sheets = emptySet<String>()
     // Feuilles (`.sheet` iOS) : dialogues plein écran, l'écran d'en dessous reste visible derrière le voile.
-    val sheetDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    val sheetDialog = app.shreddish.ui.FullScreenDialogProperties
     val iosSpring = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.9f, 0.2f, 1f))
     val reduce = app.shreddish.ui.reduceMotion()
     Box(Modifier.fillMaxSize()) {

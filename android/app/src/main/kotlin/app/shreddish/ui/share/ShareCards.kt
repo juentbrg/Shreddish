@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import app.shreddish.R
 import app.shreddish.core.Goal
@@ -118,7 +117,7 @@ fun ShareCardDialog(title: String, cards: List<@Composable () -> Unit>, close: (
     val pager = rememberPagerState { cards.size }
     val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
     // Feuille pleine hauteur (`ShareCardSheet` iOS) : « Fermer », titre, cartes à faire défiler, bouton Partager.
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = close, properties = app.shreddish.ui.FullScreenDialogProperties) {
       app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = close) {
         val closeSheet = app.shreddish.ui.LocalSheetClose.current ?: close
         Column(Modifier.fillMaxSize().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
