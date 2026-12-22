@@ -94,7 +94,7 @@ fun OnboardingScreen(
     var asksConsent by rememberSaveable { mutableStateOf(false) }
     when {
         !accepted -> Disclaimer { accepted = true }
-        !profileDone -> ProfileStep(draft, today) { profileDone = true }
+        !profileDone -> ProfileStep(draft, today, back = { accepted = false }) { profileDone = true }
         asksConsent -> {
             androidx.activity.compose.BackHandler { asksConsent = false }
             app.shreddish.ui.week.AIConsentScreen(
@@ -227,11 +227,13 @@ private fun validationMessage(draft: ProfileDraft, today: LocalDate): String? {
 }
 
 @Composable
-private fun ProfileStep(state: androidx.compose.runtime.MutableState<ProfileDraft>, today: LocalDate, onNext: (ProfileDraft) -> Unit) {
+private fun ProfileStep(state: androidx.compose.runtime.MutableState<ProfileDraft>, today: LocalDate, back: () -> Unit, onNext: (ProfileDraft) -> Unit) {
+    // Retour à l'avertissement, saisie gardée ; sinon « Retour » quitte l'app et la perd.
+    androidx.activity.compose.BackHandler(onBack = back)
     val draft by state
     val message = validationMessage(draft, today)
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-        app.shreddish.ui.LargeTitleColumn(stringResource(R.string.ton_profil), spacing = 14.dp) {
+        app.shreddish.ui.LargeTitleColumn(stringResource(R.string.ton_profil), back = back, spacing = 14.dp) {
             ProfileForm(state, today)
             // Même bouton plein que les autres étapes (comme iOS).
             PillButton(stringResource(R.string.continuer), Modifier.testTag("profileNext"), enabled = draft.input(today) != null && message == null) { onNext(draft) }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -144,8 +145,9 @@ private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: Loc
             items(days.size, key = { days[it].day.dayKey }) { i ->
                 val date = days[i].day.day
                 val isSelected = days[i].day.dayKey == selected
-                Box(Modifier.size(width = width, height = 60.dp)) {
-                    app.shreddish.ui.week.DayStripCell(date, isSelected, today, Modifier.fillMaxSize().testTag("journal-day-${java.time.temporal.ChronoUnit.DAYS.between(today, date)}")) { select(days[i].day.dayKey) }
+                // 60 dp au moins : la case grandit avec la police (date coupée à 200 % sinon), comme l'onglet Semaine.
+                Box(Modifier.width(width)) {
+                    app.shreddish.ui.week.DayStripCell(date, isSelected, today, Modifier.fillMaxWidth().heightIn(min = 60.dp).testTag("journal-day-${java.time.temporal.ChronoUnit.DAYS.between(today, date)}")) { select(days[i].day.dayKey) }
                 }
             }
         }
