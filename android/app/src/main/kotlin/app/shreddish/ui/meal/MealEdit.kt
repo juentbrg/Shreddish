@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import app.shreddish.core.MealDTO
 import app.shreddish.core.MealType
 import app.shreddish.core.MeasureUnit
 import app.shreddish.core.NutritionResolver
+import app.shreddish.ui.jsonSaver
 import app.shreddish.ui.Format
 import app.shreddish.ui.FormRow
 import app.shreddish.ui.FormSection
@@ -67,10 +69,11 @@ import app.shreddish.ui.week.mealTypeLabel
  */
 @Composable
 fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<String>, title: String, save: (MealDTO) -> Unit, back: () -> Unit, recipe: Boolean = false) {
-    var draft by remember { mutableStateOf(meal) }
-    var searching by remember { mutableStateOf(false) }
-    var replacing by remember { mutableStateOf<Int?>(null) }
-    var confirmAllergy by remember { mutableStateOf(false) }
+    // Saisie gardée à la rotation.
+    var draft by rememberSaveable(stateSaver = jsonSaver(MealDTO.serializer())) { mutableStateOf(meal) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var replacing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var confirmAllergy by rememberSaveable { mutableStateOf(false) }
     val resolved = remember(draft) { resolver.resolve(draft, keepCodes = true) }
     fun done() {
         val final = resolved.first
@@ -163,8 +166,8 @@ fun MealEditScreen(meal: MealDTO, resolver: NutritionResolver, allergies: List<S
 /** Ligne d'ingrédient : nom (choix Ciqual), quantité, unité, poids d'une pièce. */
 @Composable
 private fun IngredientEditRow(ingredient: IngredientDTO, change: (IngredientDTO) -> Unit, choose: () -> Unit, remove: () -> Unit) {
-    var quantity by remember(ingredient.name) { mutableStateOf(Format.number(ingredient.quantity, 1)) }
-    var piece by remember(ingredient.name) { mutableStateOf(ingredient.pieceG?.let { Format.number(it, 0) } ?: "") }
+    var quantity by rememberSaveable(ingredient.name) { mutableStateOf(Format.number(ingredient.quantity, 1)) }
+    var piece by rememberSaveable(ingredient.name) { mutableStateOf(ingredient.pieceG?.let { Format.number(it, 0) } ?: "") }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().clickable(onClick = choose), verticalAlignment = Alignment.CenterVertically) {
             Text(ingredient.name, Modifier.weight(1f), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
@@ -191,7 +194,7 @@ private fun IngredientEditRow(ingredient: IngredientDTO, change: (IngredientDTO)
 /** Recherche d'un aliment dans la table Ciqual (`FoodSearchView`). */
 @Composable
 fun FoodSearchDialog(onDismiss: () -> Unit, onPick: (Food) -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val results = rememberFoodSearch(query)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Theme.palette.paper)) {

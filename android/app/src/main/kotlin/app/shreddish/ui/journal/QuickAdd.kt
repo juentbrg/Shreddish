@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,17 +70,34 @@ data class PortionChoice(
     val allergens: Set<AllergenFamily> = emptySet(), val traces: Set<AllergenFamily> = emptySet(),
 )
 
+/** Portion en cours gardée à la rotation ; liste vide : aucune. */
+private val portionSaver = androidx.compose.runtime.saveable.listSaver<PortionChoice?, Any?>(
+    save = { p ->
+        if (p == null) emptyList() else listOf(
+            p.name, p.per100g.kcal, p.per100g.proteinG, p.per100g.carbsG, p.per100g.fatG, p.grams, p.barcode, p.foodCode, p.isFavorite,
+            ArrayList(p.allergens.map { it.id }), ArrayList(p.traces.map { it.id }),
+        )
+    },
+    restore = { v ->
+        fun families(value: Any?) = app.shreddish.core.Allergens.all.filter { it.id in (value as List<*>) }.toSet()
+        if (v.isEmpty()) null else PortionChoice(
+            v[0] as String, MacroTotals(v[1] as Double, v[2] as Double, v[3] as Double, v[4] as Double), v[5] as Double, v[6] as String?, v[7] as Int?,
+            v[8] as Boolean, families(v[9]), families(v[10]),
+        )
+    },
+)
+
 /**
  * Journal rapide (portage de `QuickAddView`, spec 017 FR-1716) : favoris et récents en un toucher, recherche Ciqual,
  * code-barres (Open Food Facts), saisie libre en dernier recours.
  */
 @Composable
 fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual: () -> Unit, back: () -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var suggestions by remember { mutableStateOf(emptyList<QuickFoodEntity>()) }
-    var portion by remember { mutableStateOf<PortionChoice?>(null) }
+    var portion by rememberSaveable(stateSaver = portionSaver) { mutableStateOf<PortionChoice?>(null) }
     var lookingUp by remember { mutableStateOf(false) }
-    var scanError by remember { mutableStateOf<String?>(null) }
+    var scanError by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     LaunchedEffect(Unit) { suggestions = QuickLog.suggestions(dao) }
@@ -187,8 +205,8 @@ private fun FoodRow(name: String, per100g: MacroTotals, favorite: Boolean, tag: 
 /** Portion en grammes, macros calculées, favori (`PortionView`). */
 @Composable
 private fun PortionDialog(choice: PortionChoice, allergies: List<String>, dismiss: () -> Unit, add: (Double, Boolean) -> Unit) {
-    var grams by remember { mutableStateOf(Math.round(choice.grams).toString()) }
-    var favorite by remember { mutableStateOf(choice.isFavorite) }
+    var grams by rememberSaveable { mutableStateOf(Math.round(choice.grams).toString()) }
+    var favorite by rememberSaveable { mutableStateOf(choice.isFavorite) }
     val value = Format.parse(grams) ?: 0.0
     val macros = choice.per100g * (value / 100)
     val conflict = AllergyGuard.conflict(choice.name, choice.allergens, choice.traces, allergies)
@@ -228,12 +246,12 @@ private fun DialogRow(label: String, modifier: Modifier = Modifier, trailing: @C
 /** Ajout d'un extra libre (`AddExtraView`, FR-018) : kcal vides calculées depuis les macros. */
 @Composable
 fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var quantity by remember { mutableStateOf("") }
-    var kcal by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
-    var carbs by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var kcal by rememberSaveable { mutableStateOf("") }
+    var protein by rememberSaveable { mutableStateOf("") }
+    var carbs by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
     val p = Format.parse(protein) ?: 0.0
     val c = Format.parse(carbs) ?: 0.0
     val f = Format.parse(fat) ?: 0.0

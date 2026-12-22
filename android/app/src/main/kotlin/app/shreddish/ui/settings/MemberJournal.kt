@@ -66,7 +66,7 @@ fun MemberJournalScreen(member: MemberEntity, entries: List<MemberIntakeEntity>,
     val dayEntries = entries.filter { it.memberId == member.id && it.dayKey == key }
     val total = dayEntries.fold(app.shreddish.core.MacroTotals(0.0, 0.0, 0.0, 0.0)) { acc, e -> acc + e.macros }
     val planned = days.firstOrNull { it.day.dayKey == key }?.meals ?: emptyList()
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.journal_de, member.name.ifEmpty { stringResource(R.string.sans_nom) }), back, inline = true) {
         FormSection {
             // Jour précédent, nom du jour seul au centre, jour suivant (`MemberJournalView` iOS).
@@ -144,9 +144,9 @@ private fun MealRow(meal: MealEntity, logged: MemberIntakeEntity?, log: (Double)
 /** Écart d'un membre : nom et valeurs saisies. */
 @Composable
 private fun ExtraDialog(dismiss: () -> Unit, add: (String, Double, Double) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var kcal by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var kcal by rememberSaveable { mutableStateOf("") }
+    var protein by rememberSaveable { mutableStateOf("") }
     val valid = name.isNotBlank() && Format.parse(kcal) != null
     AlertDialog(
         onDismissRequest = dismiss,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,7 +51,7 @@ import java.time.format.FormatStyle
 fun InviteScreen(accessEnd: Instant?, redeem: suspend (String) -> RedeemFailure?, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    var code by remember { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<RedeemFailure?>(null) }
     val active = accessEnd?.takeIf { it.isAfter(Instant.now()) }

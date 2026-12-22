@@ -86,6 +86,16 @@ data class PantryRow(
     }
 }
 
+/** Lignes saisies gardées à la rotation. */
+private val pantrySaver = androidx.compose.runtime.saveable.listSaver<List<PantryRow>, ArrayList<Any?>>(
+    save = { rows -> rows.map { arrayListOf(it.id, it.name, it.quantity, it.unit.name, it.foodCode, it.pieceG, it.isSuggested, it.isSelected) } },
+    restore = { rows ->
+        rows.map { v ->
+            PantryRow(v[0] as Long, v[1] as String, v[2] as String, MeasureUnit.valueOf(v[3] as String), v[4] as Int?, v[5] as Double?, v[6] as Boolean, v[7] as Boolean)
+        }
+    },
+)
+
 /** « Des ingrédients à écouler ? » : restes proposés à cocher puis saisies libres (`PantryQuestion`). */
 @Composable
 fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<IngredientDTO>, suggestionsTitle: String, onChange: (Boolean, List<PantryRow>) -> Unit) {
@@ -135,7 +145,7 @@ fun PantryQuestion(hasPantry: Boolean, rows: List<PantryRow>, suggestions: List<
 @Composable
 fun RegenerateDayScreen(suggestions: List<IngredientDTO>, start: (List<IngredientDTO>) -> Unit, back: () -> Unit) {
     var hasPantry by rememberSaveable { mutableStateOf(false) }
-    var rows by remember { mutableStateOf(emptyList<PantryRow>()) }
+    var rows by rememberSaveable(stateSaver = pantrySaver) { mutableStateOf(emptyList<PantryRow>()) }
     PushedScreen(stringResource(R.string.regenerer_la_journee), back, inline = true, actions = {
         app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.regenerer), Modifier.testTag("confirmRegenerateDay")) { start(if (hasPantry) rows.mapNotNull { it.ingredient } else emptyList()) }
     }) {
@@ -170,7 +180,7 @@ fun NewWeekScreen(
     val following = active.maxOfOrNull { it.endDay }?.plusDays(1)?.takeIf { it.isAfter(today) && !it.isAfter(today.plusDays(13)) }
     var startDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var endDay by rememberSaveable { mutableStateOf<Long?>(null) }
-    var picked by remember { mutableStateOf<Set<String>?>(null) }
+    var picked by rememberSaveable { mutableStateOf<Set<String>?>(null) }
     val chosen = startDay?.let(LocalDate::ofEpochDay) ?: following ?: today
     val end = endDay?.let(LocalDate::ofEpochDay)
     val lastDay = if (end != null && !end.isBefore(chosen) && !end.isAfter(chosen.plusDays(6))) end else chosen.plusDays(6)

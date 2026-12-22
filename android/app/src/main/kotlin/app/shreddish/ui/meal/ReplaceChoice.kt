@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +58,8 @@ fun ReplaceMealDialog(
     replace: (List<Craving>) -> Unit, pick: (String) -> Unit, dismiss: () -> Unit,
 ) {
     val loaded by produceState(ReplaceOptions(emptyList(), emptyList()), mealId) { value = options(mealId) }
-    var query by remember { mutableStateOf("") }
-    var picked by remember { mutableStateOf(listOf<Craving>()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var picked by rememberSaveable { mutableStateOf(listOf<Craving>()) }
     val labels = Craving.entries.associateWith { cravingLabel(it) }
     val typed = TextNormalizer.basic(query)
     // Nom qui contient le texte tapé (accents et casse ignorés), début de mot d'abord, 5 au plus.

@@ -5869,6 +5869,34 @@
         }
       }
     },
+    "Allergène ou aliment exclu": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergen oder ausgeschlossenes Lebensmittel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergen or excluded food"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alérgeno o alimento excluido"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergene o alimento escluso"
+          }
+        }
+      }
+    },
     "Allergène possible": {
       "localizations": {
         "de": {
@@ -9594,6 +9622,34 @@
         }
       }
     },
+    "Commentaire (facultatif)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar (optional)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment (optional)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comentario (opcional)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commento (facoltativo)"
+          }
+        }
+      }
+    },
     "Compléments possédés": {
       "extractionState": "manual",
       "localizations": {
@@ -10937,6 +10993,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da dove viene il tuo obiettivo"
+          }
+        }
+      }
+    },
+    "Dangereux ou immangeable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefährlich oder ungenießbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dangerous or inedible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peligroso o incomestible"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pericoloso o immangiabile"
           }
         }
       }
@@ -15206,6 +15290,34 @@
         }
       }
     },
+    "Envoyer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia"
+          }
+        }
+      }
+    },
     "Envoyer vers Rappels": {
       "localizations": {
         "de": {
@@ -17915,6 +18027,34 @@
         }
       }
     },
+    "Le contenu du repas et ton commentaire sont envoyés à Shreddish pour vérification.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt der Mahlzeit und dein Kommentar werden zur Prüfung an Shreddish gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The meal's content and your comment are sent to Shreddish for review."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El contenido de la comida y tu comentario se envían a Shreddish para su revisión."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il contenuto del pasto e il tuo commento vengono inviati a Shreddish per la verifica."
+          }
+        }
+      }
+    },
     "Le déroulé détaillé, avec les quantités de ta semaine, s'écrit en arrière-plan.": {
       "localizations": {
         "de": {
@@ -19091,6 +19231,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Menù della settimana, ricette, spesa a prezzi reali, monitoraggio: un abbonamento per tutta la famiglia."
+          }
+        }
+      }
+    },
+    "Merci, signalement envoyé.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danke, Meldung gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanks, report sent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias, denuncia enviada."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grazie, segnalazione inviata."
           }
         }
       }
@@ -23734,6 +23902,40 @@
         }
       }
     },
+    "Qu'est-ce qui ne va pas ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was stimmt nicht?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's wrong?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué está mal?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu'est-ce qui ne va pas ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa non va?"
+          }
+        }
+      }
+    },
     "Quantité": {
       "localizations": {
         "de": {
@@ -23876,6 +24078,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quantità della settimana in cui l'hai salvata; adattate ai tuoi obiettivi quando ritorna."
+          }
+        }
+      }
+    },
+    "Quantités ou recette incohérentes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mengen oder Rezept nicht stimmig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantities or recipe don't make sense"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantidades o receta incoherentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantità o ricetta incoerenti"
           }
         }
       }
@@ -33038,6 +33268,34 @@
         }
       }
     },
+    "Envoi impossible. Réessaie plus tard.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden nicht möglich. Versuche es später noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't send. Try again later."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo enviar. Inténtalo más tarde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invio non riuscito. Riprova più tardi."
+          }
+        }
+      }
+    },
     "Magasin": {
       "localizations": {
         "de": {
@@ -38616,6 +38874,34 @@
         }
       }
     },
+    "Signaler ce repas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Mahlzeit melden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report this meal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denunciar esta comida"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnala questo pasto"
+          }
+        }
+      }
+    },
     "J'ai bu": {
       "localizations": {
         "de": {
@@ -38786,6 +39072,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altra quantità"
+          }
+        }
+      }
+    },
+    "Autre raison": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderer Grund"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other reason"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro motivo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altro motivo"
           }
         }
       }
@@ -39246,6 +39560,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capienza"
+          }
+        }
+      }
+    },
+    "Contenu choquant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstößiger Inhalt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offensive content"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenido ofensivo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenuto offensivo"
           }
         }
       }

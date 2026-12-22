@@ -187,7 +187,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
      */
     private suspend fun aiClient(kind: QuotaKind): AIClient = when {
         stub -> slowStub
-        backend != null -> backend.client(kind)
+        // Abonné dont le serveur n'a pas vu le renouvellement : preuve renvoyée, un seul nouvel essai.
+        backend != null -> backend.client(kind) { subscriptions.recoverAccess() }
         else -> OpenAIClient(apiKey)
     }
 
@@ -197,16 +198,29 @@ class AppModel(private val context: Context, private val database: ShreddishData
      */
     private fun hasAIAccess() = subscriptions.hasAccess || backend?.hasAccess() == true
 
-    /** Fin de l'accès par code d'invitation (mode serveur), observée par l'écran de saisie. */
+    /** Fin de l'accès par code d'invitation (mode serveur, dev seulement), observée par l'écran de saisie. */
     val inviteAccessEnd: StateFlow<java.time.Instant?> = backend?.accessEnd ?: MutableStateFlow(null)
 
-    /** Code d'invitation saisi : null si activé (recettes en attente relancées), sinon la raison du refus. */
+    /** Code d'invitation saisi (dev seulement : `BuildConfig.INVITES`) : null si activé (recettes en attente relancées), sinon la raison du refus. */
     suspend fun redeemInvite(code: String): app.shreddish.core.RedeemFailure? {
         // `redeem` renvoie null quand le code est activé : seul un serveur absent vaut « injoignable ».
         val server = backend ?: return app.shreddish.core.RedeemFailure.UNREACHABLE
         val failure = server.redeem(code)
         if (failure == null) { recipes.resume(); recipes.fillMissing() }
         return failure
+    }
+
+    /** Repas signalé (spec 032, 2026-12-22) : envoi à l'échelle de l'application, gardé à la rotation. */
+    enum class ReportState { IDLE, SENDING, SENT, FAILED }
+    private val _report = MutableStateFlow(ReportState.IDLE)
+    val report: StateFlow<ReportState> = _report
+    fun openReport() { if (_report.value != ReportState.SENDING) _report.value = ReportState.IDLE }
+
+    fun sendReport(reason: app.shreddish.core.ReportReason, meal: app.shreddish.core.MealDTO, comment: String) {
+        val server = backend ?: return
+        if (_report.value == ReportState.SENDING) return
+        _report.value = ReportState.SENDING
+        scope.launch { _report.value = if (server.report(reason, meal, comment)) ReportState.SENT else ReportState.FAILED }
     }
 
     /** Réponses simulées livrées en flux, comme une vraie génération (écran en direct, rotation pendant l'appel). */
@@ -233,7 +247,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** Abonnement Google Play ; exigé seulement hors debug (comme iOS en Release). Achat envoyé au serveur s'il y en a un. */
     val subscriptions = app.shreddish.billing.SubscriptionStore(
-        context, scope, enforced = BuildConfig.ENFORCE_SUBSCRIPTION, sync = backend?.let { it::sendPurchase },
+        context, scope, enforced = BuildConfig.ENFORCE_SUBSCRIPTION, sync = backend?.let { b -> { b.sendPurchase(it) } },
+        resend = backend?.let { b -> { b.resendPurchase(it) } },
     )
     fun grantConsent() {
         consent.grant()
@@ -384,6 +399,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 java.io.File(context.cacheDir, "shares").deleteRecursively()
             }
             _calibrationMessage.value = null
+            // Eau écrite par l'app dans Health Connect : au mieux, sans attendre.
+            launch { healthConnect.deleteOwn() }
             hydrationStore.clear(); _hydrationSettings.value = hydrationStore.settings; _otherWater.value = emptyMap()
             reminders.clear(); _notificationSettings.value = reminders.settings; reminders.reschedule()
             prices.clear(); prices.refresh()
@@ -556,7 +573,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 _state.update { AIState(offlineAction = name, undoable = it.undoable) }
                 Outcome.DEFERRED
             } else if (e == AIError.AccessRequired && backend != null) {
-                // Code révoqué ou expiré, abonnement échu (comme iOS) : écran d'abonnement, code d'invitation possible.
+                // Code révoqué ou expiré, abonnement échu (comme iOS), preuve déjà renvoyée une fois : écran d'abonnement.
                 backend.forgetAccess()
                 _state.update { AIState(needsPaywall = true, undoable = it.undoable) }
                 Outcome.DEFERRED

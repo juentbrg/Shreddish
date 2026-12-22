@@ -55,5 +55,12 @@ class HealthConnectWaterTest {
 
         water.delete(entry.clientRecordId)
         assertEquals(0, all().count { it.metadata.dataOrigin.packageName == context.packageName })
+
+        // « Supprimer toutes mes données » : toute l'eau de l'app, celle des autres intacte.
+        water.write(listOf(entry, WaterEntryEntity(dayKey = today.key, drankAtMillis = System.currentTimeMillis() - 120_000, ml = 330)))
+        assertEquals(2, all().count { it.metadata.dataOrigin.packageName == context.packageName })
+        water.deleteOwn()
+        assertEquals(0, all().count { it.metadata.dataOrigin.packageName == context.packageName })
+        assertEquals(othersToday, water.otherWater(today)?.get(today.key) ?: 0)
     }
 }

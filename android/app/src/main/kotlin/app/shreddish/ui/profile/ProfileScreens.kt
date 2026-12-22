@@ -373,7 +373,7 @@ private fun measurementSummary(entry: MeasurementEntity) = listOf(
 @Composable
 fun MeasurementScreen(save: (MeasurementEntity) -> Unit, back: () -> Unit) {
     val labels = listOf(stringResource(R.string.tour_de_taille), stringResource(R.string.hanches), stringResource(R.string.poitrine), stringResource(R.string.bras), stringResource(R.string.cuisse))
-    var values by remember { mutableStateOf(List(5) { "" }) }
+    var values by rememberSaveable { mutableStateOf(List(5) { "" }) }
     fun parse(text: String) = Format.parse(text)?.takeIf { it in 10.0..250.0 }
     val can = values.any { parse(it) != null }
     PushedScreen(stringResource(R.string.mensurations), back, inline = true, actions = {
