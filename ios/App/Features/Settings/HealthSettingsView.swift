@@ -38,10 +38,10 @@ struct HealthSettingsView: View {
             } footer: {
                 ListFooter {
                     Text(health.isAvailable
-                        ? """
+                        ? String(localized: """
                             Importe tes pesées (balance connectée), lit ta dépense active et enregistre les apports du \
-                            journal. Rien ne quitte ton iPhone.
-                            """
+                            journal. Rien ne quitte ton appareil.
+                            """)
                         : String(localized: "Apple Santé n'est pas disponible sur cet appareil."))
                 }
             }
