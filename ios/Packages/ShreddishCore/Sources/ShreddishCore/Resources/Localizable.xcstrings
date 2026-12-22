@@ -557,36 +557,36 @@
         }
       }
     },
-    "Accès à l'IA requis : active un code d'invitation ou un abonnement.": {
+    "Accès à l'IA requis : active un abonnement.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KI-Zugang erforderlich: Aktiviere einen Einladungscode oder ein Abo."
+            "value": "KI-Zugang erforderlich: Aktiviere ein Abo."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI access required: activate an invitation code or a subscription."
+            "value": "AI access required: start a subscription."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se necesita acceso a la IA: activa un código de invitación o una suscripción."
+            "value": "Se requiere acceso a la IA: activa una suscripción."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accès à l'IA requis : active un code d'invitation ou un abonnement."
+            "value": "Accès à l'IA requis : active un abonnement."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesso all'IA richiesto: attiva un codice d'invito o un abbonamento."
+            "value": "Accesso all'IA richiesto: attiva un abbonamento."
           }
         }
       }

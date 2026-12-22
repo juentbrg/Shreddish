@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Security
 
@@ -31,19 +32,24 @@ actor EntitlementSync {
         return EntitlementSync(baseURL: url, transport: URLSessionTransport(), tokens: KeychainInstallTokenStore())
     }
 
-    /// Transaction signée par Apple (`jwsRepresentation`), envoyée une fois par identifiant de transaction.
+    /// Transaction signée par Apple (`jwsRepresentation`), envoyée une fois par installation et par transaction.
+    /// Repère lié au jeton : les préférences suivent une sauvegarde sur un nouvel iPhone, pas le jeton (trousseau de
+    /// l'appareil) ; la preuve repart alors. `force` : le serveur refuse l'IA alors que l'abonnement est actif.
     @discardableResult
-    func send(jws: String, transactionID: UInt64) async -> Bool {
-        let id = String(transactionID)
-        guard defaults.string(forKey: Self.lastSentKey) != id else { return true }
-        for attempt in 0..<2 {
-            guard let token = await token(renew: attempt > 0) else { return false }
+    func send(jws: String, transactionID: UInt64, force: Bool = false) async -> Bool {
+        if !force, let token = tokens.read(),
+           defaults.string(forKey: Self.lastSentKey) == Self.marker(token: token, transactionID: transactionID) {
+            return true
+        }
+        var refused: String?
+        for _ in 0..<2 {
+            guard let token = await token(refused: refused) else { return false }
             switch await post("v1/entitlements/verify", token: token, body: ["proof": jws]) {
             case let .some((status, _)) where (200..<300).contains(status):
-                defaults.set(id, forKey: Self.lastSentKey)
+                defaults.set(Self.marker(token: token, transactionID: transactionID), forKey: Self.lastSentKey)
                 return true
             case let .some((401, _)):
-                continue // jeton révoqué ou base remise à zéro : nouvelle installation, une fois
+                refused = token // jeton révoqué ou base remise à zéro : nouvelle installation, une fois
             default:
                 return false
             }
@@ -51,10 +57,19 @@ actor EntitlementSync {
         return false
     }
 
-    private func token(renew: Bool) async -> String? {
-        if !renew, let token = tokens.read() { return token }
+    /// Empreinte du jeton, jamais le jeton lui-même dans les préférences.
+    static func marker(token: String, transactionID: UInt64) -> String {
+        let digest = SHA256.hash(data: Data(token.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        return "\(digest):\(transactionID)"
+    }
+
+    /// `refused` : jeton que le serveur vient de refuser. Relu après l'enregistrement : `ServerAccess` a pu en créer un
+    /// entre-temps, un seul est gardé.
+    private func token(refused: String?) async -> String? {
+        if let token = tokens.read(), token != refused { return token }
         guard let (status, data) = await post("v1/installs", token: nil, body: nil), status == 201,
               let registered = try? JSONDecoder().decode(Registered.self, from: data) else { return nil }
+        if let token = tokens.read(), token != refused { return token }
         tokens.write(registered.token)
         return registered.token
     }

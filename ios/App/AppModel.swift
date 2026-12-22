@@ -3,6 +3,7 @@ import ShreddishCore
 import Observation
 import os
 import SwiftData
+import UIKit
 
 /// Longueur déjà relue du texte reçu en flux.
 final class StreamProgress: @unchecked Sendable {
@@ -195,7 +196,8 @@ final class AppModel {
         subscriptions.setServerAccess(until: until)
     }
 
-    /// Active un code d'invitation (spec 031 FR-3110) ; message d'erreur lisible en cas d'échec.
+    #if DEBUG
+    /// Active un code d'invitation (spec 031 FR-3110), build de dev seulement (spec 032) ; message d'erreur lisible en cas d'échec.
     func redeemInvite(_ code: String) async -> String? {
         guard let server else { return InviteError.unreachable.message }
         do {
@@ -205,6 +207,16 @@ final class AppModel {
         } catch {
             return error.message
         }
+    }
+    #endif
+
+    /// Signalement possible : serveur configuré (ou transport simulé des tests d'interface).
+    var canReportMeals: Bool { server != nil || isUITest }
+
+    /// Repas de l'IA signalé (spec 032) ; vrai si le serveur l'a reçu.
+    func report(_ meal: MealDTO, reason: MealReport.Reason, comment: String) async -> Bool {
+        guard let server else { return isUITest }
+        return await server.report(reason: reason.rawValue, content: MealReport.content(of: meal), comment: comment)
     }
 
     var isBusy: Bool { busyMessage != nil || isStarting }
@@ -247,6 +259,10 @@ final class AppModel {
             needsPaywall = true
             return .deferred
         }
+        // Génération d'une à deux minutes : l'écran ne se verrouille pas seul (la requête serait coupée) ; app quittée,
+        // temps accordé par iOS pour finir (30 s environ).
+        let awake = StayAwake()
+        defer { awake.end() }
         self.liveWeek = liveWeek
         busyMessage = message
         errorMessage = nil
@@ -261,7 +277,7 @@ final class AppModel {
             weekReady = false
         }
         do {
-            let warnings = try await action()
+            let warnings = try await withProof(action)
             if liveWeek != nil, !isUITest {
                 // FR-1717 : la semaine pleine reste à l'écran un instant, « Ta semaine est prête ».
                 weekReady = true
@@ -287,7 +303,7 @@ final class AppModel {
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
                 return .deferred
             } else if error == .accessRequired, server != nil {
-                // Code révoqué ou expiré, abonnement échu : écran d'abonnement (code d'invitation possible).
+                // Code révoqué ou expiré, abonnement échu : écran d'abonnement.
                 subscriptions.setServerAccess(until: nil)
                 needsPaywall = true
                 return .deferred
@@ -304,6 +320,22 @@ final class AppModel {
                 return .failed
             }
         }
+    }
+
+    /// Refus « abonnement requis » alors qu'Apple confirme l'abonnement : preuve renvoyée au serveur, action relancée
+    /// une seule fois. Sinon le refus remonte (écran d'abonnement).
+    /// `resend` : renvoi de la preuve, remplacé dans les tests (StoreKit absent).
+    func withProof<T>(
+        resend: (() async -> Bool)? = nil, _ action: () async throws(AIError) -> T
+    ) async throws(AIError) -> T {
+        do {
+            return try await action()
+        } catch {
+            guard error == .accessRequired, server != nil else { throw error }
+            let accepted = if let resend { await resend() } else { await subscriptions.resendProof() }
+            guard accepted else { throw error }
+        }
+        return try await action()
     }
 
     /// Action IA interrompue faute de réseau.
@@ -417,4 +449,26 @@ struct ReplacedMeal {
     let status: MealStatus
     let eatenFraction: Double?
     let statusChangedAt: Date?
+}
+
+/// Écran gardé allumé et temps d'arrière-plan pendant une génération.
+@MainActor
+private final class StayAwake {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        UIApplication.shared.isIdleTimerDisabled = true
+        task = UIApplication.shared.beginBackgroundTask(withName: "generation") { [weak self] in self?.endTask() }
+    }
+
+    func end() {
+        UIApplication.shared.isIdleTimerDisabled = false
+        endTask()
+    }
+
+    private func endTask() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
+    }
 }

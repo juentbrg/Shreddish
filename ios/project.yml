@@ -106,7 +106,7 @@ targets:
         # Vide sauf si Config/Secrets.xcconfig la définit (spec 009).
         ShreddishOpenAIKey: $(OPENAI_API_KEY)
         # Backend (spec 028, 031) : vide = mode clé, preuves d'achat non envoyées (Config/Secrets.example.xcconfig).
-        ShreddishBackendURL: $(BACKEND_URL)
+        ShreddishBackendURL: $(SHREDDISH_BACKEND_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shreddish
@@ -133,7 +133,7 @@ targets:
       - name: Clé ou serveur
         basedOnDependencyAnalysis: false
         script: |
-          if [ -n "${BACKEND_URL}" ] && [ -n "${OPENAI_API_KEY}" ]; then
+          if [ -n "${SHREDDISH_BACKEND_URL}" ] && [ -n "${OPENAI_API_KEY}" ]; then
             echo "error: BACKEND_URL et OPENAI_API_KEY renseignés ensemble : vide OPENAI_API_KEY (Config/Secrets.xcconfig)"
             exit 1
           fi
@@ -143,7 +143,7 @@ targets:
               echo "error: Release avec OPENAI_API_KEY : vide-la (Config/Secrets.xcconfig), l'IA passe par BACKEND_URL"
               exit 1
             fi
-            case "${BACKEND_URL}" in
+            case "${SHREDDISH_BACKEND_URL}" in
               https://?*) ;;
               *) echo "error: Release sans BACKEND_URL en https (Config/Secrets.xcconfig : https:/\$()/api.exemple.fr)"
                  exit 1 ;;

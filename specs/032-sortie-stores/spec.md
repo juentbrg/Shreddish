@@ -209,6 +209,15 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
 
+- S-26 (2026-12-22) Environnements dev et prod. iOS : dev = Debug, serveur `BACKEND_URL_DEV` facultatif (vide : celui de
+  prod) ; prod = Release, `BACKEND_URL` seul.
+- S-27 (2026-12-22) « Signaler ce repas » (contenus générés, Google Play ; iOS à parité) : `POST /v1/ai/reports`, motif
+  fermé, contenu 4 000 caractères au plus, commentaire 500, 20 par heure et par installation ; lus et traités dans
+  `/admin/ai` ; effacés après 12 mois ou avec l'installation.
+- S-28 (2026-12-22) Retour arrière du serveur : une image précédente démarre sur une base migrée par une plus récente
+  (migrations en ajout seulement ; suppression ou renommage en deux déploiements). À déployer avant la migration 000012.
+  Script de déploiement : tout échec remet image et pile précédentes.
+
 ## Bloqué par les comptes
 - Apple payant : produits et offre de lancement dans App Store Connect, iCloud (FR-1701), TestFlight, vérification
   réelle des achats et notifications (spec 028 « Points à vérifier »), contrat de licence (EULA) dans la fiche.

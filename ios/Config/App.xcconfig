@@ -1,2 +1,7 @@
 // Tous les builds. Clé API locale, jamais versionnée (spec 009).
 #include? "Secrets.xcconfig"
+
+// Deux environnements (spec 032) : dev = Debug (codes d'invitation, paiement non exigé), prod = Release (App Store et
+// TestFlight). Serveur de dev facultatif (BACKEND_URL_DEV) ; vide : même serveur que la prod.
+SHREDDISH_BACKEND_URL[config=Debug] = $(BACKEND_URL_DEV:default=$(BACKEND_URL))
+SHREDDISH_BACKEND_URL[config=Release] = $(BACKEND_URL)

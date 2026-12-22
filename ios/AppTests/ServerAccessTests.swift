@@ -131,6 +131,50 @@ struct ServerAccessTests {
         await #expect(throws: InviteError.unreachable) { try await offline.redeem(code: "x") }
     }
 
+    /// Abonné refusé par le serveur : preuve renvoyée, action relancée une seule fois, sinon le refus remonte.
+    @Test func refusedSubscriberResendsTheProofAndRetriesOnce() async throws {
+        let model = AppModel(
+            clock: SystemClock(), keyStore: InMemoryKeyStore(key: nil), transport: UITestAITransport(), isUITest: true,
+            server: ServerAccess(baseURL: url, transport: ServerStub([:]), tokens: InMemoryInstallTokenStore())
+        )
+        var calls = 0, proofs = 0
+        let done = try await model.withProof(resend: { proofs += 1; return true }) { () async throws(AIError) -> Int in
+            calls += 1
+            if calls == 1 { throw .accessRequired }
+            return calls
+        }
+        #expect(done == 2 && proofs == 1)
+        for (accepted, expected) in [(true, 2), (false, 1)] {
+            calls = 0
+            await #expect(throws: AIError.accessRequired) {
+                try await model.withProof(resend: { accepted }) { () async throws(AIError) in
+                    calls += 1
+                    throw .accessRequired
+                }
+            }
+            #expect(calls == expected)
+        }
+        calls = 0
+        proofs = 0
+        await #expect(throws: AIError.timeout) {
+            try await model.withProof(resend: { proofs += 1; return true }) { () async throws(AIError) in
+                calls += 1
+                throw .timeout
+            }
+        }
+        #expect(calls == 1 && proofs == 0)
+    }
+
+    /// « Signaler ce repas » (spec 032) : motif et contenu du repas, sans commentaire vide.
+    @Test func reportsSendTheReasonAndTheMealOnly() async {
+        let stub = ServerStub(["/v1/ai/reports": [(201, ""), (429, Self.failure("rate_limited"))]])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore(token: "tok"))
+        #expect(await server.report(reason: "allergen", content: "Riz au thon", comment: "  "))
+        let body = stub.requests.last?.httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
+        #expect(body == ["reason": "allergen", "content": "Riz au thon"])
+        #expect(await !server.report(reason: "other", content: "Riz", comment: "x"))
+    }
+
     /// Serveur configuré : jamais la clé du build ; code actif = accès même sans abonnement.
     @Test func serverModeIgnoresTheKeyAndInvitesOpenAccess() {
         let server = ServerAccess(baseURL: url, transport: ServerStub([:]), tokens: InMemoryInstallTokenStore())

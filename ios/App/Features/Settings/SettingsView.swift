@@ -44,11 +44,13 @@ struct SettingsView: View {
                     row("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
                         id: "subscriptionSettings") { SubscriptionSettingsView() }
                     RowDivider()
+                    #if DEBUG
                     if model.server != nil {
                         row("Code d'invitation", detail: inviteDetail, symbol: "ticket.fill", tint: Theme.accent,
                             id: "inviteSettings") { InviteCodeView() }
                         RowDivider()
                     }
+                    #endif
                     row("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
                         symbol: "lock.fill", tint: Theme.success, id: "privacySettings") { PrivacySettingsView() }
                 }
@@ -220,8 +222,8 @@ struct SettingsView: View {
         } message: {
             // Spec 032 S-10 : ce que l'effacement touche hors de l'appareil.
             Text("""
-                Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur ; un accès par code \
-                d'invitation prend fin. Ton abonnement à la boutique n'est pas touché.
+                Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur. Ton abonnement à la \
+                boutique n'est pas touché.
                 """)
         }
     }
@@ -245,16 +247,22 @@ struct SettingsView: View {
         members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes")
     }
 
-    /// Fin d'accès du code d'invitation, sinon invitation à le saisir (spec 031).
+    #if DEBUG
+    /// Fin d'accès du code d'invitation, sinon invitation à le saisir (spec 031) ; build de dev seulement.
     private var inviteDetail: String {
         guard model.subscriptions.hasServerAccess, let until = model.subscriptions.serverAccessUntil else {
             return String(localized: "J'ai un code d'invitation")
         }
         return String(localized: "Accès à l'IA jusqu'au \(until.formatted(date: .abbreviated, time: .omitted))")
     }
+    #endif
 
     private var subscriptionDetail: String {
-        guard let active = model.subscriptions.active else { return String(localized: "Essai gratuit de 7 jours") }
+        guard let active = model.subscriptions.active else {
+            // Essai déjà utilisé sur cet identifiant Apple : jamais promis une seconde fois.
+            return model.subscriptions.isEligibleForTrial
+                ? String(localized: "Essai gratuit de 7 jours") : String(localized: "S'abonner")
+        }
         return active.isTrial ? String(localized: "Essai en cours") : String(localized: "Actif")
     }
 }

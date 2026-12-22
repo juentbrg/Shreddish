@@ -15,6 +15,7 @@ struct MealDetailView: View {
     /// Quantités pour tout le foyer plutôt que pour ta portion (spec 017).
     @State private var forHousehold = false
     @State private var editing = false
+    @State private var reporting = false
     /// « Remplacer ce repas » : feuille « Une envie particulière ? » avant de remplacer (repas déjà cuisiné, appui
     /// involontaire).
     @State private var confirmReplace = false
@@ -111,6 +112,14 @@ struct MealDetailView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
+            }
+            if model.canReportMeals {
+                Button("Signaler ce repas", systemImage: "flag") { reporting = true }
+                    .font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("reportMeal")
+                    .sheet(isPresented: $reporting) { ReportMealSheet(meal: meal.dto) }
             }
         }
         .onDisappear(perform: runAfterClose)

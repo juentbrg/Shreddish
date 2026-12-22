@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if DEBUG
 /// Code d'invitation (spec 031 FR-3110) : saisie, activation auprès du serveur, fin d'accès affichée.
 struct InviteCodeView: View {
     @Environment(AppModel.self) private var model
@@ -74,3 +75,4 @@ struct InviteCodeView: View {
         }
     }
 }
+#endif

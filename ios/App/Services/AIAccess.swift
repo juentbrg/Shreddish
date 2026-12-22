@@ -81,7 +81,8 @@ actor ServerAccess: AIAccessProvider {
         return .ticket(ServerTicket(baseURL: baseURL, installToken: token, id: consumed.ticket.id))
     }
 
-    /// Fin d'accès après activation d'un code (FR-3103).
+    #if DEBUG
+    /// Fin d'accès après activation d'un code (FR-3103) : build de dev seulement, absent du binaire Release (spec 032).
     func redeem(code: String) async throws(InviteError) -> Date {
         let result: (Int, Data, String)
         do {
@@ -98,17 +99,22 @@ actor ServerAccess: AIAccessProvider {
         default: throw .unreachable
         }
     }
+    #endif
 
-    /// Fin de l'accès actuel (abonnement ou code), `nil` sans accès ; `.unreachable` hors réseau.
-    func accessUntil() async throws(InviteError) -> Date? {
-        let result: (Int, Data, String)
-        do {
-            result = try await authorized("v1/quota", method: "GET", body: nil)
-        } catch {
-            throw .unreachable
-        }
+    /// Repas de l'IA signalé pour vérification (spec 032) ; vrai si le serveur l'a reçu.
+    func report(reason: String, content: String, comment: String) async -> Bool {
+        var body = ["reason": reason, "content": String(content.prefix(4000))]
+        let comment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !comment.isEmpty { body["comment"] = String(comment.prefix(500)) }
+        guard let (status, _, _) = try? await authorized("v1/ai/reports", body: body) else { return false }
+        return status == 201
+    }
+
+    /// Fin de l'accès actuel (abonnement ou code), `nil` sans accès ; erreur hors réseau.
+    func accessUntil() async throws(AIError) -> Date? {
+        let result = try await authorized("v1/quota", method: "GET", body: nil)
         guard (200..<300).contains(result.0), let snapshot = try? Self.decoder.decode(Snapshot.self, from: result.1) else {
-            throw .unreachable
+            throw .serviceUnavailable
         }
         return snapshot.entitlement == "subscribed" ? snapshot.expiresAt : nil
     }
@@ -132,21 +138,27 @@ actor ServerAccess: AIAccessProvider {
     private func authorized(
         _ path: String, method: String = "POST", body: [String: String]?
     ) async throws(AIError) -> (Int, Data, String) {
+        var refused: String?
         for attempt in 0..<2 {
-            let token = try await token(renew: attempt > 0)
+            let token = try await token(refused: refused)
             let (status, data) = try await send(path, method: method, token: token, body: body)
-            if status == 401, attempt == 0 { continue }
+            if status == 401, attempt == 0 {
+                refused = token
+                continue
+            }
             return (status, data, token)
         }
         throw .accessRequired
     }
 
-    private func token(renew: Bool) async throws(AIError) -> String {
-        if !renew, let token = tokens.read() { return token }
+    /// Relu après l'enregistrement : `EntitlementSync` a pu en créer un entre-temps, un seul est gardé.
+    private func token(refused: String?) async throws(AIError) -> String {
+        if let token = tokens.read(), token != refused { return token }
         let (status, data) = try await send("v1/installs", method: "POST", token: nil, body: ["platform": "ios"])
         guard status == 201, let registered = try? JSONDecoder().decode(Registered.self, from: data) else {
             throw Self.error(status: status, body: data)
         }
+        if let token = tokens.read(), token != refused { return token }
         tokens.write(registered.token)
         return registered.token
     }
@@ -219,10 +231,12 @@ actor ServerAccess: AIAccessProvider {
         struct Ticket: Decodable { let id: String }
         let ticket: Ticket
     }
+    #if DEBUG
     private struct Redeemed: Decodable {
         let expiresAt: Date
         enum CodingKeys: String, CodingKey { case expiresAt = "expires_at" }
     }
+    #endif
     private struct Snapshot: Decodable {
         let entitlement: String
         let expiresAt: Date?
@@ -242,6 +256,7 @@ actor ServerAccess: AIAccessProvider {
     }
 }
 
+#if DEBUG
 /// Échec de l'activation d'un code d'invitation (FR-3110).
 enum InviteError: Error, Equatable {
     case invalid
@@ -256,3 +271,4 @@ enum InviteError: Error, Equatable {
         }
     }
 }
+#endif

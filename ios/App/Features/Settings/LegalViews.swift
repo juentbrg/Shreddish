@@ -181,20 +181,18 @@ enum LegalTexts {
     Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des \
     remboursements.
 
-    Notre serveur : les échanges sont chiffrés. Il enregistre ton identifiant d'installation aléatoire, la plateforme \
-    (iOS ou Android) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu \
+    Signaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde \
+    le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton \
+    identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après \
+    12 mois, ou dès que tu supprimes tes données.
+
+    Notre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre \
+    sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le \
+    cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant \
+    d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu \
     ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée \
     en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont \
-    effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées ou \
-    qu'une invitation est encore active.
-
-    Code d'invitation : si tu en actives un, notre serveur le rattache à ton identifiant d'installation. Il garde le \
-    nom que l'éditeur a donné à l'invitation, une empreinte du code et ses 4 derniers caractères, la durée d'accès et \
-    les dates (création, activation, fin d'accès, révocation) ; l'éditeur voit, à côté de ce nom, la plateforme et le \
-    nombre d'actions d'IA par jour de l'installation, jamais leur contenu. Ce nom figure aussi au journal du \
-    back-office, effacé après 25 mois. Une invitation est effacée 25 mois après sa fin (révocation ou fin d'accès), ou \
-    25 mois après la date limite d'activation (30 jours après sa création) si elle n'a jamais été activée. Tu peux \
-    aussi demander son effacement en nous écrivant à l'adresse indiquée sur le site de Shreddish.
+    effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.
 
     Code-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.
 
@@ -206,7 +204,7 @@ enum LegalTexts {
     Tes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes \
     mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). \
     La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache \
-    (compteurs, accès offert) ; un accès par code d'invitation prend alors fin définitivement, et les informations \
+    (compteurs, signalements) ; les informations \
     d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : \
     l'éditeur indiqué dans les mentions légales du site de Shreddish.
     """)
@@ -229,8 +227,8 @@ enum LegalTexts {
     seule fois par identifiant Apple ; il se convertit en abonnement payant, qui se renouvelle ensuite pour la \
     même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours. Paiement, résiliation et \
     remboursements sont gérés par Apple, dans les réglages de ton identifiant Apple. Un abonnement couvre le foyer \
-    géré dans l'app ; le partage familial d'Apple est accepté. Il vaut sur la plateforme où il a été acheté : un \
-    abonnement App Store ne s'active pas sur Android, ni un abonnement Google Play sur iPhone.
+    géré dans l'app ; le partage familial d'Apple est accepté. Il vaut sur les \
+    appareils Apple compatibles.
 
     Droit de rétractation : l'abonnement est acheté et facturé par Apple, sur l'App Store. Les demandes de \
     rétractation et de remboursement se font auprès d'Apple, selon ses conditions (reportaproblem.apple.com). \

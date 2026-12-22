@@ -55,6 +55,9 @@ d'accueil lisible par les moteurs, sans JavaScript.
   invitation effacée 25 mois après sa fin (révocation, fin d'accès ; jamais activée : après sa création).
   Effacement sur demande par e-mail inchangé. Apps alignées (iOS : Apple seul ; Android : Google seul).
 
+- 2026-12-22 : confidentialité : Cloudflare nommé comme sous-traitant, repas signalés (12 mois), adresse IP des connexions
+  à l'administration (journal, 25 mois).
+
 ## Hors champ
 Autres langues (en, es, de, it) ; badge officiel App Store (fichier Apple à télécharger) ; captures d'écran
 réelles (données de démo des tests UI pas présentables : noms « J1 », alerte budget).

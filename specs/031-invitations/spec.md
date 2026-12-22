@@ -57,6 +57,10 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
   - 2026-12-08 : quota du jour atteint : « Limite du jour atteinte : réessaie à partir de HH:MM. », heure locale
     tirée de `details.resets_at` (iOS et Android) ; sans cette heure, « réessaie demain ».
 
+  - 2026-12-22 : codes d'invitation en build de dev seulement. iOS : saisie, écran et appel compilés en Debug, absents
+    du binaire App Store. Accès déjà ouvert par un code : toujours respecté par le serveur, quel que soit le build.
+    Refus « accès requis » : ne cite plus le code d'invitation.
+
 ## Critères de succès
 - SC-3101 Deux activations concurrentes du même code depuis deux installations : une seule réussit (test sur
   vrai Postgres).

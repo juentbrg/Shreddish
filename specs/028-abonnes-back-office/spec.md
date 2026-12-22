@@ -178,6 +178,14 @@ suppression (`access_until` ramené à maintenant, statut « Expiré »), effac�
 Installation révoquée : supprimée aussi. Jeton inconnu : 204 (rejouable). Aucune ligne au journal du back-office
 (actions de l'éditeur seulement ; elle garderait l'identifiant effacé).
 
+## Note du 2026-12-22 (preuve d'achat, iOS)
+- Repère « preuve déjà envoyée » lié au jeton d'installation : il suivait la sauvegarde sur un nouvel iPhone, pas le
+  jeton ; abonné payant bloqué.
+- Refus 402 alors qu'Apple confirme l'abonnement : preuve renvoyée, action relancée une fois, sinon écran d'achat.
+- Une seule installation gardée quand abonnement et accès s'enregistrent en même temps.
+- Serveur : `APPSTORE_BUNDLE_ID` vide ou certificat racine pas en DER refusés au démarrage ; vérificateur absent en
+  production journalisé ; jeton d'achat Google retiré des journaux d'erreur.
+
 ## Mise en service (quand le compte sera pris)
 1. App Store Connect : URL des notifications V2 (production et bac à sable) :
    `https://<domaine>/v1/appstore/notifications`.
