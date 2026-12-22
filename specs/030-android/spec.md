@@ -70,6 +70,11 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
     retour dans l'app, « Restaurer »), une fois par couple (installation, jeton d'achat), réessayé au prochain
     retour en cas d'échec ; jeton révoqué (401) : installation réenregistrée une fois. Sans serveur au build :
     rien n'est envoyé. Sans cet envoi, le serveur répondait 402 et l'écran d'abonnement revenait en boucle.
+  - 2026-12-22 : un renouvellement garde le même jeton d'achat, donc n'était jamais renvoyé. Preuve renvoyée aussi
+    quand la fin d'accès connue est passée, quand la relecture du lancement ne donne aucun accès, et quand le serveur
+    répond 402 alors que Google Play donne un abonnement en cours : l'action est alors relancée une seule fois, puis
+    écran d'abonnement. Erreur de Google Play à la relecture des achats : état précédent gardé (avant : « pas
+    d'abonnement »).
   - 2026-12-08 : bouton d'achat de l'écran d'abonnement (feuille) : l'activité est retrouvée derrière le contexte
     de la feuille ; avant, l'achat ne partait pas.
   - 2026-12-08 : bouton d'achat « en cours » (indicateur) jusqu'à la réponse de Google Play ; « Restaurer mes
@@ -107,6 +112,15 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
     au retour dans l'écran. Autorisation accordée : rappels reprogrammés (diffusion
     `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, app fermée comprise). Jamais `USE_EXACT_ALARM`. Petite icône
     des notifications : silhouette blanche dédiée (plus l'icône de l'app).
+    Corrigé le 2026-12-22 : sans l'autorisation, le décalage va jusqu'à une heure (fenêtre d'une alarme ordinaire) ;
+    texte de l'écran aligné. `setWindow` écarté : fenêtre plus courte, mais retenue en veille profonde.
+  - 2026-12-22 : reprogrammations faites une à la fois (deux passages mêlés laissaient une alarme en double).
+    « Notifications » des réglages : « Désactivées » si Android les refuse, relu au retour ; même avertissement dans
+    Hydratation. Health Connect refusé : expliqué, lien vers ses réglages (Android ne montre plus la demande après
+    deux refus). « Supprimer toutes mes données » efface aussi l'eau écrite par l'app dans Health Connect, au mieux.
+  - 2026-12-22 : saisies gardées à la rotation (repas, ajout rapide, mensurations, membres, stock, envies, ticket de
+    caisse, ingrédients à écouler, code d'invitation). Accueil : « Retour » depuis « Ton profil » revient à
+    l'avertissement, saisie gardée. Bande des jours du journal : hauteur libre (date coupée à 200 %).
   - 2026-12-11 : `lintDebug` vert : notification affichée seulement si `POST_NOTIFICATIONS` est accordée
     (Android 13+) ; textes sans mot à traduire (« %@ · %@ », « € », « 0 ») générés `translatable="false"`.
 - Stockage du jeton d'installation : Keystore, jamais sauvegardé dans le cloud.

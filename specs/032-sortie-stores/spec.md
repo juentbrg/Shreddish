@@ -209,6 +209,14 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
 
+Note du 2026-12-22 (Android) :
+- Environnements séparés : dev (debug, perf : `backend.url.dev`, sinon `backend.url`) et prod (release :
+  `backend.url`). Voir `android/README.md` et spec 031.
+- « Signaler ce repas » (règle Google Play sur le contenu généré par IA) : menu du détail d'un repas, en mode serveur ;
+  motif, commentaire facultatif (500 caractères), contenu du repas (4 000 au plus) envoyés à `POST /v1/ai/reports`.
+- Confidentialité (5 langues) : repas signalés (12 mois ou jusqu'à la suppression), Cloudflare sous-traitant,
+  diagnostics des bibliothèques Google Play ; invitations retirées.
+
 ## Bloqué par les comptes
 - Apple payant : produits et offre de lancement dans App Store Connect, iCloud (FR-1701), TestFlight, vérification
   réelle des achats et notifications (spec 028 « Points à vérifier »), contrat de licence (EULA) dans la fiche.
