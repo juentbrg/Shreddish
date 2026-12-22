@@ -53,6 +53,13 @@ data class ActiveSubscription(
         /** Jours de la phase gratuite (« P7D », « P1W ») ; null si elle se compte en mois ou années. */
         fun trialDays(billingPeriod: String?): Int? = billingPeriod?.let { runCatching { java.time.Period.parse(it) }.getOrNull() }
             ?.takeIf { it.months == 0 && it.years == 0 }?.days?.takeIf { it > 0 }
+
+        /**
+         * Abonnement après une relecture des achats : celui trouvé (null : aucun) si Google Play a répondu, sinon l'état
+         * précédent ; une erreur de Google Play n'est pas une résiliation.
+         */
+        fun afterQuery(responseCode: Int, previous: ActiveSubscription?, found: () -> ActiveSubscription?) =
+            if (responseCode == BillingClient.BillingResponseCode.OK) found() else previous
     }
 }
 
@@ -63,13 +70,14 @@ const val MONTHLY = "app.shreddish.monthly"
  * Abonnement (spec 017, FR-1715 ; portage de `SubscriptionStore` iOS sur Google Play Billing) : mensuel, annuel, essai
  * de 7 jours offert par Google une fois par compte. `enforced` faux (debug) : accès complet sans abonnement. `sync` :
  * achat en cours envoyé au serveur à chaque relecture (spec 030, une fois par couple installation / achat) ; null sans
- * serveur.
+ * serveur. `resend` : preuve oubliée et renvoyée, après un accès refusé par le serveur ; vrai si l'accès est rendu.
  */
 class SubscriptionStore(
     private val context: Context,
     private val scope: CoroutineScope,
     val enforced: Boolean,
     private val sync: (suspend (purchaseToken: String) -> Boolean)? = null,
+    private val resend: (suspend (purchaseToken: String) -> Boolean)? = null,
 ) {
     private val _plans = MutableStateFlow<List<Plan>?>(null)
     /** null : pas encore chargées ; vide : Google Play indisponible ou produits absents. */
@@ -135,19 +143,33 @@ class SubscriptionStore(
 
     /** Droits relus auprès de Google Play ; achats non encore confirmés acquittés (sinon remboursés au bout de 3 jours). */
     suspend fun refresh() {
-        if (!connected()) return
-        val purchases = client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()).purchasesList
-        acknowledge(purchases)
-        val current = purchases.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.any { p -> p == YEARLY || p == MONTHLY } }
-        _active.value = current?.let {
-            val product = it.products.first()
-            val launched = prefs.getLong("trialLaunched-$product", 0L).takeIf { at -> at > 0 }
-            val days = prefs.getInt("trialDays-$product", 0).takeIf { d -> d > 0 }
-            ActiveSubscription(product, it.isAutoRenewing, it.purchaseTime, ActiveSubscription.trialEnd(it.purchaseTime, launched, days))
-        }
         // Serveur prévenu de l'achat (sinon 402 et écran d'abonnement en boucle) ; attendu : après un achat, l'action
         // suivante trouve l'installation déjà abonnée.
-        current?.let { sync?.invoke(it.purchaseToken) }
+        currentPurchase()?.let { sync?.invoke(it.purchaseToken) }
+    }
+
+    /**
+     * Accès refusé par le serveur alors que l'abonnement court peut-être (renouvellement pas encore vu par lui) : achats
+     * relus, preuve renvoyée. Vrai si le serveur rend l'accès ; faux sans abonnement en cours.
+     */
+    suspend fun recoverAccess(): Boolean = currentPurchase()?.let { resend?.invoke(it.purchaseToken) } ?: false
+
+    /** Achats relus auprès de Google Play, état mis à jour ; abonnement en cours, null sans abonnement ou sans réponse. */
+    private suspend fun currentPurchase(): Purchase? {
+        if (!connected()) return null
+        val result = client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build())
+        val purchases = result.purchasesList
+        acknowledge(purchases)
+        val current = purchases.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.any { p -> p == YEARLY || p == MONTHLY } }
+        _active.value = ActiveSubscription.afterQuery(result.billingResult.responseCode, _active.value) {
+            current?.let {
+                val product = it.products.first()
+                val launched = prefs.getLong("trialLaunched-$product", 0L).takeIf { at -> at > 0 }
+                val days = prefs.getInt("trialDays-$product", 0).takeIf { d -> d > 0 }
+                ActiveSubscription(product, it.isAutoRenewing, it.purchaseTime, ActiveSubscription.trialEnd(it.purchaseTime, launched, days))
+            }
+        }
+        return current
     }
 
     private suspend fun acknowledge(purchases: List<Purchase>) {

@@ -187,7 +187,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
      */
     private suspend fun aiClient(kind: QuotaKind): AIClient = when {
         stub -> slowStub
-        backend != null -> backend.client(kind)
+        // Abonné dont le serveur n'a pas vu le renouvellement : preuve renvoyée, un seul nouvel essai.
+        backend != null -> backend.client(kind) { subscriptions.recoverAccess() }
         else -> OpenAIClient(apiKey)
     }
 
@@ -233,7 +234,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     /** Abonnement Google Play ; exigé seulement hors debug (comme iOS en Release). Achat envoyé au serveur s'il y en a un. */
     val subscriptions = app.shreddish.billing.SubscriptionStore(
-        context, scope, enforced = BuildConfig.ENFORCE_SUBSCRIPTION, sync = backend?.let { it::sendPurchase },
+        context, scope, enforced = BuildConfig.ENFORCE_SUBSCRIPTION, sync = backend?.let { b -> { b.sendPurchase(it) } },
+        resend = backend?.let { b -> { b.resendPurchase(it) } },
     )
     fun grantConsent() {
         consent.grant()
@@ -556,7 +558,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 _state.update { AIState(offlineAction = name, undoable = it.undoable) }
                 Outcome.DEFERRED
             } else if (e == AIError.AccessRequired && backend != null) {
-                // Code révoqué ou expiré, abonnement échu (comme iOS) : écran d'abonnement, code d'invitation possible.
+                // Code révoqué ou expiré, abonnement échu (comme iOS), preuve déjà renvoyée une fois : écran d'abonnement.
                 backend.forgetAccess()
                 _state.update { AIState(needsPaywall = true, undoable = it.undoable) }
                 Outcome.DEFERRED

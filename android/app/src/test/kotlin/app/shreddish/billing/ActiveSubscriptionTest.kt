@@ -37,4 +37,16 @@ class ActiveSubscriptionTest {
         assertNull(ActiveSubscription.trialDays("P1M"))
         assertNull(ActiveSubscription.trialDays(null))
     }
+
+    /** Erreur de Google Play : état gardé, jamais « pas d'abonnement » (2026-12-22). */
+    @Test
+    fun playErrorKeepsThePreviousState() {
+        val sub = ActiveSubscription(MONTHLY, willRenew = true)
+        val ok = com.android.billingclient.api.BillingClient.BillingResponseCode.OK
+        val down = com.android.billingclient.api.BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
+        assertEquals(sub, ActiveSubscription.afterQuery(down, sub) { null })
+        assertNull(ActiveSubscription.afterQuery(down, null) { sub })
+        assertNull(ActiveSubscription.afterQuery(ok, sub) { null })
+        assertEquals(sub, ActiveSubscription.afterQuery(ok, null) { sub })
+    }
 }
