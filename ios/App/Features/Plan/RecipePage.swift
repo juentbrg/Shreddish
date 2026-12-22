@@ -7,7 +7,8 @@ enum RecipeTab: Hashable, CaseIterable {
 }
 
 /// Page recette en onglets (repas et recettes sauvegardées) : en-tête compact, onglets épinglés Ingrédients,
-/// Étapes, Nutrition, une seule chose à l'écran ; « Mode cuisine » en bas tant qu'il y a des étapes.
+/// Étapes, Nutrition, une seule chose à l'écran ; « Mode cuisine » en bas tant qu'il y a des étapes. Grande fenêtre (iPad) :
+/// tout à l'écran, ingrédients et nutrition à gauche, étapes à droite, sans onglets.
 struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: View {
     let type: MealType
     let subtitle: String
@@ -22,13 +23,16 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
     /// Étapes rédigées ; vides : `pending` à la place.
     let steps: [String]
     @ViewBuilder var top: Top
-    @ViewBuilder var ingredients: Ingredients
+    /// Ingrédients ; coches de la mise en place gardées par la page (onglets, rotation).
+    @ViewBuilder var ingredients: (Binding<Set<Int>>) -> Ingredients
     @ViewBuilder var pending: Pending
     @ViewBuilder var bottom: Bottom
 
     @State private var tab: RecipeTab = .ingredients
     @State private var done: Set<Int> = []
+    @State private var ready: Set<Int> = []
     @State private var cooking = false
+    @State private var isWide = false
     @Namespace private var tabIndicator
 
     var body: some View {
@@ -36,20 +40,26 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
             LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
                 header
                 Section {
-                    content
-                        .id(tab)
-                        .transition(.opacity.combined(with: .offset(y: 8)))
+                    if isWide {
+                        columns
+                    } else {
+                        content
+                            .id(tab)
+                            .transition(.opacity.combined(with: .offset(y: 8)))
+                    }
                     bottom
+                        .readableWidth()
                 } header: {
-                    tabBar
+                    if !isWide { tabBar }
                 }
             }
             .padding(.bottom, 28)
         }
-        .paperBackground()
+        .paperBackground(columns: true)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Theme.wideBreakpoint } action: { isWide = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if !steps.isEmpty && tab != .nutrition {
+            if !steps.isEmpty && (isWide || tab != .nutrition) {
                 Button {
                     cooking = true
                 } label: {
@@ -59,6 +69,7 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
                 .buttonStyle(PillButtonStyle())
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
+                .readableWidth()
                 .accessibilityIdentifier("cookingMode")
             }
         }
@@ -155,17 +166,45 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
 
     @ViewBuilder private var content: some View {
         switch tab {
-        case .ingredients:
-            ingredients
-        case .steps:
-            if steps.isEmpty {
-                pending
-            } else {
-                RecipeSteps(steps: steps, done: $done)
-            }
-        case .nutrition:
-            RecipeNutrition(kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, costEur: costEur)
+        case .ingredients: ingredients($ready)
+        case .steps: stepList
+        case .nutrition: nutrition
         }
+    }
+
+    /// Ingrédients et étapes côte à côte : rien à changer d'onglet en cuisinant.
+    private var columns: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                columnTitle("Ingrédients")
+                ingredients($ready)
+                columnTitle("Nutrition")
+                nutrition
+            }
+            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 16) {
+                columnTitle("Étapes")
+                stepList
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.top, 8)
+    }
+
+    private func columnTitle(_ title: LocalizedStringKey) -> some View {
+        SectionTitle(title: title).padding(.horizontal, 20)
+    }
+
+    @ViewBuilder private var stepList: some View {
+        if steps.isEmpty {
+            pending
+        } else {
+            RecipeSteps(steps: steps, done: $done)
+        }
+    }
+
+    private var nutrition: some View {
+        RecipeNutrition(kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, costEur: costEur)
     }
 }
 

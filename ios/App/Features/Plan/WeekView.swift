@@ -428,30 +428,33 @@ struct WeekPlanList: View {
                 DayStrip(days: days, selected: selectedDay?.offset, today: model.today) { offset in
                     withAnimation(Motion.snappy) { selectedOffset = offset }
                 }
-                if let day = selectedDay {
-                    // Changement de jour : fondu croisé, le nouveau jour glisse à peine.
-                    DayContent(day: day)
-                        .id(day.offset)
-                        .transition(.opacity.combined(with: .offset(y: 8)))
-                }
-                weekCard
-                if let planNext {
-                    Button(action: planNext) {
-                        VStack(spacing: 1) {
-                            Label("Planifier la suite", systemImage: "calendar.badge.plus")
-                            Text("dès le \(Format.weekdayLong(plan.endDay.adding(days: 1)))")
-                                .font(Theme.text(.caption))
-                        }
-                        .padding(.vertical, 6)
+                // Grande fenêtre : jour et semaine à gauche, repas à droite.
+                SideColumns(spacing: 18) {
+                    if let day = selectedDay {
+                        // Changement de jour : fondu croisé, le nouveau jour glisse à peine.
+                        DayContent(day: day)
+                            .id(day.offset)
+                            .transition(.opacity.combined(with: .offset(y: 8)))
                     }
-                    .buttonStyle(PillButtonStyle())
-                    .accessibilityIdentifier("planNextWeek")
+                    weekCard
+                    if let planNext {
+                        Button(action: planNext) {
+                            VStack(spacing: 1) {
+                                Label("Planifier la suite", systemImage: "calendar.badge.plus")
+                                Text("dès le \(Format.weekdayLong(plan.endDay.adding(days: 1)))")
+                                    .font(Theme.text(.caption))
+                            }
+                            .padding(.vertical, 6)
+                        }
+                        .buttonStyle(PillButtonStyle())
+                        .accessibilityIdentifier("planNextWeek")
+                    }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .paperBackground()
+        .paperBackground(columns: true)
     }
 
     private var weekCard: some View {

@@ -158,25 +158,27 @@ extension View {
             .modifier(ReadableMargins(minimum: 20))
     }
 
-    /// Écran défilant sur fond papier.
-    func paperBackground() -> some View {
+    /// Écran défilant sur fond papier ; `columns` : contenu plus large sur une grande fenêtre (`SideColumns`, grilles).
+    func paperBackground(columns: Bool = false) -> some View {
         background(Theme.paper.ignoresSafeArea())
-            .modifier(ReadableMargins())
+            .modifier(ReadableMargins(columns: columns))
     }
 }
 
-/// Largeur de lecture : sur un grand écran (iPhone Duo ouvert), contenu défilant centré dans une colonne de
+/// Largeur de lecture : sur un grand écran (iPhone Duo ouvert, iPad), contenu défilant centré dans une colonne de
 /// `Theme.readableWidth` ; sans effet sur un iPhone classique. Suit les changements de taille de la fenêtre.
 struct ReadableMargins: ViewModifier {
     /// Marge minimale (listes : 20 pt, comme les cartes des écrans défilants).
     var minimum: CGFloat = 0
+    /// Écran sur deux colonnes quand la fenêtre est assez large.
+    var columns = false
     @State private var margin: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
             .contentMargins(.horizontal, max(margin, minimum), for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                margin = max(0, (width - Theme.readableWidth) / 2)
+                margin = max(0, (width - Theme.contentWidth(in: width, columns: columns)) / 2)
             }
     }
 }

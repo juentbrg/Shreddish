@@ -8,6 +8,7 @@ struct TargetsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query var profiles: [Profile]
     @State private var path = NavigationPath()
+    @State private var tilesWidth: CGFloat = 0
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -21,7 +22,7 @@ struct TargetsView: View {
                 }
             }
             // Écran défilant à cartes (pas une liste) : fond papier, marges données par le contenu.
-            .paperBackground()
+            .paperBackground(columns: true)
             .navigationTitle("Mon profil")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -49,7 +50,8 @@ struct TargetsView: View {
 
     private func content(profile: Profile, targets: NutritionTargets) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            // Grande fenêtre : cibles et raccourcis à gauche, détail du calcul à droite.
+            SideColumns(spacing: 14) {
                 TargetsHeroCard(goal: profile.goal, targets: targets, adjustment: targets.breakdown.calorieAdjustment)
                 WeightSummaryCard(profile: profile) { path.append(WeighInRoute()) }
                 if let message = model.calibrationMessage {
@@ -81,7 +83,9 @@ struct TargetsView: View {
                     .buttonStyle(.plain)
                 }
                 CalculationLadder(breakdown: targets.breakdown, targets: targets, profile: profile)
+                    .sideColumn(.trailing)
                 CalculationSources()
+                    .sideColumn(.trailing)
                 if profile.sex == .female {
                     // Grossesse non détectable : rappel à chaque consultation des cibles (spec 017, FR-1714).
                     Label(
@@ -91,10 +95,12 @@ struct TargetsView: View {
                     .font(Theme.text(.footnote))
                     .foregroundStyle(Theme.ink)
                     .accessibilityIdentifier("pregnancyNotice")
+                    .sideColumn(.trailing)
                 }
                 Text("Estimations, pas un avis médical.")
                     .font(Theme.text(.footnote))
                     .foregroundStyle(Theme.muted)
+                    .sideColumn(.trailing)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -104,7 +110,8 @@ struct TargetsView: View {
     private func tiles(_ profile: Profile) -> some View {
         let age = profile.age(on: model.clock.now, calendar: model.clock.calendar)
         // Très grandes tailles : une colonne, sinon « Modifier » coupé en deux.
-        let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 320 : 150
+        // Colonne d'iPad : deux par ligne au plus, jamais une tuile seule sous une rangée de trois.
+        let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 320 : max(150, tilesWidth / 3)
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 10)], spacing: 10) {
             NavigationLink { ProfileEditView() } label: {
                 ProfileTile(
@@ -137,6 +144,7 @@ struct TargetsView: View {
             .accessibilityIdentifier("calibration")
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tilesWidth = $0 }
     }
 }
 
