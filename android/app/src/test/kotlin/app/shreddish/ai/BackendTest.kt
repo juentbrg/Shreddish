@@ -306,4 +306,20 @@ class BackendTest {
         unreachable.forgetInstall()?.let { unreachable.deleteInstall(it) }
         assertNull(offline.token)
     }
+
+    /** « Signaler ce repas » : jeton d'installation, 201 vide accepté ; limite, refus et panne : échec dit à l'utilisateur. */
+    @Test
+    fun mealReportIsSentWithTheInstallToken() = runBlocking {
+        var status = 201
+        val server = FakeServer { r -> if (r.path == "/v1/installs") 201 to """{"install_id":"i","token":"tok-2"}""" else if (r.headers["authorization"] == "Bearer old") 401 to "" else status to "" }
+        val meal = app.shreddish.core.MealDTO(app.shreddish.core.MealType.DINNER, "Soupe", emptyList(), prepMinutes = 5, kcal = 1.0, proteinG = 0.0, carbsG = 0.0, fatG = 0.0)
+        val backend = Backend(server.url, MemoryTokens("old"), MemoryAccess())
+        assertTrue(backend.report(app.shreddish.core.ReportReason.WRONG, meal, "trop de sel"))
+        assertEquals(listOf("/v1/ai/reports", "/v1/installs", "/v1/ai/reports"), server.requests.map { it.path })
+        assertEquals("Bearer tok-2", server.requests.last().headers["authorization"])
+        assertEquals("""{"reason":"wrong","content":"Soupe","comment":"trop de sel"}""", server.requests.last().body)
+        for (code in listOf(400, 429, 503)) { status = code; assertTrue(!backend.report(app.shreddish.core.ReportReason.WRONG, meal, "")) }
+        server.socket.close()
+        assertTrue(!Backend("http://127.0.0.1:1/", MemoryTokens("tok"), MemoryAccess(), connectTimeoutMs = 500).report(app.shreddish.core.ReportReason.OTHER, meal, ""))
+    }
 }

@@ -43,6 +43,9 @@ val PendingAIAction.quotaKind: QuotaKind
 /** Refus d'un code d'invitation, traduit pour l'écran de saisie (spec 031). */
 enum class RedeemFailure { INVALID, TOO_MANY_ATTEMPTS, UNREACHABLE }
 
+/** Motif d'un repas signalé (spec 032, contenu généré par IA). */
+enum class ReportReason(val raw: String) { DANGEROUS("dangerous"), ALLERGEN("allergen"), OFFENSIVE("offensive"), WRONG("wrong"), OTHER("other") }
+
 /**
  * Échanges avec le serveur Shreddish (specs 022, 023, 031), sans le réseau : corps de requête, réponses lues,
  * erreurs `{"error": {"code", "message"}}` traduites en [AIError].
@@ -59,6 +62,29 @@ object BackendProtocol {
         put("store", "google_play")
         put("purchase_token", purchaseToken)
     }.toString()
+
+    const val MAX_REPORT_CONTENT = 4000
+    const val MAX_REPORT_COMMENT = 500
+
+    /** Repas signalé (`POST /v1/ai/reports`) : motif, contenu du repas, commentaire absent s'il est vide. */
+    fun reportBody(reason: ReportReason, meal: MealDTO, comment: String) = buildJsonObject {
+        put("reason", reason.raw)
+        put("content", reportContent(meal))
+        clipped(comment.trim(), MAX_REPORT_COMMENT).takeIf { it.isNotEmpty() }?.let { put("comment", it) }
+    }.toString()
+
+    /** Nom, ingrédients avec leurs quantités, étapes s'il y en a. */
+    fun reportContent(meal: MealDTO): String {
+        val lines = listOf(meal.name) + meal.ingredients.map { "- ${it.name} : ${number(it.quantity)} ${it.unit}" } +
+            meal.steps.mapIndexed { index, step -> "${index + 1}. $step" }
+        return clipped(lines.joinToString("\n").trim(), MAX_REPORT_CONTENT)
+    }
+
+    private fun number(value: Double) = if (value % 1.0 == 0.0) value.toLong().toString() else (Math.round(value * 100) / 100.0).toString()
+
+    /** Coupé à `max` caractères, jamais au milieu d'un emoji. */
+    private fun clipped(text: String, max: Int) =
+        if (text.length <= max) text else text.take(max).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }
 
     /**
      * Empreinte du couple (installation, achat) déjà envoyé : la preuve part une fois par couple, et repart pour

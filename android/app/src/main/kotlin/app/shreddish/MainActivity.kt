@@ -289,6 +289,7 @@ private object Route {
     const val PRIVACY = "settings/privacy"
     const val MEAL = "meal/{id}"
     const val MEAL_EDIT = "meal/{id}/edit"
+    const val MEAL_REPORT = "meal/{id}/report"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
     const val NOTIFICATIONS = "settings/notifications"
@@ -431,6 +432,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                             replace = { model.replaceMeal(meal.id, it, openReplacement) }, replaceOptions = model::replaceOptions, placeRecipe = { model.placeRecipe(meal.id, it, openReplacement) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
+                            // Mode serveur seulement : c'est lui qui reçoit le signalement.
+                            report = if (model.serverMode) ({ model.openReport(); nav.navigate("meal/${meal.id}/report") }) else null,
                         ),
                         back,
                         // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
@@ -456,6 +459,17 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 }
             }
         }
+        }
+        dialog(Route.MEAL_REPORT, listOf(navArgument("id") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
+                val id = entry.arguments?.getLong("id") ?: 0
+                var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
+                LaunchedEffect(id) { meal = database.plans().meal(id) }
+                val report by model.report.collectAsState()
+                meal?.let { current ->
+                    app.shreddish.ui.meal.ReportMealScreen(current.name, report, send = { reason, comment -> model.sendReport(reason, current.dto, comment) }, back)
+                }
+            }
         }
         composable(Route.PREP, listOf(navArgument("plan") { type = NavType.StringType }, navArgument("session") { type = NavType.IntType; defaultValue = -1 })) { entry ->
             val planId = entry.arguments?.getString("plan")

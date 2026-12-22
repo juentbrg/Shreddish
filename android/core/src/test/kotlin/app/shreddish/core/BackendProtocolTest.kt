@@ -140,4 +140,19 @@ class BackendProtocolTest {
         assertEquals(QuotaKind.MEAL, PendingAIAction.ReplaceMeal("p", 20261207, 0, "Salade").quotaKind)
         assertEquals(QuotaKind.MEAL, PendingAIAction.ReduceCost("p").quotaKind)
     }
+
+    /** Signalement d'un repas : contenu lisible, bornes du serveur, commentaire absent s'il est vide. */
+    @Test
+    fun reportCarriesTheMealAndStaysWithinTheLimits() {
+        val meal = MealDTO(
+            MealType.LUNCH, "Riz au poulet", listOf(IngredientDTO("Riz", 80.0, "g", Aisle.EPICERIE), IngredientDTO("Citron", 0.5, "piece", Aisle.FRUITS_LEGUMES)),
+            listOf("Cuire le riz.", "Servir."), prepMinutes = 15, kcal = 500.0, proteinG = 40.0, carbsG = 60.0, fatG = 10.0,
+        )
+        assertEquals("""{"reason":"allergen","content":"Riz au poulet\n- Riz : 80 g\n- Citron : 0.5 piece\n1. Cuire le riz.\n2. Servir."}""", BackendProtocol.reportBody(ReportReason.ALLERGEN, meal, "  "))
+        assertEquals("Riz au poulet\n- Riz : 80 g\n- Citron : 0.5 piece", BackendProtocol.reportContent(meal.copy(steps = emptyList())))
+        assertEquals(4000, BackendProtocol.reportContent(meal.copy(steps = listOf("x".repeat(5000)))).length)
+        val body = BackendProtocol.reportBody(ReportReason.OTHER, meal, "a".repeat(499) + "\uD83C\uDF5A")
+        assertEquals(true, body.endsWith(""""comment":"${"a".repeat(499)}"}"""))
+        assertEquals(listOf("dangerous", "allergen", "offensive", "wrong", "other"), ReportReason.entries.map { it.raw })
+    }
 }

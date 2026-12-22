@@ -210,6 +210,19 @@ class AppModel(private val context: Context, private val database: ShreddishData
         return failure
     }
 
+    /** Repas signalé (spec 032, 2026-12-22) : envoi à l'échelle de l'application, gardé à la rotation. */
+    enum class ReportState { IDLE, SENDING, SENT, FAILED }
+    private val _report = MutableStateFlow(ReportState.IDLE)
+    val report: StateFlow<ReportState> = _report
+    fun openReport() { if (_report.value != ReportState.SENDING) _report.value = ReportState.IDLE }
+
+    fun sendReport(reason: app.shreddish.core.ReportReason, meal: app.shreddish.core.MealDTO, comment: String) {
+        val server = backend ?: return
+        if (_report.value == ReportState.SENDING) return
+        _report.value = ReportState.SENDING
+        scope.launch { _report.value = if (server.report(reason, meal, comment)) ReportState.SENT else ReportState.FAILED }
+    }
+
     /** Réponses simulées livrées en flux, comme une vraie génération (écran en direct, rotation pendant l'appel). */
     private val slowStub = AIClient { kind, instructions, input, onText ->
         // Comme le vrai client : sans réseau, échec « hors ligne » (essai de la file d'attente).

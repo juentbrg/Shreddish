@@ -119,6 +119,18 @@ class Backend(
         }
     }
 
+    /** Repas signalé (`POST /v1/ai/reports`) ; vrai si le serveur l'a gardé. */
+    suspend fun report(reason: app.shreddish.core.ReportReason, meal: app.shreddish.core.MealDTO, comment: String): Boolean {
+        val (_, status, _) = try {
+            authorized("POST", "v1/ai/reports", BackendProtocol.reportBody(reason, meal, comment))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return false
+        }
+        return status in 200..299
+    }
+
     /** Code d'invitation activé : accès gardé jusqu'à sa fin ; null si réussi, sinon la raison du refus. */
     suspend fun redeem(code: String): RedeemFailure? {
         val (_, status, body) = try {
