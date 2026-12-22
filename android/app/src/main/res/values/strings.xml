@@ -18,7 +18,7 @@
     <string name="android_auto_renewal">Renouvellement automatique</string>
     <string name="android_scanner_unavailable">Lecteur de code-barres indisponible\u00A0: cherche l\'aliment dans la table ou saisis-le.</string>
     <string name="android_exact_alarms_title">Rappels à l\'heure exacte</string>
-    <string name="android_exact_alarms_footer">Sans l\'autorisation «\u00A0Alarmes et rappels\u00A0», Android peut décaler tes rappels de quelques minutes.</string>
+    <string name="android_exact_alarms_footer">Sans l\'autorisation «\u00A0Alarmes et rappels\u00A0», Android peut décaler tes rappels jusqu\'à une heure.</string>
     <string name="android_delete_member">Supprimer %s\u00A0?</string>
     <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
     <plurals name="android_articles_at_home">
@@ -32,7 +32,8 @@
     <string name="android_health_connect">Health Connect</string>
     <string name="android_health_connect_toggle">Eau lue et écrite</string>
     <string name="android_health_connect_footer">Activé\u00A0: l\'eau d\'une gourde connectée ou d\'une autre app compte dans ta journée, et tes saisies y sont enregistrées. Une gourde qui synchronise app fermée n\'annule pas un rappel déjà posé.</string>
-    <string name="android_health_connect_denied">Accès refusé dans Health Connect\u00A0: touche l\'interrupteur pour autoriser l\'eau bue (lecture et écriture).</string>
+    <string name="android_health_connect_denied">Accès refusé dans Health Connect\u00A0: l\'eau n\'est ni lue ni écrite. Après deux refus, Android n\'affiche plus la demande\u00A0: autorise l\'eau bue (lecture et écriture) dans Health Connect.</string>
+    <string name="android_health_connect_open">Ouvrir Health Connect</string>
     <string name="android_health_connect_unavailable">Health Connect n\'est pas disponible sur cet appareil. L\'hydratation fonctionne sans, avec tes saisies.</string>
     <string name="android_health_connect_update">Installe ou mets à jour Health Connect pour compter l\'eau d\'une gourde connectée ou d\'une autre app.</string>
     <string name="android_health_connect_install">Installer Health Connect</string>

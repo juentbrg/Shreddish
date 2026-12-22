@@ -18,7 +18,7 @@
     <string name="android_auto_renewal">Automatische Verlängerung</string>
     <string name="android_scanner_unavailable">Barcode-Scanner nicht verfügbar: Such das Lebensmittel in der Tabelle oder gib es selbst ein.</string>
     <string name="android_exact_alarms_title">Erinnerungen pünktlich</string>
-    <string name="android_exact_alarms_footer">Ohne die Berechtigung „Wecker und Erinnerungen“ kann Android deine Erinnerungen um einige Minuten verschieben.</string>
+    <string name="android_exact_alarms_footer">Ohne die Berechtigung „Wecker und Erinnerungen“ kann Android deine Erinnerungen um bis zu eine Stunde verschieben.</string>
     <string name="android_delete_member">%s löschen?</string>
     <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
     <plurals name="android_articles_at_home">
@@ -32,7 +32,8 @@
     <string name="android_health_connect">Health Connect</string>
     <string name="android_health_connect_toggle">Wasser gelesen und geschrieben</string>
     <string name="android_health_connect_footer">An: Wasser aus einer smarten Trinkflasche oder einer anderen App zählt für deinen Tag, und deine Einträge werden dort gespeichert. Eine Flasche, die bei geschlossener App synchronisiert, hebt eine bereits geplante Erinnerung nicht auf.</string>
-    <string name="android_health_connect_denied">Zugriff in Health Connect verweigert: Tippe auf den Schalter, um getrunkenes Wasser zu erlauben (Lesen und Schreiben).</string>
+    <string name="android_health_connect_denied">Zugriff in Health Connect verweigert: Wasser wird weder gelesen noch geschrieben. Nach zweimaligem Ablehnen zeigt Android die Anfrage nicht mehr: Erlaube getrunkenes Wasser (Lesen und Schreiben) in Health Connect.</string>
+    <string name="android_health_connect_open">Health Connect öffnen</string>
     <string name="android_health_connect_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar. Die Trinkplanung funktioniert auch ohne, mit deinen Einträgen.</string>
     <string name="android_health_connect_update">Installiere oder aktualisiere Health Connect, um Wasser aus einer smarten Flasche oder einer anderen App zu zählen.</string>
     <string name="android_health_connect_install">Health Connect installieren</string>

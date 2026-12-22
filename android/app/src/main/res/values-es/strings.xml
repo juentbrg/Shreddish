@@ -18,7 +18,7 @@
     <string name="android_auto_renewal">Renovación automática</string>
     <string name="android_scanner_unavailable">Lector de códigos de barras no disponible: busca el alimento en la tabla o introdúcelo.</string>
     <string name="android_exact_alarms_title">Recordatorios a la hora exacta</string>
-    <string name="android_exact_alarms_footer">Sin el permiso «Alarmas y recordatorios», Android puede retrasar tus recordatorios unos minutos.</string>
+    <string name="android_exact_alarms_footer">Sin el permiso «Alarmas y recordatorios», Android puede retrasar tus recordatorios hasta una hora.</string>
     <string name="android_delete_member">¿Eliminar a %s?</string>
     <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
     <plurals name="android_articles_at_home">
@@ -32,7 +32,8 @@
     <string name="android_health_connect">Health Connect</string>
     <string name="android_health_connect_toggle">Agua leída y escrita</string>
     <string name="android_health_connect_footer">Activado: el agua de una botella conectada o de otra app cuenta en tu día, y tus registros se guardan allí. Una botella que sincroniza con la app cerrada no cancela un recordatorio ya programado.</string>
-    <string name="android_health_connect_denied">Acceso denegado en Health Connect: toca el interruptor para permitir el agua bebida (lectura y escritura).</string>
+    <string name="android_health_connect_denied">Acceso denegado en Health Connect: el agua no se lee ni se escribe. Tras dos rechazos, Android ya no muestra la solicitud: permite el agua bebida (lectura y escritura) en Health Connect.</string>
+    <string name="android_health_connect_open">Abrir Health Connect</string>
     <string name="android_health_connect_unavailable">Health Connect no está disponible en este dispositivo. La hidratación funciona sin él, con tus registros.</string>
     <string name="android_health_connect_update">Instala o actualiza Health Connect para contar el agua de una botella conectada o de otra app.</string>
     <string name="android_health_connect_install">Instalar Health Connect</string>

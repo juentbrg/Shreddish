@@ -399,6 +399,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
                 java.io.File(context.cacheDir, "shares").deleteRecursively()
             }
             _calibrationMessage.value = null
+            // Eau écrite par l'app dans Health Connect : au mieux, sans attendre.
+            launch { healthConnect.deleteOwn() }
             hydrationStore.clear(); _hydrationSettings.value = hydrationStore.settings; _otherWater.value = emptyMap()
             reminders.clear(); _notificationSettings.value = reminders.settings; reminders.reschedule()
             prices.clear(); prices.refresh()

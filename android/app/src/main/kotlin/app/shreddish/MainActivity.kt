@@ -689,7 +689,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 SettingsScreen(
                     profile, prefs, members, appearance, model::setAppearance,
                     SettingsActions(
-                        notifications = { nav.navigate(Route.NOTIFICATIONS) }, notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled,
+                        notifications = { nav.navigate(Route.NOTIFICATIONS) },
+                        // Refusées dans Android : « Désactivées », même avec des rappels cochés.
+                        notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled &&
+                            app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed },
                         hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
                         privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },

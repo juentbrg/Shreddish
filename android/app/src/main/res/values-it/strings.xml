@@ -18,7 +18,7 @@
     <string name="android_auto_renewal">Rinnovo automatico</string>
     <string name="android_scanner_unavailable">Lettore di codici a barre non disponibile: cerca l\'alimento nella tabella o inseriscilo.</string>
     <string name="android_exact_alarms_title">Promemoria all\'ora esatta</string>
-    <string name="android_exact_alarms_footer">Senza l\'autorizzazione «Sveglie e promemoria», Android può ritardare i tuoi promemoria di qualche minuto.</string>
+    <string name="android_exact_alarms_footer">Senza l\'autorizzazione «Sveglie e promemoria», Android può ritardare i tuoi promemoria fino a un\'ora.</string>
     <string name="android_delete_member">Eliminare %s?</string>
     <!-- « 0 article » au singulier en français (catégorie « one »), pluriel ailleurs. -->
     <plurals name="android_articles_at_home">
@@ -32,7 +32,8 @@
     <string name="android_health_connect">Health Connect</string>
     <string name="android_health_connect_toggle">Acqua letta e scritta</string>
     <string name="android_health_connect_footer">Attivo: l\'acqua di una borraccia smart o di un\'altra app conta nella tua giornata, e le tue registrazioni vengono salvate lì. Una borraccia che sincronizza con l\'app chiusa non annulla un promemoria già programmato.</string>
-    <string name="android_health_connect_denied">Accesso negato in Health Connect: tocca l\'interruttore per consentire l\'acqua bevuta (lettura e scrittura).</string>
+    <string name="android_health_connect_denied">Accesso negato in Health Connect: l\'acqua non viene né letta né scritta. Dopo due rifiuti Android non mostra più la richiesta: consenti l\'acqua bevuta (lettura e scrittura) in Health Connect.</string>
+    <string name="android_health_connect_open">Apri Health Connect</string>
     <string name="android_health_connect_unavailable">Health Connect non è disponibile su questo dispositivo. L\'idratazione funziona anche senza, con le tue registrazioni.</string>
     <string name="android_health_connect_update">Installa o aggiorna Health Connect per contare l\'acqua di una borraccia smart o di un\'altra app.</string>
     <string name="android_health_connect_install">Installa Health Connect</string>

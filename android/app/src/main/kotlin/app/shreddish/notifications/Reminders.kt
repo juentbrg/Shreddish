@@ -33,6 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -196,8 +198,13 @@ class Reminders(private val context: Context, private val database: ShreddishDat
 
     val areAllowed get() = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    /** Recalcule et reprogramme tous les rappels (plannings, coches, pesées à jour). */
-    suspend fun reschedule() {
+    /**
+     * Recalcule et reprogramme tous les rappels (plannings, coches, pesées à jour). Un à la fois : deux passages mêlés
+     * (« + 1 verre » touché vite) laissaient une alarme absente de la liste, donc jamais annulée.
+     */
+    suspend fun reschedule() = rescheduling.withLock { rescheduleNow() }
+
+    private suspend fun rescheduleNow() {
         val alarms = context.getSystemService(AlarmManager::class.java)
         for (id in store.getStringSet(SCHEDULED, emptySet())!!) alarms.cancel(pending(id, null))
         // Sans profil (accueil, après « Tout supprimer ») : tout annulé, aucun rappel, pesée comprise.
@@ -212,7 +219,8 @@ class Reminders(private val context: Context, private val database: ShreddishDat
         val now = LocalDateTime.now()
         val reminders = NotificationPlanner(context).reminders(settings, input, hydrationInput(now), now)
         // Heure exacte quand le système le permet (Android 12+ : « Alarmes et rappels ») ; sinon alarme que le système
-        // peut décaler de quelques minutes.
+        // peut décaler jusqu'à une heure (fenêtre d'une alarme ordinaire ; `setWindow` la réduirait mais attendrait la fin
+        // de la veille profonde).
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         for (reminder in reminders) {
             val millis = reminder.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -246,6 +254,8 @@ class Reminders(private val context: Context, private val database: ShreddishDat
     }
 
     companion object {
+        /** Partagé : une instance de `Reminders` par récepteur, plus celle de l'app. */
+        private val rescheduling = Mutex()
         private const val SETTINGS = "notificationSettings"
         private const val SCHEDULED = "scheduledReminders"
         /** Ancien canal unique, remplacé par un canal par type de rappel. */
