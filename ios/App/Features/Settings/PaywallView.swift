@@ -256,7 +256,7 @@ struct PaywallView: View {
             .padding(.horizontal, 20)
             .padding(.top, 12)
             .padding(.bottom, 8)
-            .frame(maxWidth: .infinity)
+            .readableWidth()
             .background { bottomBarBackground }
         }
     }

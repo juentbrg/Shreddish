@@ -55,6 +55,7 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
+            .readableWidth()
             .background(.bar)
         }
         .navigationTitle("Tes courses")

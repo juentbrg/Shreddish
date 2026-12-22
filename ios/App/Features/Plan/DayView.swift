@@ -2,7 +2,8 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Contenu d'un jour : carte des macros, repas, régénération (US2, US3 ; design « Marché »).
+/// Contenu d'un jour : carte des macros, repas, régénération (US2, US3 ; design « Marché »). Deux blocs pour `SideColumns` :
+/// la journée à gauche, les repas à droite sur une grande fenêtre.
 struct DayContent: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -42,6 +43,8 @@ struct DayContent: View {
                     model.undoableReplacement = nil
                 }
             }
+        }
+        VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle(
                     title: "Au menu",
@@ -77,6 +80,7 @@ struct DayContent: View {
                 .accessibilityIdentifier("regenerateDay")
             }
         }
+        .sideColumn(.trailing)
         .sheet(item: $mealToReplace) { meal in
             ReplaceMealSheet(
                 mealName: meal.name, type: meal.type, preferences: allPreferences.first,
