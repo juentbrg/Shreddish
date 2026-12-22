@@ -520,3 +520,34 @@ async fn concurrent_calls_queue_behind_the_cap() {
     );
     assert_eq!(fake.peak.load(Ordering::SeqCst), 2);
 }
+
+/// RUSTSEC-2026-0650 (`serde_json` < 1.0.157) : ce corps échappait à la limite de profondeur, vidait la pile et
+/// arrêtait tout le serveur, avant tout contrôle de ticket ou d'abonnement.
+#[tokio::test]
+async fn deeply_nested_raw_value_does_not_crash_the_server() {
+    let (app, _) = setup().await;
+    let (_, token) = register(&app).await;
+    let mut nested = "1".to_string();
+    // Sous la limite de 256 Ko de la route : le corps arrive bien jusqu'à l'analyse JSON.
+    while nested.len() < 150 * 1024 {
+        let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120))
+            .replace('\\', "\\u005c")
+            .replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    assert!(nested.len() < 250 * 1024);
+    let body = format!(
+        r#"{{"input":"{{}}","text":{{"format":{{"type":"json_schema","name":"WeekPlanResponse","schema":{nested}}}}}}}"#
+    );
+    let request = Request::post("/v1/ai/responses")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body))
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert!(
+        response.status().is_client_error() || response.status() == StatusCode::SERVICE_UNAVAILABLE
+    );
+    let (status, _) = call(&app, Method::GET, "/health", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+}
