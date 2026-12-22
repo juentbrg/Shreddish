@@ -239,6 +239,14 @@ pub struct FlaggedRow {
     pub reason: String,
 }
 
+pub struct AiReportRow {
+    pub id: String,
+    pub at: String,
+    pub reason: &'static str,
+    pub content: String,
+    pub comment: String,
+}
+
 pub struct SpendRow {
     pub install: String,
     pub calls: i32,
@@ -257,6 +265,7 @@ pub struct AiPage {
 #[derive(Template)]
 #[template(path = "admin/ai_table.html")]
 pub struct AiTable {
+    pub reports: Vec<AiReportRow>,
     pub flagged: Vec<FlaggedRow>,
     pub spend: Vec<SpendRow>,
     pub total_calls: i64,

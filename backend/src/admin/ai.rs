@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use sea_orm::ConnectionTrait;
 use uuid::Uuid;
 
-use super::views::{AiPage, AiTable, FlaggedRow, SpendRow};
+use super::views::{AiPage, AiReportRow, AiTable, FlaggedRow, SpendRow};
 use super::{AdminSession, audit, render, sql};
 use crate::AppState;
 use crate::error::AppError;
@@ -19,6 +19,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/admin/ai", get(page))
         .route("/admin/ai/{id}/clear", post(clear))
+        .route("/admin/ai/reports/{id}/done", post(report_done))
 }
 
 fn usd(value: f64) -> String {
@@ -34,6 +35,33 @@ fn when(value: Option<DateTime<Utc>>) -> String {
 async fn table(state: &AppState, message: Option<String>) -> Result<AiTable, AppError> {
     let policy = &state.ai_guard.policy;
     let now = Utc::now();
+    let reports = state
+        .db
+        .query_all(sql(
+            "SELECT id, reason, content, comment, created_at FROM ai_reports
+             WHERE handled_at IS NULL ORDER BY created_at DESC LIMIT 100",
+            vec![],
+        ))
+        .await?
+        .iter()
+        .map(|row| {
+            Ok(AiReportRow {
+                id: row.try_get::<Uuid>("", "id")?.to_string(),
+                at: when(row.try_get("", "created_at")?),
+                reason: match row.try_get::<String>("", "reason")?.as_str() {
+                    "dangerous" => "Dangereux ou immangeable",
+                    "allergen" => "Allergène ou aliment exclu",
+                    "offensive" => "Contenu choquant",
+                    "wrong" => "Quantités ou recette incohérentes",
+                    _ => "Autre raison",
+                },
+                content: row.try_get("", "content")?,
+                comment: row
+                    .try_get::<Option<String>>("", "comment")?
+                    .unwrap_or_default(),
+            })
+        })
+        .collect::<Result<_, sea_orm::DbErr>>()?;
     let flagged = state
         .db
         .query_all(sql(
@@ -106,6 +134,7 @@ async fn table(state: &AppState, message: Option<String>) -> Result<AiTable, App
         None => (0, 0.0),
     };
     Ok(AiTable {
+        reports,
         flagged,
         spend,
         total_calls,
@@ -146,4 +175,20 @@ async fn clear(
         "Installation inconnue ou non signalée."
     };
     Ok(render(&table(&state, Some(message.into())).await?))
+}
+
+/// Signalement de contenu traité : sorti de la liste, gardé jusqu'à sa purge.
+async fn report_done(
+    State(state): State<AppState>,
+    _session: AdminSession,
+    Path(id): Path<Uuid>,
+) -> PageResult {
+    state
+        .db
+        .execute(sql(
+            "UPDATE ai_reports SET handled_at = now() WHERE id = $1 AND handled_at IS NULL",
+            vec![id.into()],
+        ))
+        .await?;
+    Ok(render(&table(&state, Some("Contenu traité.".into())).await?))
 }

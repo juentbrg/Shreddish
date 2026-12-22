@@ -100,6 +100,7 @@ pub fn relaxed_limits() -> shreddish_api::security::RateLimits {
         invites: many,
         ai_minute: many,
         ai_hour: many,
+        reports: many,
     }
 }
 
