@@ -1,14 +1,12 @@
 use std::sync::Arc;
 
 use sea_orm::{ConnectOptions, Database};
-use sea_orm_migration::MigratorTrait;
 use shreddish_api::admin::Admin;
 use shreddish_api::config::{Config, PlayVerifierKind, VerifierKind};
 use shreddish_api::entitlement::{AppStoreVerifier, DevVerifier, NoVerifier, Verifier};
 use shreddish_api::google_play::{
     DevPlayVerifier, GooglePlayVerifier, NoPlayVerifier, PlayVerifier, ServiceAccount,
 };
-use shreddish_api::migration::Migrator;
 use shreddish_api::{AiClient, AppState, router};
 use tracing_subscriber::EnvFilter;
 
@@ -69,7 +67,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .acquire_timeout(std::time::Duration::from_secs(5))
         .idle_timeout(std::time::Duration::from_secs(600));
     let db = Database::connect(options).await?;
-    Migrator::up(&db, None).await?;
+    shreddish_api::migration::migrate(&db).await?;
     // `shreddish-api purge` : purge des données échues, une fois (la purge tourne aussi chaque jour dans le serveur).
     if std::env::args().nth(1).as_deref() == Some("purge") {
         let purged = shreddish_api::retention::purge(&db).await?;
@@ -84,7 +82,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .root_certs
                 .iter()
                 .map(|path| {
-                    std::fs::read(path).map_err(|e| format!("certificat racine {path} : {e}"))
+                    let der = std::fs::read(path)
+                        .map_err(|e| format!("certificat racine {path} : {e}"))?;
+                    // DER : séquence ASN.1 (0x30). Un PEM ou une page d'erreur ferait refuser tous les achats.
+                    if der.first() != Some(&0x30) {
+                        return Err(format!(
+                            "certificat racine {path} : format DER attendu (.cer d'Apple)"
+                        ));
+                    }
+                    Ok(der)
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             if roots.is_empty() {
@@ -158,6 +164,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         trust_proxy: config.trust_proxy,
         site: Arc::new(config.site.clone()),
     };
+    if std::env::var("APP_ENV").as_deref() == Ok("production") {
+        if config.verifier == VerifierKind::None {
+            tracing::warn!("ENTITLEMENT_VERIFIER=none : aucun achat App Store accepté");
+        }
+        if config.play.verifier == PlayVerifierKind::None {
+            tracing::warn!("PLAY_VERIFIER=none : aucun achat Google Play accepté");
+        }
+    }
     let missing = state.site.missing();
     if !missing.is_empty() {
         tracing::warn!(?missing, "mentions légales du site incomplètes");
