@@ -97,6 +97,30 @@ final class IPadUITests: XCTestCase {
         XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 5))
     }
 
+    /// Feuilles de partage du système : bulle ancrée sur iPad (liste de courses depuis un menu, carte de la semaine).
+    @MainActor
+    func testShareSheetsOpen() {
+        launch()
+        onboard()
+        generate()
+        app.buttons["weekMenu"].tap()
+        app.buttons["shareWeek"].tap()
+        let card = app.buttons["shareCard"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.isHittable)
+        card.tap()
+        let sheet = app.descendants(matching: .any)["ActivityListView"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        shot("30-share-card")
+        dismissPopover()
+        closeSheet()
+        tab(2)
+        app.buttons["shareShoppingList"].tap()
+        app.buttons["Partager en texte"].tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        shot("31-share-list")
+    }
+
     /// Fenêtre rétrécie à la poignée (Stage Manager, fenêtres) : disposition étroite, planning et saisie gardés, puis
     /// fenêtre agrandie. Sauté si le simulateur n'a pas les fenêtres redimensionnables.
     @MainActor
@@ -108,7 +132,9 @@ final class IPadUITests: XCTestCase {
         rotate(.landscapeLeft)
         XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].firstMatch.waitForExistence(timeout: 15))
         let full = app.windows.firstMatch.frame.width
-        resizeWindow(from: CGVector(dx: 0.994, dy: 0.992), to: CGVector(dx: 0.32, dy: 0.98))
+        dragWindowCorner(toWidth: 400)
+        // Taille gardée par le système : plein écran rendu aux tests suivants, même après un échec.
+        addTeardownBlock { @MainActor in self.zoomIfNarrow(below: full) }
         let narrow = app.windows.firstMatch.frame.width
         try XCTSkipUnless(narrow < full * 0.7, "fenêtre non redimensionnable (\(narrow) sur \(full))")
         // Même fiche, de nouveau en onglets.
@@ -123,6 +149,10 @@ final class IPadUITests: XCTestCase {
         }
         app.buttons["settings"].tap()
         shot("46-narrow-settings")
+        zoomIfNarrow(below: full)
+        shot("47-zoomed")
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, narrow * 1.5)
+        XCTAssertTrue(app.buttons["preferencesSettings"].exists)
     }
 
     // MARK: Tour des écrans
@@ -225,12 +255,20 @@ final class IPadUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
-    /// Poignée du coin de la fenêtre, en coordonnées de l'écran (part de la fenêtre pleine).
+    /// Double toucher sur la barre de titre : la fenêtre reprend tout l'écran.
     @MainActor
-    private func resizeWindow(from start: CGVector, to end: CGVector) {
-        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        screen.coordinate(withNormalizedOffset: start)
-            .press(forDuration: 0.3, thenDragTo: screen.coordinate(withNormalizedOffset: end), withVelocity: .slow, thenHoldForDuration: 0.5)
+    private func zoomIfNarrow(below full: CGFloat) {
+        guard app.windows.firstMatch.frame.width < full * 0.9 else { return }
+        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).doubleTap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// Poignée en bas à droite de la fenêtre (pleine au départ), glissée jusqu'à la largeur demandée.
+    @MainActor
+    private func dragWindowCorner(toWidth width: CGFloat) {
+        let corner = app.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -12, dy: -12))
+        let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: width, dy: -30))
+        corner.press(forDuration: 0.2, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 0.5)
         Thread.sleep(forTimeInterval: 1.5)
     }
 
@@ -279,7 +317,15 @@ final class IPadUITests: XCTestCase {
         let german = ProcessInfo.processInfo.environment["IPAD_LANG"] == "de"
         let names = german
             ? ["Woche", "Tagebuch", "Einkauf", "Rezepte", "Profil"] : ["Semaine", "Journal", "Courses", "Recettes", "Profil"]
-        app.tab(names[index]).tap()
+        let item = app.tab(names[index])
+        if item.exists { item.tap() }
+        // iPad mini en portrait : derniers onglets derrière le chevron de la barre du système (parfois annoncés
+        // touchables), tous visibles en paysage.
+        if (700..<800).contains(app.windows.firstMatch.frame.width), !(item.exists && item.isSelected) {
+            rotate(.landscapeLeft)
+            app.tab(names[index]).tap()
+            rotate(.portrait)
+        }
         Thread.sleep(forTimeInterval: 0.5)
     }
 

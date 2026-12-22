@@ -46,7 +46,8 @@ struct WeekView: View {
                         ) { id in
                             withAnimation(Motion.snappy) { selectedPlanID = id }
                         }
-                        .frame(maxWidth: Theme.readableWidth)
+                        // Aligné sur les cartes (colonne de lecture moins les marges).
+                        .frame(maxWidth: Theme.readableWidth - 40)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 8)
                         WeekPlanList(plan: plan, planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil)
