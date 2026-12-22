@@ -80,7 +80,7 @@ class SettingsActions(
     val subscription: () -> Unit = {},
     /** Détail de la ligne Abonnement. */
     val subscriptionDetail: String = "",
-    /** Mode serveur (spec 031) : ligne « Code d'invitation » ; null sinon. */
+    /** Mode serveur en dev (spec 031) : ligne « Code d'invitation » ; null sinon. */
     val invite: (() -> Unit)? = null,
     /** Détail de la ligne Code d'invitation (fin d'accès). */
     val inviteDetail: String = "",

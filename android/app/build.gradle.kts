@@ -18,21 +18,24 @@ val localProps = Properties().apply {
 
 /**
  * Serveur Shreddish (spec 031, FR-3109) : `-Pbackend.url=…` ou `backend.url` dans local.properties ; vide par défaut.
- * Renseigné : mode serveur, aucune clé OpenAI dans l'APK.
+ * Renseigné : mode serveur, aucune clé OpenAI dans l'APK. Prod (release) : `backend.url` seulement. Dev (debug, perf) :
+ * `backend.url.dev` s'il est renseigné, sinon `backend.url`.
  */
-val backendURL: String = ((findProperty("backend.url") as String?) ?: localProps.getProperty("backend.url") ?: "").trim()
+fun serverURL(property: String): String = ((findProperty(property) as String?) ?: localProps.getProperty(property) ?: "").trim()
+val backendURL: String = serverURL("backend.url")
+val devBackendURL: String = serverURL("backend.url.dev").ifEmpty { backendURL }
 
 /** Clé donnée explicitement (`-Popenai.apiKey` ou local.properties) : jamais avec un serveur. */
 val explicitOpenAIKey: String? = ((findProperty("openai.apiKey") as String?) ?: localProps.getProperty("openai.apiKey"))?.trim()?.takeIf { it.isNotEmpty() }
-if (backendURL.isNotEmpty() && explicitOpenAIKey != null) {
-    throw GradleException("backend.url et openai.apiKey renseignés ensemble : jamais de clé OpenAI dans un build serveur (spec 031).")
+if (devBackendURL.isNotEmpty() && explicitOpenAIKey != null) {
+    throw GradleException("backend.url (ou backend.url.dev) et openai.apiKey renseignés ensemble : jamais de clé OpenAI dans un build serveur (spec 031).")
 }
 
 /**
  * Clé OpenAI de développement : local.properties, sinon celle de l'app iOS (Config/Secrets.xcconfig, non commitée).
  * Build serveur : aucune, la clé iOS n'est pas lue.
  */
-val openAIKey: String = if (backendURL.isNotEmpty()) "" else explicitOpenAIKey
+val openAIKey: String = if (devBackendURL.isNotEmpty()) "" else explicitOpenAIKey
     ?: repo.resolve("ios/Config/Secrets.xcconfig").takeIf { it.exists() }?.readLines()
         ?.firstNotNullOfOrNull { Regex("""^\s*OPENAI_API_KEY\s*=\s*(\S+)\s*$""").find(it)?.groupValues?.get(1) }
     ?: ""
@@ -61,7 +64,6 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BACKEND_URL", "\"$backendURL\"")
     }
 
     signingConfigs {
@@ -73,13 +75,19 @@ android {
         }
     }
 
+    // Deux environnements (2026-12-22) : dev = debug et perf, prod = release. `INVITES` : codes d'invitation, dev
+    // seulement ; constante lue sur place, R8 retire l'écran et ses appels de la release.
     buildTypes {
         // Clé OpenAI de développement (spec 009) en debug seulement, jusqu'au serveur : jamais dans un APK publié.
         debug {
+            buildConfigField("String", "BACKEND_URL", "\"$devBackendURL\"")
+            buildConfigField("boolean", "INVITES", "true")
             buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"")
             buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "false")
         }
         release {
+            buildConfigField("String", "BACKEND_URL", "\"$backendURL\"")
+            buildConfigField("boolean", "INVITES", "false")
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
             buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "true")
             isMinifyEnabled = true
@@ -90,6 +98,8 @@ android {
         // développement, abonnement non exigé, signée avec la clé debug (s'installe par-dessus la debug, données gardées).
         create("perf") {
             initWith(getByName("release"))
+            buildConfigField("String", "BACKEND_URL", "\"$devBackendURL\"")
+            buildConfigField("boolean", "INVITES", "true")
             buildConfigField("String", "OPENAI_API_KEY", "\"$openAIKey\"")
             buildConfigField("boolean", "ENFORCE_SUBSCRIPTION", "false")
             signingConfig = signingConfigs.getByName("debug")
@@ -288,9 +298,9 @@ val iosFonts by tasks.registering(Copy::class) {
 tasks.named("preBuild") { dependsOn(iosStrings, iosFonts) }
 
 // HTTPS obligatoire hors debug (spec 031) : HTTP seulement pour le serveur du Mac, en debug.
-tasks.matching { it.name == "preReleaseBuild" || it.name == "prePerfBuild" }.configureEach {
+for ((task, url) in listOf("preReleaseBuild" to backendURL, "prePerfBuild" to devBackendURL)) tasks.matching { it.name == task }.configureEach {
     doFirst {
-        if (backendURL.isNotEmpty() && !backendURL.startsWith("https://")) throw GradleException("backend.url doit être en HTTPS hors debug.")
+        if (url.isNotEmpty() && !url.startsWith("https://")) throw GradleException("backend.url doit être en HTTPS hors debug (backend.url.dev compris).")
     }
 }
 // Release sans serveur : app publiée sans IA (aucune clé OpenAI en release). Refusée à l'exécution seulement : debug et

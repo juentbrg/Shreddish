@@ -197,10 +197,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
      */
     private fun hasAIAccess() = subscriptions.hasAccess || backend?.hasAccess() == true
 
-    /** Fin de l'accès par code d'invitation (mode serveur), observée par l'écran de saisie. */
+    /** Fin de l'accès par code d'invitation (mode serveur, dev seulement), observée par l'écran de saisie. */
     val inviteAccessEnd: StateFlow<java.time.Instant?> = backend?.accessEnd ?: MutableStateFlow(null)
 
-    /** Code d'invitation saisi : null si activé (recettes en attente relancées), sinon la raison du refus. */
+    /** Code d'invitation saisi (dev seulement : `BuildConfig.INVITES`) : null si activé (recettes en attente relancées), sinon la raison du refus. */
     suspend fun redeemInvite(code: String): app.shreddish.core.RedeemFailure? {
         // `redeem` renvoie null quand le code est activé : seul un serveur absent vaut « injoignable ».
         val server = backend ?: return app.shreddish.core.RedeemFailure.UNREACHABLE

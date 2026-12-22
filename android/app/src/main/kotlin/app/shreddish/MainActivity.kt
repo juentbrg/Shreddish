@@ -685,7 +685,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
                             stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
                         } ?: stringResource(R.string.essai_gratuit_de_7_jours),
-                        invite = if (model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                        // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
+                        invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
                         inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
                             stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
                                 .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
@@ -772,7 +773,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
             }
         }
-        composable(Route.INVITE) {
+        if (BuildConfig.INVITES) composable(Route.INVITE) {
             val end by model.inviteAccessEnd.collectAsState()
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 app.shreddish.ui.settings.InviteScreen(end, model::redeemInvite, back)

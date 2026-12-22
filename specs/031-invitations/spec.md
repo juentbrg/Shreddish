@@ -56,6 +56,9 @@ service Google Play) aucun abonnement n'est vérifiable. Les testeurs ont donc b
     repartaient pas : seul un build sans serveur répond « injoignable » sans appel.
   - 2026-12-08 : quota du jour atteint : « Limite du jour atteinte : réessaie à partir de HH:MM. », heure locale
     tirée de `details.resets_at` (iOS et Android) ; sans cette heure, « réessaie demain ».
+  - 2026-12-22 : Android, codes d'invitation en dev seulement (debug, perf : `BuildConfig.INVITES`). Release : ni
+    ligne dans les réglages, ni écran, ni appel `v1/invites/redeem` (retirés par R8) ; confidentialité sans
+    mention d'invitation. Un accès déjà donné par le serveur reste reconnu : rien ne le distingue d'un abonnement.
 
 ## Critères de succès
 - SC-3101 Deux activations concurrentes du même code depuis deux installations : une seule réussit (test sur

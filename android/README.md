@@ -15,6 +15,19 @@ export JAVA_HOME=<JDK 17 à 24, ex. Corretto 23>
 `local.properties` (jamais commité) : `sdk.dir`, `backend.url` (serveur, obligatoire en release), et en développement
 `openai.apiKey` (debug seulement, jamais avec `backend.url`).
 
+## Environnements
+
+| | dev | prod |
+|---|---|---|
+| Builds | `debug`, `perf` | `release` |
+| Serveur | `backend.url.dev`, sinon `backend.url` | `backend.url` seulement |
+| HTTPS | exigé pour `perf` | exigé |
+| Codes d'invitation (`BuildConfig.INVITES`) | oui | retirés de l'APK par R8 |
+
+`backend.url.dev` est facultatif (`local.properties` ou `-Pbackend.url.dev=…`). Une installation est propre à un
+serveur : changer `backend.url.dev` pour un téléphone déjà activé lui fait perdre son invitation. Contrôle d'une
+release : ni `v1/invites/redeem` ni `inviteCodeField` dans ses fichiers `classes*.dex`.
+
 ## Publication (Google Play)
 
 Clé d'envoi, créée une fois, gardée hors du dépôt (perdue : réinitialisation à demander à Google) :
