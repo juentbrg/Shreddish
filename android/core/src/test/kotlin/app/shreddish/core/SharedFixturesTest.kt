@@ -107,6 +107,12 @@ class SharedFixturesTest {
             val resolved = JournalWindow.days(days, focus, date(c["today"]!!.jsonPrimitive.content.toInt()), { it.day }, { it.current }, { it.created }).map { it.id }
             if (resolved != strings(c["expected"])) failures += "${c["label"]} → $resolved"
         }
+        for (item in Shared.json("fixtures/journal_days.json")["freeCases"]!!.jsonArray) {
+            val c = item.jsonObject
+            fun dates(key: String) = c[key]!!.jsonArray.map { date(it.jsonPrimitive.content.toInt()) }
+            val free = JournalWindow.freeDays(dates("covered").toSet(), dates("logged").toSet(), c["hasPlans"]!!.jsonPrimitive.boolean, date(c["today"]!!.jsonPrimitive.content.toInt()))
+            if (free != dates("expected")) failures += "${c["label"]} → $free"
+        }
         assertEquals(emptyList(), failures)
     }
 }

@@ -53,6 +53,22 @@ class PlansTest {
         assertEquals(setOf("b"), PlanStore.journalDays(listOf(next, previous), today.plusDays(14)).map { it.second.plan.id }.toSet())
     }
 
+    /** Semaine finie (FR-018e) : aujourd'hui ajouté, sans planning ni repas, avec ses écarts. */
+    @Test
+    fun journalAddsTodayOnceTheWeekIsOver() {
+        val today = LocalDate.of(2026, 12, 23)
+        val over = week("a", LocalDate.of(2026, 12, 3), 7, current = true, created = 1)
+        val apple = FreeExtraEntity(id = 4, dayKey = today.key, name = "Pomme", kcal = 80.0, proteinG = 0.0, carbsG = 20.0, fatG = 0.0, loggedAtMillis = 0)
+        val days = PlanStore.journalDays(listOf(over), listOf(apple), today)
+        assertEquals(8, days.size)
+        val (day, plan) = days.last()
+        assertEquals(null, plan)
+        assertEquals(today, day.day.day)
+        assertEquals(80.0, day.actualTotals.kcal, 0.0)
+        assertEquals(-4L, day.extras.single().id)
+        assertEquals(emptyList<Any>(), PlanStore.journalDays(emptyList(), emptyList(), today))
+    }
+
     /** Jour commencé gardé dans l'historique et repris dans le nouveau planning : celui du planning actif. */
     @Test
     fun journalShowsTheActiveCopyOfADay() {

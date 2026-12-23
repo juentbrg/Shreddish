@@ -235,7 +235,15 @@ class PlanStore(private val database: ShreddishDatabase) {
             if (date == today) todayDayId = dayId
             sortedMeals(day.meals).forEachIndexed { index, meal -> dao.insert(MealEntity.of(meal, dayId, index)) }
         }
-        todayDayId?.let { target -> for (source in startedToday) carryLogged(source, target) }
+        todayDayId?.let { target ->
+            for (source in startedToday) carryLogged(source, target)
+            // Écarts notés aujourd'hui sans planning (FR-018e) : repris aussi.
+            val journal = database.journal()
+            for (free in journal.freeExtras().filter { it.dayKey == today.key }) {
+                journal.insert(free.asExtra.copy(id = 0, dayId = target))
+                journal.deleteFree(free.id)
+            }
+        }
         plan.id
     }.also { shopping.rebuildActive() }
 
@@ -476,6 +484,18 @@ class PlanStore(private val database: ShreddishDatabase) {
                 days, focus?.days?.map { it.day.day }?.toSet() ?: emptySet(), today,
                 { it.first.day.day }, { it.second.plan.isCurrent }, { it.second.plan.createdAtMillis },
             )
+        }
+
+        /** Jours du journal, jours sans planning compris (`JournalWindow.freeDays`, FR-018e) : planning `null` pour ceux-là. */
+        fun journalDays(plans: List<PlanWithDays>, free: List<FreeExtraEntity>, today: LocalDate): List<Pair<DayWithMeals, PlanWithDays?>> {
+            val planned = journalDays(plans, today)
+            val extras = free.groupBy { it.dayKey }
+            val loose = app.shreddish.core.JournalWindow.freeDays(
+                planned.map { it.first.day.day }.toSet(), extras.keys.map(::dayOf).toSet(), plans.isNotEmpty(), today,
+            ).map { day ->
+                DayWithMeals(DayEntity(FreeExtraEntity.freeDayId(day.key), "", day.key, 0), emptyList(), extras[day.key].orEmpty().map { it.asExtra }) to null
+            }
+            return (planned + loose).sortedBy { it.first.day.dayKey }
         }
 
         /** Planning à montrer : celui qui contient aujourd'hui, sinon le prochain, sinon le dernier. */

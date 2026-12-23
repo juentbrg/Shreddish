@@ -37,6 +37,14 @@ public enum JournalWindow {
         }
         return onePerDay(visible, day: day, isCurrent: isCurrent, createdAt: createdAt)
     }
+
+    /// Jours libres, sans planning (2026-12-23, FR-018e) : aujourd'hui dès qu'un planning a existé, et les jours passés
+    /// de la fenêtre où un écart a été noté (`logged`). Jamais un jour déjà couvert par un planning (`covered`).
+    public static func freeDays(covered: Set<Int>, logged: Set<Int>, hasPlans: Bool, today: LocalDay) -> [LocalDay] {
+        (-pastDays...0).map { today.adding(days: $0) }.filter { day in
+            !covered.contains(day.key) && (logged.contains(day.key) || (day == today && hasPlans))
+        }
+    }
 }
 
 extension PlanStore {
@@ -49,6 +57,35 @@ extension PlanStore {
             days, focusDays: Set(focus?.days.map(\.dayKey) ?? []), today: today,
             day: \.day.day, isCurrent: \.plan.isCurrent, createdAt: \.plan.createdAt
         ).map(\.day)
+    }
+
+    /// Jours du journal, jours libres compris (`JournalWindow.freeDays`), triés. `free` : jours sans planning en base.
+    public static func journalDays(_ plans: [WeeklyPlan], free: [DayPlan], today: LocalDay) -> [DayPlan] {
+        let planned = journalDays(plans, today: today)
+        let shown = Set(JournalWindow.freeDays(
+            covered: Set(planned.map(\.dayKey)), logged: Set(free.filter { !$0.extras.isEmpty }.map(\.dayKey)),
+            hasPlans: !plans.isEmpty, today: today
+        ).map(\.key))
+        return (planned + free.filter { shown.contains($0.dayKey) }).sorted { $0.dayKey < $1.dayKey }
+    }
+
+    /// Jours sans planning (FR-018e), un `DayPlan` sans `plan` ni repas.
+    public static func freeDays(in context: ModelContext) -> [DayPlan] {
+        ((try? context.fetch(FetchDescriptor<DayPlan>(predicate: #Predicate { $0.plan == nil }))) ?? [])
+            .filter(\.meals.isEmpty)
+    }
+
+    /// Jour libre d'aujourd'hui créé s'il manque (semaine finie ou pas encore commencée) ; jours libres passés restés
+    /// vides supprimés.
+    public static func ensureFreeDay(today: LocalDay, in context: ModelContext) {
+        let free = freeDays(in: context)
+        for day in free where day.dayKey < today.key && day.extras.isEmpty { context.delete(day) }
+        let plans = (try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []
+        let covered = plans.contains { plan in plan.days.contains { $0.dayKey == today.key } }
+        if !plans.isEmpty, !covered, !free.contains(where: { $0.dayKey == today.key }) {
+            context.insert(DayPlan(day: today, offset: 0))
+        }
+        if context.hasChanges { try? context.save() }
     }
 
     /// Repas encore prévus d'un jour passé marqués sautés (écart, cheat meal) ; renvoie les repas changés, pour

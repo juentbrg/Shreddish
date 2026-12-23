@@ -223,6 +223,11 @@ propose de recalculer les cibles avec le nouveau poids.
 - **FR-018d** (2026-12-20) : Jour passé avec des repas encore prévus : « Marquer les repas restants comme sautés »
   (cheat meal), puis « N repas marqués comme sautés. » avec « Annuler » (remet à prévu ces repas seulement).
   Repas sautés : ingrédients achetés rendus au stock et courses du planning suivant recalculées (FR-2725, spec 027).
+- **FR-018e** (2026-12-23) : Aujourd'hui sans planning (semaine finie, ou suivante pas commencée) : jour libre dans le
+  journal, choisi par défaut, avec cibles du profil, eau et écarts, sans repas. Jour libre avec un écart : atteignable
+  7 jours. Semaine créée dès ce jour : écarts repris. Jamais de planning : journal vide inchangé. Compté dans l'export
+  de données et, sur iPhone, Apple Santé et la montre. iOS : `DayPlan` sans planning (schéma inchangé) ; Android : table
+  `free_extra` (base version 4). Règle partagée : `freeCases` de `shared/fixtures/journal_days.json`.
 
 **IA et clé API**
 

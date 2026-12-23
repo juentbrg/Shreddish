@@ -52,6 +52,8 @@ public enum PlanStore {
         // Aujourd'hui remplacé : repas déjà cochés et extras repris dans le nouveau planning (journal visible).
         let startedToday = startDay <= today && today <= endDay
             ? activePlans(in: context).flatMap(\.days).filter { $0.day == today } : []
+        // Écarts notés aujourd'hui sans planning (FR-018e) : repris aussi.
+        let freeToday = startDay <= today && today <= endDay ? freeDays(in: context).filter { $0.day == today } : []
         for plan in activePlans(in: context) {
             carve(plan, from: startDay, to: endDay, today: today, in: context)
             if plan.isCurrent, plan.endDay < today { plan.isCurrent = false }
@@ -70,7 +72,8 @@ public enum PlanStore {
             }
         }
         if let target = plan.days.first(where: { $0.day == today }) {
-            for source in startedToday { carryLogged(from: source, to: target, in: context) }
+            for source in startedToday + freeToday { carryLogged(from: source, to: target, in: context) }
+            for day in freeToday { context.delete(day) }
         }
         rebuildShoppingList(for: plan, in: context)
         try context.save()

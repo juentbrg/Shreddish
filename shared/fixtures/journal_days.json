@@ -1,5 +1,5 @@
 {
-  "about": "Jours atteignables depuis le journal (JournalWindow, 2026-12-20) : jours du planning affiché (focus) et 7 derniers jours de tous les plannings ; un seul exemplaire par jour, planning actif sinon le plus récent (même règle que le bilan). Jours en clé AAAAMMJJ, created : date de création relative. Écrit à la main, joué par les tests iOS et Android.",
+  "about": "Jours atteignables depuis le journal (JournalWindow, 2026-12-20) : jours du planning affiché (focus) et 7 derniers jours de tous les plannings ; un seul exemplaire par jour, planning actif sinon le plus récent (même règle que le bilan). Jours en clé AAAAMMJJ, created : date de création relative. Écrit à la main, joué par les tests iOS et Android. freeCases (2026-12-23, FR-018e) : jours sans planning ajoutés au journal ; covered : jours de planning déjà montrés, logged : jours libres avec un écart.",
   "cases": [
     {
       "label": "semaine finie hier, nouvelle semaine dès aujourd'hui : les 7 jours d'avant restent atteignables",
@@ -420,6 +420,74 @@
         "B25",
         "B26",
         "B27"
+      ]
+    }
+  ],
+  "freeCases": [
+    {
+      "label": "semaine finie il y a deux semaines : aujourd'hui ajouté",
+      "today": 20261223,
+      "covered": [
+        20261203,
+        20261209
+      ],
+      "logged": [],
+      "hasPlans": true,
+      "expected": [
+        20261223
+      ]
+    },
+    {
+      "label": "aujourd'hui dans le planning : rien à ajouter, même avec un écart libre",
+      "today": 20261223,
+      "covered": [
+        20261222,
+        20261223
+      ],
+      "logged": [
+        20261223
+      ],
+      "hasPlans": true,
+      "expected": []
+    },
+    {
+      "label": "jamais de planning : journal vide",
+      "today": 20261223,
+      "covered": [],
+      "logged": [],
+      "hasPlans": false,
+      "expected": []
+    },
+    {
+      "label": "écarts passés gardés 7 jours, jour repris par un planning exclu",
+      "today": 20270102,
+      "covered": [
+        20261230
+      ],
+      "logged": [
+        20261225,
+        20261226,
+        20261230,
+        20270101
+      ],
+      "hasPlans": true,
+      "expected": [
+        20261226,
+        20270101,
+        20270102
+      ]
+    },
+    {
+      "label": "semaine à venir seulement : aujourd'hui ajouté avant elle",
+      "today": 20261220,
+      "covered": [
+        20261221,
+        20261222
+      ],
+      "logged": [],
+      "hasPlans": true,
+      "expected": [
+        20261220
       ]
     }
   ]

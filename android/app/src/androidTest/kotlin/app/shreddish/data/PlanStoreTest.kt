@@ -95,6 +95,20 @@ class PlanStoreTest {
         assertTrue(meals[1].name.contains(" B"))
     }
 
+    /** Écart noté un jour sans planning (FR-018e) : gardé, supprimable, repris par la semaine qui commence ce jour. */
+    @Test fun freeDayExtrasJoinTheNewWeek() = runBlocking {
+        val journal = database.journal()
+        val apple = ExtraEntity(dayId = FreeExtraEntity.freeDayId(today.key), name = "Pomme", kcal = 80.0, proteinG = 0.0, carbsG = 20.0, fatG = 0.0, loggedAtMillis = 0)
+        journal.log(apple)
+        journal.log(apple.copy(name = "Poire"))
+        journal.log(apple.copy(name = "Hier", dayId = FreeExtraEntity.freeDayId(today.minusDays(1).key)))
+        journal.remove(journal.freeExtras().first { it.name == "Poire" }.asExtra.id)
+        store.saveWeek(week(7, "A"), today, targets, 1, today)
+        assertEquals(listOf("Pomme"), active()[0].days[0].extras.map { it.name })
+        assertEquals(2, active()[0].days[0].meals.size)
+        assertEquals(listOf("Hier"), journal.freeExtras().map { it.name })
+    }
+
     @Test fun pastPlanLeavesTheActiveList() = runBlocking {
         store.saveWeek(week(3, "A"), today.minusDays(5), targets, 1, today.minusDays(5))
         store.saveWeek(week(7, "B"), today, targets, 2, today)

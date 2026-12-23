@@ -36,6 +36,43 @@ struct JournalRetroTests {
         #expect(later.allSatisfy { $0.plan?.id == second.id })
     }
 
+    /// Semaine finie (FR-018e) : aujourd'hui libre, écart noté, gardé le lendemain, exporté, repris par un planning.
+    @Test func dayWithoutPlanTakesExtrasThenJoinsANewPlan() throws {
+        let (container, context, _, second) = try twoWeeks()
+        _ = container
+        let today = second.endDay.adding(days: 14)
+        func journal(_ day: LocalDay) throws -> [DayPlan] {
+            PlanStore.ensureFreeDay(today: day, in: context)
+            return PlanStore.journalDays(
+                try context.fetch(FetchDescriptor<WeeklyPlan>()), free: PlanStore.freeDays(in: context), today: day
+            )
+        }
+        // Jour resté vide : supprimé le lendemain.
+        #expect(try journal(today.adding(days: -1)).last?.day == today.adding(days: -1))
+        let days = try journal(today)
+        #expect(days.count == 8)
+        let free = try #require(days.last)
+        #expect(free.day == today && free.plan == nil)
+        #expect(PlanStore.freeDays(in: context).count == 1)
+        free.extras.append(ExtraEntry(
+            name: "Pomme", quantityLabel: nil, macros: MacroTotals(kcal: 80, proteinG: 0, carbsG: 20, fatG: 0), loggedAt: .now
+        ))
+        try context.save()
+        #expect(free.actualTotals.kcal == 80)
+        #expect(try journal(today.adding(days: 1)).suffix(2).map(\.day) == [today, today.adding(days: 1)])
+
+        let json = try #require(try JSONSerialization.jsonObject(with: DataExport.data(in: context)) as? [String: Any])
+        let exported = try #require(json["daysWithoutPlan"] as? [[String: Any]])
+        #expect(exported.count == 1)
+        #expect((exported.first?["extras"] as? [[String: Any]])?.first?["name"] as? String == "Pomme")
+
+        let targets = try #require(second.targets)
+        let next = try PlanStore.saveWeek(try Fixture.week(), startDay: today, targets: targets, createdAt: .now, in: context)
+        #expect(next.day(today)?.extras.map(\.name) == ["Pomme"])
+        #expect(!PlanStore.freeDays(in: context).contains { $0.day == today })
+        #expect(try context.fetchCount(FetchDescriptor<ExtraEntry>()) == 1)
+    }
+
     @Test func remainingMealsOfAPastDayAreSkippedThenRestored() throws {
         let (container, context, first, _) = try twoWeeks()
         _ = container

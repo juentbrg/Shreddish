@@ -7,11 +7,16 @@ extension OnboardingUITests {
         let app = launch(["-uitest-past-week"])
         onboard(app)
         app.tab("Journal").tap()
-        // Aucun planning ne contient aujourd'hui : dernier jour passé affiché.
+        // Aucun planning ne contient aujourd'hui : jour libre affiché, sans repas (FR-018e).
+        let free = app.buttons["journal-day-0"]
+        XCTAssertTrue(free.waitForExistence(timeout: 5))
+        XCTAssertTrue(free.isSelected)
+        XCTAssertFalse(app.staticTexts["Repas du jour"].exists)
+        XCTAssertTrue(app.buttons["addExtra"].exists)
+        Self.saveScreenshot(app, name: "journal-free-day")
         let yesterday = app.buttons["journal-day--1"]
-        XCTAssertTrue(yesterday.waitForExistence(timeout: 5))
+        yesterday.tap()
         XCTAssertTrue(yesterday.isSelected)
-        XCTAssertTrue(app.buttons["journal-day--7"].exists)
 
         let skip = app.buttons["skipRemaining"]
         reveal(skip, in: app)
@@ -33,7 +38,11 @@ extension OnboardingUITests {
         app.tab("Journal").tap()
         let today = app.buttons["journal-day-0"]
         XCTAssertTrue(today.waitForExistence(timeout: 5))
+        // Jour choisi à la main (hier) gardé ; aujourd'hui : repas de la nouvelle semaine, plus de jour libre.
+        XCTAssertTrue(app.buttons["journal-day--1"].isSelected)
+        today.tap()
         XCTAssertTrue(today.isSelected)
+        XCTAssertTrue(app.staticTexts["Repas du jour"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["skipRemaining"].exists)
         let previous = app.buttons["journal-day--1"]
         XCTAssertTrue(previous.waitForExistence(timeout: 3))

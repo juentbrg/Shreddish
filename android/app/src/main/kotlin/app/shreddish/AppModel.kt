@@ -97,6 +97,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         private val store = app.shreddish.data.PlanStore(database)
         val activePlans = store.observeActive().preloaded()
         val allPlans = store.observeAll().preloaded()
+        val freeExtras = database.journal().observeFreeExtras().preloaded()
         val items = database.shopping().observeItems().preloaded()
         val validations = database.shopping().observeValidations().preloaded()
         val receipts = database.shopping().observeReceipts().preloaded()
@@ -1115,12 +1116,12 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
         scope.launch {
-            database.journal().insert(app.shreddish.data.ExtraEntity(dayId = dayId, name = name, quantityLabel = quantity, kcal = macros.kcal, proteinG = macros.proteinG,
+            database.journal().log(app.shreddish.data.ExtraEntity(dayId = dayId, name = name, quantityLabel = quantity, kcal = macros.kcal, proteinG = macros.proteinG,
                 carbsG = macros.carbsG, fatG = macros.fatG, loggedAtMillis = System.currentTimeMillis()))
         }
     }
 
-    fun deleteExtra(id: Long) { scope.launch { database.journal().deleteExtra(id) } }
+    fun deleteExtra(id: Long) { scope.launch { database.journal().remove(id) } }
 
     fun saveRecipe(recipe: app.shreddish.data.SavedRecipeEntity) { scope.launch { database.recipes().save(recipe) } }
     fun deleteRecipe(id: String) { scope.launch { database.recipes().delete(id) } }

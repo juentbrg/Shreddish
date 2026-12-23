@@ -127,11 +127,11 @@ interface ProfileDao {
 /**
  * Base locale (équivalent de SwiftData). Chaque changement passe par une migration explicite, sur le schéma exporté
  * (`app/schemas`, SC-3004). Version 2 (2026-12-08) : allergènes et traces des aliments rapides. Version 3 (2026-12-21,
- * spec 034) : eau bue.
+ * spec 034) : eau bue. Version 4 (2026-12-23, FR-018e) : écarts des jours sans planning.
  */
 @Database(
-    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class, MemberIntakeEntity::class, MemberWeightEntity::class, WaterEntryEntity::class],
-    version = 3,
+    entities = [ProfileEntity::class, WeightEntryEntity::class, PreferencesEntity::class, PlanEntity::class, DayEntity::class, MealEntity::class, MemberEntity::class, SavedRecipeEntity::class, ExtraEntity::class, QuickFoodEntity::class, ShoppingItemEntity::class, ShoppingValidationEntity::class, ReceiptEntity::class, SmartBuyChoiceEntity::class, MeasurementEntity::class, PhotoEntity::class, MemberIntakeEntity::class, MemberWeightEntity::class, WaterEntryEntity::class, FreeExtraEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class ShreddishDatabase : RoomDatabase() {
@@ -150,7 +150,7 @@ abstract class ShreddishDatabase : RoomDatabase() {
 
         fun open(context: Context, inMemory: Boolean = false): ShreddishDatabase =
             if (inMemory) Room.inMemoryDatabaseBuilder(context, ShreddishDatabase::class.java).build()
-            else Room.databaseBuilder(context, ShreddishDatabase::class.java, NAME).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            else Room.databaseBuilder(context, ShreddishDatabase::class.java, NAME).addMigrations(*MIGRATIONS)
                 .openHelperFactory(KeepOnCorruptionFactory(context.applicationContext)).build()
 
         /** Fichiers de la base (journal WAL et mémoire partagée compris), exportés tels quels (StoreErrorView iOS). */
@@ -209,6 +209,16 @@ abstract class ShreddishDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_water_entry_dayKey` ON `water_entry` (`dayKey`)")
             }
         }
+
+        /** Version 4 (FR-018e) : table des écarts notés un jour sans planning, rien d'autre ne change. */
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `free_extra` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dayKey` INTEGER NOT NULL, `name` TEXT NOT NULL, `quantityLabel` TEXT, `kcal` REAL NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `loggedAtMillis` INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_free_extra_dayKey` ON `free_extra` (`dayKey`)")
+            }
+        }
+
+        val MIGRATIONS get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 
