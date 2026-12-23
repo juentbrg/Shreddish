@@ -415,7 +415,9 @@ impl Config {
             "none" => VerifierKind::None,
             "appstore" => VerifierKind::AppStore(AppStoreConfig {
                 bundle_id: env::var("APPSTORE_BUNDLE_ID")
-                    .map_err(|_| "APPSTORE_BUNDLE_ID manquant".to_string())?,
+                    .ok()
+                    .filter(|id| !id.is_empty())
+                    .ok_or("APPSTORE_BUNDLE_ID manquant")?,
                 production: match var_or("APPSTORE_ENVIRONMENT", "sandbox").as_str() {
                     "production" => true,
                     "sandbox" => false,

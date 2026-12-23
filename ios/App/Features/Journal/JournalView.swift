@@ -24,6 +24,20 @@ struct JournalView: View {
             Group {
                 if !days.isEmpty {
                     content(days, selected: day)
+                } else if model.hydration.settings.enabled {
+                    // Sans planning : l'eau se suit quand même (spec 034).
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            HydrationCard(day: model.today)
+                            EmptyState(
+                                title: "Pas de planning", systemImage: "checklist",
+                                message: "Planifie ta semaine pour suivre tes repas."
+                            )
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 24)
+                    }
+                    .paperBackground()
                 } else {
                     EmptyState(
                         title: "Pas de planning", systemImage: "checklist",
@@ -134,6 +148,10 @@ struct JournalDayView: View {
         VStack(alignment: .leading, spacing: 18) {
             JournalHeroCard(day: day, isToday: day.day == model.today)
                 .cascadeIn(0)
+            if model.hydration.settings.enabled {
+                HydrationCard(day: day.day)
+                    .cascadeIn(0)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(
                     title: "Repas du jour",

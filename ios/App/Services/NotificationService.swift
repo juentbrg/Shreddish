@@ -4,7 +4,8 @@ import ShreddishCore
 import SwiftData
 import UserNotifications
 
-/// Rappels locaux (spec 016) : repas, pesée, suite du planning, batch cooking, courses.
+/// Rappels locaux (spec 016) : repas, pesée, suite du planning, batch cooking, courses ; eau (spec 034) dans la
+/// place laissée par les autres (64 rappels en attente au plus sur iOS).
 /// Tout est recalculé à chaque passage au premier plan ou en arrière-plan : aucun rappel périmé.
 @MainActor
 @Observable
@@ -13,6 +14,9 @@ final class NotificationService: NSObject {
     static let mealCategory = "MEAL"
     static let eatenAction = "MEAL_EATEN"
     static let skippedAction = "MEAL_SKIPPED"
+    static let hydrationCategory = "HYDRATION"
+    static let drankAction = "WATER_DRANK"
+    static let laterAction = "WATER_LATER"
 
     private let center: UNUserNotificationCenter?
     private let defaults: UserDefaults
@@ -39,8 +43,12 @@ final class NotificationService: NSObject {
         center.delegate = self
         let eaten = UNNotificationAction(identifier: Self.eatenAction, title: String(localized: "Mangé"))
         let skipped = UNNotificationAction(identifier: Self.skippedAction, title: String(localized: "Sauté"))
+        // « J'ai bu » et « Plus tard » sans ouvrir l'app (FR-3407).
+        let drank = UNNotificationAction(identifier: Self.drankAction, title: String(localized: "J'ai bu"))
+        let later = UNNotificationAction(identifier: Self.laterAction, title: String(localized: "Plus tard"))
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.mealCategory, actions: [eaten, skipped], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.hydrationCategory, actions: [drank, later], intentIdentifiers: []),
         ])
     }
 
@@ -53,7 +61,7 @@ final class NotificationService: NSObject {
     func requestAuthorizationIfNeeded() async {
         guard let center else { return }
         authorization = await center.notificationSettings().authorizationStatus
-        guard authorization == .notDetermined, settings.anyEnabled, hasProfile else { return }
+        guard authorization == .notDetermined, settings.anyEnabled || model?.hydration.settings.enabled == true, hasProfile else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
         authorization = await center.notificationSettings().authorizationStatus
     }
@@ -68,7 +76,8 @@ final class NotificationService: NSObject {
         guard hasProfile, [.authorized, .provisional, .ephemeral].contains(authorization) else { return }
         let input = Self.input(in: container.mainContext)
         let reminders = NotificationPlanner.reminders(
-            settings: settings, input: input, now: model.clock.now, calendar: model.clock.calendar
+            settings: settings, input: input, hydration: model.hydration.input(in: container.mainContext, clock: model.clock),
+            now: model.clock.now, calendar: model.clock.calendar
         )
         for reminder in reminders {
             try? await center.add(Self.request(reminder, calendar: model.clock.calendar))
@@ -111,6 +120,7 @@ final class NotificationService: NSObject {
         if let day = reminder.dayKey { info["dayKey"] = day }
         if let order = reminder.order { info["order"] = order }
         if reminder.kind == .meal { content.categoryIdentifier = mealCategory }
+        if reminder.kind == .hydration { content.categoryIdentifier = hydrationCategory }
         content.userInfo = info
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.date)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
@@ -120,6 +130,14 @@ final class NotificationService: NSObject {
     /// Action d'un rappel : statut du repas, ou onglet ouvert au toucher.
     func handle(action: String, kind: String?, dayKey: Int?, order: Int?) async {
         guard let container, let model else { return }
+        if action == Self.drankAction {
+            await model.hydration.addGlass()
+            return
+        }
+        if action == Self.laterAction {
+            await model.hydration.snooze()
+            return
+        }
         if [Self.eatenAction, Self.skippedAction].contains(action), let dayKey, let order {
             let context = container.mainContext
             let meal = PlanStore.activePlans(in: context).flatMap(\.days).first { $0.dayKey == dayKey }?
@@ -151,7 +169,7 @@ final class NotificationService: NSObject {
             model.deepLink = .weighIn
         case .shopping:
             model.selectedTab = .shopping
-        case .recap:
+        case .recap, .hydration:
             model.selectedTab = .journal
         case nil: break
         }

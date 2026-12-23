@@ -804,6 +804,96 @@
           }
         }
       }
+    },
+    "C'est le moment de boire": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit, etwas zu trinken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time for a drink"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es hora de beber"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È ora di bere"
+          }
+        }
+      }
+    },
+    "Un verre de %lld ml pour rester sur ton plan : %lld ml sur %lld.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Glas mit %lld ml, um im Plan zu bleiben: %lld ml von %lld."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %lld ml glass to stay on plan: %lld ml of %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un vaso de %lld ml para seguir tu plan: %lld ml de %lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un verre de %lld ml pour rester sur ton plan : %lld ml sur %lld."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bicchiere da %lld ml per restare nel piano: %lld ml su %lld."
+          }
+        }
+      }
+    },
+    "Un verre de %lld ml pour suivre ton plan d'hydratation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Glas mit %lld ml für deinen Trinkplan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %lld ml glass to keep up with your hydration plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un vaso de %lld ml para seguir tu plan de hidratación."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bicchiere da %lld ml per seguire il tuo piano di idratazione."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

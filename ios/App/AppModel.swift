@@ -80,6 +80,8 @@ final class AppModel {
     let watch: WatchBridge
     /// Apple Santé, désactivé par défaut (spec 017).
     let health: HealthService
+    /// Hydratation, désactivée par défaut (spec 034).
+    let hydration: HydrationService
     /// Actions IA interrompues faute de réseau, gardées entre deux lancements (FR-1702).
     let pendingQueue: PendingAIQueue
     /// Produits emballés par code-barres (journal rapide, spec 017).
@@ -142,6 +144,7 @@ final class AppModel {
         recipes = RecipeGenerator(client: client, access: access)
         notifications = NotificationService(enabled: !isUITest)
         health = HealthService(enabled: !isUITest)
+        hydration = HydrationService(defaults: isUITest ? Self.volatileDefaults("uitest-hydration") : .standard)
         pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
         network = NetworkMonitor(enabled: !isUITest)
         watch = WatchBridge(enabled: !isUITest)
@@ -174,6 +177,13 @@ final class AppModel {
             clock: SystemClock(), keyStore: BundledKeyStore(), transport: URLSessionTransport(),
             matchCache: UserDefaultsFoodMatchCache(), server: ServerAccess.live()
         )
+    }
+
+    /// Réglages d'appareil propres aux tests d'interface, vidés à chaque lancement.
+    static func volatileDefaults(_ suite: String) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
     }
 
     /// IA utilisable : serveur configuré ou clé présente.

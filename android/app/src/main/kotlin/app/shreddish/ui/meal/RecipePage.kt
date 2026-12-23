@@ -74,7 +74,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.shreddish.R
 import app.shreddish.core.AIOutputValidator
 import app.shreddish.core.Aisle
@@ -393,7 +392,7 @@ fun CookingMode(steps: List<String>, title: String, start: Int, onClose: (Set<In
     val index = pager.currentPage
     fun close(upTo: Int) = onClose((0 until minOf(upTo, steps.size)).toSet())
     // Plein écran bord à bord : marges des barres système (boutons jamais sous la barre de navigation).
-    Dialog(onDismissRequest = { close(index) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = { close(index) }, properties = app.shreddish.ui.FullScreenDialogProperties) {
         // Plein écran réel : barre d'état et barre de navigation (trois boutons) ne recouvrent ni le titre ni les boutons.
         app.shreddish.ui.FullScreenDialogWindow()
         Column(Modifier.fillMaxSize().background(Theme.palette.paper).safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {

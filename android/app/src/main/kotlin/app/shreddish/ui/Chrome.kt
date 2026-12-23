@@ -547,6 +547,13 @@ val LocalSheetContentHeight = androidx.compose.runtime.staticCompositionLocalOf<
 val LocalInSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
+ * Propriétés des dialogues en plein écran, à associer à `FullScreenDialogWindow`. `usePlatformDefaultWidth = true` :
+ * à `false`, Compose mesure le dialogue sur `screenHeightDp`, sans les barres système avant Android 15, et la feuille
+ * s'arrête au-dessus du bas de l'écran. À `true`, la taille est celle de la fenêtre.
+ */
+val FullScreenDialogProperties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = true, decorFitsSystemWindows = false)
+
+/**
  * Fenêtre du dialogue courant en plein écran réel, barres système transparentes (sinon décalée sous la barre d'état et
  * coupée en bas par la barre de navigation à trois boutons). Icônes des barres accordées au thème.
  */
@@ -571,6 +578,8 @@ fun FullScreenDialogWindow() {
                 gravity = android.view.Gravity.TOP or android.view.Gravity.START
             }
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            // Sans ce drapeau, le système peint une bande noire derrière la barre d'état d'une fenêtre plein écran.
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !dark
                 isAppearanceLightNavigationBars = !dark

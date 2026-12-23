@@ -45,6 +45,18 @@ struct HealthSettingsView: View {
                         : String(localized: "Apple Santé n'est pas disponible sur cet appareil."))
                 }
             }
+            if model.hydration.settings.enabled {
+                Section {
+                    LabeledContent(String(localized: "Eau bue"), value: String(localized: "Lue et écrite"))
+                } footer: {
+                    ListFooter {
+                        Text("""
+                            Hydratation activée : l'eau des autres apps et des gourdes connectées compte dans ta journée, \
+                            tes saisies sont enregistrées dans Santé.
+                            """)
+                    }
+                }
+            }
             if health.isEnabled {
                 ThemedSection("Activité mesurée") {
                     LabeledContent(

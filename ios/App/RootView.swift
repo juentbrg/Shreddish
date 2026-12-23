@@ -37,8 +37,9 @@ struct RootView: View {
                     if model.network.isOnline, !model.pendingQueue.isEmpty { await model.resumePending(in: context) }
                     await model.refreshServerAccess()
                     await model.notifications.requestAuthorizationIfNeeded()
-                    await model.notifications.reschedule()
+                    // Santé d'abord : eau d'une gourde connectée comptée avant de poser les rappels pour boire.
                     await model.health.sync(container: context.container, clock: model.clock)
+                    await model.notifications.reschedule()
                 }
                 // Minuit passé, l'app ouverte : planning du nouveau jour.
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -49,7 +50,11 @@ struct RootView: View {
                         model.refreshDay()
                         Prices.shared.refresh(in: context)
                         model.calibrateIfDue(context: context)
-                        Task { await model.health.sync(container: context.container, clock: model.clock) }
+                        Task {
+                            await model.health.sync(container: context.container, clock: model.clock)
+                            // Eau lue dans Santé : rappels pour boire recalculés (FR-3405).
+                            if model.hydration.settings.enabled { await model.notifications.reschedule() }
+                        }
                         Task { await model.refreshServerAccess() }
                     }
                     // Rappels recalculés à l'ouverture et à la sortie : plannings, coches et pesées à jour.

@@ -101,25 +101,30 @@ jobs:
             set -eu
             cd ~/shreddish
             curl -fsSL "https://raw.githubusercontent.com/$REPO/$SHA/backend/compose.prod.yaml" -o docker-compose.yml.new
-            mv docker-compose.yml.new docker-compose.yml
+            cp docker-compose.yml docker-compose.yml.previous
             # Dossier monté en /certs (lecture seule) : créé par l'utilisateur du déploiement, sinon Docker le crée
             # au nom de root. Contenu (clés) déposé à la main, jamais par git.
             mkdir -p certs
             previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
             # Image du commit ; IMAGE_REPO (image construite sur le VPS au premier déploiement) abandonné.
             sed -i -e "s/^IMAGE_TAG=.*/IMAGE_TAG=$SHA/" -e '/^IMAGE_REPO=/d' .env
-            docker compose pull -q api
-            docker compose up -d
+            mv docker-compose.yml.new docker-compose.yml
+            # Tout échec (téléchargement, démarrage, santé) : image et pile précédentes remises en service.
+            rollback() {
+              echo "$1 : retour à $previous"
+              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$previous/" .env
+              mv docker-compose.yml.previous docker-compose.yml
+              docker compose up -d
+              exit 1
+            }
+            docker compose pull -q api || rollback "téléchargement impossible"
+            docker compose up -d || rollback "démarrage impossible"
+            status=inconnu
             for i in $(seq 1 30); do
-              status=$(docker inspect -f '{{.State.Health.Status}}' shreddish-api)
+              status=$(docker inspect -f '{{.State.Health.Status}}' shreddish-api || echo inconnu)
               [ "$status" = healthy ] && break
               sleep 3
             done
             echo "$(date -Is) $previous -> $SHA ($status)" >> deploys.log
-            if [ "$status" != healthy ]; then
-              echo "API pas en bonne santé : retour à $previous"
-              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$previous/" .env
-              docker compose up -d
-              exit 1
-            fi
+            [ "$status" = healthy ] || rollback "API pas en bonne santé"
             docker image prune -f --filter "label=org.opencontainers.image.source=https://github.com/$REPO" --filter "until=168h"

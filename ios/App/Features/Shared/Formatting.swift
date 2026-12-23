@@ -98,6 +98,15 @@ enum Format {
         printable(value.formatted(.number.locale(locale).precision(.fractionLength(0...digits))))
     }
 
+    /// Eau bue (spec 034) : « 1 250 ml ».
+    static func ml(_ value: Int) -> String { "\(number(Double(value), digits: 0)) ml" }
+
+    /// Heure murale depuis des minutes après minuit : « 14:30 ».
+    static func clock(minutes: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: .now) ?? .now
+        return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    }
+
     static func quantity(_ value: Double, unit: MeasureUnit) -> String {
         switch unit {
         case .g: value >= 1000 ? String(localized: "\(number(value / 1000, digits: 2)) kg") : "\(Int(value.rounded())) g"

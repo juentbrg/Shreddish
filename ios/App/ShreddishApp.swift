@@ -27,6 +27,7 @@ struct ShreddishApp: App {
         guard let container = try? ModelContainerFactory.make(inMemory: model.isUITest) else { return nil }
         model.notifications.attach(model: model, container: container)
         model.watch.attach(model: model, container: container)
+        model.hydration.attach(model: model, container: container)
         return container
     }
 

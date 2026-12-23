@@ -5,7 +5,8 @@ import ShreddishCore
 import SwiftData
 
 /// Apple Santé (spec 017, FR-1709), désactivé par défaut : pesées importées, dépense active lue,
-/// apports du journal écrits (un total par jour, remplacé à chaque synchro).
+/// apports du journal écrits (un total par jour, remplacé à chaque synchro). Hydratation activée (spec 034,
+/// FR-3408) : eau des autres sources lue, eau saisie dans l'app écrite une fois par saisie.
 @MainActor
 @Observable
 final class HealthService {
@@ -15,6 +16,12 @@ final class HealthService {
     private let defaults: UserDefaults
     /// Dépense active moyenne des 14 derniers jours, en kcal.
     private(set) var averageActiveKcal: Double?
+    /// Dépense active du jour jusqu'ici, en kcal (bonus d'hydratation).
+    private(set) var todayActiveKcal: Double?
+    /// Eau bue par jour d'après Santé, autres sources que l'app (gourde connectée…), 7 derniers jours.
+    private(set) var otherWater: [LocalDay: Int] = [:]
+    /// Eau lue et écrite : hydratation activée (réglée par `HydrationService`).
+    var includesWater = false
     private(set) var lastError: String?
 
     var isEnabled: Bool {
@@ -47,12 +54,19 @@ final class HealthService {
         Nutrient(id: .dietaryFatTotal, key: "fat", unit: .gram(), value: \.fatG),
     ]
 
-    /// Active Santé : autorisations demandées, puis première synchro.
+    private static let water = HKQuantityType(.dietaryWater)
+
+    /// Active Santé : autorisations demandées (eau comprise si l'hydratation est active), puis première synchro.
     func enable(container: ModelContainer, clock: any AppClock) async {
         guard let store else { return }
-        let share = Set(Self.nutrients.map { HKQuantityType($0.id) })
+        var share = Set(Self.nutrients.map { HKQuantityType($0.id) })
+        var read = Self.readTypes
+        if includesWater {
+            share.insert(Self.water)
+            read.insert(Self.water)
+        }
         do {
-            try await store.requestAuthorization(toShare: share, read: Self.readTypes)
+            try await store.requestAuthorization(toShare: share, read: read)
             isEnabled = true
             await sync(container: container, clock: clock)
         } catch {
@@ -63,6 +77,20 @@ final class HealthService {
     func disable() {
         isEnabled = false
         averageActiveKcal = nil
+        todayActiveKcal = nil
+        otherWater = [:]
+    }
+
+    /// Hydratation activée avec Santé déjà actif : autorisation de l'eau demandée (FR-3408), puis synchro.
+    func requestWaterAuthorization(container: ModelContainer, clock: any AppClock) async {
+        includesWater = true
+        guard isEnabled, let store else { return }
+        do {
+            try await store.requestAuthorization(toShare: [Self.water], read: [Self.water])
+        } catch {
+            lastError = String(localized: "Autorisation Santé refusée.")
+        }
+        await sync(container: container, clock: clock)
     }
 
     /// Pesées importées, dépense active lue, apports des 7 derniers jours écrits.
@@ -71,7 +99,65 @@ final class HealthService {
         let context = container.mainContext
         await importWeights(store: store, context: context, clock: clock)
         averageActiveKcal = await activeEnergy(store: store, clock: clock)
+        todayActiveKcal = await todayActiveEnergy(store: store, clock: clock)
         await exportIntake(store: store, context: context, clock: clock)
+        if includesWater {
+            let recent = WaterEntry.entries(from: clock.today.adding(days: -6), to: clock.today, in: context)
+            await exportWater(recent, store: store, clock: clock)
+            otherWater = await importWater(store: store, clock: clock)
+        } else {
+            otherWater = [:]
+        }
+    }
+
+    private func todayActiveEnergy(store: HKHealthStore, clock: any AppClock) async -> Double? {
+        let start = clock.calendar.startOfDay(for: clock.now)
+        let samples = await quantitySamples(.activeEnergyBurned, since: start, store: store)
+        guard !samples.isEmpty else { return nil }
+        return samples.reduce(0) { $0 + $1.quantity.doubleValue(for: .kilocalorie()) }
+    }
+
+    /// Eau des 7 derniers jours, source de l'app exclue (jamais comptée deux fois).
+    private func importWater(store: HKHealthStore, clock: any AppClock) async -> [LocalDay: Int] {
+        let start = clock.today.adding(days: -6).startDate(calendar: clock.calendar)
+        var daily: [LocalDay: Double] = [:]
+        for sample in await quantitySamples(.dietaryWater, since: start, store: store) where !Self.isOwn(sample) {
+            daily[LocalDay(date: sample.startDate, calendar: clock.calendar), default: 0]
+                += sample.quantity.doubleValue(for: .literUnit(with: .milli))
+        }
+        return daily.mapValues { Int($0.rounded()) }
+    }
+
+    /// Échantillon écrit par l'app : même bundle, ou identifiant de synchro d'une saisie (réinstallation, Watch).
+    private static func isOwn(_ sample: HKQuantitySample) -> Bool {
+        sample.sourceRevision.source.bundleIdentifier == Bundle.main.bundleIdentifier
+            || (sample.metadata?[HKMetadataKeySyncIdentifier] as? String)?.hasPrefix(WaterEntry.syncPrefix) == true
+    }
+
+    /// Saisies de l'app écrites dans Santé, une fois chacune (identifiant de synchro, version fixe).
+    func exportWater(_ entries: [WaterEntry], clock: any AppClock) async {
+        guard isEnabled, includesWater, let store else { return }
+        await exportWater(entries, store: store, clock: clock)
+    }
+
+    private func exportWater(_ entries: [WaterEntry], store: HKHealthStore, clock: any AppClock) async {
+        guard !entries.isEmpty, store.authorizationStatus(for: Self.water) == .sharingAuthorized else { return }
+        let samples = entries.map { entry in
+            HKQuantitySample(
+                type: Self.water, quantity: HKQuantity(unit: .literUnit(with: .milli), doubleValue: Double(entry.ml)),
+                start: entry.drankAt, end: entry.drankAt,
+                metadata: [HKMetadataKeySyncIdentifier: entry.syncIdentifier, HKMetadataKeySyncVersion: 1]
+            )
+        }
+        do { try await store.save(samples) } catch { lastError = String(localized: "Écriture dans Santé impossible.") }
+    }
+
+    /// Saisie annulée : retirée de Santé aussi.
+    func deleteWater(syncIdentifier: String) async {
+        guard isEnabled, includesWater, let store,
+              store.authorizationStatus(for: Self.water) == .sharingAuthorized else { return }
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [syncIdentifier])
+        _ = try? await store.deleteObjects(of: Self.water, predicate: predicate)
     }
 
     private func importWeights(store: HKHealthStore, context: ModelContext, clock: any AppClock) async {

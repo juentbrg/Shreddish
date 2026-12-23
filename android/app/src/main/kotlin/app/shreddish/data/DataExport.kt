@@ -29,6 +29,7 @@ object DataExport {
             .put("preferences", JSONArray(listOfNotNull(database.preferences().read()?.let { preferences(it, database.shopping().choices()) })))
             .put("plans", JSONArray(plans.map { plan(it, extras) }))
             .put("weights", JSONArray(database.profiles().allWeights().map { JSONObject().put("day", day(it.dayKey)).put("kg", it.weightKg) }))
+            .put("water", JSONArray(database.water().all().map { JSONObject().put("day", day(it.dayKey)).put("ml", it.ml).put("at", date(it.drankAtMillis)) }))
             .put("measurements", JSONArray(database.progress().measurements().sortedBy { it.dayKey }.map(::measurement)))
             .put("progressPhotos", JSONArray(database.progress().photos().sortedBy { it.dayKey }.map { JSONObject().put("day", day(it.dayKey)).put("pose", it.pose) }))
             .put("recipes", JSONArray(database.recipes().all().sortedBy { it.savedAtMillis }.map(::recipe)))

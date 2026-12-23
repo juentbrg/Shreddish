@@ -8,11 +8,11 @@ use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
 use http_body_util::BodyExt;
 use sea_orm::{ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement};
-use sea_orm_migration::MigratorTrait;
+
 use serde_json::{Value, json};
 use shreddish_api::config::{Limits, TicketPolicy};
 use shreddish_api::entitlement::{DevVerifier, Verifier};
-use shreddish_api::migration::Migrator;
+
 use shreddish_api::{AiClient, AppState, router};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -56,7 +56,7 @@ pub fn migrate_once() {
         std::thread::spawn(|| {
             tokio::runtime::Runtime::new().unwrap().block_on(async {
                 let db = Database::connect(database_url()).await.unwrap();
-                Migrator::up(&db, None).await.unwrap();
+                shreddish_api::migration::migrate(&db).await.unwrap();
             });
         })
         .join()

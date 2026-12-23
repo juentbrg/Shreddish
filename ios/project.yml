@@ -100,8 +100,8 @@ targets:
           NSAllowsLocalNetworking: true
         NSRemindersFullAccessUsageDescription: "Ajouter ta liste de courses dans Rappels, quand tu le demandes."
         NSCameraUsageDescription: "Scanner le code-barres d'un aliment pour l'ajouter au journal."
-        NSHealthShareUsageDescription: "Lire ton poids et ta dépense active pour affiner tes cibles, si tu actives Apple Santé."
-        NSHealthUpdateUsageDescription: "Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives."
+        NSHealthShareUsageDescription: "Lire ton poids, ta dépense active et l'eau bue (gourde connectée, autres apps) pour affiner tes cibles et ton hydratation, si tu actives Apple Santé."
+        NSHealthUpdateUsageDescription: "Enregistrer les apports de ton journal et l'eau que tu saisis dans Apple Santé, si tu l'actives."
         NSPhotoLibraryAddUsageDescription: "Enregistrer tes cartes de partage dans Photos, quand tu le demandes."
         # Vide sauf si Config/Secrets.xcconfig la définit (spec 009).
         ShreddishOpenAIKey: $(OPENAI_API_KEY)

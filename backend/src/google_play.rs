@@ -225,7 +225,7 @@ impl PlayVerifier for GooglePlayVerifier {
             .bearer_auth(access)
             .send()
             .await
-            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {error}")))?;
+            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {}", error.without_url())))?;
         match response.status().as_u16() {
             200 => {}
             400 | 404 | 410 => {
@@ -242,7 +242,7 @@ impl PlayVerifier for GooglePlayVerifier {
         let purchase: SubscriptionPurchaseV2 = response
             .json()
             .await
-            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {error}")))?;
+            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {}", error.without_url())))?;
         purchase.into_subscription(purchase_token, now)
     }
 
@@ -259,7 +259,7 @@ impl PlayVerifier for GooglePlayVerifier {
             .json(&serde_json::json!({}))
             .send()
             .await
-            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {error}")))?;
+            .map_err(|error| AppError::StoreUnavailable(format!("Google Play : {}", error.without_url())))?;
         if response.status().is_success() {
             Ok(())
         } else {

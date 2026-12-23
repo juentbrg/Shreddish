@@ -77,31 +77,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Gewicht und deinen Aktivitätsumsatz lesen, um deine Ziele zu verfeinern, wenn du Apple Health aktivierst."
+            "value": "Dein Gewicht, deinen Aktivitätsumsatz und deine Trinkmenge (smarte Trinkflasche, andere Apps) lesen, um deine Ziele und deine Flüssigkeitszufuhr zu verfeinern, wenn du Apple Health aktivierst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read your weight and active energy to fine-tune your targets, if you turn on Apple Health."
+            "value": "Read your weight, active energy and water intake (smart bottle, other apps) to fine-tune your targets and hydration, if you turn on Apple Health."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer tu peso y tu gasto activo para afinar tus objetivos, si activas Salud."
+            "value": "Leer tu peso, tu gasto activo y el agua bebida (botella conectada, otras apps) para afinar tus objetivos y tu hidratación, si activas Salud."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lire ton poids et ta dépense active pour affiner tes cibles, si tu actives Apple Santé."
+            "value": "Lire ton poids, ta dépense active et l'eau bue (gourde connectée, autres apps) pour affiner tes cibles et ton hydratation, si tu actives Apple Santé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leggere il peso e il dispendio attivo per affinare gli obiettivi, se attivi Salute."
+            "value": "Leggere il peso, il dispendio attivo e l'acqua bevuta (borraccia smart, altre app) per affinare gli obiettivi e l'idratazione, se attivi Salute."
           }
         }
       }
@@ -112,31 +112,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zufuhr aus deinem Tagebuch in Apple Health speichern, wenn du es aktivierst."
+            "value": "Die Zufuhr aus deinem Tagebuch und das eingetragene Wasser in Apple Health speichern, wenn du es aktivierst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save your log's intake to Apple Health, if you turn it on."
+            "value": "Save your log's intake and the water you log to Apple Health, if you turn it on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar la ingesta de tu diario en Salud, si lo activas."
+            "value": "Guardar los aportes de tu diario y el agua que registras en Salud, si lo activas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives."
+            "value": "Enregistrer les apports de ton journal et l'eau que tu saisis dans Apple Santé, si tu l'actives."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registrare gli apporti del diario in Salute, se lo attivi."
+            "value": "Salvare gli apporti del diario e l'acqua che registri in Salute, se lo attivi."
           }
         }
       }

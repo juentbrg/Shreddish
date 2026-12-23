@@ -38,9 +38,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scanner le code-barres d'un aliment pour l'ajouter au journal.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Lire ton poids et ta dépense active pour affiner tes cibles, si tu actives Apple Santé.</string>
+	<string>Lire ton poids, ta dépense active et l'eau bue (gourde connectée, autres apps) pour affiner tes cibles et ton hydratation, si tu actives Apple Santé.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Enregistrer les apports de ton journal dans Apple Santé, si tu l'actives.</string>
+	<string>Enregistrer les apports de ton journal et l'eau que tu saisis dans Apple Santé, si tu l'actives.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Enregistrer tes cartes de partage dans Photos, quand tu le demandes.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
