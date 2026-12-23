@@ -32,4 +32,11 @@ object JournalWindow {
         val visible = items.filter { val date = day(it); date in focusDays || (!date.isBefore(earliest) && !date.isAfter(today)) }
         return onePerDay(visible, day, isCurrent, createdAtMillis)
     }
+
+    /**
+     * Jours libres, sans planning (2026-12-23, FR-018e) : aujourd'hui dès qu'un planning a existé, et les jours passés de
+     * la fenêtre où un écart a été noté (`logged`). Jamais un jour déjà couvert par un planning (`covered`).
+     */
+    fun freeDays(covered: Set<LocalDate>, logged: Set<LocalDate>, hasPlans: Boolean, today: LocalDate): List<LocalDate> =
+        (PAST_DAYS downTo 0L).map { today.minusDays(it) }.filter { it !in covered && (it in logged || (it == today && hasPlans)) }
 }

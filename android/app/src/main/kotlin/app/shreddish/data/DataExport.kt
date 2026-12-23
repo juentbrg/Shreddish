@@ -28,6 +28,10 @@ object DataExport {
             .put("profile", JSONArray(listOfNotNull(database.profiles().read()?.let(::profile))))
             .put("preferences", JSONArray(listOfNotNull(database.preferences().read()?.let { preferences(it, database.shopping().choices()) })))
             .put("plans", JSONArray(plans.map { plan(it, extras) }))
+            // Écarts notés un jour sans planning (FR-018e).
+            .put("daysWithoutPlan", JSONArray(database.journal().freeExtras().groupBy { it.dayKey }.toSortedMap().map { (key, free) ->
+                JSONObject().put("day", day(key)).put("extras", JSONArray(free.map { extra(it.asExtra) }))
+            }))
             .put("weights", JSONArray(database.profiles().allWeights().map { JSONObject().put("day", day(it.dayKey)).put("kg", it.weightKg) }))
             .put("water", JSONArray(database.water().all().map { JSONObject().put("day", day(it.dayKey)).put("ml", it.ml).put("at", date(it.drankAtMillis)) }))
             .put("measurements", JSONArray(database.progress().measurements().sortedBy { it.dayKey }.map(::measurement)))
@@ -93,10 +97,11 @@ object DataExport {
                         .put("eatenFraction", opt(meal.eatenFraction)).put("macros", macros(meal.macros)).put("costEUR", meal.costEur)
                         .put("prepMinutes", meal.prepMinutes).put("ingredients", JSONArray(meal.ingredients.map(::ingredient))).put("steps", JSONArray(meal.steps))
                 }))
-                .put("extras", JSONArray((extras[d.day.id] ?: emptyList()).map { extra ->
-                    JSONObject().put("name", extra.name).put("quantity", opt(extra.quantityLabel)).put("macros", macros(extra.macros)).put("loggedAt", date(extra.loggedAtMillis))
-                }))
+                .put("extras", JSONArray((extras[d.day.id] ?: emptyList()).map(::extra)))
         }))
+
+    private fun extra(extra: ExtraEntity) = JSONObject()
+        .put("name", extra.name).put("quantity", opt(extra.quantityLabel)).put("macros", macros(extra.macros)).put("loggedAt", date(extra.loggedAtMillis))
 
     private fun measurement(m: MeasurementEntity) = JSONObject()
         .put("day", day(m.dayKey)).put("waistCm", opt(m.waistCm)).put("hipsCm", opt(m.hipsCm)).put("chestCm", opt(m.chestCm))

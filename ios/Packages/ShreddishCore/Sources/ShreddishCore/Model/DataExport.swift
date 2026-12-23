@@ -23,6 +23,9 @@ public enum DataExport {
             "profile": fetch(Profile.self).map(profile),
             "preferences": fetch(Preferences.self).map(preferences),
             "plans": plans.map(plan),
+            // Écarts notés un jour sans planning (FR-018e).
+            "daysWithoutPlan": PlanStore.freeDays(in: context).filter { !$0.extras.isEmpty }.sorted { $0.dayKey < $1.dayKey }
+                .map { ["day": day($0.dayKey), "extras": $0.sortedExtras.map(extra)] as [String: Any] },
             "weights": fetch(WeightEntry.self).sorted { $0.dayKey < $1.dayKey }
                 .map { ["day": day($0.dayKey), "kg": $0.weightKg] },
             "measurements": fetch(BodyMeasurement.self).sorted { $0.dayKey < $1.dayKey }.map(measurement),
@@ -124,14 +127,16 @@ public enum DataExport {
                             "ingredients": meal.ingredients.map(ingredient), "steps": meal.steps,
                         ] as [String: Any]
                     },
-                    "extras": dayPlan.sortedExtras.map { extra in
-                        [
-                            "name": extra.name, "quantity": opt(extra.quantityLabel), "macros": macros(extra.macros),
-                            "loggedAt": date(extra.loggedAt),
-                        ] as [String: Any]
-                    },
+                    "extras": dayPlan.sortedExtras.map(extra),
                 ] as [String: Any]
             },
+        ]
+    }
+
+    private static func extra(_ extra: ExtraEntry) -> [String: Any] {
+        [
+            "name": extra.name, "quantity": opt(extra.quantityLabel), "macros": macros(extra.macros),
+            "loggedAt": date(extra.loggedAt),
         ]
     }
 

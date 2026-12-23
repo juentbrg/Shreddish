@@ -4,16 +4,19 @@ import StoreKit
 import SwiftUI
 
 /// Journal alimentaire : repas mangés / sautés, extras, réel face à la cible (US4 ; design « Écrans clairs »).
-/// Jours du planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c).
+/// Jours du planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c) ; aujourd'hui aussi
+/// sans planning, pour l'eau et les écarts (2026-12-23, FR-018e).
 struct JournalView: View {
     @Environment(AppModel.self) private var model
     /// Tous les plannings, historique compris : jours passés d'une semaine finie encore à cocher.
     @Query(sort: \WeeklyPlan.createdAt, order: .reverse) var plans: [WeeklyPlan]
+    @Query(filter: #Predicate<DayPlan> { $0.plan == nil }) private var looseDays: [DayPlan]
+    @Environment(\.modelContext) private var context
     @State private var selectedKey: Int?
 
     var body: some View {
         let today = model.today
-        let days = PlanStore.journalDays(plans, today: today)
+        let days = PlanStore.journalDays(plans, free: looseDays.filter(\.meals.isEmpty), today: today)
         // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
         let focus = PlanStore.focusPlan(plans.filter(\.isCurrent), today: today)
         let defaultKey = days.first { $0.day >= today }?.dayKey ?? days.last?.dayKey
@@ -48,6 +51,10 @@ struct JournalView: View {
             }
             .navigationTitle("Journal")
             .onChange(of: model.dayKey) { selectedKey = nil }
+            // Aucun planning aujourd'hui : jour libre créé (jour changé, planning supprimé ou fini).
+            .onChange(of: !plans.isEmpty && !days.contains { $0.day == today }, initial: true) { _, missing in
+                if missing { PlanStore.ensureFreeDay(today: today, in: context) }
+            }
             .toolbar {
                 // Bilan de la semaine du jour choisi (semaine finie pour un jour passé).
                 if let plan = day?.plan ?? focus {
@@ -129,6 +136,7 @@ struct JournalDayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.requestReview) private var requestReview
+    @Query private var profiles: [Profile]
     let day: DayPlan
     @State private var showAddExtra = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,33 +155,38 @@ struct JournalDayView: View {
         let meals = day.sortedMeals
         // Grande fenêtre : bilan du jour, eau et écarts à gauche, repas à droite.
         SideColumns(spacing: 18) {
-            JournalHeroCard(day: day, isToday: day.day == model.today)
+            JournalHeroCard(
+                day: day, isToday: day.day == model.today,
+                targets: day.plan?.targets ?? profiles.first?.targets(clock: model.clock)
+            )
                 .cascadeIn(0)
             if model.hydration.settings.enabled {
                 HydrationCard(day: day.day)
                     .cascadeIn(0)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                SectionTitle(
-                    title: "Repas du jour",
-                    trailing: String(localized: "\(meals.filter { $0.status != .planned }.count) sur \(meals.count) cochés")
-                )
-                ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
-                    Group {
-                        if meal === nextMeal {
-                            NextMealCard(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
-                                .transition(.scale(scale: 0.94).combined(with: .opacity))
-                        } else {
-                            MealStatusRow(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
-                                .transition(.opacity)
+            if !meals.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(
+                        title: "Repas du jour",
+                        trailing: String(localized: "\(meals.filter { $0.status != .planned }.count) sur \(meals.count) cochés")
+                    )
+                    ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
+                        Group {
+                            if meal === nextMeal {
+                                NextMealCard(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                    .transition(.scale(scale: 0.94).combined(with: .opacity))
+                            } else {
+                                MealStatusRow(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                    .transition(.opacity)
+                            }
                         }
+                        .cascadeIn(index + 1)
                     }
-                    .cascadeIn(index + 1)
                 }
+                .sideColumn(.trailing)
+                // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
+                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
             }
-            .sideColumn(.trailing)
-            // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
-            .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
             pastDayActions(meals)
                 .sideColumn(.trailing)
             extras
@@ -308,10 +321,11 @@ struct JournalDayView: View {
 struct JournalHeroCard: View {
     let day: DayPlan
     let isToday: Bool
+    /// Cibles du planning ; du profil un jour sans planning.
+    let targets: NutritionTargets?
 
     var body: some View {
         let actual = day.actualTotals
-        let targets = day.plan?.targets
         let target = Double(targets?.targetKcal ?? 0)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {

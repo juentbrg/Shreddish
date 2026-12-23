@@ -182,7 +182,10 @@ final class HealthService {
 
     private func exportIntake(store: HKHealthStore, context: ModelContext, clock: any AppClock) async {
         let today = clock.today
-        let days = PlanStore.activePlans(in: context).flatMap(\.days)
+        let planned = PlanStore.activePlans(in: context).flatMap(\.days)
+        // Jours sans planning (FR-018e) : leurs écarts aussi, sans doubler un jour de planning.
+        let covered = Set(planned.map(\.dayKey))
+        let days = (planned + PlanStore.freeDays(in: context).filter { !covered.contains($0.dayKey) })
             .filter { $0.day <= today && $0.day >= today.adding(days: -6) }
         var samples: [HKQuantitySample] = []
         let version = Int(clock.now.timeIntervalSince1970)

@@ -38,6 +38,33 @@ data class ExtraEntity(
     val macros get() = MacroTotals(kcal, proteinG, carbsG, fatG)
 }
 
+/**
+ * Écart noté un jour sans planning (2026-12-23, FR-018e). Vu par l'app comme un `ExtraEntity` aux identifiants négatifs
+ * (`dayId` = −AAAAMMJJ, `id` = −id) : mêmes écrans et mêmes routes qu'un jour de planning.
+ */
+@Entity(tableName = "free_extra", indices = [Index("dayKey")])
+data class FreeExtraEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dayKey: Int,
+    val name: String,
+    val quantityLabel: String? = null,
+    val kcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val loggedAtMillis: Long,
+) {
+    val asExtra get() = ExtraEntity(-id, freeDayId(dayKey), name, quantityLabel, kcal, proteinG, carbsG, fatG, loggedAtMillis)
+
+    companion object {
+        fun freeDayId(dayKey: Int) = -dayKey.toLong()
+        fun of(extra: ExtraEntity) = FreeExtraEntity(
+            dayKey = (-extra.dayId).toInt(), name = extra.name, quantityLabel = extra.quantityLabel, kcal = extra.kcal,
+            proteinG = extra.proteinG, carbsG = extra.carbsG, fatG = extra.fatG, loggedAtMillis = extra.loggedAtMillis,
+        )
+    }
+}
+
 /** Aliment rapide : favori ou récent du journal (`QuickFood` iOS, spec 017 FR-1716). Valeurs pour 100 g. */
 @Entity(tableName = "quick_food")
 data class QuickFoodEntity(
@@ -87,6 +114,16 @@ interface JournalDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun update(extra: ExtraEntity)
     @Query("DELETE FROM extra_entry WHERE id = :id") suspend fun deleteExtra(id: Long)
 
+    @Query("SELECT * FROM free_extra ORDER BY loggedAtMillis") fun observeFreeExtras(): Flow<List<FreeExtraEntity>>
+    @Query("SELECT * FROM free_extra ORDER BY loggedAtMillis") suspend fun freeExtras(): List<FreeExtraEntity>
+    @Insert suspend fun insertFree(extra: FreeExtraEntity): Long
+    @Query("DELETE FROM free_extra WHERE id = :id") suspend fun deleteFree(id: Long)
+
+    /** Écart ajouté : jour de planning, ou jour libre (`dayId` négatif). */
+    suspend fun log(extra: ExtraEntity) { if (extra.dayId < 0) insertFree(FreeExtraEntity.of(extra)) else insert(extra) }
+    /** Écart supprimé : jour de planning, ou jour libre (`id` négatif). */
+    suspend fun remove(id: Long) { if (id < 0) deleteFree(-id) else deleteExtra(id) }
+
     @Query("SELECT * FROM quick_food") suspend fun quickFoods(): List<QuickFoodEntity>
     @Query("SELECT * FROM extra_entry ORDER BY loggedAtMillis") suspend fun allExtras(): List<ExtraEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun save(food: QuickFoodEntity)
@@ -107,7 +144,7 @@ object QuickLog {
         if (allergens.isNotEmpty() || traces.isNotEmpty()) food = food.withAllergens(allergens, traces)
         dao.save(food)
         val m = food.macros(grams)
-        dao.insert(
+        dao.log(
             ExtraEntity(
                 dayId = dayId, name = name, quantityLabel = "${Math.round(grams)} g", kcal = m.kcal.roundedSwift(), proteinG = m.proteinG.roundedSwift(),
                 carbsG = m.carbsG.roundedSwift(), fatG = m.fatG.roundedSwift(), loggedAtMillis = nowMillis,

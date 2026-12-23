@@ -156,6 +156,13 @@ struct SharedRulesTests {
             )
             #expect(resolved.map(\.id) == item["expected"] as? [String], "\(item["label"] ?? "")")
         }
+        for case let item as [String: Any] in try #require(file["freeCases"] as? [Any]) {
+            let free = JournalWindow.freeDays(
+                covered: Set(item["covered"] as? [Int] ?? []), logged: Set(item["logged"] as? [Int] ?? []),
+                hasPlans: item["hasPlans"] as? Bool ?? false, today: LocalDay(key: item["today"] as? Int ?? 0)
+            )
+            #expect(free.map(\.key) == item["expected"] as? [Int], "\(item["label"] ?? "")")
+        }
     }
 }
 

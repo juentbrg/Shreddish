@@ -88,11 +88,15 @@ class JournalActions(
 
 /**
  * Journal alimentaire (portage de `JournalView`) : repas mangés ou sautés, extras, réel face à la cible (US4). Jours du
- * planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c). `plans` : tous les plannings.
+ * planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c) ; aujourd'hui aussi sans planning,
+ * pour l'eau et les écarts (2026-12-23, FR-018e). `plans` : tous les plannings ; `targets` : cibles d'un jour sans planning.
  */
 @Composable
-fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions, hydration: HydrationUi? = null) {
-    val days = remember(plans, today) { PlanStore.journalDays(plans, today) }
+fun JournalScreen(
+    plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions, hydration: HydrationUi? = null,
+    freeExtras: List<app.shreddish.data.FreeExtraEntity> = emptyList(), targets: app.shreddish.core.NutritionTargets? = null,
+) {
+    val days = remember(plans, freeExtras, today) { PlanStore.journalDays(plans, freeExtras, today) }
     val focus = PlanStore.focusPlan(plans.filter { it.plan.isCurrent }, today)
     var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
     // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
@@ -122,7 +126,7 @@ fun JournalScreen(plans: List<PlanWithDays>, today: LocalDate, actions: JournalA
         }
         Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             JournalDayStrip(days.map { it.first }, key, today) { selectedKey = it }
-            selected?.let { (day, plan) -> JournalDay(day, plan, today, actions, hydration) }
+            selected?.let { (day, plan) -> JournalDay(day, if (plan != null) plan.plan.targets else targets, today, actions, hydration) }
         }
     }
     }
@@ -155,13 +159,13 @@ private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: Loc
 }
 
 @Composable
-private fun JournalDay(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, actions: JournalActions, hydration: HydrationUi?) {
+private fun JournalDay(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, today: LocalDate, actions: JournalActions, hydration: HydrationUi?) {
     val isToday = day.day.day == today
     val meals = day.meals
     val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
-    Box(Modifier.cascadeIn(0)) { JournalHero(day, plan, isToday) }
+    Box(Modifier.cascadeIn(0)) { JournalHero(day, targets, isToday) }
     if (hydration != null) Box(Modifier.cascadeIn(0)) { HydrationCard(day.day.day, today, hydration) }
-    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (meals.isNotEmpty()) Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
         // Repas coché depuis la carte du prochain repas : sa nouvelle ligne rejoue le retour visuel.
@@ -223,9 +227,8 @@ private fun PastDayActions(day: DayWithMeals, today: LocalDate, actions: Journal
 
 /** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */
 @Composable
-private fun JournalHero(day: DayWithMeals, plan: PlanWithDays, isToday: Boolean) {
+private fun JournalHero(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, isToday: Boolean) {
     val actual = day.actualTotals
-    val targets = plan.plan.targets
     val target = (targets?.targetKcal ?: 0).toDouble()
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

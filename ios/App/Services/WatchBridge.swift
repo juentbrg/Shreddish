@@ -35,6 +35,7 @@ final class WatchBridge: NSObject {
         let today = clock.today
         let plans = PlanStore.activePlans(in: context)
         let day = plans.flatMap(\.days).first { $0.day == today }
+            ?? PlanStore.freeDays(in: context).first { $0.day == today }
         let targets = day?.plan?.targets ?? plans.last?.targets
         let actual = day?.actualTotals ?? .zero
         let weights = ((try? context.fetch(FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.dayKey)]))) ?? [])

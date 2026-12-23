@@ -867,6 +867,7 @@ private fun Tabs(
     val data = model.tabData
     val plans by data.activePlans.collectAsState()
     val allPlans by data.allPlans.collectAsState()
+    val freeExtras by data.freeExtras.collectAsState()
     val items by data.items.collectAsState()
     val validations by data.validations.collectAsState()
     val receipts by data.receipts.collectAsState()
@@ -916,7 +917,9 @@ private fun Tabs(
                         if (model.savingTipHiddenDay.collectAsState().value != day) app.shreddish.ui.settings.SavingTipCard(day) { model.hideSavingTip(day) }
                     },
                 ) } ?: TabLoading()
-                Tab.JOURNAL -> allPlans?.let { JournalScreen(it, today, journal, hydrationUi(model, database)) } ?: TabLoading()
+                Tab.JOURNAL -> allPlans?.let { all -> freeExtras?.let { free ->
+                    JournalScreen(all, today, journal, hydrationUi(model, database), free, profile.targets(today))
+                } } ?: TabLoading()
                 Tab.SHOPPING -> {
                     val level by model.prices.level.collectAsState()
                     val plans = plans
