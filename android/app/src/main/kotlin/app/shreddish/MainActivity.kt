@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -215,6 +216,14 @@ class MainActivity : ComponentActivity() {
                 DeviceSettings.Appearance.SYSTEM -> isSystemInDarkTheme()
                 DeviceSettings.Appearance.LIGHT -> false
                 DeviceSettings.Appearance.DARK -> true
+            }
+            // Icônes système selon l'apparence de l'app, pas celle du téléphone : app claire sur téléphone sombre, heure
+            // blanche sur fond crème sinon. Voiles : ceux d'`enableEdgeToEdge` par défaut (barre à boutons).
+            androidx.compose.runtime.LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                    SystemBarStyle.auto(android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF), android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)) { dark },
+                )
             }
             ShreddishTheme(dark) { Root(app.database, app.model) }
         }
