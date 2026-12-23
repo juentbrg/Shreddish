@@ -106,10 +106,18 @@ private fun WeightEntryEntity.point() = WeightPoint(dayOf(dayKey), weightKg)
 /** Pesée dont le recalcul a été remis à plus tard (« jour=poids »). */
 private const val RECALC_DISMISSED = "weightRecalcDismissed"
 
-/** Pesée du jour et proposition de recalcul des cibles (`WeightEntrySection`). */
+/** Jours passés acceptés pour une pesée oubliée (`WeightEntry.pastDays` iOS). */
+private const val WEIGHT_PAST_DAYS = 365L
+
+/** Pesée du jour, ou d'un jour passé oublié (2026-12-23, FR-016b), et proposition de recalcul des cibles (`WeightEntrySection`). */
 @Composable
-fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity, save: (Double) -> Unit, recalc: (Double) -> Unit, focus: Boolean = false) {
+fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity, save: (Double, LocalDate) -> Unit, recalc: (Double) -> Unit, focus: Boolean = false) {
     var input by rememberSaveable { mutableStateOf("") }
+    // Jour passé choisi (AAAAMMJJ) ; null : aujourd'hui.
+    var pastKey by rememberSaveable { mutableStateOf<Int?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val today = LocalDate.now()
+    val day = pastKey?.let(::dayOf) ?: today
     // Ouvert par « Peser » ou le rappel de pesée : champ du poids prêt à la saisie (comme iOS).
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     if (focus) androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -123,13 +131,19 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
     var dismissed by remember { mutableStateOf(device.getString(RECALC_DISMISSED, "") ?: "") }
     val parsed = Format.parse(input)?.takeIf { it in NutritionCalculator.WEIGHT }
     val last = entries.lastOrNull()
+    val replaced = pastKey?.let { key -> entries.firstOrNull { it.dayKey == key } }
+    if (picking) app.shreddish.ui.week.DayPickerDialog(day, today.minusDays(WEIGHT_PAST_DAYS), today, close = { picking = false }) { pastKey = it.key.takeIf { key -> key < today.key } }
     FormSection(
         stringResource(R.string.pesee),
-        last?.let { stringResource(R.string.derniere_pesee_kg_une_par_jour_le, Format.number(it.weightKg), Format.weekdayLong(dayOf(it.dayKey))) }
+        replaced?.let { stringResource(R.string.deja_kg_ce_jour_la_remplace_a, Format.number(it.weightKg)) } ?: last?.let { stringResource(R.string.derniere_pesee_kg_une_par_jour_le, Format.number(it.weightKg), Format.weekdayLong(dayOf(it.dayKey))) }
             ?: stringResource(R.string.une_pesee_par_jour_le_matin_a),
     ) {
+        FormRow(stringResource(R.string.date), Modifier.testTag("weightDate"), onClick = { picking = true }) {
+            Text(if (day == today) stringResource(R.string.aujourd_hui_baca) else Format.capitalizedFirst(Format.day(day)), color = Theme.palette.accent, style = MaterialTheme.typography.bodyLarge)
+        }
+        RowDivider()
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-            InlineField(input, { input = it }, stringResource(R.string.poids_du_jour_kg), Modifier.weight(1f).focusRequester(focusRequester).testTag("weightInput"), number = true)
+            InlineField(input, { input = it }, stringResource(if (pastKey == null) R.string.poids_du_jour_kg else R.string.poids_kg), Modifier.weight(1f).focusRequester(focusRequester).testTag("weightInput"), number = true)
             androidx.compose.animation.AnimatedVisibility(
                 savedTick > 0 && input.isEmpty(),
                 enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
@@ -142,7 +156,7 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
             }
             val view = rememberHapticView()
             app.shreddish.ui.CompactButton(stringResource(R.string.enregistrer), Modifier.testTag("saveWeight"), enabled = parsed != null) {
-                parsed?.let { Haptics.confirm(view); save(it); input = ""; savedTick++ }
+                parsed?.let { Haptics.confirm(view); save(it, day); input = ""; pastKey = null; savedTick++ }
             }
         }
     }
@@ -187,7 +201,7 @@ fun WeightTrendSection(entries: List<WeightEntryEntity>, goal: Goal?) {
 /** « Modifier mon profil » (`ProfileEditView`) : pesée, rythme, historique, profil. */
 @Composable
 fun ProfileEditScreen(
-    profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double) -> Unit, recalc: (Double) -> Unit,
+    profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double, LocalDate) -> Unit, recalc: (Double) -> Unit,
     openWeight: () -> Unit, save: (ProfileDraft) -> Unit, back: () -> Unit,
 ) {
     val today = LocalDate.now()
@@ -223,7 +237,7 @@ fun ProfileEditScreen(
 /** Suivi du poids (`WeightView`) : pesée, rythme, courbe, historique. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double) -> Unit, recalc: (Double) -> Unit, delete: (Int) -> Unit, back: () -> Unit, focusEntry: Boolean = false) {
+fun WeightScreen(profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double, LocalDate) -> Unit, recalc: (Double) -> Unit, delete: (Int) -> Unit, back: () -> Unit, focusEntry: Boolean = false) {
     PushedScreen(stringResource(R.string.suivi_du_poids), back) {
         WeightEntrySection(entries, profile, saveWeight, recalc, focus = focusEntry)
         WeightTrendSection(entries, profile.goal)

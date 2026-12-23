@@ -209,6 +209,9 @@ propose de recalculer les cibles avec le nouveau poids.
 **Suivi**
 
 - **FR-016**: L'utilisateur MUST pouvoir enregistrer son poids daté et voir l'historique.
+- **FR-016b** (2026-12-23) : Pesée oubliée : date au choix à la saisie, aujourd'hui par défaut, jusqu'à 365 jours en
+  arrière, jamais dans le futur. Une par jour : poids déjà noté ce jour-là signalé, puis remplacé. Retour à
+  aujourd'hui après l'enregistrement. Recalcul des cibles proposé seulement si la pesée est la plus récente.
 - **FR-017**: Après une pesée, le système MUST proposer le recalcul des cibles.
 - **FR-018**: L'utilisateur MUST pouvoir marquer chaque repas du planning « mangé » ou
   « sauté », et ajouter des extras libres (nom, quantité, kcal, macros) à une journée.

@@ -1244,8 +1244,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
         }
     }
 
-    /** Pesée du jour (remplace celle du même jour). */
-    fun saveWeight(kg: Double) { scope.launch { database.profiles().saveWeight(app.shreddish.data.WeightEntryEntity(LocalDate.now().let { it.year * 10_000 + it.monthValue * 100 + it.dayOfMonth }, kg, System.currentTimeMillis())) } }
+    /** Pesée d'un jour, aujourd'hui ou passé (remplace celle du même jour). */
+    fun saveWeight(kg: Double, day: LocalDate) {
+        scope.launch { database.profiles().saveWeight(app.shreddish.data.WeightEntryEntity(day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth, kg, System.currentTimeMillis())) }
+    }
     fun deleteWeight(dayKey: Int) { scope.launch { database.profiles().deleteWeight(dayKey) } }
 
     /** Poids du profil recalé sur la dernière pesée : cibles recalculées. */

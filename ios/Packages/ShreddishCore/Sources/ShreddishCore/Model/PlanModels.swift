@@ -304,4 +304,21 @@ public final class WeightEntry {
 
     public var day: LocalDay { LocalDay(key: dayKey) }
     public var point: WeightPoint { WeightPoint(day: day, weightKg: weightKg) }
+
+    /// Jours passés acceptés pour une pesée oubliée (2026-12-23, FR-016b).
+    public static let pastDays = 365
+
+    /// Pesée d'un jour, une seule par jour : celle déjà notée est remplacée. Renvoie vrai si c'est la plus récente
+    /// (seule à proposer un recalcul des cibles). Enregistrement laissé à l'appelant.
+    @MainActor @discardableResult
+    public static func log(_ kg: Double, on day: LocalDay, at date: Date, in context: ModelContext) -> Bool {
+        let entries = (try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []
+        if let existing = entries.first(where: { $0.dayKey == day.key }) {
+            existing.weightKg = kg
+            existing.recordedAt = date
+        } else {
+            context.insert(WeightEntry(day: day, weightKg: kg, recordedAt: date))
+        }
+        return entries.allSatisfy { $0.dayKey <= day.key }
+    }
 }

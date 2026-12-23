@@ -369,6 +369,41 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 3))
     }
 
+    /// Pesée oubliée (FR-016b) : hier choisi dans le calendrier, sans recalcul, puis retour à aujourd'hui.
+    func testWeighInForAPastDay() {
+        let app = launch()
+        onboard(app)
+        app.tab("Profil").tap()
+        XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
+        app.buttons["editProfile"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Poids du jour (kg)"].waitForExistence(timeout: 5))
+        let picker = app.datePickers["weightDate"]
+        XCTAssertTrue(picker.exists)
+        picker.buttons.firstMatch.tap()
+        let calendar = Calendar.current
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: .now) ?? .now
+        if !calendar.isDate(yesterday, equalTo: .now, toGranularity: .month) {
+            app.buttons["DatePicker.PreviousMonth"].firstMatch.tap()
+        }
+        let label = yesterday.formatted(Date.FormatStyle(locale: Locale(identifier: "fr_FR")).weekday(.wide).day().month(.wide))
+        let cell = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 3), label)
+        cell.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        let input = app.textFields["Poids (kg)"].firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 3))
+        input.tap()
+        input.typeText("81,3")
+        Self.saveScreenshot(app, name: "weight-past-day")
+        app.buttons["saveWeight"].tap()
+        XCTAssertTrue(app.textFields["Poids du jour (kg)"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["recalcTargets"].exists)
+        app.buttons["weightHistory"].tap()
+        let entry = app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS '81,3 kg'")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 3))
+        Self.saveScreenshot(app, name: "weight-history")
+    }
+
     /// Spec 004 : le planning courant se supprime depuis le menu, après confirmation.
     func testDeleteCurrentPlan() {
         let app = launch()
