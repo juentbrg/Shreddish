@@ -5,6 +5,11 @@ import SwiftUI
 enum ShareCardSize {
     static let width: CGFloat = 360
     static let height: CGFloat = 640
+
+    /// Échelle de l'aperçu : 0,8, réduite pour laisser `reserved` (points de page, bouton) dans une feuille basse (iPad).
+    static func previewScale(in available: CGFloat, reserved: CGFloat) -> CGFloat {
+        available > 0 ? min(0.8, max(0.4, (available - reserved) / height)) : 0.8
+    }
 }
 
 /// Couleurs fixes des cartes story (même rendu en mode clair ou sombre).
@@ -527,14 +532,16 @@ struct ShareCardSheet<Card: View>: View {
     @Environment(\.displayScale) private var scale
     let title: String
     let card: Card
+    @State private var available: CGFloat = 0
 
     var body: some View {
         NavigationStack {
+            let preview = ShareCardSize.previewScale(in: available, reserved: 100)
             VStack(spacing: 16) {
                 card
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .scaleEffect(0.8)
-                    .frame(width: ShareCardSize.width * 0.8, height: ShareCardSize.height * 0.8)
+                    .scaleEffect(preview)
+                    .frame(width: ShareCardSize.width * preview, height: ShareCardSize.height * preview)
                 if let image = rendered {
                     ShareLink(item: image, preview: SharePreview(title, image: image)) {
                         Label("Partager", systemImage: "square.and.arrow.up")
@@ -544,7 +551,8 @@ struct ShareCardSheet<Card: View>: View {
                     .accessibilityIdentifier("shareCard")
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(minHeight: 0, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { available = $0 }
             .paperBackground()
             .sheetTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -569,21 +577,23 @@ struct WeekShareSheet: View {
     let budget: Double
     let goal: Goal
     @State private var style: WeekShareCard.Style = .menu
+    @State private var available: CGFloat = 0
 
     var body: some View {
         NavigationStack {
+            let preview = ShareCardSize.previewScale(in: available, reserved: 130)
             VStack(spacing: 14) {
                 TabView(selection: $style) {
                     ForEach(WeekShareCard.Style.allCases) { style in
                         card(style)
                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                            .scaleEffect(0.8)
-                            .frame(width: ShareCardSize.width * 0.8, height: ShareCardSize.height * 0.8)
+                            .scaleEffect(preview)
+                            .frame(width: ShareCardSize.width * preview, height: ShareCardSize.height * preview)
                             .tag(style)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: ShareCardSize.height * 0.8 + 8)
+                .frame(height: ShareCardSize.height * preview + 8)
                 HStack(spacing: 8) {
                     ForEach(WeekShareCard.Style.allCases) { item in
                         Capsule()
@@ -602,7 +612,8 @@ struct WeekShareSheet: View {
                     .accessibilityIdentifier("shareCard")
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(minHeight: 0, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { available = $0 }
             .paperBackground()
             .sheetTitle("Ma semaine")
             .navigationBarTitleDisplayMode(.inline)

@@ -94,7 +94,9 @@ fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
     var restoreMessage by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf(app.shreddish.billing.YEARLY) }
     LaunchedEffect(Unit) { store.load() }
-    LaunchedEffect(active) { if (active != null) close() }
+    // Fermé quand un abonnement arrive (achat, restauration) ; ouvert malgré un abonnement en cours (refus du serveur) : reste.
+    var wasSubscribed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(active != null) }
+    LaunchedEffect(active) { if (active == null) wasSubscribed = false else if (!wasSubscribed) close() }
     val available = plans.orEmpty()
     val trial = store.isEligibleForTrial && available.isNotEmpty()
     val plan = available.firstOrNull { it.id == selected }
@@ -137,7 +139,7 @@ fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
                 FormSection(header = stringResource(R.string.deja_abonne_ou_un_code)) {
                     // Retour visible : abonnement retrouvé (écran fermé par `active`), sinon message.
                     ActionRow(stringResource(R.string.restaurer_mes_achats), Icons.Outlined.Refresh, Modifier.testTag("restorePurchases")) {
-                        scope.launch { if (!store.restore()) restoreMessage = context.getString(R.string.aucun_abonnement_a_restaurer) }
+                        scope.launch { if (!store.restore()) restoreMessage = context.getString(R.string.aucun_abonnement_a_restaurer) else if (wasSubscribed) close() }
                     }
                     restoreMessage?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("restoreMessage"), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
                     RowDivider()

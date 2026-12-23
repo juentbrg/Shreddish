@@ -1,5 +1,16 @@
 {% if let Some(message) = message %}<p class="flash">{{ message }}</p>{% endif %}
 <p class="muted">Aujourd'hui : {{ total_calls }} appels, {{ total_cost }} estimés (coupe-circuit à {{ global_cap }}, plafond par abonnement ou installation à {{ cap }}).</p>
+<h2>Contenus signalés à vérifier</h2>
+<div class="card scroll"><table>
+  <thead><tr><th>Date</th><th>Motif</th><th>Contenu</th><th>Commentaire</th><th></th></tr></thead>
+  <tbody>
+  {% for r in reports %}
+    <tr><td>{{ r.at }}</td><td>{{ r.reason }}</td><td><details><summary>{{ r.content|truncate(60) }}</summary><pre>{{ r.content }}</pre></details></td><td>{{ r.comment }}</td>
+      <td><button class="ghost" hx-post="/admin/ai/reports/{{ r.id }}/done" hx-target="#ai">Traité</button></td></tr>
+  {% endfor %}
+  {% if reports.is_empty() %}<tr><td colspan="5" class="muted">Aucun contenu à vérifier.</td></tr>{% endif %}
+  </tbody>
+</table></div>
 <h2>Installations signalées</h2>
 <div class="card scroll"><table>
   <thead><tr><th>Installation</th><th>Signalée le</th><th>IA refusée jusqu'au</th><th>Motif</th><th></th></tr></thead>

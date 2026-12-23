@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -72,6 +73,8 @@ class MealActions(
     val ban: suspend (String) -> List<MealEntity>,
     val replaceAll: (List<Long>) -> Unit,
     val openSession: (() -> Unit)?,
+    /** « Signaler ce repas » (contenu généré par IA, spec 032) ; null sans serveur. */
+    val report: (() -> Unit)? = null,
 )
 
 /**
@@ -146,7 +149,7 @@ fun MealDetailScreen(
     plan: app.shreddish.data.PlanWithDays? = null,
 ) {
     val dto = meal.dto
-    var confirmReplace by remember { mutableStateOf(false) }
+    var confirmReplace by rememberSaveable { mutableStateOf(false) }
     var forHousehold by rememberSaveable { mutableStateOf(false) }
     var banned by remember { mutableStateOf<String?>(null) }
     var bannedMeals by remember { mutableStateOf<List<MealEntity>>(emptyList()) }
@@ -171,6 +174,17 @@ fun MealDetailScreen(
                     tint = if (meal.steps.isNotEmpty()) Theme.palette.accent else Theme.palette.muted,
                     modifier = Modifier.feedbackOn(isSaved, Theme.palette.accent) { if (it == true) Feedback.BURST else null },
                 )
+            }
+            actions.report?.let { report ->
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    app.shreddish.ui.ClusterIcon(Icons.Outlined.MoreHoriz, stringResource(R.string.options), Modifier.testTag("mealMenu")) { menu = true }
+                    androidx.compose.material3.DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            { Text(stringResource(R.string.signaler_ce_repas)) }, onClick = { menu = false; report() }, modifier = Modifier.testTag("reportMeal"),
+                        )
+                    }
+                }
             }
         },
         top = {

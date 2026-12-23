@@ -42,7 +42,7 @@ final class SubscriptionStore {
         }
     }
 
-    /// Génération autorisée : abonné (essai compris), code d'invitation actif (spec 031) ou paiement non exigé.
+    /// Génération autorisée : abonné (essai compris), accès du serveur (spec 031) ou paiement non exigé.
     var hasAccess: Bool { !isEnforced || isSubscribed || hasServerAccess }
 
     static let serverAccessKey = "serverAccessUntil"
@@ -77,7 +77,8 @@ final class SubscriptionStore {
         await refresh()
     }
 
-    func refresh() async {
+    /// Abonnement en cours vérifié par Apple, avec sa preuve signée.
+    private func currentEntitlement() async -> (Transaction?, String?) {
         var current: Transaction?
         var proof: String?
         for await entitlement in Transaction.currentEntitlements {
@@ -87,6 +88,20 @@ final class SubscriptionStore {
                 proof = entitlement.jwsRepresentation
             }
         }
+        return (current, proof)
+    }
+
+    /// Serveur sans trace de l'abonnement (nouvel iPhone, achat à l'instant, base restaurée) alors qu'Apple le confirme :
+    /// preuve renvoyée. Vrai si le serveur l'a acceptée, l'action refusée peut alors repartir.
+    func resendProof() async -> Bool {
+        guard let sync else { return false }
+        let (current, proof) = await currentEntitlement()
+        guard let current, let proof else { return false }
+        return await sync.send(jws: proof, transactionID: current.id, force: true)
+    }
+
+    func refresh() async {
+        let (current, proof) = await currentEntitlement()
         isSubscribed = current != nil
         guard let current else {
             active = nil

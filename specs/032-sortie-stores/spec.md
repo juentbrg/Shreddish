@@ -86,6 +86,14 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   tomate avec « Réduire le coût », effaçable aussi. Effacé pour un planning, il reste caché tant que la position
   des courses (sous le plafond, au-dessus, au-dessus par le seul stock) ne change pas ; gardé au redémarrage.
 
+Note du 2026-12-22 (iPad, spec 021 FR-2117) :
+- Décidé : app iPhone et iPad dès la V1. Cible `1,2` écrite dans la cible de l'app (avant : `1` au projet, mais `1,2`
+  par le préréglage de XcodeGen, en portrait seul : refus probable à l'envoi), quatre orientations sur iPad
+  (`UISupportedInterfaceOrientations~ipad`), pas de `UIRequiresFullScreen`. Watch inchangée.
+- Textes « ton iPhone » remplacés par « ton appareil » (5 langues, politique de confidentialité comprise) ; clés du
+  catalogue inchangées, aucun de ces textes n'est utilisé sur Android. Site inchangé.
+- À faire pour la fiche App Store : captures iPad 13 pouces, obligatoires dès que l'app accepte l'iPad.
+
 ## P0 : bloquant, faisable sans compte
 - S-01 Domaine choisi ; `SITE_URL`, Caddy et liens des apps à jour (spec 017 « À décider », spec 029).
 - S-02 Mentions légales et contact : éditeur, directeur de publication, hébergeur, adresse de support dans le
@@ -208,6 +216,23 @@ Note du 2026-12-15 (décisions sur le budget, iOS et Android, 5 langues ; détai
   de `ios/project.yml`), Android `versionName` 1.0.0, `versionCode` 1. Build à incrémenter à chaque envoi.
 - S-25 Spec 017 non implémentées hors compte : widgets (FR-1710), complication Watch (FR-1711), partage par lien
   (FR-1706).
+
+- S-26 (2026-12-22) Environnements dev et prod. iOS : dev = Debug, serveur `BACKEND_URL_DEV` facultatif (vide : celui de
+  prod) ; prod = Release, `BACKEND_URL` seul.
+- S-27 (2026-12-22) « Signaler ce repas » (contenus générés, Google Play ; iOS à parité) : `POST /v1/ai/reports`, motif
+  fermé, contenu 4 000 caractères au plus, commentaire 500, 20 par heure et par installation ; lus et traités dans
+  `/admin/ai` ; effacés après 12 mois ou avec l'installation.
+- S-28 (2026-12-22) Retour arrière du serveur : une image précédente démarre sur une base migrée par une plus récente
+  (migrations en ajout seulement ; suppression ou renommage en deux déploiements). À déployer avant la migration 000012.
+  Script de déploiement : tout échec remet image et pile précédentes.
+
+Note du 2026-12-22 (Android) :
+- Environnements séparés : dev (debug, perf : `backend.url.dev`, sinon `backend.url`) et prod (release :
+  `backend.url`). Voir `android/README.md` et spec 031.
+- « Signaler ce repas » (règle Google Play sur le contenu généré par IA) : menu du détail d'un repas, en mode serveur ;
+  motif, commentaire facultatif (500 caractères), contenu du repas (4 000 au plus) envoyés à `POST /v1/ai/reports`.
+- Confidentialité (5 langues) : repas signalés (12 mois ou jusqu'à la suppression), Cloudflare sous-traitant,
+  diagnostics des bibliothèques Google Play ; invitations retirées.
 
 ## Bloqué par les comptes
 - Apple payant : produits et offre de lancement dans App Store Connect, iCloud (FR-1701), TestFlight, vérification

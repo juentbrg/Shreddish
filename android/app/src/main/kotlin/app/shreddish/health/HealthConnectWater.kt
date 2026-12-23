@@ -1,6 +1,7 @@
 package app.shreddish.health
 
 import android.content.Context
+import android.content.Intent
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.HydrationRecord
@@ -33,6 +34,11 @@ class HealthConnectWater(private val context: Context) {
 
     suspend fun hasPermissions(): Boolean =
         runCatching { client?.permissionController?.getGrantedPermissions()?.containsAll(PERMISSIONS) }.getOrNull() == true
+
+    /** Écran de Health Connect (la page des autorisations d'une app est réservée au système). */
+    fun openSettings(from: Context) {
+        runCatching { from.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     /** Eau des 7 derniers jours par jour (AAAAMMJJ → ml), source de l'app exclue. null : lecture impossible. */
     suspend fun otherWater(today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): Map<Int, Int>? {
@@ -73,6 +79,15 @@ class HealthConnectWater(private val context: Context) {
         val client = client ?: return
         if (!hasPermissions()) return
         runCatching { client.deleteRecords(HydrationRecord::class, emptyList(), listOf(clientRecordId)) }
+    }
+
+    /** « Supprimer toutes mes données » : toute l'eau écrite par l'app (Health Connect ne touche pas à celle des autres). */
+    suspend fun deleteOwn() {
+        val client = client ?: return
+        runCatching {
+            if (HealthPermission.getWritePermission(HydrationRecord::class) !in client.permissionController.getGrantedPermissions()) return
+            client.deleteRecords(HydrationRecord::class, TimeRangeFilter.before(Instant.now().plusSeconds(86_400)))
+        }
     }
 
     private fun isOwn(packageName: String, clientRecordId: String?) =

@@ -178,6 +178,11 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
     des données de Google Play (interactions avec l'app).
 - Numérotation : pas de FR-1707.
 
+  - 2026-12-22, iOS : dépense active de Santé calculée par statistiques (iPhone et Watch comptés une fois) ; scanner :
+    caméra demandée avant ouverture, refus expliqué avec lien vers les réglages ; écran gardé allumé pendant une
+    génération ; essai gratuit plus annoncé dans les Réglages quand il a déjà servi ; conditions et confidentialité
+    sans Android ni code d'invitation.
+
 ## Avant la sortie
 - Prix Espagne, Italie, Allemagne et Royaume-Uni (spec 024, « À faire avant la sortie »).
 

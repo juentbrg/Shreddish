@@ -75,7 +75,7 @@ struct JournalView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .paperBackground()
+        .paperBackground(columns: true)
     }
 }
 
@@ -145,7 +145,8 @@ struct JournalDayView: View {
 
     var body: some View {
         let meals = day.sortedMeals
-        VStack(alignment: .leading, spacing: 18) {
+        // Grande fenêtre : bilan du jour, eau et écarts à gauche, repas à droite.
+        SideColumns(spacing: 18) {
             JournalHeroCard(day: day, isToday: day.day == model.today)
                 .cascadeIn(0)
             if model.hydration.settings.enabled {
@@ -170,9 +171,11 @@ struct JournalDayView: View {
                     .cascadeIn(index + 1)
                 }
             }
+            .sideColumn(.trailing)
             // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
             .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
             pastDayActions(meals)
+                .sideColumn(.trailing)
             extras
                 .cascadeIn(meals.count + 1)
         }

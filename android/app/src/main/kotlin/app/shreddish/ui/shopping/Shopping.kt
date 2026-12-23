@@ -663,7 +663,7 @@ private fun SmartBuyOffer(smartBuy: SmartBuy, level: PriceLevel, decide: (Boolea
 private fun ReceiptSection(plan: PlanWithDays, data: ShoppingData, budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
     val receipt = data.receipts.firstOrNull { it.planId == plan.plan.id }
     var expanded by rememberSaveable(plan.plan.id) { mutableStateOf(false) }
-    var amount by remember { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
     var sharing by remember { mutableStateOf(false) }
     val estimated by produceState(0.0, plan.plan.id, receipt, items) {
         value = actions.comparedLevel(plan.plan.id).local(ShoppingListBuilder.summary(items.map { it.line }).checkoutEur)

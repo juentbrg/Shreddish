@@ -69,6 +69,8 @@ pub struct RateLimits {
     /// Appels du proxy IA par installation, en plus de `app` (spec 032 S-14) : rafale par minute, puis par heure.
     pub ai_minute: Rate,
     pub ai_hour: Rate,
+    /// Contenus de l'IA signalés, par installation.
+    pub reports: Rate,
 }
 
 impl Default for RateLimits {
@@ -94,6 +96,7 @@ impl Default for RateLimits {
             // appels par minute. Heure chargée : 2 semaines refaites, leurs recettes, des remplacements ≈ 110.
             ai_minute: Rate::per_minute(120),
             ai_hour: Rate::per_hour(300),
+            reports: Rate::per_hour(20),
         }
     }
 }

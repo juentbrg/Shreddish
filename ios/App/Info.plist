@@ -46,7 +46,7 @@
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Ajouter ta liste de courses dans Rappels, quand tu le demandes.</string>
 	<key>ShreddishBackendURL</key>
-	<string>$(BACKEND_URL)</string>
+	<string>$(SHREDDISH_BACKEND_URL)</string>
 	<key>ShreddishOpenAIKey</key>
 	<string>$(OPENAI_API_KEY)</string>
 	<key>UIAppFonts</key>
@@ -62,6 +62,13 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

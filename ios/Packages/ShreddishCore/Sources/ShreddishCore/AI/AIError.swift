@@ -62,7 +62,7 @@ public enum AIError: Error, Equatable, Sendable {
         // Détail technique (statut, réponse illisible, message brut) gardé pour les journaux, jamais affiché.
         case .unexpected: String(localized: "Une erreur est survenue. Réessaie.", bundle: .module)
         case .accessRequired:
-            String(localized: "Accès à l'IA requis : active un code d'invitation ou un abonnement.", bundle: .module)
+            String(localized: "Accès à l'IA requis : active un abonnement.", bundle: .module)
         case let .quotaExceeded(resetsAt):
             if let resetsAt {
                 String(localized: "Limite du jour atteinte : réessaie à partir de \(resetsAt.formatted(date: .omitted, time: .shortened)).",

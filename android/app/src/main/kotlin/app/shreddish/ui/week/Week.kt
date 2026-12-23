@@ -322,7 +322,9 @@ fun PlanContent(
     // (`WeekPlanList` iOS, partagée par l'historique).
     val editable = plan.plan.isCurrent
     val inWeekTab = editable
-    var toReplace by remember { mutableStateOf<MealEntity?>(null) }
+    // Identifiant gardé à la rotation : la feuille ouverte et ses envies restent.
+    var toReplaceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val toReplace = toReplaceId?.let { id -> plan.days.flatMap { it.meals }.firstOrNull { it.id == id } }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
@@ -376,7 +378,7 @@ fun PlanContent(
                 // Changement de jour : les cartes reviennent en cascade.
                 day.meals.forEachIndexed { index, meal ->
                     androidx.compose.runtime.key(day.day.offset, meal.id) {
-                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (dayEditable) ({ toReplace = meal }) else null,
+                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (dayEditable) ({ toReplaceId = meal.id }) else null,
                             modifier = Modifier.cascadeIn(index))
                     }
                 }
@@ -392,7 +394,7 @@ fun PlanContent(
         toReplace?.let { meal ->
             app.shreddish.ui.meal.ReplaceMealDialog(
                 meal.id, meal.name, actions.replaceOptions, replace = { actions.replaceMeal(meal.id, it) }, pick = { actions.placeRecipe(meal.id, it) },
-                dismiss = { toReplace = null },
+                dismiss = { toReplaceId = null },
             )
         }
         planNext?.let {

@@ -16,6 +16,8 @@ pub const INSTALL_INACTIVE_MONTHS: i32 = 24;
 pub const INVITE_MONTHS: i32 = 25;
 /// Journal du back-office (aussi purgé à chaque connexion).
 pub const AUDIT_MONTHS: i32 = 25;
+/// Contenu de l'IA signalé (spec 032).
+pub const REPORT_MONTHS: i32 = 12;
 
 /// Lignes supprimées par table.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -28,6 +30,7 @@ pub struct Purged {
     pub invites: u64,
     pub installs: u64,
     pub audit: u64,
+    pub reports: u64,
 }
 
 impl Purged {
@@ -40,6 +43,7 @@ impl Purged {
             + self.invites
             + self.installs
             + self.audit
+            + self.reports
     }
 }
 
@@ -121,6 +125,12 @@ pub async fn purge(db: &DatabaseConnection) -> Result<Purged, DbErr> {
     )
     .await?
     .rows_affected();
+    let reports = run(
+        "DELETE FROM ai_reports WHERE created_at < now() - $1::interval",
+        vec![format!("{REPORT_MONTHS} months").into()],
+    )
+    .await?
+    .rows_affected();
     Ok(Purged {
         subscriptions,
         events,
@@ -130,6 +140,7 @@ pub async fn purge(db: &DatabaseConnection) -> Result<Purged, DbErr> {
         invites,
         installs,
         audit,
+        reports,
     })
 }
 

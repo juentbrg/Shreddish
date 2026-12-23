@@ -66,13 +66,7 @@ fun NotificationsScreen(settings: NotificationSettings, isAllowed: () -> Boolean
             if (s.active == 0) stringResource(R.string.aucun_rappel) else pluralStringResource(R.plurals.rappels_sur_6_actifs, s.active, s.active),
             stringResource(R.string.repas_pesee_suite_du_planning_batch_cooking),
         )
-        if (!allowed) {
-            FormSection(footer = stringResource(R.string.notifications_refusees_pour_shreddish_aucun_rappel_ne)) {
-                TextButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
-            }
-        }
+        if (!allowed) NotificationsDenied()
         if (allowed && !exactAllowed && s.anyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             FormSection(stringResource(R.string.android_exact_alarms_title), stringResource(R.string.android_exact_alarms_footer)) {
                 TextButton(onClick = {
@@ -101,6 +95,28 @@ fun NotificationsScreen(settings: NotificationSettings, isAllowed: () -> Boolean
         Reminder(stringResource(R.string.bilan), stringResource(R.string.bilan_de_la_semaine), s.recapEnabled, s.recapMinutes, stringResource(R.string.le_soir_du_dernier_jour_planifie),
             { save(s.copy(recapEnabled = it)) }) { save(s.copy(recapMinutes = it)) }
     }
+}
+
+/** Notifications refusées dans Android : aucun rappel affiché, lien vers le réglage du système. */
+@Composable
+fun NotificationsDenied() {
+    val context = LocalContext.current
+    FormSection(footer = stringResource(R.string.notifications_refusees_pour_shreddish_aucun_rappel_ne)) {
+        TextButton(onClick = {
+            context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, Modifier.testTag("notificationsDenied")) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
+    }
+}
+
+/** Autorisation des notifications relue à chaque retour dans l'écran (réglages du système). */
+@Composable
+fun rememberNotificationsAllowed(isAllowed: () -> Boolean): Boolean {
+    var allowed by remember { mutableStateOf(isAllowed()) }
+    LifecycleResumeEffect(Unit) {
+        allowed = isAllowed()
+        onPauseOrDispose { }
+    }
+    return allowed
 }
 
 @Composable

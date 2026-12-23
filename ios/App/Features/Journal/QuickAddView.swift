@@ -1,3 +1,4 @@
+import AVFoundation
 import ShreddishCore
 import SwiftData
 import SwiftUI
@@ -9,11 +10,13 @@ struct QuickAddView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     let day: DayPlan
 
     @State private var query = ""
     @State private var portion: PortionChoice?
     @State private var scanning = false
+    @State private var cameraDenied = false
     @State private var lookingUp = false
     @State private var scanError: String?
     @State private var manual = false
@@ -27,7 +30,7 @@ struct QuickAddView: View {
                 if query.count < 2 {
                     Section {
                         if DataScannerViewController.isSupported {
-                            Button("Scanner un code-barres", systemImage: "barcode.viewfinder") { scanning = true }
+                            Button("Scanner un code-barres", systemImage: "barcode.viewfinder") { Task { await scan() } }
                                 .accessibilityIdentifier("scanBarcode")
                         }
                         Button("Saisie libre", systemImage: "square.and.pencil") { manual = true }
@@ -95,11 +98,24 @@ struct QuickAddView: View {
                 .presentationDetents([.medium])
             }
             .sheet(isPresented: $scanning) {
-                BarcodeScanner { code in
-                    scanning = false
-                    Task { await lookUp(code) }
+                NavigationStack {
+                    BarcodeScanner { code in
+                        scanning = false
+                        Task { await lookUp(code) }
+                    }
+                    .ignoresSafeArea()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { scanning = false } }
+                    }
                 }
-                .ignoresSafeArea()
+            }
+            .alert("Caméra non autorisée", isPresented: $cameraDenied) {
+                Button("Ouvrir les réglages") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Autorise la caméra dans les réglages pour scanner un code-barres.")
             }
             .sheet(isPresented: $manual) {
                 AddExtraView(day: day)
@@ -108,6 +124,11 @@ struct QuickAddView: View {
         // Feuille à la mesure du contenu : courte tant que rien n'est cherché ; fond papier à toutes les hauteurs.
         .presentationDetents([.medium, .large], selection: $detent)
         .presentationBackground(Theme.paper)
+    }
+
+    /// Caméra demandée avant d'ouvrir le lecteur : refusée, il resterait un écran vide.
+    private func scan() async {
+        if await AVCaptureDevice.requestAccess(for: .video) { scanning = true } else { cameraDenied = true }
     }
 
     private func lookUp(_ barcode: String) async {

@@ -68,6 +68,13 @@ annulation d'un remplacement, restes à écouler par jour, version surgelée des
   DM Sans (texte), cartes arrondies, mode sombre. Même design sur Semaine, Journal, Courses, Recettes, Profil.
 - FR-2117 : grand écran (iPhone Duo, iPad en compatibilité) : largeur de lecture bornée, colonne latérale pour
   le détail d'un repas.
+  Note du 2026-12-22 (décision : app iPad dès la V1) : iPad natif, plus en compatibilité ; quatre sens, Split View et
+  fenêtres redimensionnables. Disposition décidée par la largeur de la fenêtre, jamais par l'appareil : sous 900 pt,
+  une colonne de 640 pt au plus (rendu iPhone inchangé) ; au-delà, deux colonnes sur 1080 pt au plus (`SideColumns`,
+  `paperBackground(columns:)`) pour Semaine (jour | repas), Journal (bilan | repas), Courses (budget et stock | rayons),
+  Profil (cibles | calcul), grille plus large pour Recettes. Fiche repas large : ingrédients et nutrition à gauche,
+  étapes à droite, sans onglets (tient lieu de colonne latérale). Listes, formulaires et feuilles : 640 pt, centrés.
+  Rotation : saisie, navigation et coches gardées. iPhone toujours en portrait.
 
 ## Hors champ
 - Annulation de plusieurs remplacements successifs.

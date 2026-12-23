@@ -11,6 +11,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,24 +47,34 @@ fun HydrationScreen(
     save: (HydrationSettings) -> Unit, back: () -> Unit,
 ) {
     val s = settings
+    val currentSettings by rememberUpdatedState(settings)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var allowed by remember { mutableStateOf(isAllowed()) }
     // Notifications : demandées à l'activation, comme les rappels de repas (Android 13+).
-    val askNotifications = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    val askNotifications = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { allowed = isAllowed() }
     LaunchedEffect(s.enabled) {
         if (s.enabled && android.os.Build.VERSION.SDK_INT >= 33 && !isAllowed()) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
     // Health Connect : état relu au retour (installé, autorisations données dans son app).
     var availability by remember { mutableStateOf(healthConnect.availability) }
     var granted by remember { mutableStateOf(false) }
+    // Demande refusée : expliquée ici. Au bout de deux refus Android ne montre plus la demande, d'où le lien vers ses réglages.
+    var refused by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         availability = healthConnect.availability
-        scope.launch { granted = healthConnect.hasPermissions() }
+        allowed = isAllowed()
+        scope.launch {
+            granted = healthConnect.hasPermissions()
+            // Autorisée depuis Health Connect après un refus : la demande de l'interrupteur aboutit.
+            if (granted && refused) { refused = false; save(currentSettings.copy(healthConnect = true)) }
+        }
         onPauseOrDispose { }
     }
     val askHealth = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { result ->
         val ok = result.containsAll(HealthConnectWater.PERMISSIONS)
         granted = ok
+        refused = !ok
         if (ok) save(s.copy(healthConnect = true))
     }
     PushedScreen(stringResource(R.string.hydratation), back) {
@@ -75,6 +87,7 @@ fun HydrationScreen(
             ToggleRow(stringResource(R.string.suivre_mon_hydratation), s.enabled, Modifier.testTag("hydrationToggle")) { save(s.copy(enabled = it)) }
         }
         if (!s.enabled) return@PushedScreen
+        if (!allowed) NotificationsDenied()
         FormSection(stringResource(R.string.objectif_du_jour), stringResource(R.string.android_hydration_goal_footer)) {
             val manual = s.manualGoalMl
             ToggleRow(stringResource(R.string.objectif_manuel), manual != null, Modifier.testTag("hydrationManualGoal")) {
@@ -111,7 +124,7 @@ fun HydrationScreen(
             RowDivider()
             TimeRow(stringResource(R.string.coucher), s.wakeEndMinutes) { save(s.copy(wakeEndMinutes = it)) }
         }
-        HealthConnectSection(s, availability, granted, save, ask = { askHealth.launch(HealthConnectWater.PERMISSIONS) }) {
+        HealthConnectSection(s, availability, granted, refused, save, ask = { askHealth.launch(HealthConnectWater.PERMISSIONS) }, openSettings = { healthConnect.openSettings(context) }) {
             runCatching {
                 context.startActivity(
                     Intent(Intent.ACTION_VIEW, "market://details?id=${HealthConnectWater.PROVIDER}&url=healthconnect%3A%2F%2Fonboarding".toUri())
@@ -125,7 +138,8 @@ fun HydrationScreen(
 /** Health Connect (FR-3408) : interrupteur à part, désactivé par défaut ; indisponible ou à installer : expliqué. */
 @Composable
 private fun HealthConnectSection(
-    s: HydrationSettings, availability: HealthConnectWater.Availability, granted: Boolean, save: (HydrationSettings) -> Unit, ask: () -> Unit, install: () -> Unit,
+    s: HydrationSettings, availability: HealthConnectWater.Availability, granted: Boolean, refused: Boolean,
+    save: (HydrationSettings) -> Unit, ask: () -> Unit, openSettings: () -> Unit, install: () -> Unit,
 ) {
     when (availability) {
         HealthConnectWater.Availability.UNAVAILABLE -> FormSection(stringResource(R.string.android_health_connect), stringResource(R.string.android_health_connect_unavailable)) {
@@ -136,10 +150,14 @@ private fun HealthConnectSection(
         }
         HealthConnectWater.Availability.AVAILABLE -> FormSection(
             stringResource(R.string.android_health_connect),
-            stringResource(if (s.healthConnect && !granted) R.string.android_health_connect_denied else R.string.android_health_connect_footer),
+            stringResource(if (!granted && (refused || s.healthConnect)) R.string.android_health_connect_denied else R.string.android_health_connect_footer),
         ) {
             ToggleRow(stringResource(R.string.android_health_connect_toggle), s.healthConnect && granted, Modifier.testTag("healthConnectToggle")) { on ->
                 if (!on) save(s.copy(healthConnect = false)) else if (granted) save(s.copy(healthConnect = true)) else ask()
+            }
+            if (!granted && (refused || s.healthConnect)) {
+                RowDivider()
+                TextButton(onClick = openSettings, Modifier.testTag("openHealthConnect")) { Text(stringResource(R.string.android_health_connect_open), color = Theme.palette.accent) }
             }
         }
     }

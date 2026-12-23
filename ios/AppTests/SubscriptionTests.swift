@@ -78,6 +78,20 @@ struct EntitlementSyncTests {
         #expect(backend.paths == ["/v1/entitlements/verify", "/v1/installs", "/v1/entitlements/verify"])
     }
 
+    /// Nouvel iPhone restauré : préférences revenues sans le jeton (trousseau de l'appareil) ; la preuve repart.
+    @Test func restoredPhoneSendsTheProofAgain() async {
+        let old = BackendStub(["/v1/entitlements/verify": [200]])
+        await EntitlementSync(baseURL: url, transport: old, tokens: InMemoryInstallTokenStore(token: "old"), defaultsSuite: defaults)
+            .send(jws: "jws", transactionID: 5)
+        let new = BackendStub(["/v1/installs": [201], "/v1/entitlements/verify": [200]])
+        let sync = EntitlementSync(baseURL: url, transport: new, tokens: InMemoryInstallTokenStore(), defaultsSuite: defaults)
+        #expect(await sync.send(jws: "jws", transactionID: 5))
+        #expect(await sync.send(jws: "jws", transactionID: 5))
+        #expect(new.paths == ["/v1/installs", "/v1/entitlements/verify"])
+        #expect(await sync.send(jws: "jws", transactionID: 5, force: true))
+        #expect(new.paths.count == 3)
+    }
+
     @Test func failureIsRetriedLater() async {
         let offline = BackendStub([:])
         let tokens = InMemoryInstallTokenStore(token: "tok")

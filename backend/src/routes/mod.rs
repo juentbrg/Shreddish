@@ -6,3 +6,4 @@ pub mod health;
 pub mod installs;
 pub mod invites;
 pub mod quota;
+pub mod reports;

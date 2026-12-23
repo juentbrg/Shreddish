@@ -92,7 +92,13 @@ targets:
         # Écran de lancement : fond « papier » du thème (clair et sombre), spec 032 S-24.
         UILaunchScreen:
           UIColorName: LaunchBackground
+        # iPhone en portrait ; iPad dans les quatre sens, exigé pour le multitâche (Split View, Stage Manager), FR-2117.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
         # Serveur de dev sur le réseau local (BACKEND_URL en HTTP, Debug) ; Internet reste en HTTPS.
         # Retiré du build Release par le script « ATS Release » (spec 032 S-24).
@@ -106,11 +112,13 @@ targets:
         # Vide sauf si Config/Secrets.xcconfig la définit (spec 009).
         ShreddishOpenAIKey: $(OPENAI_API_KEY)
         # Backend (spec 028, 031) : vide = mode clé, preuves d'achat non envoyées (Config/Secrets.example.xcconfig).
-        ShreddishBackendURL: $(BACKEND_URL)
+        ShreddishBackendURL: $(SHREDDISH_BACKEND_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shreddish
         PRODUCT_NAME: Shreddish
+        # iPhone et iPad (décision du 2026-12-22, spec 021 FR-2117).
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
@@ -133,7 +141,7 @@ targets:
       - name: Clé ou serveur
         basedOnDependencyAnalysis: false
         script: |
-          if [ -n "${BACKEND_URL}" ] && [ -n "${OPENAI_API_KEY}" ]; then
+          if [ -n "${SHREDDISH_BACKEND_URL}" ] && [ -n "${OPENAI_API_KEY}" ]; then
             echo "error: BACKEND_URL et OPENAI_API_KEY renseignés ensemble : vide OPENAI_API_KEY (Config/Secrets.xcconfig)"
             exit 1
           fi
@@ -143,7 +151,7 @@ targets:
               echo "error: Release avec OPENAI_API_KEY : vide-la (Config/Secrets.xcconfig), l'IA passe par BACKEND_URL"
               exit 1
             fi
-            case "${BACKEND_URL}" in
+            case "${SHREDDISH_BACKEND_URL}" in
               https://?*) ;;
               *) echo "error: Release sans BACKEND_URL en https (Config/Secrets.xcconfig : https:/\$()/api.exemple.fr)"
                  exit 1 ;;
@@ -170,6 +178,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.apptests
+        TARGETED_DEVICE_FAMILY: "1,2"
         PRODUCT_NAME: AppTests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Shreddish.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Shreddish"
@@ -185,6 +194,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.uitests
+        TARGETED_DEVICE_FAMILY: "1,2"
         PRODUCT_NAME: UITests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Shreddish

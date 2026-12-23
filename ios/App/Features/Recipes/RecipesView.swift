@@ -81,6 +81,17 @@ struct RecipesView: View {
                             Button("Retirer des recettes", systemImage: "trash", role: .destructive) { recipeToDelete = recipe }
                         }
                         .accessibilityIdentifier("savedRecipe")
+                        // Confirmation, comme depuis la fiche de la recette ; ancrée à la carte (bulle sur iPad).
+                        .confirmationDialog(
+                            "Retirer cette recette ?",
+                            isPresented: Binding(get: { recipeToDelete === recipe }, set: { if !$0 { recipeToDelete = nil } }),
+                            titleVisibility: .visible
+                        ) {
+                            Button("Retirer", role: .destructive) {
+                                context.delete(recipe)
+                                try? context.save()
+                            }
+                        }
                     }
                     Button {
                         creating = true
@@ -104,17 +115,7 @@ struct RecipesView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .paperBackground()
-        // Confirmation, comme depuis la fiche de la recette.
-        .confirmationDialog(
-            "Retirer cette recette ?", isPresented: Binding(get: { recipeToDelete != nil }, set: { if !$0 { recipeToDelete = nil } }),
-            titleVisibility: .visible, presenting: recipeToDelete
-        ) { recipe in
-            Button("Retirer", role: .destructive) {
-                context.delete(recipe)
-                try? context.save()
-            }
-        }
+        .paperBackground(columns: true)
     }
 
     private var searchField: some View {
@@ -242,9 +243,11 @@ struct SavedRecipeView: View {
             .tint(Theme.accent)
             .card()
             .accessibilityIdentifier("queueRecipe")
-        } ingredients: {
+        } ingredients: { ready in
             VStack(alignment: .leading, spacing: 8) {
-                IngredientGrid(ingredients: recipe.ingredients, owned: allPreferences.first?.supplementList ?? [])
+                IngredientGrid(
+                    ingredients: recipe.ingredients, owned: allPreferences.first?.supplementList ?? [], ready: ready
+                )
                 Text("Quantités de la semaine où tu l'as sauvegardée ; ajustées à tes cibles quand elle revient.")
                     .font(Theme.text(.caption))
                     .foregroundStyle(Theme.muted)

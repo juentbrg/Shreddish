@@ -289,6 +289,7 @@ private object Route {
     const val PRIVACY = "settings/privacy"
     const val MEAL = "meal/{id}"
     const val MEAL_EDIT = "meal/{id}/edit"
+    const val MEAL_REPORT = "meal/{id}/report"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
     const val NOTIFICATIONS = "settings/notifications"
@@ -431,6 +432,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                             replace = { model.replaceMeal(meal.id, it, openReplacement) }, replaceOptions = model::replaceOptions, placeRecipe = { model.placeRecipe(meal.id, it, openReplacement) }, toggleSaved = { model.toggleSaved(meal.dto) }, edit = { nav.navigate("meal/${meal.id}/edit") },
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
+                            // Mode serveur seulement : c'est lui qui reçoit le signalement.
+                            report = if (model.serverMode) ({ model.openReport(); nav.navigate("meal/${meal.id}/report") }) else null,
                         ),
                         back,
                         // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
@@ -456,6 +459,17 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 }
             }
         }
+        }
+        dialog(Route.MEAL_REPORT, listOf(navArgument("id") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
+                val id = entry.arguments?.getLong("id") ?: 0
+                var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
+                LaunchedEffect(id) { meal = database.plans().meal(id) }
+                val report by model.report.collectAsState()
+                meal?.let { current ->
+                    app.shreddish.ui.meal.ReportMealScreen(current.name, report, send = { reason, comment -> model.sendReport(reason, current.dto, comment) }, back)
+                }
+            }
         }
         composable(Route.PREP, listOf(navArgument("plan") { type = NavType.StringType }, navArgument("session") { type = NavType.IntType; defaultValue = -1 })) { entry ->
             val planId = entry.arguments?.getString("plan")
@@ -675,7 +689,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 SettingsScreen(
                     profile, prefs, members, appearance, model::setAppearance,
                     SettingsActions(
-                        notifications = { nav.navigate(Route.NOTIFICATIONS) }, notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled,
+                        notifications = { nav.navigate(Route.NOTIFICATIONS) },
+                        // Refusées dans Android : « Désactivées », même avec des rappels cochés.
+                        notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled &&
+                            app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed },
                         hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
                         preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
                         privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
@@ -685,7 +702,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
                             stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
                         } ?: stringResource(R.string.essai_gratuit_de_7_jours),
-                        invite = if (model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                        // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
+                        invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
                         inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
                             stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
                                 .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
@@ -772,7 +790,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 app.shreddish.ui.settings.SubscriptionScreen(model.subscriptions, openPaywall = { nav.navigate(Route.PAYWALL) }, back = back)
             }
         }
-        composable(Route.INVITE) {
+        if (BuildConfig.INVITES) composable(Route.INVITE) {
             val end by model.inviteAccessEnd.collectAsState()
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 app.shreddish.ui.settings.InviteScreen(end, model::redeemInvite, back)

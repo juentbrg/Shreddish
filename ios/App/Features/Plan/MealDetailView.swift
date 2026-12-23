@@ -15,6 +15,7 @@ struct MealDetailView: View {
     /// Quantités pour tout le foyer plutôt que pour ta portion (spec 017).
     @State private var forHousehold = false
     @State private var editing = false
+    @State private var reporting = false
     /// « Remplacer ce repas » : feuille « Une envie particulière ? » avant de remplacer (repas déjà cuisiné, appui
     /// involontaire).
     @State private var confirmReplace = false
@@ -87,8 +88,8 @@ struct MealDetailView: View {
             }
             prepSessionLink
             riceLeftoverNote
-        } ingredients: {
-            ingredients
+        } ingredients: { ready in
+            ingredients(ready)
         } pending: {
             pendingRecipe
         } bottom: {
@@ -111,6 +112,14 @@ struct MealDetailView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
+            }
+            if model.canReportMeals {
+                Button("Signaler ce repas", systemImage: "flag") { reporting = true }
+                    .font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("reportMeal")
+                    .sheet(isPresented: $reporting) { ReportMealSheet(meal: meal.dto) }
             }
         }
         .onDisappear(perform: runAfterClose)
@@ -184,7 +193,7 @@ struct MealDetailView: View {
         RiceLeftoverText.meal(meal, portions: Household.portions(members))
     }
 
-    @ViewBuilder private var ingredients: some View {
+    @ViewBuilder private func ingredients(_ ready: Binding<Set<Int>>) -> some View {
         let portions = Household.portions(members)
         if !members.isEmpty {
             FittingPicker(title: "Quantités", selection: $forHousehold) {
@@ -196,7 +205,7 @@ struct MealDetailView: View {
         }
         IngredientGrid(
             ingredients: forHousehold ? Household.scaled(meal.ingredients, portions: portions) : meal.ingredients,
-            owned: owned
+            owned: owned, ready: ready
         ) { food in
             guard let preferences = allPreferences.first else { return }
             preferences.ban(food)
@@ -306,10 +315,10 @@ struct MacroSplit: View {
 struct IngredientGrid: View {
     let ingredients: [IngredientDTO]
     let owned: [String]
+    /// Ingrédients sortis (mise en place), le temps de la page.
+    @Binding var ready: Set<Int>
     /// Bannir un ingrédient (appui long) ; `nil` : pas de menu.
     var onBan: ((String) -> Void)?
-    /// Ingrédients sortis (mise en place), le temps de la page.
-    @State private var ready: Set<Int> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -510,6 +519,8 @@ struct CookingModeView: View {
             }
         }
         .padding(20)
+        // iPad : étape en grand dans une colonne centrée, pas sur toute la largeur.
+        .readableWidth(760)
         .paperBackground()
         .motion(value: step)
         .onAppear {

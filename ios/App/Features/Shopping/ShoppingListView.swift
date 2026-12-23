@@ -166,7 +166,8 @@ struct ShoppingListView: View {
         let logged = plan.days.flatMap(\.meals).filter { $0.status != .planned }.count
         let uses = hackRevision >= 0 ? PlanHacks.uses(planId: plan.id) : [:]
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            // Grande fenêtre : budget, stock et ticket à gauche, rayons à droite.
+            SideColumns(spacing: 16) {
                 if activePlans.count > 1 {
                     WeekNavigator(weeks: activePlans, selected: plan, today: model.today) { selectedPlanID = $0 }
                 }
@@ -192,6 +193,7 @@ struct ShoppingListView: View {
                         try? context.save()
                         scheduleFollowingRebuild(after: plan)
                     }, ban: ban, revert: { decide($0, accepted: false, in: plan) })
+                        .sideColumn(.trailing)
                 }
                 // Tout coché : valider les courses, liste figée ensuite (spec 019).
                 if validation == nil, !items.isEmpty, boughtCount == toBuy.count {
@@ -200,6 +202,7 @@ struct ShoppingListView: View {
                     }
                     .buttonStyle(PillButtonStyle())
                     .accessibilityIdentifier("validateShopping")
+                    .sideColumn(.trailing)
                 }
                 if checked > 0, validation == nil {
                     Button("Tout décocher") {
@@ -210,6 +213,7 @@ struct ShoppingListView: View {
                         scheduleFollowingRebuild(after: plan)
                     }
                     .buttonStyle(PillButtonStyle(prominent: false))
+                    .sideColumn(.trailing)
                 }
                 ReceiptSection(plan: plan, budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0)
                     .id(plan.id)
@@ -222,7 +226,7 @@ struct ShoppingListView: View {
             PlanStore.rebuildStaleShoppingList(for: plan, in: context)
             try? context.save()
         }
-        .paperBackground()
+        .paperBackground(columns: true)
     }
 
     /// Dates, nombre d'articles, aide derrière « i ».

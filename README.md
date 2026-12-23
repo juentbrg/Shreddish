@@ -4,7 +4,7 @@ Shred + dish : app iPhone perso pour préparer une sèche (ou une prise de masse
 Cibles caloriques calculées par formule, planning de 7 jours généré par l'IA (repas simples, pas
 chers, rapides), journal alimentaire, liste de courses, suivi du poids.
 
-- iOS 26+, iPhone + app Apple Watch compagnon (watchOS 26+, WatchConnectivity), SwiftUI + SwiftData, aucune
+- iOS 26+, iPhone et iPad + app Apple Watch compagnon (watchOS 26+, WatchConnectivity), SwiftUI + SwiftData, aucune
   dépendance tierce.
 - Spec 017 (version commercialisable) : foyer (plusieurs personnes), abonnement StoreKit 2, 5 langues (fr, en,
   es, de, it).

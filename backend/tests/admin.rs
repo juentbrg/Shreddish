@@ -647,6 +647,25 @@ async fn ai_page_lists_spend_and_flagged_installs_and_clears_a_flag() {
         vec![install.to_string().into(), Utc::now().date_naive().into()],
     )
     .await;
+    exec(
+        &db,
+        "INSERT INTO ai_reports (id, install_id, reason, content) VALUES ($1, $1, 'dangerous', '<b>Poulet cru</b>')",
+        vec![install.into()],
+    )
+    .await;
+    let page = get(&app, "/admin/ai", Some(&session.cookie)).await;
+    assert!(page.body.contains("Dangereux ou immangeable"));
+    assert!(!page.body.contains("<b>Poulet cru</b>"), "contenu échappé");
+    let page = write(
+        &app,
+        Method::POST,
+        &format!("/admin/ai/reports/{install}/done"),
+        &session,
+        "",
+        Some(&session.csrf),
+    )
+    .await;
+    assert!(!page.body.contains(&format!("/admin/ai/reports/{install}/done")));
     let page = get(&app, "/admin/ai", Some(&session.cookie)).await;
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains(&format!("/admin/ai/{install}/clear")));

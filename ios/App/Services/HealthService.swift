@@ -112,9 +112,7 @@ final class HealthService {
 
     private func todayActiveEnergy(store: HKHealthStore, clock: any AppClock) async -> Double? {
         let start = clock.calendar.startOfDay(for: clock.now)
-        let samples = await quantitySamples(.activeEnergyBurned, since: start, store: store)
-        guard !samples.isEmpty else { return nil }
-        return samples.reduce(0) { $0 + $1.quantity.doubleValue(for: .kilocalorie()) }
+        return await dailyActiveEnergy(from: start, to: clock.now, store: store, calendar: clock.calendar)[clock.today]
     }
 
     /// Eau des 7 derniers jours, source de l'app exclue (jamais comptée deux fois).
@@ -178,11 +176,7 @@ final class HealthService {
         let days = EnergyCalibration.activeWindowDays
         let start = clock.calendar.startOfDay(for: clock.calendar.date(byAdding: .day, value: -days, to: clock.now) ?? clock.now)
         let end = clock.calendar.startOfDay(for: clock.now)
-        var daily: [LocalDay: Double] = [:]
-        for sample in await quantitySamples(.activeEnergyBurned, since: start, store: store) where sample.endDate <= end {
-            daily[LocalDay(date: sample.startDate, calendar: clock.calendar), default: 0]
-                += sample.quantity.doubleValue(for: .kilocalorie())
-        }
+        let daily = await dailyActiveEnergy(from: start, to: end, store: store, calendar: clock.calendar)
         return EnergyCalibration.averageActiveKcal(daily: daily, today: clock.today)
     }
 
@@ -210,6 +204,25 @@ final class HealthService {
         }
         guard !samples.isEmpty else { return }
         do { try await store.save(samples) } catch { lastError = String(localized: "Écriture dans Santé impossible.") }
+    }
+
+    /// Dépense active par jour, calculée par Santé : iPhone et Apple Watch portés ensemble ne comptent qu'une fois.
+    private func dailyActiveEnergy(
+        from start: Date, to end: Date, store: HKHealthStore, calendar: Calendar
+    ) async -> [LocalDay: Double] {
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.activeEnergyBurned), predicate: HKQuery.predicateForSamples(
+                withStart: start, end: end
+            )),
+            options: .cumulativeSum, anchorDate: calendar.startOfDay(for: start), intervalComponents: DateComponents(day: 1)
+        )
+        guard let result = try? await descriptor.result(for: store) else { return [:] }
+        var daily: [LocalDay: Double] = [:]
+        for day in result.statistics() {
+            guard let sum = day.sumQuantity() else { continue }
+            daily[LocalDay(date: day.startDate, calendar: calendar)] = sum.doubleValue(for: .kilocalorie())
+        }
+        return daily
     }
 
     private func quantitySamples(

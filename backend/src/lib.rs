@@ -105,6 +105,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::entitlements::router())
         .merge(routes::invites::router())
         .merge(routes::ai::router())
+        .merge(routes::reports::router())
         .merge(routes::appstore::router())
         .merge(routes::googleplay::router())
         .merge(site::router(state.clone()))

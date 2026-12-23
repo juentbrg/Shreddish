@@ -608,6 +608,34 @@ extension OnboardingUITests {
         XCTAssertFalse(app.buttons["day-1"].exists)
     }
 
+    /// « Signaler ce repas » : motif obligatoire, envoi confirmé (spec 032).
+    func testReportMeal() {
+        let app = launch()
+        onboard(app)
+        app.tab("Semaine").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        meal.tap()
+        let report = app.buttons["reportMeal"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        reveal(report, in: app)
+        Self.saveScreenshot(app, name: "report-button")
+        report.tap()
+        let send = app.buttons["sendReport"]
+        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        XCTAssertFalse(send.isEnabled)
+        app.buttons["report-allergen"].tap()
+        XCTAssertTrue(send.isEnabled)
+        Self.saveScreenshot(app, name: "report-sheet")
+        send.tap()
+        XCTAssertTrue(app.alerts["Merci, signalement envoyé."].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+    }
+
     /// « Remplacer ce repas » demande confirmation, puis l'ancien repas peut être remis.
     func testReplaceMealAsksThenUndo() {
         let app = launch()
