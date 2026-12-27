@@ -123,5 +123,12 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "meals-de-large")
         app.swipeUp()
         Self.saveScreenshot(app, name: "meals-de-large-2")
+        // Grande police : sélecteur en menu.
+        app.swipeDown()
+        app.buttons.matching(NSPredicate(format: "identifier == 'mealsMode' OR label == 'Tag'")).firstMatch.tap()
+        app.buttons["Woche"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 5))
+        reveal(app.buttons["weekDay-0"], in: app)
+        Self.saveScreenshot(app, name: "meals-de-large-week")
     }
 }

@@ -522,8 +522,9 @@ extension OnboardingUITests {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        for tab in ["Repas", "Courses", "Recettes", "Profil"] {
-            app.tab(tab).tap()
+        for tab in ["Repas", "Semaine", "Courses", "Recettes", "Profil"] {
+            // Vue semaine de l'onglet Repas : deuxième passage.
+            if tab == "Semaine" { app.showMeals(tab) } else { app.tab(tab).tap() }
             let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
             let audits: XCUIAccessibilityAuditType = [
                 .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped,

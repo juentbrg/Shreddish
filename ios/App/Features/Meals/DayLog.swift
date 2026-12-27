@@ -408,6 +408,15 @@ struct NextMealCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Repas remplacé ou supprimé : redessiné une fois avant de disparaître, données plus lisibles (`MealCard`).
+        if meal.isDeleted || meal.modelContext == nil {
+            Color.clear.frame(height: 0)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             MealLink(meal: meal, allergies: allergies, zoom: zoom) {
                 MealTile(type: meal.type, size: 46)
@@ -483,6 +492,15 @@ struct MealStatusRow: View {
     @State private var skippedTick = 0
 
     var body: some View {
+        // Repas remplacé ou supprimé : redessiné une fois avant de disparaître, données plus lisibles (`MealCard`).
+        if meal.isDeleted || meal.modelContext == nil {
+            Color.clear.frame(height: 0)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 12) {
             Button {
                 onSelect(meal.status == .planned ? .eaten : .planned, nil)

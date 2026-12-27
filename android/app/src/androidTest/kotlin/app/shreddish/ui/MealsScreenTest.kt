@@ -1,5 +1,8 @@
 package app.shreddish.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -52,10 +55,12 @@ class MealsScreenTest {
         },
     )
 
-    private fun show(vararg plans: PlanWithDays) = compose.setContent {
+    private fun show(vararg plans: PlanWithDays) = show { plans.toList() }
+
+    private fun show(plans: () -> List<PlanWithDays>) = compose.setContent {
         ShreddishTheme(false) {
             MealsScreen(
-                plans.toList(), emptyList(), today, null, null, hasKey = true, busy = false, warning = null,
+                plans(), emptyList(), today, null, null, hasKey = true, busy = false, warning = null,
                 actions = WeekActions(plan = { planned++ }, delete = {}, openMeal = { opened += it }),
                 journal = JournalActions({ id, status, _ -> statuses += id to status }, {}, {}, {}), state = state,
                 openPastDay = { plan, day -> past += plan to day },
@@ -104,6 +109,21 @@ class MealsScreenTest {
         assertEquals(1, planned)
         compose.onNodeWithTag("journal-day--1").performScrollTo().performClick()
         compose.onNodeWithTag("skipRemaining").performScrollTo().assertIsDisplayed()
+    }
+
+    /** Semaine créée pour plus tard sans rien aujourd'hui : montrée en vue semaine ; sinon la vue ne change pas. */
+    @Test
+    fun weekCreatedForLaterIsShown() {
+        var plans by mutableStateOf(emptyList<PlanWithDays>())
+        show { plans }
+        val later = week("b", today.plusDays(1), 7, current = true, first = 200)
+        compose.runOnIdle { plans = listOf(later) }
+        compose.waitForIdle()
+        assertEquals(MealsMode.WEEK to "b", state.mode to state.planId)
+        compose.onNodeWithTag("weekDay-0").assertIsDisplayed()
+        compose.runOnIdle { state.showToday(); plans = listOf(later, week("a", today, 1, current = true, first = 100)) }
+        compose.waitForIdle()
+        assertEquals(MealsMode.DAY, state.mode)
     }
 
     @Test

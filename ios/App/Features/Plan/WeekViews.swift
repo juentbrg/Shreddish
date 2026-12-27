@@ -31,6 +31,8 @@ struct WeekNavigator: View {
                     .font(Theme.text(.subheadline, .semibold))
                     .foregroundStyle(Theme.ink)
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
             if index == weeks.count - 1, let planNext {
                 Button(action: planNext) {
@@ -287,7 +289,8 @@ private struct WeekDayRow: View {
                         .font(Theme.text(.footnote))
                         .foregroundStyle(meal.status == .skipped ? Theme.muted : Theme.ink)
                         .strikethrough(meal.status == .skipped)
-                        .lineLimit(1)
+                        // Nom long ou grande police : à la ligne, jamais coupé.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 6) {
                     Text(Format.kcal(day.plannedTotals.kcal))

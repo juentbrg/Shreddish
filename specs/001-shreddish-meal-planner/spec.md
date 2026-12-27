@@ -237,7 +237,9 @@ propose de recalculer les cibles avec le nouveau poids.
   venir : prévu et écarts, sans coche. Remplacer et régénérer : aujourd'hui et après. Semaine : plannings actifs et passés,
   un jour par ligne (jour touché : vue jour, ou lecture seule au-delà de 7 jours), chiffres, « Planifier la suite », partage
   et suppression. Alertes (budget, allergène, aliments bannis) dans les deux vues. Planning terminé : invitation à planifier
-  au-dessus du jour libre. Nouveau planning sans repas aujourd'hui : montré en vue Semaine. Rappels du bilan et de l'eau :
+  au-dessus du jour libre. Génération lancée : retour à aujourd'hui
+  (jour choisi oublié) ; nouveau planning en alerte, ou rien de prévu aujourd'hui : montré en vue Semaine s'il commence plus
+  tard. Rappels du bilan et de l'eau :
   aujourd'hui.
 
 **IA et clé API**

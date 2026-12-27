@@ -671,6 +671,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             Box(Modifier) {
                 NewWeekScreen(today, plans, saved, start = { start, days, pantry, recipes ->
                     back()
+                    // Semaine créée : retour à aujourd'hui, puis sa vue si elle commence plus tard (comme iOS).
+                    meals.showToday()
                     model.generateWeek(start, days, pantry, recipes)
                 }, back, budgetCeiling = prefs.budgetCeilingPerPortion * app.shreddish.data.Household.portions(members), minimum = { model.budgetMinimum(it) }, floorNote = { model.budgetMinimum(it, basis = app.shreddish.core.BudgetBasis.EATEN) }, offers = model::hackOffers, checkHack = model::checkHack,
                     stock = { from, to -> model.shopping.stockEntries(from, to, emptyList()) }, openStock = { nav.navigate("shopping/stock?plan=") })

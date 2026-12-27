@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.MealStatus
@@ -334,7 +333,7 @@ private fun WeekDayRow(day: DayWithMeals, today: LocalDate, modifier: Modifier, 
                 val skipped = meal.status == MealStatus.SKIPPED
                 Text(
                     meal.name, style = MaterialTheme.typography.bodySmall, color = if (skipped) Theme.palette.muted else Theme.palette.ink,
-                    textDecoration = if (skipped) TextDecoration.LineThrough else null, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textDecoration = if (skipped) TextDecoration.LineThrough else null,
                 )
             }
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
