@@ -292,7 +292,6 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.showMeals("Semaine")
         let next = app.buttons["planNextWeek"]
         for _ in 0..<5 where !next.isHittable { app.swipeUp() }
         // Pas de débordement horizontal de la semaine.
@@ -338,7 +337,6 @@ final class OnboardingUITests: XCTestCase {
         app.tab("Repas").tap()
         // Retour du détail du repas à la semaine.
         app.back()
-        app.showMeals("Semaine")
         let next = app.buttons["planNextWeek"]
         XCTAssertTrue(next.waitForExistence(timeout: 3))
         for _ in 0..<5 where !next.isHittable { app.swipeUp() }
@@ -418,7 +416,6 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         start.tap()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.showMeals("Semaine")
         app.buttons["weekMenu"].tap()
         app.buttons["deletePlan"].tap()
         let confirm = app.buttons["Supprimer le planning"]
@@ -504,13 +501,6 @@ extension XCUIApplication {
     /// Repas du jour ou de la page affichée, par son nom : ouvre la recette (le rond à cocher porte aussi le nom).
     func meal(_ name: String) -> XCUIElement {
         buttons.matching(NSPredicate(format: "identifier == 'openMeal' AND label CONTAINS %@", name)).firstMatch
-    }
-
-    /// Vue de l'onglet Repas : « Jour » ou « Semaine ».
-    func showMeals(_ mode: String) {
-        let segment = segmentedControls["mealsMode"].buttons[mode]
-        XCTAssertTrue(segment.waitForExistence(timeout: 5), mode)
-        segment.tap()
     }
 
     /// Retour : barre de navigation sur iPhone, colonne latérale sur grand écran.

@@ -20,7 +20,6 @@ import app.shreddish.data.PlanEntity
 import app.shreddish.data.PlanWithDays
 import app.shreddish.data.key
 import app.shreddish.ui.journal.JournalActions
-import app.shreddish.ui.meals.MealsMode
 import app.shreddish.ui.meals.MealsScreen
 import app.shreddish.ui.meals.MealsState
 import app.shreddish.ui.theme.ShreddishTheme
@@ -86,16 +85,14 @@ class MealsScreenTest {
     }
 
     @Test
-    fun weekViewOpensTheTouchedDay() {
+    fun weekBarOpensOtherWeeks() {
         show(week("a", today, 7, current = true, first = 100), week("z", today.minusDays(20), 7, current = false, first = 1))
-        compose.onNodeWithText(context.getString(R.string.semaine_3370)).performClick()
         compose.onNodeWithTag("weekStatus", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("weekDay-2").performScrollTo().performClick()
-        assertEquals(MealsMode.DAY, state.mode)
-        assertEquals(today.plusDays(2).key, state.dayKey)
+        compose.onNodeWithTag("planNextWeek").performScrollTo().performClick()
+        assertEquals(1, planned)
         // Semaine précédente, ouverte sur son dernier jour ; trop ancienne pour être cochée : lecture seule.
         compose.onNodeWithTag("previousWeek").performClick()
-        assertEquals(MealsMode.DAY to today.minusDays(14).key, state.mode to state.dayKey)
+        assertEquals(today.minusDays(14).key, state.dayKey)
         compose.onNodeWithTag("journal-day-0").assertDoesNotExist()
         compose.onNodeWithText("Plat z6").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("toggle-Plat z6").assertDoesNotExist()
@@ -134,7 +131,7 @@ class MealsScreenTest {
     @Test
     fun noPlanInvitesToPlan() {
         show()
-        compose.onNodeWithTag("mealsMode").assertDoesNotExist()
+        compose.onNodeWithTag("weekStatus", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("generateWeek").performScrollTo().performClick()
         assertEquals(1, planned)
     }

@@ -81,8 +81,6 @@ struct PlanBanners: View {
     /// Foyer : budget saisi par portion × portions (2026-12-15).
     @Query var members: [HouseholdMember]
     let plan: WeeklyPlan?
-    /// Astuce d'économie du jour : vue semaine et historique, pas au-dessus des repas à cocher.
-    var showsTip = true
     /// Bandeau du budget effacé : vue recalculée (réglage de l'appareil, non observé).
     @State private var noticeRevision = 0
 
@@ -117,7 +115,6 @@ struct PlanBanners: View {
                 .card()
             }
             BannedMealsBanner()
-            if showsTip { SavingTipCard(today: model.today) }
         }
     }
 
@@ -188,6 +185,7 @@ struct WeekPlanList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PlanBanners(plan: plan)
+                if plan.isCurrent { SavingTipCard(today: model.today) }
                 DayStrip(days: days, selected: selectedDay?.offset, today: model.today) { offset in
                     withAnimation(Motion.snappy) { selectedOffset = offset }
                 }
@@ -206,118 +204,6 @@ struct WeekPlanList: View {
             .padding(.bottom, 24)
         }
         .paperBackground(columns: true)
-    }
-}
-
-/// Vue semaine de l'onglet Repas (2026-12-27, FR-018f) : un jour par ligne, chiffres de la semaine, planifier la suite.
-struct WeekOverview: View {
-    @Environment(AppModel.self) private var model
-    let plan: WeeklyPlan
-    /// Planifier la semaine qui suit ce planning ; `nil` hors dernier planning actif.
-    var planNext: (() -> Void)?
-    let open: (DayPlan) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                PlanBanners(plan: plan)
-                SideColumns(spacing: 18) {
-                    VStack(spacing: 8) {
-                        ForEach(Array(plan.sortedDays.enumerated()), id: \.element.id) { index, day in
-                            Button { open(day) } label: { WeekDayRow(day: day, today: model.today) }
-                                .buttonStyle(PressableStyle())
-                                .accessibilityIdentifier("weekDay-\(day.offset)")
-                                .cascadeIn(index)
-                        }
-                    }
-                    WeekCard(plan: plan)
-                        .sideColumn(.trailing)
-                    if let planNext {
-                        Button(action: planNext) {
-                            VStack(spacing: 1) {
-                                Label("Planifier la suite", systemImage: "calendar.badge.plus")
-                                Text("dès le \(Format.weekdayLong(plan.endDay.adding(days: 1)))")
-                                    .font(Theme.text(.caption))
-                            }
-                            .padding(.vertical, 6)
-                        }
-                        .buttonStyle(PillButtonStyle())
-                        .accessibilityIdentifier("planNextWeek")
-                        .sideColumn(.trailing)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-        }
-        .paperBackground(columns: true)
-    }
-}
-
-/// Un jour de la vue semaine : date, plats, kcal prévues, repas cochés.
-private struct WeekDayRow: View {
-    let day: DayPlan
-    let today: LocalDay
-
-    var body: some View {
-        // Planning supprimé : la ligne peut être redessinée une fois avant de disparaître (SwiftData).
-        if day.isDeleted || day.modelContext == nil {
-            Color.clear.frame(height: 0)
-        } else {
-            row
-        }
-    }
-
-    private var row: some View {
-        let meals = day.sortedMeals
-        let logged = meals.filter { $0.status != .planned }.count
-        let isToday = day.day == today
-        return HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 1) {
-                Text(Format.weekdayShort(day.day)).font(Theme.text(.caption2, .semibold))
-                Text("\(day.day.day)").font(Theme.display(19, .bold, relativeTo: .headline))
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .foregroundStyle(isToday ? Theme.onAccent : Theme.ink)
-            .frame(width: 44)
-            .frame(minHeight: 50)
-            .background(isToday ? Theme.accent : Theme.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(meals) { meal in
-                    Text(meal.name)
-                        .font(Theme.text(.footnote))
-                        .foregroundStyle(meal.status == .skipped ? Theme.muted : Theme.ink)
-                        .strikethrough(meal.status == .skipped)
-                        // Nom long ou grande police : à la ligne, jamais coupé.
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 6) {
-                    Text(Format.kcal(day.plannedTotals.kcal))
-                    if logged > 0 {
-                        Text(verbatim: "·")
-                        Text("\(logged) sur \(meals.count) cochés").foregroundStyle(Theme.success)
-                    }
-                }
-                .font(Theme.text(.caption, .semibold))
-                .foregroundStyle(Theme.muted)
-                .padding(.top, 2)
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .font(Theme.text(.footnote, .semibold))
-                .foregroundStyle(Theme.muted)
-                .accessibilityHidden(true)
-                .frame(maxHeight: .infinity)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: ([DayStripCell.label(day.day, today: today)] + meals.map(\.name)
-            + [Format.kcal(day.plannedTotals.kcal)]).joined(separator: ", ")))
     }
 }
 

@@ -2,12 +2,9 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Vue de l'onglet Repas : un jour à suivre, ou la semaine d'un coup d'œil.
-enum MealsMode: Hashable { case day, week }
-
-/// Onglet Repas (2026-12-27, FR-018f) : anciens onglets Semaine et Journal réunis. Jour : repas à cocher, eau, écarts,
-/// remplacement ; 7 jours en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule avant.
-/// Semaine : ses jours d'un coup d'œil, chiffres et suite à planifier. Même barre de semaine dans les deux vues.
+/// Onglet Repas (2026-12-27, FR-018f) : anciens onglets Semaine et Journal réunis. Barre de semaine (plannings actifs et
+/// passés, US2, spec 006), jours de cette semaine, puis le jour choisi : repas à cocher, eau, écarts, remplacement ; 7 jours
+/// en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule avant. Chiffres de la semaine dessous.
 struct MealsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -37,28 +34,15 @@ struct MealsView: View {
     private var hasPlanAhead: Bool { activePlans.contains { $0.endDay >= model.today } }
 
     var body: some View {
-        @Bindable var model = model
         let today = model.today
         let days = journalDays
         let day = selectedDay(in: days)
         let shownPlan = day.flatMap { PlanStore.week(of: $0.day, in: weeks) }
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                if !days.isEmpty {
-                    FittingPicker(title: "Repas", selection: $model.mealsMode) {
-                        Text("Jour").tag(MealsMode.day)
-                        Text("Semaine").tag(MealsMode.week)
-                    }
-                    .accessibilityIdentifier("mealsMode")
-                    .frame(maxWidth: Theme.readableWidth - 40)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 10)
-                }
                 if !days.isEmpty, let shownPlan { weekBar(shownPlan) }
                 if days.isEmpty {
                     noPlanPage
-                } else if model.mealsMode == .week {
-                    weekPage(shownPlan)
                 } else {
                     dayPage(shownPlan, days: days, selected: day)
                 }
@@ -138,7 +122,7 @@ struct MealsView: View {
         let strip = plan.map { PlanStore.stripDays(of: $0, weeks: weeks, journal: days) } ?? days
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                PlanBanners(plan: selected?.plan, showsTip: false)
+                PlanBanners(plan: selected?.plan)
                 JournalDayStrip(days: strip, selected: selected?.dayKey, today: model.today) { key in
                     withAnimation(Motion.snappy) { selectedKey = key }
                 }
@@ -150,6 +134,8 @@ struct MealsView: View {
                         DayContent(day: selected, logs: days.contains { $0.dayKey == selected.dayKey })
                             .id(selected.dayKey)
                             .transition(.opacity.combined(with: .offset(y: 8)))
+                        // À droite, sous les repas, sur grand écran.
+                        if let plan { weekFooter(plan) }
                     }
                     .simultaneousGesture(weekSwipe(from: plan))
                 }
@@ -189,39 +175,31 @@ struct MealsView: View {
         }
     }
 
-    // MARK: Semaine
-
-    @ViewBuilder private func weekPage(_ plan: WeeklyPlan?) -> some View {
-        if let plan {
-            if !hasPlanAhead {
-                planPrompt
-                    .frame(maxWidth: Theme.readableWidth - 40)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
+    /// Sous le jour : chiffres de la semaine, « Planifier la suite », astuce d'économie.
+    @ViewBuilder private func weekFooter(_ plan: WeeklyPlan) -> some View {
+        WeekCard(plan: plan)
+            .sideColumn(.trailing)
+        if canPlanAfter(plan) {
+            Button { showNewWeek = true } label: {
+                VStack(spacing: 1) {
+                    Label("Planifier la suite", systemImage: "calendar.badge.plus")
+                    Text("dès le \(Format.weekdayLong(plan.endDay.adding(days: 1)))")
+                        .font(Theme.text(.caption))
+                }
+                .padding(.vertical, 6)
             }
-            WeekOverview(plan: plan, planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil, open: open)
-                .id(plan.id)
-                .transition(.opacity)
-                .simultaneousGesture(weekSwipe(from: plan))
-        } else {
-            emptyState
+            .buttonStyle(PillButtonStyle())
+            .accessibilityIdentifier("planNextWeek")
+            .sideColumn(.trailing)
         }
-    }
-
-    /// Jour touché dans la vue semaine : vue jour.
-    private func open(_ day: DayPlan) {
-        selectedKey = day.dayKey
-        withAnimation(Motion.snappy) { model.mealsMode = .day }
+        if plan.isCurrent { SavingTipCard(today: model.today).sideColumn(.trailing) }
     }
 
     // MARK: Navigation
 
-    private func showToday() {
-        selectedKey = nil
-        model.mealsMode = .day
-    }
+    private func showToday() { selectedKey = nil }
 
-    /// Semaine choisie dans la barre : aujourd'hui si elle le montre (jour libre compris). La vue ne change pas.
+    /// Semaine choisie dans la barre : aujourd'hui si elle le montre (jour libre compris).
     private func select(weekID: UUID?) {
         let weeks = weeks
         guard let plan = weeks.first(where: { $0.id == weekID }) else { return }
@@ -277,7 +255,7 @@ struct MealsView: View {
     @ToolbarContentBuilder
     private func toolbar(day: DayPlan?, shownPlan: WeeklyPlan?) -> some ToolbarContent {
         // Bilan de la semaine affichée (semaine finie pour un jour passé).
-        if let plan = model.mealsMode == .day ? (day?.plan ?? shownPlan) : shownPlan {
+        if let plan = day?.plan ?? shownPlan {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     WeeklySummaryView(plan: plan)

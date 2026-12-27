@@ -343,7 +343,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         nav.popBackStack(Route.TABS, false)
         val plans = PlanStore(database).active()
         when (l.kind) {
-            "MEAL" -> plans.flatMap { it.days }.firstOrNull { it.day.dayKey == l.dayKey }?.meals?.firstOrNull { it.order == l.order }?.let { tabState.value = Tab.MEALS; meals.showDay(l.dayKey); nav.navigate("meal/${it.id}") }
+            "MEAL" -> plans.flatMap { it.days }.firstOrNull { it.day.dayKey == l.dayKey }?.meals?.firstOrNull { it.order == l.order }?.let { tabState.value = Tab.MEALS; meals.dayKey = l.dayKey; nav.navigate("meal/${it.id}") }
             // Onglet concerné sous l'écran ouvert, comme iOS (`NotificationService.open`).
             "PREP" -> { tabState.value = Tab.MEALS; plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { meals.showWeek(it, today); nav.navigate("prep/${it.plan.id}") } }
             "PLAN_NEXT" -> { tabState.value = Tab.MEALS; plans.maxByOrNull { it.endDay }?.let { meals.showWeek(it, today) }; nav.navigate("plan/new") }

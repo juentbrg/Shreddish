@@ -59,7 +59,7 @@ final class IPadUITests: XCTestCase {
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 3))
         XCTAssertTrue(tomorrow.isSelected)
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
         XCTAssertEqual(app.staticTexts["weekStatus"].label, "Semaine à venir")
     }
 
@@ -103,7 +103,6 @@ final class IPadUITests: XCTestCase {
         launch()
         onboard()
         generate()
-        week(true)
         app.buttons["weekMenu"].tap()
         app.buttons["shareWeek"].tap()
         let card = app.buttons["shareCard"]
@@ -191,8 +190,6 @@ final class IPadUITests: XCTestCase {
         app.back()
         open("regenerateDay", "12-regenerate")
         closeSheet()
-        week(true)
-        shots("12b-week-overview")
         app.buttons["weekMenu"].tap()
         open("shareWeek", "13-share-week")
         closeSheet()
@@ -200,7 +197,6 @@ final class IPadUITests: XCTestCase {
         open("deletePlan", "14-delete-dialog")
         dismissPopover()
 
-        week(false)
         shots("15-journal")
         open("addExtra", "16-quick-add")
         closeSheet()
@@ -311,13 +307,6 @@ final class IPadUITests: XCTestCase {
         let meal = app.meal("Porridge")
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
-    }
-
-    /// Vue semaine ou jour de l'onglet Repas, en français ou en allemand.
-    @MainActor
-    private func week(_ shown: Bool) {
-        let german = ProcessInfo.processInfo.environment["IPAD_LANG"] == "de"
-        app.showMeals(shown ? (german ? "Woche" : "Semaine") : (german ? "Tag" : "Jour"))
     }
 
     /// Onglet par son nom français ou allemand.

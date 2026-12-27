@@ -1,29 +1,23 @@
 package app.shreddish.ui.meals
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,19 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
-import app.shreddish.core.MealStatus
 import app.shreddish.core.NutritionTargets
 import app.shreddish.data.DayWithMeals
 import app.shreddish.data.FreeExtraEntity
@@ -56,9 +44,7 @@ import app.shreddish.data.PlanStore
 import app.shreddish.data.PlanWithDays
 import app.shreddish.data.key
 import app.shreddish.ui.CircleButton
-import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
-import app.shreddish.ui.IOSSegmented
 import app.shreddish.ui.LargeTitleLayout
 import app.shreddish.ui.LocalBottomInset
 import app.shreddish.ui.PillButton
@@ -87,18 +73,13 @@ import app.shreddish.ui.week.WeekNavigator
 import app.shreddish.ui.week.dayCost
 import java.time.LocalDate
 
-/** Vue de l'onglet Repas : un jour à suivre, ou la semaine d'un coup d'œil. */
-enum class MealsMode { DAY, WEEK }
-
-/** Vue et jour choisis dans l'onglet Repas, et avec ce jour la semaine affichée ; `null` : aujourd'hui. */
-class MealsState(mode: MealsMode = MealsMode.DAY, dayKey: Int? = null) {
-    var mode by mutableStateOf(mode)
+/** Jour choisi dans l'onglet Repas, et avec lui la semaine affichée ; `null` : aujourd'hui. */
+class MealsState(dayKey: Int? = null) {
     var dayKey by mutableStateOf(dayKey)
 
-    fun showToday() { mode = MealsMode.DAY; dayKey = null }
-    fun showDay(key: Int) { mode = MealsMode.DAY; dayKey = key }
+    fun showToday() { dayKey = null }
 
-    /** Semaine : aujourd'hui si elle le contient, sinon son jour le plus proche (dernier si passée, premier si à venir). La vue ne change pas. */
+    /** Semaine : aujourd'hui si elle le contient, sinon son jour le plus proche (dernier si passée, premier si à venir). */
     fun showWeek(plan: PlanWithDays, today: LocalDate) {
         dayKey = when {
             plan.contains(today) -> null
@@ -108,7 +89,7 @@ class MealsState(mode: MealsMode = MealsMode.DAY, dayKey: Int? = null) {
     }
 
     companion object {
-        val Saver = listSaver<MealsState, Any?>(save = { listOf(it.mode.name, it.dayKey) }, restore = { MealsState(MealsMode.valueOf(it[0] as String), it[1] as Int?) })
+        val Saver = listSaver<MealsState, Any?>(save = { listOf(it.dayKey) }, restore = { MealsState(it[0] as Int?) })
     }
 }
 
@@ -117,10 +98,10 @@ class MealsState(mode: MealsMode = MealsMode.DAY, dayKey: Int? = null) {
 fun rememberMealsState(today: LocalDate): MealsState = rememberSaveable(today, saver = MealsState.Saver) { MealsState() }
 
 /**
- * Onglet Repas (2026-12-27, FR-018f ; `MealsView` iOS) : anciens onglets Semaine et Journal réunis. Jour : repas à cocher,
- * eau, écarts, remplacement ; 7 jours en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule
- * avant. Semaine : ses jours d'un coup d'œil, chiffres et suite. Même barre de semaine dans les deux vues. `plans` : tous les plannings ; `targets` :
- * cibles d'un jour sans planning.
+ * Onglet Repas (2026-12-27, FR-018f ; `MealsView` iOS) : anciens onglets Semaine et Journal réunis. Barre de semaine, jours
+ * de cette semaine, puis le jour choisi : repas à cocher, eau, écarts, remplacement ; 7 jours en arrière au plus, aujourd'hui
+ * même sans planning (FR-018c, FR-018e), lecture seule avant. Chiffres de la semaine dessous. `plans` : tous les plannings ;
+ * `targets` : cibles d'un jour sans planning.
  */
 @Composable
 fun MealsScreen(
@@ -141,7 +122,6 @@ fun MealsScreen(
     val shown = selected?.let { PlanStore.weekOf(it.first.day.day, weeks) }
     val strip = shown?.let { PlanStore.stripDays(it, weeks, days) } ?: days
     val hasPlanAhead = active.any { !it.endDay.isBefore(today) }
-    val inWeek = state.mode == MealsMode.WEEK && days.isNotEmpty()
 
     // Semaine choisie : aujourd'hui si elle le montre (jour libre après la dernière semaine compris).
     fun select(plan: PlanWithDays) {
@@ -175,7 +155,7 @@ fun MealsScreen(
         stringResource(R.string.repas_12ab),
         actions = {
             // Bilan de la semaine affichée (semaine finie pour un jour passé).
-            val summary = if (inWeek) shown else selected?.second ?: shown
+            val summary = selected?.second ?: shown
             if (summary != null) CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { journal.summary(summary.plan.id) }
             Box {
                 CircleButton(Icons.Outlined.MoreHoriz, stringResource(R.string.options), Modifier.testTag("weekMenu")) { menu = true }
@@ -201,12 +181,8 @@ fun MealsScreen(
                 }
             }
         },
-        // Choix de la vue et sélecteur de semaine épinglés sous le titre.
+        // Sélecteur de semaine épinglé sous le titre.
         pinned = {
-            if (days.isNotEmpty()) IOSSegmented(
-                state.mode, MealsMode.entries, { stringResource(if (it == MealsMode.DAY) R.string.jour_240c else R.string.semaine_3370) },
-                Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 10.dp).testTag("mealsMode"),
-            ) { state.mode = it }
             if (days.isNotEmpty() && shown != null) WeekNavigator(weeks, shown, today, planNext, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) { id ->
                 weeks.firstOrNull { it.plan.id == id }?.let(::select)
             }
@@ -230,36 +206,23 @@ fun MealsScreen(
                 if (hydration != null) HydrationCard(today, today, hydration)
                 EmptyState(true, hasKey, busy, Modifier.fillMaxWidth().padding(vertical = 48.dp)) { actions.plan(today) }
             }
-            inWeek && shown != null -> {
-                Box(scroll.fillMaxSize().then(swipe)) {
-                    key(shown.plan.id) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                            PlanBanners(shown, warning, busy, actions, extras, tip)
-                            if (!hasPlanAhead) PlanPrompt(hasKey, busy) { actions.plan(today) }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                shown.days.forEachIndexed { i, day ->
-                                    WeekDayRow(day, today, Modifier.cascadeIn(i)) {
-                                        state.showDay(day.day.dayKey)
-                                    }
-                                }
-                            }
-                            WeekCard(shown, shown.plan.targets, actions) { actions.openPrep(shown.plan.id, null) }
-                            planNext?.let {
-                                PillButton(
-                                    stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = Icons.Outlined.EditCalendar,
-                                    subtitle = stringResource(R.string.des_le, Format.weekdayLong(shown.endDay.plusDays(1))), onClick = it,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             else -> Column(scroll.fillMaxSize().then(swipe).verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PlanBanners(selected?.second, warning, busy, actions, extras)
                 JournalDayStrip(strip.map { it.first }, selected?.first?.day?.dayKey, today) { state.dayKey = it }
                 if (!hasPlanAhead) PlanPrompt(hasKey, busy) { actions.plan(today) }
                 selected?.let { (day, plan) ->
                     key(day.day.dayKey) { DayPage(day, plan, today, targets, hydration, busy, actions, journal, extras, logs = days.any { it.first.day.dayKey == day.day.dayKey }) { toReplaceId = it } }
+                }
+                // Sous le jour : chiffres de la semaine, « Planifier la suite », astuce d'économie.
+                if (shown != null) {
+                    WeekCard(shown, shown.plan.targets, actions) { actions.openPrep(shown.plan.id, null) }
+                    planNext?.let {
+                        PillButton(
+                            stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = Icons.Outlined.EditCalendar,
+                            subtitle = stringResource(R.string.des_le, Format.weekdayLong(shown.endDay.plusDays(1))), onClick = it,
+                        )
+                    }
+                    if (shown.plan.isCurrent) tip()
                 }
             }
         }
@@ -315,45 +278,5 @@ private fun PlanPrompt(hasKey: Boolean, busy: Boolean, plan: () -> Unit) {
             )
         }
         if (hasKey) PillButton(stringResource(R.string.planifier_une_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
-    }
-}
-
-/** Un jour de la vue semaine : date, plats, kcal prévues, repas cochés. */
-@Composable
-private fun WeekDayRow(day: DayWithMeals, today: LocalDate, modifier: Modifier, open: () -> Unit) {
-    val date = day.day.day
-    val isToday = date == today
-    val logged = day.meals.count { it.status != MealStatus.PLANNED }
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.palette.card).clickable(onClick = open).padding(12.dp).testTag("weekDay-${day.day.offset}"),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        val spoken = Format.weekdayLong(date) + if (isToday) stringResource(R.string.aujourd_hui_f2c4) else ""
-        Column(
-            Modifier.width(44.dp).heightIn(min = 50.dp).background(if (isToday) Theme.palette.accent else Theme.palette.paper, RoundedCornerShape(14.dp))
-                .padding(vertical = 6.dp).semantics(mergeDescendants = true) { contentDescription = spoken },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val ink = if (isToday) Theme.palette.onAccent else Theme.palette.ink
-            FitText(Format.weekdayShort(date), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 2.dp), color = ink, minScale = 0.5f)
-            FitText("${date.dayOfMonth}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = FontWeight.Bold, minScale = 0.5f)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (meal in day.meals) {
-                val skipped = meal.status == MealStatus.SKIPPED
-                Text(
-                    meal.name, style = MaterialTheme.typography.bodySmall, color = if (skipped) Theme.palette.muted else Theme.palette.ink,
-                    textDecoration = if (skipped) TextDecoration.LineThrough else null,
-                )
-            }
-            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(Format.kcal(day.plannedTotals.kcal), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted)
-                if (logged > 0) Text(
-                    "· " + stringResource(R.string.sur_coches, logged, day.meals.size), style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold, color = Theme.palette.success,
-                )
-            }
-        }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.align(Alignment.CenterVertically), tint = Theme.palette.muted)
     }
 }

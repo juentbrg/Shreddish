@@ -58,8 +58,9 @@ extension OnboardingUITests {
         XCTAssertTrue(today.isSelected)
     }
 
-    /// Onglet Repas (FR-018f) : aujourd'hui se coche, le nom ouvre la recette ; demain aussi ; la vue semaine liste les jours et mène au jour touché.
-    func testMealsDayAndWeekViews() {
+    /// Onglet Repas (FR-018f) : aujourd'hui se coche, le nom ouvre la recette ; demain aussi ; chiffres de la
+    /// semaine dessous.
+    func testMealsTodayAndTomorrow() {
         let app = launch()
         onboard(app)
         app.tab("Repas").tap()
@@ -93,18 +94,15 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["addExtra"].exists)
         Self.saveScreenshot(app, name: "meals-tomorrow")
 
-        app.showMeals("Semaine")
         XCTAssertEqual(app.staticTexts["weekStatus"].label, "Semaine en cours")
-        XCTAssertTrue(app.buttons["weekDay-0"].label.contains("aujourd'hui"), app.buttons["weekDay-0"].label)
-        Self.saveScreenshot(app, name: "meals-week")
-        let third = app.buttons["weekDay-2"]
-        reveal(third, in: app)
-        third.tap()
-        XCTAssertTrue(app.buttons["journal-day-2"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["journal-day-2"].isSelected)
+        // Chiffres de la semaine et suite à planifier, sous le jour.
+        let next = app.buttons["planNextWeek"]
+        reveal(next, in: app)
+        XCTAssertTrue(app.staticTexts["La semaine"].exists)
+        Self.saveScreenshot(app, name: "meals-footer")
     }
 
-    /// Captures en allemand, très grande police (rien de coupé dans la vue jour et la vue semaine).
+    /// Captures en allemand, très grande police (rien de coupé du jour aux chiffres de la semaine).
     func testMealsInGermanAtLargeText() {
         let app = launch(["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
                           "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
@@ -134,12 +132,7 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "meals-de-large")
         app.swipeUp()
         Self.saveScreenshot(app, name: "meals-de-large-2")
-        // Grande police : sélecteur en menu.
-        app.swipeDown()
-        app.buttons.matching(NSPredicate(format: "identifier == 'mealsMode' OR label == 'Tag'")).firstMatch.tap()
-        app.buttons["Woche"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 5))
-        reveal(app.buttons["weekDay-0"], in: app)
-        Self.saveScreenshot(app, name: "meals-de-large-week")
+        reveal(app.buttons["planNextWeek"], in: app)
+        Self.saveScreenshot(app, name: "meals-de-large-footer")
     }
 }

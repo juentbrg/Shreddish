@@ -133,8 +133,6 @@ final class DesignTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 1.5)
 
-        app.showMeals("Semaine")
-        shot("29b-week-overview")
         tapIfExists("weekMenu")
         tapIfExists("shareWeek", timeout: 2)
         shot("30-share-week", wait: 1.5)
@@ -144,7 +142,6 @@ final class DesignTourUITests: XCTestCase {
         shot("31-history", wait: 1.2)
         if app.navigationBars.buttons.firstMatch.exists { app.back() }
 
-        app.showMeals("Jour")
         tapIfExists("addExtra")
         shot("32-quick-add", wait: 1.5)
         if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }

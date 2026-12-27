@@ -317,7 +317,6 @@ extension SettingsView {
         model.warningMessage = nil
         model.undoableReplacement = nil
         model.selectedTab = .meals
-        model.mealsMode = .day
         // Serveur (spec 032 S-10) : accès par code oublié, transaction à renvoyer, identifiant d'achat renouvelé ;
         // installation supprimée au mieux (jamais bloquant hors réseau), jeton effacé du trousseau. Abonnement en
         // cours renvoyé ensuite : nouvelle installation abonnée, pas de refus à la prochaine action IA.

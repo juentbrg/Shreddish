@@ -26571,34 +26571,6 @@
         }
       }
     },
-    "Semaine": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Woche"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Week"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semana"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settimana"
-          }
-        }
-      }
-    },
     "Semaine en cours": {
       "localizations": {
         "de": {
@@ -40228,34 +40200,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Già %@ kg quel giorno: sostituito al salvataggio."
-          }
-        }
-      }
-    },
-    "Jour": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tag"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Día"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giorno"
           }
         }
       }

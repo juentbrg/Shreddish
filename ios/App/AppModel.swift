@@ -92,8 +92,6 @@ final class AppModel {
     let isUITest: Bool
 
     var selectedTab: Tab = .meals
-    /// Vue de l'onglet Repas : jour ou semaine.
-    var mealsMode: MealsMode = .day
     /// Action IA demandée sans consentement : écran d'accord affiché (spec 017).
     var needsAIConsent = false
     /// Écran à ouvrir (toucher d'un rappel), consommé par l'onglet concerné.
