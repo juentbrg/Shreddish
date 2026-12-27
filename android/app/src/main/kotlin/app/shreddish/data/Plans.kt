@@ -475,13 +475,15 @@ class PlanStore(private val database: ShreddishDatabase) {
 
         /**
          * Jours du journal (`JournalWindow`, `journalDays` iOS) avec leur planning : planning du jour (`focusPlan` des
-         * plannings actifs) et 7 derniers jours de tous les plannings, historique compris.
+         * plannings actifs), jours à venir des autres plannings actifs (2026-12-27, FR-018f) et 7 derniers jours de tous les
+         * plannings, historique compris.
          */
         fun journalDays(plans: List<PlanWithDays>, today: LocalDate): List<Pair<DayWithMeals, PlanWithDays>> {
             val focus = focusPlan(plans.filter { it.plan.isCurrent }, today)
             val days = plans.flatMap { plan -> plan.days.map { it to plan } }
+            val ahead = plans.filter { it.plan.isCurrent }.flatMap { it.days }.map { it.day.day }.filter { it.isAfter(today) }
             return app.shreddish.core.JournalWindow.days(
-                days, focus?.days?.map { it.day.day }?.toSet() ?: emptySet(), today,
+                days, focus?.days.orEmpty().map { it.day.day }.toSet() + ahead, today,
                 { it.first.day.day }, { it.second.plan.isCurrent }, { it.second.plan.createdAtMillis },
             )
         }

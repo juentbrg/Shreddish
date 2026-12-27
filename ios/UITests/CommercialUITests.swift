@@ -18,10 +18,10 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["member-Léa"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '2 portions'")).firstMatch.exists)
 
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'pour le foyer'")).firstMatch.exists)
     }
 
@@ -56,11 +56,11 @@ extension OnboardingUITests {
     func testQuickAddFromCiqual() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        app.tab("Journal").tap()
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        app.tab("Repas").tap()
         let add = app.buttons["addExtra"]
         reveal(add, in: app)
         add.tap()
@@ -101,15 +101,15 @@ extension OnboardingUITests {
     func testAIConsentBeforeFirstGeneration() {
         let app = launch(["-uitest-no-consent"])
         onboard(app, consent: false)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.navigationBars["Tes données et l'IA"].waitForExistence(timeout: 5))
         let accept = app.buttons["acceptAIConsent"]
         reveal(accept, in: app)
-        XCTAssertFalse(app.buttons["day-0"].exists)
+        XCTAssertFalse(app.buttons["journal-day-0"].exists)
         accept.tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
     }
 
     /// Spec 017 : accord donné à la fin du premier lancement → première génération sans interruption.
@@ -117,10 +117,10 @@ extension OnboardingUITests {
         let app = launch(["-uitest-no-consent"])
         onboard(app, consent: true)
         XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Tes données et l'IA"].exists)
     }
 
@@ -128,10 +128,11 @@ extension OnboardingUITests {
     func testShareWeekCard() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        app.showMeals("Semaine")
         app.buttons["weekMenu"].tap()
         app.buttons["shareWeek"].tap()
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
@@ -167,18 +168,18 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "settings")
         app.back()
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        app.tab("Journal").tap()
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        app.tab("Repas").tap()
         app.buttons["weeklySummary"].tap()
         // Semaine qui commence : aucun jour terminé, état vide à la place de l'anneau d'adhérence.
         XCTAssertTrue(app.descendants(matching: .any)["weeklySummaryEmpty"].waitForExistence(timeout: 3)
             || app.descendants(matching: .any)["adherence"].exists)
         Self.saveScreenshot(app, name: "weekly-summary")
         app.back()
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["weekMenu"].tap()
         app.buttons["Historique"].tap()
         Self.saveScreenshot(app, name: "history")
@@ -221,10 +222,10 @@ extension OnboardingUITests {
         if toggle.value as? String != "1" { toggle.switches.firstMatch.tap() }
         app.back()
         app.back()
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         let banner = app.buttons["prepSessionBanner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
         Self.saveScreenshot(app, name: "batch-day")
@@ -264,14 +265,14 @@ extension OnboardingUITests {
     func testRiceLeftoversAndBreadFreezeTip() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        let day = app.buttons["day-0"]
+        let day = app.buttons["journal-day-0"]
         XCTAssertTrue(day.waitForExistence(timeout: 10))
         day.tap()
         // Petit-déjeuner et déjeuner du jour 0 au riz : le premier cuit pour les deux (FR-3307).
-        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        let meal = app.meal("Porridge")
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
         let note = element(app, "riceLeftover", containing: "Restes prévus")
@@ -293,10 +294,10 @@ extension OnboardingUITests {
     func testActualReceipt() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         let open = app.buttons["openReceipt"]
         reveal(open, in: app)
@@ -320,10 +321,10 @@ extension OnboardingUITests {
     func testSwissPrices() {
         let app = launch(["-AppleLocale", "fr_CH"])
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         let cost = app.descendants(matching: .any)["weekCost"]
         XCTAssertTrue(cost.waitForExistence(timeout: 5))
@@ -340,10 +341,10 @@ extension OnboardingUITests {
     func testSmartBuyOffer() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         let accept = app.buttons["acceptSmartBuy"]
         XCTAssertTrue(accept.waitForExistence(timeout: 5))
@@ -391,10 +392,10 @@ extension OnboardingUITests {
     func testMemberAllergyAndJournal() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
 
         app.tab("Profil").tap()
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
@@ -421,7 +422,7 @@ extension OnboardingUITests {
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mangé, 0 kcal'")).firstMatch.exists)
         Self.saveScreenshot(app, name: "member-journal")
 
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         let warning = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allergène possible'")).firstMatch
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         Self.saveScreenshot(app, name: "allergy-badge")
@@ -431,10 +432,10 @@ extension OnboardingUITests {
     func testBanFoodFromShoppingList() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shopping-'")).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
@@ -449,7 +450,7 @@ extension OnboardingUITests {
         // L'article vient du planning : l'alerte propose de remplacer les repas concernés.
         XCTAssertTrue(alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remplacer'")).firstMatch.exists)
         alert.buttons["Plus tard"].tap()
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         let replace = app.buttons["replaceBannedMeals"]
         XCTAssertTrue(replace.waitForExistence(timeout: 5))
         XCTAssertTrue(replace.label.hasPrefix("Remplacer"))
@@ -459,10 +460,10 @@ extension OnboardingUITests {
     func testShareShoppingList() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         let share = app.buttons["shareShoppingList"]
         XCTAssertTrue(share.waitForExistence(timeout: 5))
@@ -475,10 +476,10 @@ extension OnboardingUITests {
     func testRegenerateDayWithLeftovers() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         let regenerate = app.buttons["regenerateDay"]
         reveal(regenerate, in: app)
         regenerate.tap()
@@ -501,7 +502,7 @@ extension OnboardingUITests {
     func testPlanSheetOffersTheStock() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         let link = app.buttons["planManageStock"]
         XCTAssertTrue(link.waitForExistence(timeout: 5))
@@ -517,11 +518,11 @@ extension OnboardingUITests {
         continueAfterFailure = true
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        for tab in ["Semaine", "Journal", "Courses", "Recettes", "Profil"] {
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        for tab in ["Repas", "Courses", "Recettes", "Profil"] {
             app.tab(tab).tap()
             let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
             let audits: XCUIAccessibilityAuditType = [
@@ -553,14 +554,14 @@ extension OnboardingUITests {
 
     /// Spec 017, FR-1712 : interface traduite (anglais, allemand).
     func testTranslatedInterface() {
-        for (language, week, groceries) in [("en", "Week", "Groceries"), ("de", "Woche", "Einkauf")] {
+        for (language, week, groceries) in [("en", "Meals", "Groceries"), ("de", "Mahlzeiten", "Einkauf")] {
             let app = launch(["-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "de_DE"])
             onboard(app)
             XCTAssertTrue(app.tab(week).waitForExistence(timeout: 5))
             app.tab(week).tap()
             app.buttons["generateWeek"].tap()
             app.buttons["startGeneration"].tap()
-            XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
             Self.saveScreenshot(app, name: "\(language)-week")
             app.tab(groceries).tap()
             Self.saveScreenshot(app, name: "\(language)-groceries")
@@ -577,10 +578,10 @@ extension OnboardingUITests {
     func testPlanCustomRangeKeepsToday() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.buttons["weekMenu"].tap()
         app.buttons["newWeek"].tap()
         let tomorrow = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Demain'")).firstMatch
@@ -600,23 +601,23 @@ extension OnboardingUITests {
         let status = app.staticTexts["weekStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
         XCTAssertEqual(status.label, "Semaine à venir")
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 10))
         // Planning en cours réduit à aujourd'hui.
         app.buttons["previousWeek"].tap()
         XCTAssertTrue(app.staticTexts["Semaine en cours"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["day-1"].exists)
+        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["weekDay-1"].exists)
     }
 
     /// « Signaler ce repas » : motif obligatoire, envoi confirmé (spec 032).
     func testReportMeal() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
-        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let meal = app.meal("Porridge")
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
         let report = app.buttons["reportMeal"]
@@ -640,12 +641,12 @@ extension OnboardingUITests {
     func testReplaceMealAsksThenUndo() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
-        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        let original = app.meal("Porridge")
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         let originalLabel = original.label
         original.tap()
@@ -691,12 +692,12 @@ extension OnboardingUITests {
     func testReplaceMealWithSavedRecipeThenUndo() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
-        let original = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        let original = app.meal("Porridge")
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         let originalLabel = original.label
         original.tap()
@@ -747,7 +748,7 @@ extension OnboardingUITests {
     /// Budget par portion (2026-12-15) : foyer de 2 portions, budget et plafond du foyer dans la carte des courses,
     /// courses au-dessus du budget mais sous le plafond en information neutre, effaçable. Français puis allemand.
     func testHouseholdBudgetPerPortionAndNeutralNotice() {
-        for (language, week, groceries) in [("fr", "Semaine", "Courses"), ("de", "Woche", "Einkauf")] {
+        for (language, week, groceries) in [("fr", "Repas", "Courses"), ("de", "Mahlzeiten", "Einkauf")] {
             let app = launch(language == "fr" ? [] : ["-AppleLanguages", "(\(language))", "-AppleLocale", "de_DE"])
             onboard(app)
             XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
@@ -764,7 +765,7 @@ extension OnboardingUITests {
             app.tab(week).tap()
             app.buttons["generateWeek"].tap()
             app.buttons["startGeneration"].tap()
-            XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
             // Courses du foyer : budget choisi pour tomber entre le budget et le plafond (+10 %).
             app.tab(groceries).tap()
             let costLabel = app.staticTexts["weekCost"]

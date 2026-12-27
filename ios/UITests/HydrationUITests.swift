@@ -5,7 +5,7 @@ extension OnboardingUITests {
     func testHydrationAddGlass() {
         let app = launch()
         onboard(app)
-        app.tab("Journal").tap()
+        app.tab("Repas").tap()
         XCTAssertFalse(app.otherElements["hydrationCard"].exists)
         XCTAssertFalse(app.buttons["hydrationAddGlass"].exists)
 
@@ -24,7 +24,7 @@ extension OnboardingUITests {
         app.back()
         app.back()
 
-        app.tab("Journal").tap()
+        app.tab("Repas").tap()
         let add = app.buttons["hydrationAddGlass"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         let progress = app.descendants(matching: .any)["hydrationProgress"]

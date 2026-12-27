@@ -74,11 +74,8 @@ struct RootView: View {
     private var tabs: some View {
         @Bindable var model = model
         return TabView(selection: $model.selectedTab) {
-            Tab("Semaine", systemImage: "calendar", value: AppModel.Tab.week) {
-                WeekView()
-            }
-            Tab("Journal", systemImage: "checklist", value: AppModel.Tab.journal) {
-                JournalView()
+            Tab("Repas", systemImage: "fork.knife", value: AppModel.Tab.meals) {
+                MealsView()
             }
             Tab("Courses", systemImage: "cart", value: AppModel.Tab.shopping) {
                 ShoppingListView()

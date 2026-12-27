@@ -3,6 +3,7 @@ package app.shreddish.ui.journal
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import app.shreddish.ui.cascadeIn
+import app.shreddish.ui.zoom
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.rememberHapticView
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -75,7 +77,7 @@ import app.shreddish.ui.week.mealTypeLabel
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-/** Actions du journal. */
+/** Suivi d'un jour : repas cochés, écarts. */
 class JournalActions(
     val setStatus: (Long, MealStatus, Double?) -> Unit,
     val addExtra: (Long) -> Unit,
@@ -87,57 +89,11 @@ class JournalActions(
 )
 
 /**
- * Journal alimentaire (portage de `JournalView`) : repas mangés ou sautés, extras, réel face à la cible (US4). Jours du
- * planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c) ; aujourd'hui aussi sans planning,
- * pour l'eau et les écarts (2026-12-23, FR-018e). `plans` : tous les plannings ; `targets` : cibles d'un jour sans planning.
- */
-@Composable
-fun JournalScreen(
-    plans: List<PlanWithDays>, today: LocalDate, actions: JournalActions, hydration: HydrationUi? = null,
-    freeExtras: List<app.shreddish.data.FreeExtraEntity> = emptyList(), targets: app.shreddish.core.NutritionTargets? = null,
-) {
-    val days = remember(plans, freeExtras, today) { PlanStore.journalDays(plans, freeExtras, today) }
-    val focus = PlanStore.focusPlan(plans.filter { it.plan.isCurrent }, today)
-    var selectedKey by rememberSaveable(today) { mutableStateOf<Int?>(null) }
-    // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
-    val default = days.firstOrNull { !it.first.day.day.isBefore(today) }?.first?.day?.dayKey ?: days.lastOrNull()?.first?.day?.dayKey
-    val key = selectedKey?.takeIf { k -> days.any { it.first.day.dayKey == k } } ?: default
-    val selected = days.firstOrNull { it.first.day.dayKey == key }
-    // Bilan de la semaine du jour choisi (semaine finie pour un jour passé).
-    val summaryPlan = selected?.second ?: focus
-    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.journal), actions = {
-        if (summaryPlan != null) app.shreddish.ui.CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { actions.summary(summaryPlan.plan.id) }
-    }) { scroll ->
-        Column(scroll.fillMaxSize()) {
-        if (days.isEmpty()) {
-            // Sans planning : l'eau se suit quand même (spec 034), carte et message dans une page qui défile.
-            if (hydration != null) {
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
-                ) {
-                    HydrationCard(today, today, hydration)
-                    NoPlan(Modifier.fillMaxWidth().padding(vertical = 32.dp))
-                }
-                return@Column
-            }
-            NoPlan(Modifier.fillMaxSize().padding(32.dp))
-            return@Column
-        }
-        Column(Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            JournalDayStrip(days.map { it.first }, key, today) { selectedKey = it }
-            selected?.let { (day, plan) -> JournalDay(day, if (plan != null) plan.plan.targets else targets, today, actions, hydration) }
-        }
-    }
-    }
-}
-
-/**
  * Sélecteur des jours du journal (`JournalDayStrip` iOS) : 7 cases visibles, défilement vers les jours passés au-delà ;
  * étiquettes relatives à aujourd'hui (`journal-day-0`, `journal-day--1`…).
  */
 @Composable
-private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
+internal fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints {
         val spacing = 6.dp
         val width = (maxWidth - spacing * 6) / 7
@@ -158,13 +114,16 @@ private fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: Loc
     }
 }
 
+/**
+ * Repas d'aujourd'hui ou d'un jour passé, à cocher (`TrackedMeals` iOS, US4) ; le nom ouvre la recette. `replace` : null un
+ * jour passé.
+ */
 @Composable
-private fun JournalDay(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, today: LocalDate, actions: JournalActions, hydration: HydrationUi?) {
-    val isToday = day.day.day == today
+internal fun TrackedMeals(
+    day: DayWithMeals, today: LocalDate, allergies: List<String>, actions: JournalActions, open: (Long) -> Unit, replace: ((Long) -> Unit)?,
+) {
     val meals = day.meals
-    val next = if (isToday) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
-    Box(Modifier.cascadeIn(0)) { JournalHero(day, targets, isToday) }
-    if (hydration != null) Box(Modifier.cascadeIn(0)) { HydrationCard(day.day.day, today, hydration) }
+    val next = if (day.day.day == today) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
     if (meals.isNotEmpty()) Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
@@ -178,23 +137,18 @@ private fun JournalDay(day: DayWithMeals, targets: app.shreddish.core.NutritionT
         }
         meals.forEachIndexed { index, meal ->
             Box(Modifier.cascadeIn(index + 1)) {
-                if (meal.id == next?.id) NextMealCard(meal) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
-                else MealStatusRow(meal, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
+                if (meal.id == next?.id) NextMealCard(meal, allergies, { open(meal.id) }, replace?.let { run -> { run(meal.id) } }) { status, fraction -> celebrate = meal.id; set(meal, status, fraction) }
+                else MealStatusRow(meal, allergies, { open(meal.id) }, replace?.let { run -> { run(meal.id) } }, replay = celebrate == meal.id) { status, fraction -> set(meal, status, fraction) }
             }
         }
     }
     PastDayActions(day, today, actions)
-    Box(Modifier.cascadeIn(meals.size + 1)) { Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra) }
 }
 
+/** Écarts d'un jour (`ExtrasCard` iOS). */
 @Composable
-private fun NoPlan(modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(Icons.Outlined.Checklist, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
-        Text(stringResource(R.string.pas_de_planning), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
-        Text(stringResource(R.string.planifie_ta_semaine_pour_suivre_tes_repas), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted, textAlign = TextAlign.Center)
-    }
-}
+internal fun DayExtrasCard(day: DayWithMeals, actions: JournalActions) =
+    Extras(day.extras, add = { actions.addExtra(day.day.id) }, delete = actions.deleteExtra)
 
 /** Jour passé (écart, cheat meal) : repas encore prévus sautés d'un coup, annulable (2026-12-20, FR-018d). */
 @Composable
@@ -227,7 +181,7 @@ private fun PastDayActions(day: DayWithMeals, today: LocalDate, actions: Journal
 
 /** Carte du haut : mangé face à la cible, macros qui se remplissent (`JournalHeroCard`). */
 @Composable
-private fun JournalHero(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, isToday: Boolean) {
+internal fun JournalHero(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, isToday: Boolean, cost: String) {
     val actual = day.actualTotals
     val target = (targets?.targetKcal ?: 0).toDouble()
     Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -253,6 +207,39 @@ private fun JournalHero(day: DayWithMeals, targets: app.shreddish.core.Nutrition
             Tile(stringResource(R.string.glucides_5e60), actual.carbsG, targets?.carbsG, Theme.palette.carbsSoft, Theme.palette.carbsInk, Theme.palette.carbsBar)
             Tile(stringResource(R.string.lipides_ad09), actual.fatG, targets?.fatG, Theme.palette.fatSoft, Theme.palette.fatInk, Theme.palette.fatBar)
         }
+        if (day.meals.isNotEmpty()) Planned(day, targets, cost)
+    }
+}
+
+/** Prévu ce jour, et ses écarts à la cible s'il y en a (FR-011, FR-018b). */
+@Composable
+private fun Planned(day: DayWithMeals, targets: app.shreddish.core.NutritionTargets?, cost: String) {
+    val totals = day.plannedTotals
+    val deviation = app.shreddish.core.Totals.deviation(totals, (targets?.targetKcal ?: 0).toDouble())
+    val carbs = targets?.takeIf { it.carbsG > 0 }?.let { totals.carbsG / it.carbsG - 1 } ?: 0.0
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.prevu_ce_jour), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Theme.palette.muted)
+            Text("${Format.kcal(totals.kcal)} · $cost", Modifier.weight(1f).testTag("plannedKcal"), style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold, color = Theme.palette.ink, textAlign = TextAlign.End)
+        }
+        if (targets != null && app.shreddish.core.Totals.isOffTarget(deviation)) Badge(stringResource(R.string.hors_cible, Format.percent(deviation, signed = true)))
+        // Spec 004 : glucides nettement au-dessus de la cible.
+        if (carbs > 0.15) Badge(stringResource(R.string.glucides_5049, Format.percent(carbs, signed = true)))
+    }
+}
+
+@Composable
+private fun Badge(text: String) = Text(
+    text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.tomatoInk,
+    modifier = Modifier.background(Theme.palette.tomatoSoft, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+)
+
+/** Allergène possible (allergie ajoutée après la génération, plat modifié). */
+@Composable
+private fun AllergyMark(meal: MealEntity, allergies: List<String>) {
+    if (app.shreddish.core.AllergyGuard.conflict(meal.dto, allergies) != null) {
+        Icon(Icons.Outlined.WarningAmber, stringResource(R.string.allergene_possible_c087), tint = Theme.palette.tomato)
     }
 }
 
@@ -278,19 +265,24 @@ fun androidx.compose.foundation.layout.RowScope.Tile(title: String, value: Doubl
 }
 
 /** Prochain repas du jour : mis en avant, trois actions directes (`NextMealCard`). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NextMealCard(meal: MealEntity, select: (MealStatus, Double?) -> Unit) {
+private fun NextMealCard(meal: MealEntity, allergies: List<String>, open: () -> Unit, replace: (() -> Unit)?, select: (MealStatus, Double?) -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).border(2.dp, Theme.palette.accent, RoundedCornerShape(22.dp)).padding(12.dp).testTag("nextMeal"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().zoom("meal-${meal.id}").combinedClickable(onClick = open, onLongClick = replace).testTag("openMeal"),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
             MealTile(meal.type, 46)
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.a_venir_f584, listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · ")), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
                 Text(meal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
                 Text(stringResource(R.string.p_g_l_7a15, Format.kcal(meal.kcal), Format.grams(meal.proteinG), Format.grams(meal.carbsG), Format.grams(meal.fatG)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
+            AllergyMark(meal, allergies)
         }
         // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen », comme iOS).
         if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.15f) {
@@ -330,13 +322,13 @@ fun fractionText(value: Double) = stringResource(
 /** Ligne d'un repas : rond à cocher, appui long pour une part ou « sauté » (`MealStatusRow`). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (MealStatus, Double?) -> Unit) {
+private fun MealStatusRow(meal: MealEntity, allergies: List<String>, open: () -> Unit, replace: (() -> Unit)?, replay: Boolean = false, select: (MealStatus, Double?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val toggleLabel = stringResource(if (meal.status == MealStatus.PLANNED) R.string.mange_3dab else R.string.remettre_a_prevu_2ac5, meal.name)
     Box {
         Row(
-            Modifier.fillMaxWidth().background(if (meal.status == MealStatus.PLANNED) Theme.palette.card else Theme.palette.card.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
-                .combinedClickable(onClick = {}, onLongClick = { menu = true }).padding(vertical = 4.dp).padding(start = 2.dp, end = 12.dp).testTag("mealRow-${meal.name}"),
+            Modifier.fillMaxWidth().zoom("meal-${meal.id}").background(if (meal.status == MealStatus.PLANNED) Theme.palette.card else Theme.palette.card.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .combinedClickable(onClick = open, onLongClick = { menu = true }).padding(vertical = 4.dp).padding(start = 2.dp, end = 12.dp).testTag("mealRow-${meal.name}"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
@@ -366,6 +358,7 @@ private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (Me
                 val kcal = Format.kcal(if (meal.eatenFraction != null) meal.eatenMacros.kcal else meal.kcal)
                 Text((listOfNotNull(meal.time, mealTypeLabel(meal.type)) + kcal).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
+            AllergyMark(meal, allergies)
             when (meal.status) {
                 MealStatus.EATEN -> Text(meal.eatenFraction?.let { fractionText(it) } ?: stringResource(R.string.mange_8e1d), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.success)
                 MealStatus.SKIPPED -> Text(stringResource(R.string.saute), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
@@ -376,6 +369,7 @@ private fun MealStatusRow(meal: MealEntity, replay: Boolean = false, select: (Me
             for (fraction in listOf(1.0, 0.75, 0.5, 0.25)) DropdownMenuItem(text = { Text(fractionText(fraction)) }, onClick = { menu = false; select(MealStatus.EATEN, fraction) })
             DropdownMenuItem(text = { Text(stringResource(R.string.saute)) }, onClick = { menu = false; select(MealStatus.SKIPPED, null) })
             if (meal.status != MealStatus.PLANNED) DropdownMenuItem(text = { Text(stringResource(R.string.remettre_a_prevu_3d78)) }, onClick = { menu = false; select(MealStatus.PLANNED, null) })
+            if (replace != null) DropdownMenuItem(text = { Text(stringResource(R.string.remplacer_ce_repas)) }, onClick = { menu = false; replace() }, modifier = Modifier.testTag("replaceMealRow"))
         }
     }
 }

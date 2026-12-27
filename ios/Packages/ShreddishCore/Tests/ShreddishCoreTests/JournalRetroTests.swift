@@ -36,6 +36,18 @@ struct JournalRetroTests {
         #expect(later.allSatisfy { $0.plan?.id == second.id })
     }
 
+    /// Semaine suivante déjà planifiée (FR-018f) : ses jours suivent ceux de la semaine en cours.
+    @Test func nextWeekFollowsTheCurrentOne() throws {
+        let (container, context, first, second) = try twoWeeks()
+        _ = container
+        // Archivé par `twoWeeks` (deuxième semaine créée le 18) : ici, les deux semaines sont en cours.
+        first.isCurrent = true
+        let plans = try context.fetch(FetchDescriptor<WeeklyPlan>())
+        let days = PlanStore.journalDays(plans, today: first.startDay.adding(days: 1))
+        #expect(days.map { $0.plan?.id } == Array(repeating: first.id, count: 7) + Array(repeating: second.id, count: 7))
+        #expect(days.last?.day == second.endDay)
+    }
+
     /// Semaine finie (FR-018e) : aujourd'hui libre, écart noté, gardé le lendemain, exporté, repris par un planning.
     @Test func dayWithoutPlanTakesExtrasThenJoinsANewPlan() throws {
         let (container, context, _, second) = try twoWeeks()

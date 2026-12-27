@@ -45,13 +45,13 @@ final class DesignTourUITests: XCTestCase {
         scrollDown(2)
         shot("04-targets-bottom")
 
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         shot("05-week-empty")
         app.buttons["generateWeek"].tap()
         shot("06-new-week")
         app.buttons["startGeneration"].tap()
         shot("07-generation", wait: 1.2)
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 15))
         shot("08-week-day", wait: 1.5)
         scrollDown(2)
         shot("09-week-middle")
@@ -73,7 +73,7 @@ final class DesignTourUITests: XCTestCase {
         shot("14-regenerate-day")
         if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
 
-        app.tab("Journal").tap()
+        app.tab("Repas").tap()
         shot("15-journal", wait: 1.2)
         scrollDown(2)
         shot("16-journal-bottom")
@@ -127,12 +127,14 @@ final class DesignTourUITests: XCTestCase {
         app.buttons["profileNext"].tap()
         for _ in 0..<6 where !app.buttons["computeTargets"].isHittable { app.swipeUp() }
         app.buttons["computeTargets"].tap()
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 1.5)
 
+        app.showMeals("Semaine")
+        shot("29b-week-overview")
         tapIfExists("weekMenu")
         tapIfExists("shareWeek", timeout: 2)
         shot("30-share-week", wait: 1.5)
@@ -142,7 +144,7 @@ final class DesignTourUITests: XCTestCase {
         shot("31-history", wait: 1.2)
         if app.navigationBars.buttons.firstMatch.exists { app.back() }
 
-        app.tab("Journal").tap()
+        app.showMeals("Jour")
         tapIfExists("addExtra")
         shot("32-quick-add", wait: 1.5)
         if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }

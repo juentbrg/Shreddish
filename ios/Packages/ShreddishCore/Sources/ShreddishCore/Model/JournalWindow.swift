@@ -48,13 +48,14 @@ public enum JournalWindow {
 }
 
 extension PlanStore {
-    /// Jours du journal (`JournalWindow`) : planning du jour (`focusPlan` des plannings actifs) et 7 derniers jours de
-    /// tous les plannings, historique compris.
+    /// Jours de l'onglet Repas (`JournalWindow`) : planning du jour (`focusPlan` des plannings actifs), jours à venir des
+    /// autres plannings actifs (2026-12-27, FR-018f) et 7 derniers jours de tous les plannings, historique compris.
     public static func journalDays(_ plans: [WeeklyPlan], today: LocalDay) -> [DayPlan] {
         let focus = focusPlan(plans.filter(\.isCurrent), today: today)
+        let ahead = plans.filter(\.isCurrent).flatMap(\.days).filter { $0.day > today }
         let days = plans.flatMap { plan in plan.days.map { (day: $0, plan: plan) } }
         return JournalWindow.days(
-            days, focusDays: Set(focus?.days.map(\.dayKey) ?? []), today: today,
+            days, focusDays: Set(((focus?.days ?? []) + ahead).map(\.dayKey)), today: today,
             day: \.day.day, isCurrent: \.plan.isCurrent, createdAt: \.plan.createdAt
         ).map(\.day)
     }

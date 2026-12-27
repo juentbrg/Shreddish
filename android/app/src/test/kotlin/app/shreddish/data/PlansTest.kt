@@ -53,6 +53,17 @@ class PlansTest {
         assertEquals(setOf("b"), PlanStore.journalDays(listOf(next, previous), today.plusDays(14)).map { it.second.plan.id }.toSet())
     }
 
+    /** Semaine suivante déjà planifiée (FR-018f) : ses jours suivent ceux de la semaine en cours. */
+    @Test
+    fun nextWeekFollowsTheCurrentOne() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = week("a", today.minusDays(1), 7, current = true, created = 1)
+        val next = week("b", today.plusDays(6), 7, current = true, created = 2)
+        val days = PlanStore.journalDays(listOf(next, now), today)
+        assertEquals(List(7) { "a" } + List(7) { "b" }, days.map { it.second.plan.id })
+        assertEquals(today.plusDays(12), days.last().first.day.day)
+    }
+
     /** Semaine finie (FR-018e) : aujourd'hui ajouté, sans planning ni repas, avec ses écarts. */
     @Test
     fun journalAddsTodayOnceTheWeekIsOver() {

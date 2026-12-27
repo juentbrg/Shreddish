@@ -231,6 +231,14 @@ propose de recalculer les cibles avec le nouveau poids.
   7 jours. Semaine créée dès ce jour : écarts repris. Jamais de planning : journal vide inchangé. Compté dans l'export
   de données et, sur iPhone, Apple Santé et la montre. iOS : `DayPlan` sans planning (schéma inchangé) ; Android : table
   `free_extra` (base version 4). Règle partagée : `freeCases` de `shared/fixtures/journal_days.json`.
+- **FR-018f** (2026-12-27) : Onglets Semaine et Journal réunis en un onglet « Repas » (4 onglets), choix « Jour » ou
+  « Semaine » en haut d'écran, ouvert sur aujourd'hui. Jour : 7 derniers jours, jours du planning en cours, puis ceux des
+  plannings suivants. Jusqu'à aujourd'hui : mangé face à la cible, prévu, eau, repas à cocher (nom : recette), écarts. Jour à
+  venir : prévu et écarts, sans coche. Remplacer et régénérer : aujourd'hui et après. Semaine : plannings actifs et passés,
+  un jour par ligne (jour touché : vue jour, ou lecture seule au-delà de 7 jours), chiffres, « Planifier la suite », partage
+  et suppression. Alertes (budget, allergène, aliments bannis) dans les deux vues. Planning terminé : invitation à planifier
+  au-dessus du jour libre. Nouveau planning sans repas aujourd'hui : montré en vue Semaine. Rappels du bilan et de l'eau :
+  aujourd'hui.
 
 **IA et clé API**
 

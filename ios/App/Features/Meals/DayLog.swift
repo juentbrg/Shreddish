@@ -3,89 +3,6 @@ import SwiftData
 import StoreKit
 import SwiftUI
 
-/// Journal alimentaire : repas mangés / sautés, extras, réel face à la cible (US4 ; design « Écrans clairs »).
-/// Jours du planning du jour et 7 derniers jours, d'un planning à l'autre (2026-12-20, FR-018c) ; aujourd'hui aussi
-/// sans planning, pour l'eau et les écarts (2026-12-23, FR-018e).
-struct JournalView: View {
-    @Environment(AppModel.self) private var model
-    /// Tous les plannings, historique compris : jours passés d'une semaine finie encore à cocher.
-    @Query(sort: \WeeklyPlan.createdAt, order: .reverse) var plans: [WeeklyPlan]
-    @Query(filter: #Predicate<DayPlan> { $0.plan == nil }) private var looseDays: [DayPlan]
-    @Environment(\.modelContext) private var context
-    @State private var selectedKey: Int?
-
-    var body: some View {
-        let today = model.today
-        let days = PlanStore.journalDays(plans, free: looseDays.filter(\.meals.isEmpty), today: today)
-        // Jour par défaut : aujourd'hui, sinon le premier jour de la semaine à venir (spec 006), sinon le dernier jour passé.
-        let focus = PlanStore.focusPlan(plans.filter(\.isCurrent), today: today)
-        let defaultKey = days.first { $0.day >= today }?.dayKey ?? days.last?.dayKey
-        // Jour choisi sorti du journal (nouvelle semaine, planning supprimé) : retour au jour par défaut.
-        let key = selectedKey.flatMap { selected in days.contains { $0.dayKey == selected } ? selected : nil } ?? defaultKey
-        let day = days.first { $0.dayKey == key }
-        NavigationStack {
-            Group {
-                if !days.isEmpty {
-                    content(days, selected: day)
-                } else if model.hydration.settings.enabled {
-                    // Sans planning : l'eau se suit quand même (spec 034).
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 18) {
-                            HydrationCard(day: model.today)
-                            EmptyState(
-                                title: "Pas de planning", systemImage: "checklist",
-                                message: "Planifie ta semaine pour suivre tes repas."
-                            )
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 24)
-                    }
-                    .paperBackground()
-                } else {
-                    EmptyState(
-                        title: "Pas de planning", systemImage: "checklist",
-                        message: "Planifie ta semaine pour suivre tes repas."
-                    )
-                    .paperBackground()
-                }
-            }
-            .navigationTitle("Journal")
-            .onChange(of: model.dayKey) { selectedKey = nil }
-            // Aucun planning aujourd'hui : jour libre créé (jour changé, planning supprimé ou fini).
-            .onChange(of: !plans.isEmpty && !days.contains { $0.day == today }, initial: true) { _, missing in
-                if missing { PlanStore.ensureFreeDay(today: today, in: context) }
-            }
-            .toolbar {
-                // Bilan de la semaine du jour choisi (semaine finie pour un jour passé).
-                if let plan = day?.plan ?? focus {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink {
-                            WeeklySummaryView(plan: plan)
-                        } label: {
-                            Label("Bilan de la semaine", systemImage: "chart.bar")
-                        }
-                        .accessibilityIdentifier("weeklySummary")
-                    }
-                }
-            }
-        }
-    }
-
-    private func content(_ days: [DayPlan], selected: DayPlan?) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                JournalDayStrip(days: days, selected: selected?.dayKey, today: model.today) { selectedKey = $0 }
-                if let selected {
-                    JournalDayView(day: selected)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-        }
-        .paperBackground(columns: true)
-    }
-}
-
 /// Sélecteur des jours du journal : 7 cases visibles, défilement vers les jours passés au-delà ; identifiants
 /// relatifs à aujourd'hui (`journal-day-0`, `journal-day--1`…).
 struct JournalDayStrip: View {
@@ -132,14 +49,17 @@ struct JournalDayStrip: View {
     }
 }
 
-struct JournalDayView: View {
+/// Repas d'aujourd'hui ou d'un jour passé, à cocher (US4) ; le nom ouvre la recette.
+struct TrackedMeals: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.requestReview) private var requestReview
-    @Query private var profiles: [Profile]
-    let day: DayPlan
-    @State private var showAddExtra = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let day: DayPlan
+    let allergies: [String]
+    let zoom: Namespace.ID
+    /// Remplacer un repas ; `nil` : jour passé.
+    let replace: ((Meal) -> Void)?
     /// Repas tout juste sautés d'un coup (« Marquer les repas restants comme sautés ») : remis à prévu par « Annuler ».
     @State private var bulkSkipped: [Meal] = []
     /// Courses du planning suivant recalculées une fois pour une série de coches.
@@ -153,17 +73,7 @@ struct JournalDayView: View {
 
     var body: some View {
         let meals = day.sortedMeals
-        // Grande fenêtre : bilan du jour, eau et écarts à gauche, repas à droite.
-        SideColumns(spacing: 18) {
-            JournalHeroCard(
-                day: day, isToday: day.day == model.today,
-                targets: day.plan?.targets ?? profiles.first?.targets(clock: model.clock)
-            )
-                .cascadeIn(0)
-            if model.hydration.settings.enabled {
-                HydrationCard(day: day.day)
-                    .cascadeIn(0)
-            }
+        VStack(alignment: .leading, spacing: 18) {
             if !meals.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionTitle(
@@ -173,26 +83,21 @@ struct JournalDayView: View {
                     ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
                         Group {
                             if meal === nextMeal {
-                                NextMealCard(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                NextMealCard(meal: meal, allergies: allergies, zoom: zoom, replace: replace.map { run in { run(meal) } }) { status, fraction in set(meal, status, fraction: fraction) }
                                     .transition(.scale(scale: 0.94).combined(with: .opacity))
                             } else {
-                                MealStatusRow(meal: meal) { status, fraction in set(meal, status, fraction: fraction) }
+                                MealStatusRow(meal: meal, allergies: allergies, zoom: zoom, replace: replace.map { run in { run(meal) } }) { status, fraction in set(meal, status, fraction: fraction) }
                                     .transition(.opacity)
                             }
                         }
                         .cascadeIn(index + 1)
                     }
                 }
-                .sideColumn(.trailing)
                 // Repas coché : la carte « prochain repas » passe au suivant avec un ressort.
                 .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: meals.map(\.statusRaw))
             }
             pastDayActions(meals)
-                .sideColumn(.trailing)
-            extras
-                .cascadeIn(meals.count + 1)
         }
-        .onChange(of: day.dayKey) { bulkSkipped = [] }
         // Retour haptique : repas mangé (succès), sauté (léger).
         .sensoryFeedback(trigger: meals.map(\.statusRaw)) { old, new in
             let eaten = MealStatus.eaten.rawValue
@@ -200,9 +105,6 @@ struct JournalDayView: View {
             if new.filter({ $0 == eaten }).count > old.filter({ $0 == eaten }).count { return .success }
             if new.filter({ $0 == skipped }).count > old.filter({ $0 == skipped }).count { return .impact(weight: .light) }
             return nil
-        }
-        .sheet(isPresented: $showAddExtra) {
-            QuickAddView(day: day)
         }
     }
 
@@ -279,8 +181,15 @@ struct JournalDayView: View {
         defaults.set(model.clock.now, forKey: ReviewPrompt.lastAskedKey)
         requestReview()
     }
+}
 
-    private var extras: some View {
+/// Écarts d'un jour : ce qui n'était pas prévu.
+struct ExtrasCard: View {
+    @Environment(\.modelContext) private var context
+    let day: DayPlan
+    @State private var showAddExtra = false
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Écarts")
@@ -314,6 +223,9 @@ struct JournalDayView: View {
             }
         }
         .card()
+        .sheet(isPresented: $showAddExtra) {
+            QuickAddView(day: day)
+        }
     }
 }
 
@@ -323,6 +235,8 @@ struct JournalHeroCard: View {
     let isToday: Bool
     /// Cibles du planning ; du profil un jour sans planning.
     let targets: NutritionTargets?
+    /// Coût prévu de la journée (« 8,50 € pour le foyer »).
+    let cost: String
 
     var body: some View {
         let actual = day.actualTotals
@@ -364,10 +278,34 @@ struct JournalHeroCard: View {
                 MacroProgressTile(title: "Lipides", value: actual.fatG, target: targets.map { Double($0.fatG) },
                     palette: Theme.fat)
             }
+            if !day.meals.isEmpty { planned }
         }
         .foregroundStyle(Theme.ink)
         .padding(18)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+
+    /// Prévu ce jour, et ses écarts à la cible s'il y en a (FR-011, FR-018b).
+    private var planned: some View {
+        let totals = day.plannedTotals
+        let deviation = Totals.deviation(totals, targetKcal: Double(targets?.targetKcal ?? 0))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Prévu ce jour").foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: "\(Format.kcal(totals.kcal)) · \(cost)")
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.trailing)
+            }
+            .font(Theme.text(.footnote, .semibold))
+            .accessibilityElement(children: .combine)
+            if targets != nil, Totals.isOffTarget(deviation) {
+                WarningBadge(
+                    text: String(localized: "Hors cible \(Format.percent(deviation, signed: true))"), systemImage: "exclamationmark.triangle.fill"
+                )
+            }
+            DayBadges(day: day, targets: targets)
+        }
     }
 
     private func remainingBadge(actual: Double, target: Double) -> some View {
@@ -431,15 +369,47 @@ struct MacroProgressTile: View {
     }
 }
 
+/// Nom et chiffres d'un repas à cocher : ouvre sa recette ; allergène possible signalé.
+private struct MealLink<Content: View>: View {
+    let meal: Meal
+    let allergies: [String]
+    let zoom: Namespace.ID
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationLink {
+            MealDetailView(meal: meal)
+                .navigationTransition(.zoom(sourceID: meal.id, in: zoom))
+        } label: {
+            HStack(spacing: 12) {
+                content
+                if AllergyGuard.conflict(in: meal.dto, allergies: allergies) != nil {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.tomato)
+                        .accessibilityLabel("Allergène possible")
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .matchedTransitionSource(id: meal.id, in: zoom)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openMeal")
+    }
+}
+
 /// Prochain repas du jour : mis en avant, trois actions directes.
 struct NextMealCard: View {
     let meal: Meal
+    let allergies: [String]
+    let zoom: Namespace.ID
+    let replace: (() -> Void)?
     let onSelect: (MealStatus, Double?) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+            MealLink(meal: meal, allergies: allergies, zoom: zoom) {
                 MealTile(type: meal.type, size: 46)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\([meal.time, meal.type.label].compactMap(\.self).joined(separator: " · ")) · À venir")
@@ -453,8 +423,9 @@ struct NextMealCard: View {
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .accessibilityElement(children: .combine)
             // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen »).
             if typeSize >= .xLarge {
                 VStack(spacing: 8) {
@@ -478,6 +449,11 @@ struct NextMealCard: View {
         .padding(12)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2))
+        .contextMenu {
+            if let replace {
+                Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath", action: replace)
+            }
+        }
     }
 
     private func action(_ title: LocalizedStringKey, prominent: Bool = false, run: @escaping () -> Void) -> some View {
@@ -498,6 +474,9 @@ struct NextMealCard: View {
 /// Ligne d'un repas : rond à cocher (mangé), statut, appui long pour une part ou « sauté ».
 struct MealStatusRow: View {
     let meal: Meal
+    let allergies: [String]
+    let zoom: Namespace.ID
+    let replace: (() -> Void)?
     let onSelect: (MealStatus, Double?) -> Void
     /// Animations d'action : coche (anneau, saut) ou refus (secousse).
     @State private var eatenTick = 0
@@ -516,16 +495,19 @@ struct MealStatusRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(meal.status == .planned ? "Mangé : \(meal.name)" : "Remettre à prévu : \(meal.name)")
-            VStack(alignment: .leading, spacing: 1) {
-                Text(meal.name)
-                    .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(meal.status == .planned ? Theme.ink : Theme.muted)
-                    .strikethrough(meal.status == .skipped)
-                Text(subtitle).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-            }
-            Spacer(minLength: 0)
-            if let label = statusLabel {
-                Text(label).font(Theme.text(.caption, .bold)).foregroundStyle(meal.status == .eaten ? Theme.success : Theme.muted)
+            MealLink(meal: meal, allergies: allergies, zoom: zoom) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(meal.name)
+                        .font(Theme.text(.subheadline, .semibold))
+                        .foregroundStyle(meal.status == .planned ? Theme.ink : Theme.muted)
+                        .strikethrough(meal.status == .skipped)
+                    Text(subtitle).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let label = statusLabel {
+                    Text(label).font(Theme.text(.caption, .bold)).foregroundStyle(meal.status == .eaten ? Theme.success : Theme.muted)
+                }
             }
         }
         .onChange(of: meal.statusRaw) { _, new in
@@ -550,6 +532,10 @@ struct MealStatusRow: View {
             Button("Sauté", systemImage: "xmark") { onSelect(.skipped, nil) }
             if meal.status != .planned {
                 Button("Remettre à prévu", systemImage: "arrow.uturn.backward") { onSelect(.planned, nil) }
+            }
+            if let replace {
+                Divider()
+                Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath", action: replace)
             }
         }
     }
