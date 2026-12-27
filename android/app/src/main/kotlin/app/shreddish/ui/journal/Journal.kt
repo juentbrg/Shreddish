@@ -96,7 +96,8 @@ class JournalActions(
 internal fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: LocalDate, select: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints {
         val spacing = 6.dp
-        val width = (maxWidth - spacing * 6) / 7
+        // Pixels entiers, arrondis vers le bas : sept cases tiennent sans rogner la dernière.
+        val width = with(androidx.compose.ui.platform.LocalDensity.current) { ((constraints.maxWidth - spacing.roundToPx() * 6) / 7).toDp() }
         val state = androidx.compose.foundation.lazy.rememberLazyListState()
         val index = days.indexOfFirst { it.day.dayKey == selected }
         // Jour choisi ramené au centre (jours passés à gauche).
