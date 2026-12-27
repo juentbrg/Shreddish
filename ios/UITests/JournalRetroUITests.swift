@@ -42,18 +42,23 @@ extension OnboardingUITests {
         XCTAssertTrue(app.staticTexts["Repas du jour"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["skipRemaining"].exists)
         let previous = app.buttons["journal-day--1"]
+        XCTAssertFalse(previous.exists)
+        // Barre de semaine : la semaine d'avant s'ouvre sur son dernier jour, la veille.
+        app.buttons["previousWeek"].tap()
         XCTAssertTrue(previous.waitForExistence(timeout: 3))
-        previous.tap()
         XCTAssertTrue(previous.isSelected)
+        XCTAssertFalse(today.exists)
         let replanned = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remettre à prévu'"))
         XCTAssertTrue(replanned.firstMatch.waitForExistence(timeout: 3))
         XCTAssertEqual(replanned.count, 4)
         XCTAssertFalse(app.buttons["skipRemaining"].exists)
         Self.saveScreenshot(app, name: "journal-past-day")
+        app.buttons["nextWeek"].tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 3))
+        XCTAssertTrue(today.isSelected)
     }
 
-    /// Onglet Repas (FR-018f) : aujourd'hui se coche, le nom ouvre la recette ; demain se consulte et se remplace, sans
-    /// coche ; la vue semaine liste les jours et mène au jour touché.
+    /// Onglet Repas (FR-018f) : aujourd'hui se coche, le nom ouvre la recette ; demain aussi ; la vue semaine liste les jours et mène au jour touché.
     func testMealsDayAndWeekViews() {
         let app = launch()
         onboard(app)

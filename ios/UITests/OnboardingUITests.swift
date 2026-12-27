@@ -250,9 +250,9 @@ final class OnboardingUITests: XCTestCase {
     /// génération avec son avertissement (spec 027, FR-2703b), la semaine en cours juste avant, inchangée.
     func assertUpcomingWeekShownWithBudgetAlert(_ app: XCUIApplication) {
         let status = app.staticTexts["weekStatus"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
         XCTAssertEqual(status.label, "Semaine à venir")
+        XCTAssertFalse(app.buttons["journal-day-0"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Courses estimées'")).firstMatch
             .waitForExistence(timeout: 3))
         app.buttons["previousWeek"].tap()

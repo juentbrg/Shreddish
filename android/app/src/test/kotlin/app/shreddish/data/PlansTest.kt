@@ -62,6 +62,12 @@ class PlansTest {
         val days = PlanStore.journalDays(listOf(next, now), today)
         assertEquals(List(7) { "a" } + List(7) { "b" }, days.map { it.second.plan.id })
         assertEquals(today.plusDays(12), days.last().first.day.day)
+        // Barre de semaine : chaque semaine ne montre que ses jours ; jour libre rangé avec la semaine qui le précède.
+        val weeks = PlanStore.browsableWeeks(listOf(next, now), emptyList())
+        assertEquals(now.days, PlanStore.stripDays(now, weeks, days).map { it.first })
+        assertEquals(next.days, PlanStore.stripDays(next, weeks, days).map { it.first })
+        val free = DayWithMeals(DayEntity(-1, "", today.plusDays(15).key, 0), emptyList()) to null
+        assertEquals(free, PlanStore.stripDays(next, weeks, days + free).last())
     }
 
     /** Semaine finie (FR-018e) : aujourd'hui ajouté, sans planning ni repas, avec ses écarts. */

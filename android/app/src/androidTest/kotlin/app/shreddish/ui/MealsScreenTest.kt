@@ -40,7 +40,6 @@ class MealsScreenTest {
     private val state = MealsState()
     private val statuses = mutableListOf<Pair<Long, MealStatus>>()
     private val opened = mutableListOf<Long>()
-    private val past = mutableListOf<Pair<String, Int>>()
     private var planned = 0
 
     /** `count` jours dès `start`, un déjeuner par jour (« Plat a0 », « Plat a1 »…). */
@@ -63,7 +62,6 @@ class MealsScreenTest {
                 plans(), emptyList(), today, null, null, hasKey = true, busy = false, warning = null,
                 actions = WeekActions(plan = { planned++ }, delete = {}, openMeal = { opened += it }),
                 journal = JournalActions({ id, status, _ -> statuses += id to status }, {}, {}, {}), state = state,
-                openPastDay = { plan, day -> past += plan to day },
             )
         }
     }
@@ -95,11 +93,16 @@ class MealsScreenTest {
         compose.onNodeWithTag("weekDay-2").performScrollTo().performClick()
         assertEquals(MealsMode.DAY, state.mode)
         assertEquals(today.plusDays(2).key, state.dayKey)
-        // Semaine trop ancienne pour être cochée : jour en lecture seule.
-        compose.onNodeWithText(context.getString(R.string.semaine_3370)).performClick()
+        // Semaine précédente, ouverte sur son dernier jour ; trop ancienne pour être cochée : lecture seule.
         compose.onNodeWithTag("previousWeek").performClick()
-        compose.onNodeWithTag("weekDay-3").performScrollTo().performClick()
-        assertEquals(listOf("z" to 3), past)
+        assertEquals(MealsMode.DAY to today.minusDays(14).key, state.mode to state.dayKey)
+        compose.onNodeWithTag("journal-day-0").assertDoesNotExist()
+        compose.onNodeWithText("Plat z6").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("toggle-Plat z6").assertDoesNotExist()
+        compose.onNodeWithTag("addExtra").assertDoesNotExist()
+        // Semaine suivante : retour à aujourd'hui.
+        compose.onNodeWithTag("nextWeek").performClick()
+        compose.onNodeWithTag("nextMeal").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -113,7 +116,7 @@ class MealsScreenTest {
         compose.onNodeWithTag("skipRemaining").performScrollTo().assertIsDisplayed()
     }
 
-    /** Semaine créée pour plus tard sans rien aujourd'hui : montrée en vue semaine ; sinon la vue ne change pas. */
+    /** Semaine créée pour plus tard sans rien aujourd'hui : montrée sur son premier jour ; sinon la vue ne change pas. */
     @Test
     fun weekCreatedForLaterIsShown() {
         var plans by mutableStateOf(emptyList<PlanWithDays>())
@@ -121,11 +124,11 @@ class MealsScreenTest {
         val later = week("b", today.plusDays(1), 7, current = true, first = 200)
         compose.runOnIdle { plans = listOf(later) }
         compose.waitForIdle()
-        assertEquals(MealsMode.WEEK to "b", state.mode to state.planId)
-        compose.onNodeWithTag("weekDay-0").assertIsDisplayed()
+        assertEquals(today.plusDays(1).key, state.dayKey)
+        compose.onNodeWithText("Plat b0").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { state.showToday(); plans = listOf(later, week("a", today, 1, current = true, first = 100)) }
         compose.waitForIdle()
-        assertEquals(MealsMode.DAY, state.mode)
+        assertEquals(null, state.dayKey)
     }
 
     @Test

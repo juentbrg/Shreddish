@@ -132,7 +132,6 @@ extension OnboardingUITests {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.showMeals("Semaine")
         app.buttons["weekMenu"].tap()
         app.buttons["shareWeek"].tap()
         XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
@@ -600,14 +599,14 @@ extension OnboardingUITests {
         app.buttons["startGeneration"].tap()
         // Semaine simulée au-dessus du plafond : la semaine générée est montrée avec son alerte.
         let status = app.staticTexts["weekStatus"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
         XCTAssertEqual(status.label, "Semaine à venir")
-        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 10))
         // Planning en cours réduit à aujourd'hui.
         app.buttons["previousWeek"].tap()
         XCTAssertTrue(app.staticTexts["Semaine en cours"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["weekDay-0"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["weekDay-1"].exists)
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["journal-day-1"].exists)
+        Self.saveScreenshot(app, name: "week-one-day")
     }
 
     /// « Signaler ce repas » : motif obligatoire, envoi confirmé (spec 032).

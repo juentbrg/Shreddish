@@ -54,6 +54,7 @@ import app.shreddish.data.DayWithMeals
 import app.shreddish.data.FreeExtraEntity
 import app.shreddish.data.PlanStore
 import app.shreddish.data.PlanWithDays
+import app.shreddish.data.key
 import app.shreddish.ui.CircleButton
 import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
@@ -73,6 +74,7 @@ import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.week.DayExtras
 import app.shreddish.ui.week.DayHero
+import app.shreddish.ui.week.DayMenu
 import app.shreddish.ui.week.DayNotices
 import app.shreddish.ui.week.EmptyState
 import app.shreddish.ui.week.PlanBanners
@@ -88,20 +90,25 @@ import java.time.LocalDate
 /** Vue de l'onglet Repas : un jour à suivre, ou la semaine d'un coup d'œil. */
 enum class MealsMode { DAY, WEEK }
 
-/** Vue, jour et semaine choisis dans l'onglet Repas ; `null` : aujourd'hui, et la semaine du jour choisi. */
-class MealsState(mode: MealsMode = MealsMode.DAY, dayKey: Int? = null, planId: String? = null) {
+/** Vue et jour choisis dans l'onglet Repas, et avec ce jour la semaine affichée ; `null` : aujourd'hui. */
+class MealsState(mode: MealsMode = MealsMode.DAY, dayKey: Int? = null) {
     var mode by mutableStateOf(mode)
     var dayKey by mutableStateOf(dayKey)
-    var planId by mutableStateOf(planId)
 
-    fun showToday() { mode = MealsMode.DAY; dayKey = null; planId = null }
-    fun showDay(key: Int) { mode = MealsMode.DAY; dayKey = key; planId = null }
-    fun showWeek(id: String?) { mode = MealsMode.WEEK; planId = id }
+    fun showToday() { mode = MealsMode.DAY; dayKey = null }
+    fun showDay(key: Int) { mode = MealsMode.DAY; dayKey = key }
+
+    /** Semaine : aujourd'hui si elle le contient, sinon son jour le plus proche (dernier si passée, premier si à venir). La vue ne change pas. */
+    fun showWeek(plan: PlanWithDays, today: LocalDate) {
+        dayKey = when {
+            plan.contains(today) -> null
+            plan.plan.startDay.isAfter(today) -> plan.plan.startDayKey
+            else -> plan.days.maxOfOrNull { it.day.dayKey }
+        }
+    }
 
     companion object {
-        val Saver = listSaver<MealsState, Any?>(save = { listOf(it.mode.name, it.dayKey, it.planId) }, restore = {
-            MealsState(MealsMode.valueOf(it[0] as String), it[1] as Int?, it[2] as String?)
-        })
+        val Saver = listSaver<MealsState, Any?>(save = { listOf(it.mode.name, it.dayKey) }, restore = { MealsState(MealsMode.valueOf(it[0] as String), it[1] as Int?) })
     }
 }
 
@@ -111,8 +118,8 @@ fun rememberMealsState(today: LocalDate): MealsState = rememberSaveable(today, s
 
 /**
  * Onglet Repas (2026-12-27, FR-018f ; `MealsView` iOS) : anciens onglets Semaine et Journal réunis. Jour : repas à cocher,
- * eau, écarts, remplacement ; de 7 jours en arrière au dernier jour planifié, aujourd'hui même sans planning (FR-018c,
- * FR-018e). Semaine : plannings actifs et passés, chiffres et suite à planifier. `plans` : tous les plannings ; `targets` :
+ * eau, écarts, remplacement ; 7 jours en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule
+ * avant. Semaine : ses jours d'un coup d'œil, chiffres et suite. Même barre de semaine dans les deux vues. `plans` : tous les plannings ; `targets` :
  * cibles d'un jour sans planning.
  */
 @Composable
@@ -120,8 +127,6 @@ fun MealsScreen(
     plans: List<PlanWithDays>, freeExtras: List<FreeExtraEntity>, today: LocalDate, targets: NutritionTargets?, hydration: HydrationUi?,
     hasKey: Boolean, busy: Boolean, warning: String?, actions: WeekActions, journal: JournalActions, state: MealsState = rememberMealsState(today),
     extras: DayExtras = DayExtras(),
-    /** Jour trop ancien pour être coché, touché dans la vue semaine : planning et rang du jour. */
-    openPastDay: (String, Int) -> Unit = { _, _ -> },
     /** Astuce d'économie du jour (spec 027, FR-2716). */
     tip: @Composable () -> Unit = {},
 ) {
@@ -129,20 +134,22 @@ fun MealsScreen(
     val weeks = remember(plans) { PlanStore.browsableWeeks(active, plans.filter { !it.plan.isCurrent }) }
     val days = remember(plans, freeExtras, today) { PlanStore.journalDays(plans, freeExtras, today) }
     // Jour par défaut : aujourd'hui, sinon le premier jour à venir (spec 006), sinon le dernier jour passé.
-    val selected = days.firstOrNull { it.first.day.dayKey == state.dayKey } ?: days.firstOrNull { !it.first.day.day.isBefore(today) } ?: days.lastOrNull()
-    val shown = weeks.firstOrNull { it.plan.id == state.planId } ?: weeks.firstOrNull { it.plan.id == selected?.second?.plan?.id }
-        ?: PlanStore.focusPlan(active, today) ?: weeks.lastOrNull()
+    val selected: Pair<DayWithMeals, PlanWithDays?>? = days.firstOrNull { it.first.day.dayKey == state.dayKey }
+        // Jour d'une semaine plus ancienne : lecture seule.
+        ?: weeks.firstNotNullOfOrNull { week -> week.days.firstOrNull { it.day.dayKey == state.dayKey }?.let { it to week } }
+        ?: days.firstOrNull { !it.first.day.day.isBefore(today) } ?: days.lastOrNull()
+    val shown = selected?.let { PlanStore.weekOf(it.first.day.day, weeks) }
+    val strip = shown?.let { PlanStore.stripDays(it, weeks, days) } ?: days
     val hasPlanAhead = active.any { !it.endDay.isBefore(today) }
     val inWeek = state.mode == MealsMode.WEEK && days.isNotEmpty()
 
-    // Planning à montrer : aujourd'hui s'il le contient, sinon sa semaine.
+    // Semaine choisie : aujourd'hui si elle le montre (jour libre après la dernière semaine compris).
+    fun select(plan: PlanWithDays) {
+        if (PlanStore.stripDays(plan, weeks, days).any { it.first.day.day == today }) state.dayKey = null else state.showWeek(plan, today)
+    }
+    // Planning à montrer, sauf si le jour choisi en fait déjà partie.
     fun show(plan: PlanWithDays) {
-        val chosen = state.dayKey
-        when {
-            plan.contains(today) -> { if (chosen != null && plan.days.none { it.day.dayKey == chosen }) state.dayKey = null; state.planId = null }
-            state.mode == MealsMode.DAY && plan.days.any { it.day.dayKey == chosen } -> Unit
-            else -> state.showWeek(plan.plan.id)
-        }
+        if (plan.days.none { it.day.dayKey == (state.dayKey ?: today.key) }) state.showWeek(plan, today)
     }
     // Planning visé par une alerte (budget, allergène, jour hors cible) : affiché avec son avertissement, dès qu'il est lu.
     val warned = extras.alertPlanId?.takeIf { id -> active.any { it.plan.id == id } }
@@ -177,8 +184,8 @@ fun MealsScreen(
                         text = { Text(stringResource(R.string.planifier_une_semaine)) }, enabled = !busy && hasKey,
                         onClick = { menu = false; actions.plan(today) }, modifier = Modifier.testTag("newWeek"),
                     )
-                    // Partage et suppression : dans la vue semaine, où la période visée est affichée.
-                    if (inWeek && active.isNotEmpty() && shown != null) DropdownMenuItem(
+                    // Partage et suppression : semaine affichée dans la barre.
+                    if (active.isNotEmpty() && shown != null) DropdownMenuItem(
                         text = { Text(stringResource(R.string.partager)) },
                         onClick = { menu = false; actions.share(shown) }, modifier = Modifier.testTag("shareWeek"),
                     )
@@ -187,7 +194,7 @@ fun MealsScreen(
                         onClick = { menu = false; actions.history() }, modifier = Modifier.testTag("history"),
                     )
                     // Action destructive toujours en dernier.
-                    if (inWeek && active.isNotEmpty() && shown != null) DropdownMenuItem(
+                    if (active.isNotEmpty() && shown != null) DropdownMenuItem(
                         text = { Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk) }, enabled = !busy,
                         onClick = { menu = false; confirmDelete = true }, modifier = Modifier.testTag("deletePlan"),
                     )
@@ -200,10 +207,21 @@ fun MealsScreen(
                 state.mode, MealsMode.entries, { stringResource(if (it == MealsMode.DAY) R.string.jour_240c else R.string.semaine_3370) },
                 Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 10.dp).testTag("mealsMode"),
             ) { state.mode = it }
-            if (inWeek && shown != null) WeekNavigator(weeks, shown, today, planNext, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) { state.planId = it }
+            if (days.isNotEmpty() && shown != null) WeekNavigator(weeks, shown, today, planNext, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) { id ->
+                weeks.firstOrNull { it.plan.id == id }?.let(::select)
+            }
         },
     ) { scroll ->
         val page = Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp + LocalBottomInset.current)
+        // Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
+        val index = weeks.indexOfFirst { it.plan.id == shown?.plan?.id }
+        val swipe = Modifier.pointerInput(shown?.plan?.id, weeks.size) {
+            var dx = 0f
+            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+                val target = if (dx < 0) index + 1 else index - 1
+                if (kotlin.math.abs(dx) > 80 * density && index >= 0 && target in weeks.indices) select(weeks[target])
+            }) { _, amount -> dx += amount }
+        }
         when {
             // Jamais de planning : invitation à planifier ; l'eau se suit quand même (spec 034).
             days.isEmpty() -> Column(scroll.fillMaxSize().verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -213,15 +231,7 @@ fun MealsScreen(
                 EmptyState(true, hasKey, busy, Modifier.fillMaxWidth().padding(vertical = 48.dp)) { actions.plan(today) }
             }
             inWeek && shown != null -> {
-                val index = weeks.indexOfFirst { it.plan.id == shown.plan.id }
-                Box(scroll.fillMaxSize().pointerInput(shown.plan.id, weeks.size) {
-                    // Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
-                    var dx = 0f
-                    detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-                        val target = if (dx < 0) index + 1 else index - 1
-                        if (kotlin.math.abs(dx) > 80 * density && index >= 0 && target in weeks.indices) state.planId = weeks[target].plan.id
-                    }) { _, amount -> dx += amount }
-                }) {
+                Box(scroll.fillMaxSize().then(swipe)) {
                     key(shown.plan.id) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                             PlanBanners(shown, warning, busy, actions, extras, tip)
@@ -229,8 +239,7 @@ fun MealsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 shown.days.forEachIndexed { i, day ->
                                     WeekDayRow(day, today, Modifier.cascadeIn(i)) {
-                                        // Jour encore suivi : vue jour ; sinon son planning, en lecture seule.
-                                        if (days.any { it.first.day.id == day.day.id }) state.showDay(day.day.dayKey) else openPastDay(shown.plan.id, day.day.offset)
+                                        state.showDay(day.day.dayKey)
                                     }
                                 }
                             }
@@ -245,12 +254,12 @@ fun MealsScreen(
                     }
                 }
             }
-            else -> Column(scroll.fillMaxSize().verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            else -> Column(scroll.fillMaxSize().then(swipe).verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PlanBanners(selected?.second, warning, busy, actions, extras)
-                JournalDayStrip(days.map { it.first }, selected?.first?.day?.dayKey, today) { state.dayKey = it }
+                JournalDayStrip(strip.map { it.first }, selected?.first?.day?.dayKey, today) { state.dayKey = it }
                 if (!hasPlanAhead) PlanPrompt(hasKey, busy) { actions.plan(today) }
                 selected?.let { (day, plan) ->
-                    key(day.day.dayKey) { DayPage(day, plan, today, targets, hydration, busy, actions, journal, extras) { toReplaceId = it } }
+                    key(day.day.dayKey) { DayPage(day, plan, today, targets, hydration, busy, actions, journal, extras, logs = days.any { it.first.day.dayKey == day.day.dayKey }) { toReplaceId = it } }
                 }
             }
         }
@@ -275,10 +284,10 @@ fun MealsScreen(
 @Composable
 private fun DayPage(
     day: DayWithMeals, plan: PlanWithDays?, today: LocalDate, targets: NutritionTargets?, hydration: HydrationUi?, busy: Boolean,
-    actions: WeekActions, journal: JournalActions, extras: DayExtras, replace: (Long) -> Unit,
+    actions: WeekActions, journal: JournalActions, extras: DayExtras, logs: Boolean, replace: (Long) -> Unit,
 ) {
     val date = day.day.day
-    val tracked = !date.isAfter(today)
+    val tracked = logs && !date.isAfter(today)
     // Planning en cours, jour d'aujourd'hui ou à venir : remplacer, régénérer (jour passé : repas seulement cochés).
     val editable = plan?.plan?.isCurrent == true && !date.isBefore(today)
     if (tracked) {
@@ -287,9 +296,11 @@ private fun DayPage(
     } else Box(Modifier.cascadeIn(0)) { DayHero(day, plan?.plan?.targets) }
     if (plan != null) DayNotices(day, plan, today, actions, extras)
     // Jour à venir compris : un repas se saute ou se coche à l'avance.
-    TrackedMeals(day, today, extras.allergies, journal, actions.openMeal, if (editable) replace else null, dayCost(day, extras))
+    if (logs) TrackedMeals(day, today, extras.allergies, journal, actions.openMeal, if (editable) replace else null, dayCost(day, extras))
+    // Semaine trop ancienne pour être cochée : lecture seule.
+    else DayMenu(day, actions, extras, null)
     if (editable) RegenerateDayButton(day, busy, actions)
-    Box(Modifier.cascadeIn(day.meals.size + 1)) { DayExtrasCard(day, journal) }
+    if (logs) Box(Modifier.cascadeIn(day.meals.size + 1)) { DayExtrasCard(day, journal) }
 }
 
 /** Semaine terminée : planifier la suite, au-dessus du jour libre. */

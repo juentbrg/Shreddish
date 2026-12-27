@@ -46,6 +46,15 @@ struct JournalRetroTests {
         let days = PlanStore.journalDays(plans, today: first.startDay.adding(days: 1))
         #expect(days.map { $0.plan?.id } == Array(repeating: first.id, count: 7) + Array(repeating: second.id, count: 7))
         #expect(days.last?.day == second.endDay)
+        // Barre de semaine : chaque semaine ne montre que ses jours.
+        let weeks = PlanStore.browsableWeeks(active: plans, history: [])
+        #expect(PlanStore.stripDays(of: first, weeks: weeks, journal: days).map(\.dayKey) == first.sortedDays.map(\.dayKey))
+        #expect(PlanStore.stripDays(of: second, weeks: weeks, journal: days).map(\.dayKey) == second.sortedDays.map(\.dayKey))
+        #expect(PlanStore.week(of: second.startDay, in: weeks)?.id == second.id)
+        // Jour libre après la dernière semaine : rangé avec elle ; avant la première : avec la première.
+        let after = DayPlan(day: second.endDay.adding(days: 3), offset: 0), before = DayPlan(day: first.startDay.adding(days: -2), offset: 0)
+        #expect(PlanStore.stripDays(of: second, weeks: weeks, journal: days + [after]).last === after)
+        #expect(PlanStore.stripDays(of: first, weeks: weeks, journal: [before] + days).first === before)
     }
 
     /// Semaine finie (FR-018e) : aujourd'hui libre, écart noté, gardé le lendemain, exporté, repris par un planning.

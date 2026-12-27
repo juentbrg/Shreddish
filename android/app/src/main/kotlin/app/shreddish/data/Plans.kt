@@ -500,6 +500,19 @@ class PlanStore(private val database: ShreddishDatabase) {
             return (planned + loose).sortedBy { it.first.day.dayKey }
         }
 
+        /** Semaine (`browsableWeeks`) où se trouve un jour : la dernière commencée ce jour-là ou avant, sinon la première. */
+        fun weekOf(day: LocalDate, weeks: List<PlanWithDays>): PlanWithDays? = weeks.lastOrNull { !it.plan.startDay.isAfter(day) } ?: weeks.firstOrNull()
+
+        /**
+         * Cases d'une semaine dans la vue jour (2026-12-27, FR-018f ; `stripDays` iOS) : ses jours, plus ceux du journal sans
+         * semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
+         */
+        fun stripDays(plan: PlanWithDays, weeks: List<PlanWithDays>, journal: List<Pair<DayWithMeals, PlanWithDays?>>): List<Pair<DayWithMeals, PlanWithDays?>> {
+            val near = journal.filter { weekOf(it.first.day.day, weeks)?.plan?.id == plan.plan.id }
+            val taken = near.map { it.first.day.dayKey }.toSet()
+            return (plan.days.filter { it.day.dayKey !in taken }.map { it to plan } + near).sortedBy { it.first.day.dayKey }
+        }
+
         /** Planning à montrer : celui qui contient aujourd'hui, sinon le prochain, sinon le dernier. */
         fun focusPlan(plans: List<PlanWithDays>, today: LocalDate): PlanWithDays? {
             val sorted = plans.sortedBy { it.plan.startDayKey }

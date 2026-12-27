@@ -70,6 +70,19 @@ extension PlanStore {
         return (planned + free.filter { shown.contains($0.dayKey) }).sorted { $0.dayKey < $1.dayKey }
     }
 
+    /// Semaine (`browsableWeeks`) où se trouve un jour : la dernière commencée ce jour-là ou avant, sinon la première.
+    public static func week(of day: LocalDay, in weeks: [WeeklyPlan]) -> WeeklyPlan? {
+        weeks.last { $0.startDay <= day } ?? weeks.first
+    }
+
+    /// Cases d'une semaine dans la vue jour (2026-12-27, FR-018f) : ses jours, plus ceux du journal (`journalDays`) sans
+    /// semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
+    public static func stripDays(of plan: WeeklyPlan, weeks: [WeeklyPlan], journal: [DayPlan]) -> [DayPlan] {
+        let near = journal.filter { week(of: $0.day, in: weeks)?.id == plan.id }
+        let taken = Set(near.map(\.dayKey))
+        return (plan.days.filter { !taken.contains($0.dayKey) } + near).sorted { $0.dayKey < $1.dayKey }
+    }
+
     /// Jours sans planning (FR-018e), un `DayPlan` sans `plan` ni repas.
     public static func freeDays(in context: ModelContext) -> [DayPlan] {
         ((try? context.fetch(FetchDescriptor<DayPlan>(predicate: #Predicate { $0.plan == nil }))) ?? [])

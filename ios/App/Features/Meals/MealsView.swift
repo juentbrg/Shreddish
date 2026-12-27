@@ -5,15 +5,9 @@ import SwiftUI
 /// Vue de l'onglet Repas : un jour à suivre, ou la semaine d'un coup d'œil.
 enum MealsMode: Hashable { case day, week }
 
-/// Jour hors de la fenêtre du journal, ouvert depuis la vue semaine (lecture seule).
-private struct PastDayRoute: Hashable {
-    let planID: UUID
-    let dayKey: Int
-}
-
 /// Onglet Repas (2026-12-27, FR-018f) : anciens onglets Semaine et Journal réunis. Jour : repas à cocher, eau, écarts,
-/// remplacement ; de 7 jours en arrière au dernier jour planifié, aujourd'hui même sans planning (FR-018c, FR-018e).
-/// Semaine : plannings actifs et passés (US2, spec 006), chiffres et suite à planifier.
+/// remplacement ; 7 jours en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule avant.
+/// Semaine : ses jours d'un coup d'œil, chiffres et suite à planifier. Même barre de semaine dans les deux vues.
 struct MealsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -24,9 +18,8 @@ struct MealsView: View {
     @Query var allPreferences: [Preferences]
     /// Foyer : budget saisi par portion × portions (2026-12-15).
     @Query var members: [HouseholdMember]
+    /// Jour choisi, et avec lui la semaine affichée ; `nil` : aujourd'hui.
     @State private var selectedKey: Int?
-    /// Semaine choisie dans la vue semaine ; `nil` : celle du jour choisi.
-    @State private var selectedPlanID: UUID?
     @State private var showNewWeek = false
     @State private var confirmDelete = false
     @State private var path = NavigationPath()
@@ -46,9 +39,9 @@ struct MealsView: View {
     var body: some View {
         @Bindable var model = model
         let today = model.today
-        let days = PlanStore.journalDays(allPlans, free: looseDays.filter(\.meals.isEmpty), today: today)
+        let days = journalDays
         let day = selectedDay(in: days)
-        let shownPlan = shownPlan(for: day)
+        let shownPlan = day.flatMap { PlanStore.week(of: $0.day, in: weeks) }
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 if !days.isEmpty {
@@ -61,12 +54,13 @@ struct MealsView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
                 }
+                if !days.isEmpty, let shownPlan { weekBar(shownPlan) }
                 if days.isEmpty {
                     noPlanPage
                 } else if model.mealsMode == .week {
                     weekPage(shownPlan)
                 } else {
-                    dayPage(days, selected: day)
+                    dayPage(shownPlan, days: days, selected: day)
                 }
             }
             .paperBackground()
@@ -91,11 +85,6 @@ struct MealsView: View {
                     PrepSessionView(plan: plan)
                 }
             }
-            .navigationDestination(for: PastDayRoute.self) { route in
-                if let day = allPlans.first(where: { $0.id == route.planID })?.days.first(where: { $0.dayKey == route.dayKey }) {
-                    PastDayPage(day: day)
-                }
-            }
             .sheet(isPresented: $sharing) {
                 if let plan = shownPlan {
                     WeekShareSheet(
@@ -117,19 +106,40 @@ struct MealsView: View {
         }
     }
 
+    /// Jours qui se suivent (7 derniers jours, aujourd'hui, à venir), jours libres compris.
+    private var journalDays: [DayPlan] {
+        PlanStore.journalDays(allPlans, free: looseDays.filter(\.meals.isEmpty), today: model.today)
+    }
+
+    private func weekBar(_ plan: WeeklyPlan) -> some View {
+        WeekNavigator(
+            weeks: weeks, selected: plan, today: model.today, planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil
+        ) { id in
+            withAnimation(Motion.snappy) { select(weekID: id) }
+        }
+        // Aligné sur les cartes (colonne de lecture moins les marges).
+        .frame(maxWidth: Theme.readableWidth - 40)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
+    }
+
     // MARK: Jour
 
     /// Jour par défaut : aujourd'hui, sinon le premier jour à venir (spec 006), sinon le dernier jour passé. Jour choisi
     /// disparu (nouvelle semaine, planning supprimé) : retour au jour par défaut.
     private func selectedDay(in days: [DayPlan]) -> DayPlan? {
-        days.first { $0.dayKey == selectedKey } ?? days.first { $0.day >= model.today } ?? days.last
+        days.first { $0.dayKey == selectedKey }
+            // Jour d'une semaine plus ancienne : lecture seule.
+            ?? weeks.flatMap(\.days).first { $0.dayKey == selectedKey }
+            ?? days.first { $0.day >= model.today } ?? days.last
     }
 
-    private func dayPage(_ days: [DayPlan], selected: DayPlan?) -> some View {
-        ScrollView {
+    private func dayPage(_ plan: WeeklyPlan?, days: [DayPlan], selected: DayPlan?) -> some View {
+        let strip = plan.map { PlanStore.stripDays(of: $0, weeks: weeks, journal: days) } ?? days
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PlanBanners(plan: selected?.plan, showsTip: false)
-                JournalDayStrip(days: days, selected: selected?.dayKey, today: model.today) { key in
+                JournalDayStrip(days: strip, selected: selected?.dayKey, today: model.today) { key in
                     withAnimation(Motion.snappy) { selectedKey = key }
                 }
                 if !hasPlanAhead { planPrompt }
@@ -137,10 +147,11 @@ struct MealsView: View {
                     // Grande fenêtre : bilan du jour, eau et écarts à gauche, repas à droite.
                     SideColumns(spacing: 18) {
                         // Changement de jour : fondu croisé, le nouveau jour glisse à peine.
-                        DayContent(day: selected, logs: true)
+                        DayContent(day: selected, logs: days.contains { $0.dayKey == selected.dayKey })
                             .id(selected.dayKey)
                             .transition(.opacity.combined(with: .offset(y: 8)))
                     }
+                    .simultaneousGesture(weekSwipe(from: plan))
                 }
             }
             .padding(.horizontal, 20)
@@ -180,30 +191,15 @@ struct MealsView: View {
 
     // MARK: Semaine
 
-    /// Semaine choisie, sinon celle du jour choisi, sinon celle du jour.
-    private func shownPlan(for day: DayPlan?) -> WeeklyPlan? {
-        let weeks = weeks
-        return weeks.first { $0.id == selectedPlanID } ?? weeks.first { $0.id == day?.plan?.id }
-            ?? PlanStore.focusPlan(activePlans, today: model.today) ?? weeks.last
-    }
-
     @ViewBuilder private func weekPage(_ plan: WeeklyPlan?) -> some View {
         if let plan {
-            let planNext = canPlanAfter(plan) ? { showNewWeek = true } : nil
-            WeekNavigator(weeks: weeks, selected: plan, today: model.today, planNext: planNext) { id in
-                withAnimation(Motion.snappy) { selectedPlanID = id }
-            }
-            // Aligné sur les cartes (colonne de lecture moins les marges).
-            .frame(maxWidth: Theme.readableWidth - 40)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
             if !hasPlanAhead {
                 planPrompt
                     .frame(maxWidth: Theme.readableWidth - 40)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
             }
-            WeekOverview(plan: plan, planNext: planNext, open: open)
+            WeekOverview(plan: plan, planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil, open: open)
                 .id(plan.id)
                 .transition(.opacity)
                 .simultaneousGesture(weekSwipe(from: plan))
@@ -212,36 +208,38 @@ struct MealsView: View {
         }
     }
 
-    /// Jour touché dans la vue semaine : vue jour s'il se suit encore, sinon sa page en lecture seule.
+    /// Jour touché dans la vue semaine : vue jour.
     private func open(_ day: DayPlan) {
-        let days = PlanStore.journalDays(allPlans, free: [], today: model.today)
-        if days.contains(where: { $0.persistentModelID == day.persistentModelID }) {
-            selectedPlanID = nil
-            selectedKey = day.dayKey
-            withAnimation(Motion.snappy) { model.mealsMode = .day }
-        } else if let planID = day.plan?.id {
-            path.append(PastDayRoute(planID: planID, dayKey: day.dayKey))
-        }
+        selectedKey = day.dayKey
+        withAnimation(Motion.snappy) { model.mealsMode = .day }
     }
 
     // MARK: Navigation
 
     private func showToday() {
         selectedKey = nil
-        selectedPlanID = nil
         model.mealsMode = .day
     }
 
-    /// Planning à montrer : aujourd'hui s'il le contient, sinon sa semaine.
+    /// Semaine choisie dans la barre : aujourd'hui si elle le montre (jour libre compris). La vue ne change pas.
+    private func select(weekID: UUID?) {
+        let weeks = weeks
+        guard let plan = weeks.first(where: { $0.id == weekID }) else { return }
+        let strip = PlanStore.stripDays(of: plan, weeks: weeks, journal: journalDays)
+        if strip.contains(where: { $0.day == model.today }) { selectedKey = nil } else { showWeek(plan) }
+    }
+
+    /// Aujourd'hui si le planning le contient, sinon son jour le plus proche : dernier d'une semaine passée, premier d'une
+    /// semaine à venir.
+    private func showWeek(_ plan: WeeklyPlan) {
+        selectedKey = plan.contains(model.today) ? nil : (plan.startDay > model.today ? plan.startDay : plan.endDay).key
+    }
+
+    /// Planning à montrer, sauf si le jour choisi en fait déjà partie.
     private func show(planID: UUID) {
         guard let plan = activePlans.first(where: { $0.id == planID }) else { return }
-        if plan.contains(model.today) {
-            if selectedKey.map({ key in !plan.days.contains { $0.dayKey == key } }) == true { selectedKey = nil }
-            selectedPlanID = nil
-        } else if !(model.mealsMode == .day && plan.days.contains { $0.dayKey == selectedKey }) {
-            selectedPlanID = planID
-            model.mealsMode = .week
-        }
+        let key = selectedKey ?? model.today.key
+        if !plan.days.contains(where: { $0.dayKey == key }) { showWeek(plan) }
     }
 
     private func meal(_ ref: MealRef) -> Meal? {
@@ -264,14 +262,12 @@ struct MealsView: View {
         case .prep(let startKey):
             model.deepLink = nil
             guard let plan = activePlans.first(where: { $0.startDayKey == startKey }) else { return }
-            selectedPlanID = plan.id
-            model.mealsMode = .week
+            showWeek(plan)
             path = NavigationPath([PrepRoute(planStartKey: startKey)])
         case .planNext:
             model.deepLink = nil
             path = NavigationPath()
-            selectedPlanID = activePlans.max { $0.endDay < $1.endDay }?.id
-            model.mealsMode = .week
+            if let last = activePlans.max(by: { $0.endDay < $1.endDay }) { showWeek(last) }
             showNewWeek = true
         case .weighIn, .shopping, nil:
             break
@@ -298,9 +294,9 @@ struct MealsView: View {
                         .disabled(model.isBusy || !model.hasAPIKey)
                         .accessibilityIdentifier("newWeek")
                 }
-                // Partage et suppression : dans la vue semaine, où la période visée est affichée.
-                let inWeek = model.mealsMode == .week && !plans.isEmpty && shownPlan != nil
-                if inWeek {
+                // Partage et suppression : semaine affichée dans la barre.
+                let hasWeek = !plans.isEmpty && shownPlan != nil
+                if hasWeek {
                     Button("Partager", systemImage: "square.and.arrow.up") { sharing = true }
                         .accessibilityIdentifier("shareWeek")
                 }
@@ -310,7 +306,7 @@ struct MealsView: View {
                     Label("Historique", systemImage: "clock.arrow.circlepath")
                 }
                 // Action destructive toujours en dernier.
-                if inWeek {
+                if hasWeek {
                     Divider()
                     Button("Supprimer", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         .disabled(model.isBusy)
@@ -376,14 +372,14 @@ struct MealsView: View {
     }
 
     /// Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
-    private func weekSwipe(from plan: WeeklyPlan) -> some Gesture {
+    private func weekSwipe(from plan: WeeklyPlan?) -> some Gesture {
         DragGesture(minimumDistance: 40).onEnded { value in
             let dx = value.translation.width
             guard abs(dx) > 80, abs(dx) > abs(value.translation.height) * 2,
-                  let index = weeks.firstIndex(where: { $0.id == plan.id }) else { return }
+                  let index = weeks.firstIndex(where: { $0.id == plan?.id }) else { return }
             let target = dx < 0 ? index + 1 : index - 1
             guard weeks.indices.contains(target) else { return }
-            withAnimation(Motion.snappy) { selectedPlanID = weeks[target].id }
+            withAnimation(Motion.snappy) { select(weekID: weeks[target].id) }
         }
     }
 
@@ -433,21 +429,5 @@ struct MealsView: View {
                 show(planID: plan.id)
             }
         }
-    }
-}
-
-/// Jour trop ancien pour être coché : repas en lecture seule.
-private struct PastDayPage: View {
-    let day: DayPlan
-
-    var body: some View {
-        ScrollView {
-            SideColumns(spacing: 18) { DayContent(day: day) }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-        }
-        .paperBackground(columns: true)
-        .navigationTitle(Format.weekdayLong(day.day).capitalizedFirst)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

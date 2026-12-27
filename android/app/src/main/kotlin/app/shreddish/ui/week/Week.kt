@@ -300,15 +300,15 @@ internal fun ReplaceMealSheet(meal: MealEntity?, actions: WeekActions, dismiss: 
     )
 }
 
-/** Planning ouvert depuis l'historique ou la vue semaine : jours et repas, sans suivi. `initialOffset` : jour touché. */
+/** Planning ouvert depuis l'historique : jours et repas, sans suivi. */
 @Composable
 fun PlanContent(
     plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras,
-    initialOffset: Int? = null, tip: @Composable () -> Unit = {},
+    tip: @Composable () -> Unit = {},
 ) {
     // Identifiant gardé à la rotation : la feuille ouverte et ses envies restent.
     var toReplaceId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf(initialOffset) }
+    var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
     Column(
