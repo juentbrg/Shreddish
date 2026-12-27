@@ -91,7 +91,7 @@ import app.shreddish.ui.week.NewWeekScreen
 import app.shreddish.ui.week.RegenerateDayScreen
 import app.shreddish.ui.week.PrepSessionScreen
 import app.shreddish.ui.journal.JournalActions
-import app.shreddish.ui.targets.ProfileActions
+import app.shreddish.ui.targets.TrackingActions
 import app.shreddish.ui.profile.*
 import app.shreddish.ui.recipes.BLANK_RECIPE
 import app.shreddish.ui.recipes.RecipesScreen
@@ -109,7 +109,8 @@ import androidx.compose.runtime.LaunchedEffect
 import app.shreddish.ui.week.WeekGenerationScreen
 import app.shreddish.ui.meals.MealsScreen
 import app.shreddish.ui.onboarding.OnboardingScreen
-import app.shreddish.ui.targets.TargetsScreen
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import app.shreddish.ui.targets.TrackingScreen
 import app.shreddish.ui.theme.ShreddishTheme
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.StoreErrorScreen
@@ -247,7 +248,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
         when (val current = profile) {
             Loading -> LaunchLoading()
             is ProfileEntity -> if (!plansLoaded || !catalogsReady) LaunchLoading()
-                else AppNavigation(database, model, current, today, if (justOnboarded) Tab.PROFILE else Tab.MEALS)
+                else AppNavigation(database, model, current, today, if (justOnboarded) Tab.TRACKING else Tab.MEALS)
             null -> {
                 // Courses du premier lancement (FR-2721) : préférences enregistrées avec le profil. Budget et tolérance
                 // saisis gardés à la rotation (seuls champs de cette étape).
@@ -288,7 +289,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
 /** Écrans de l'app : onglets, puis écrans poussés (réglages…). */
 private object Route {
     const val TABS = "tabs"
-    const val SETTINGS = "settings"
+    const val TARGET_DETAIL = "profile/target"
     const val PREFERENCES = "settings/preferences"
     const val SUPPLEMENT = "settings/supplement/{name}"
     const val HOUSEHOLD = "settings/household"
@@ -347,7 +348,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             // Onglet concerné sous l'écran ouvert, comme iOS (`NotificationService.open`).
             "PREP" -> { tabState.value = Tab.MEALS; plans.firstOrNull { it.plan.startDayKey == l.dayKey }?.let { meals.showWeek(it, today); nav.navigate("prep/${it.plan.id}") } }
             "PLAN_NEXT" -> { tabState.value = Tab.MEALS; plans.maxByOrNull { it.endDay }?.let { meals.showWeek(it, today) }; nav.navigate("plan/new") }
-            "WEIGH_IN" -> { tabState.value = Tab.PROFILE; nav.navigate("profile/weight?entry=true") }
+            "WEIGH_IN" -> { tabState.value = Tab.TRACKING; nav.navigate("profile/weight?entry=true") }
             "SHOPPING" -> tabState.value = Tab.SHOPPING
             "HYDRATION" -> { tabState.value = Tab.MEALS; meals.showToday() }
             // Bilan du planning qui se termine ce jour-là, même archivé depuis (toucher le lendemain).
@@ -398,16 +399,43 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     ) {
         composable(Route.TABS) {
           androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalNavScope provides this) {
-            Tabs(database, model, profile, today, members, prefs, openSettings = { nav.navigate(Route.SETTINGS) }, openMeal = { nav.navigate("meal/$it") },
+            Tabs(database, model, profile, today, members, prefs, openMeal = { nav.navigate("meal/$it") },
                 plan = { nav.navigate(Route.NEW_WEEK) }, regenerate = { nav.navigate("day/$it/regenerate") },
                 openPrep = { plan, session -> nav.navigate("prep/$plan" + (session?.let { "?session=$it" } ?: "")) },
                 tabState = tabState, meals = meals, openHistory = { nav.navigate(Route.HISTORY) },
                 openStock = { nav.navigate("shopping/stock?plan=" + Uri.encode(it ?: "")) },
-                profileActions = ProfileActions(
-                    settings = { nav.navigate(Route.SETTINGS) }, edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) },
-                    macros = { nav.navigate(Route.MACROS) }, calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate("profile/weight?entry=true") },
-                    dismissCalibration = model::dismissCalibration,
+                trackingActions = TrackingActions(
+                    edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) }, macros = { nav.navigate(Route.MACROS) },
+                    calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate("profile/weight?entry=true") }, weightHistory = { nav.navigate("profile/weight") },
+                    targetDetail = { nav.navigate(Route.TARGET_DETAIL) }, weekReview = { nav.navigate("journal/summary/$it") }, dismissCalibration = model::dismissCalibration,
                 ),
+                settings = {
+                    val appearance by model.appearance.collectAsState()
+                    SettingsScreen(
+                    profile, prefs, members, appearance, model::setAppearance,
+                    SettingsActions(
+                        notifications = { nav.navigate(Route.NOTIFICATIONS) },
+                        // Refusées dans Android : « Désactivées », même avec des rappels cochés.
+                        notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled &&
+                            app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed },
+                        hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
+                        preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
+                        privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) },
+                        eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
+                        subscription = { nav.navigate(Route.SUBSCRIPTION) },
+                        // Comme iOS : essai en cours, actif, sinon l'offre d'essai.
+                        subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
+                            stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
+                        } ?: stringResource(R.string.essai_gratuit_de_7_jours),
+                        // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
+                        invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                        inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
+                            stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                                .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
+                        } ?: stringResource(R.string.j_ai_un_code_d_invitation),
+                    ),
+                    )
+                },
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
                 journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") },
                     skipRemaining = model::skipRemaining, restorePlanned = model::restorePlanned))
@@ -525,9 +553,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         }
         }
         composable(Route.PROFILE_EDIT) {
-            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                ProfileEditScreen(profile, weights, model::saveWeight, model::recalcTargets, openWeight = { nav.navigate("profile/weight") }, save = { draft ->
+                ProfileEditScreen(profile, save = { draft ->
                     draft.input(today)?.let { input ->
                         model.saveProfile(profile.copy(sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg,
                             goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
@@ -546,13 +573,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val measurements by remember { database.progress().observeMeasurements() }.collectAsState(initial = emptyList())
             val photos by remember { database.progress().observePhotos() }.collectAsState(initial = emptyList())
             val store = remember { PlanStore(database) }
-            // Tous les plannings, historique compris, un seul exemplaire par jour (`trackedMeals`).
             val plans by remember(store) { store.observeAll() }.collectAsState(initial = emptyList())
-            val days = plans.flatMap { p -> p.days.map { d -> app.shreddish.core.PlannedDayMeals(d.day.day, d.meals.map { it.status }, p.plan.isCurrent, p.plan.createdAtMillis) } }
-            val report = app.shreddish.core.MonthlyReport.make(
-                today, weights.map { app.shreddish.core.WeightPoint(app.shreddish.data.dayOf(it.dayKey), it.weightKg) },
-                measurements.map { it.day to it.waistCm }, app.shreddish.core.MonthlyReport.trackedMeals(days, today),
-            )
+            val report = monthlyReport(today, weights, measurements, plans)
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 BodyProgressScreen(report, measurements, photos, model.photosDir, addMeasurement = { nav.navigate(Route.MEASUREMENT) }, deleteMeasurement = model::deleteMeasurement,
                     addPhoto = model::addPhoto, deletePhoto = model::deletePhoto, back, goal = profile.goal)
@@ -694,35 +716,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             }
         }
         }
-        composable(Route.SETTINGS) {
-            val appearance by model.appearance.collectAsState()
-            Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                SettingsScreen(
-                    profile, prefs, members, appearance, model::setAppearance,
-                    SettingsActions(
-                        notifications = { nav.navigate(Route.NOTIFICATIONS) },
-                        // Refusées dans Android : « Désactivées », même avec des rappels cochés.
-                        notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled &&
-                            app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed },
-                        hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
-                        preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
-                        privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) }, macros = { nav.navigate(Route.MACROS) },
-                        eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
-                        subscription = { nav.navigate(Route.SUBSCRIPTION) },
-                        // Comme iOS : essai en cours, actif, sinon l'offre d'essai.
-                        subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
-                            stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
-                        } ?: stringResource(R.string.essai_gratuit_de_7_jours),
-                        // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
-                        invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
-                        inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
-                            stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-                                .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
-                        } ?: stringResource(R.string.j_ai_un_code_d_invitation),
-                    ),
-                    back,
-                )
-            }
+        composable(Route.TARGET_DETAIL) {
+            Box(Modifier.statusBarsPadding().navigationBarsPadding()) { profile.targets(today)?.let { app.shreddish.ui.targets.TargetDetailScreen(profile, it, back) } }
         }
         composable(Route.PREFERENCES) {
             Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
@@ -826,6 +821,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             app.shreddish.ui.TabItem(stringResource(R.string.repas_12ab), Icons.Filled.Restaurant, "tab-meals", tab == Tab.MEALS) { select(Tab.MEALS) },
             app.shreddish.ui.TabItem(stringResource(R.string.courses), Icons.Filled.ShoppingCart, "tab-shopping", tab == Tab.SHOPPING) { select(Tab.SHOPPING) },
             app.shreddish.ui.TabItem(stringResource(R.string.recettes), Icons.Filled.Bookmark, "tab-recipes", tab == Tab.RECIPES) { select(Tab.RECIPES) },
+            app.shreddish.ui.TabItem(stringResource(R.string.suivi), Icons.AutoMirrored.Filled.ShowChart, "tab-tracking", tab == Tab.TRACKING) { select(Tab.TRACKING) },
             app.shreddish.ui.TabItem(stringResource(R.string.profil), Icons.Filled.AccountCircle, "tab-profile", tab == Tab.PROFILE) { select(Tab.PROFILE) },
         ),
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
@@ -851,13 +847,13 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     }
 }
 
-enum class Tab { MEALS, SHOPPING, RECIPES, PROFILE }
+enum class Tab { MEALS, SHOPPING, RECIPES, TRACKING, PROFILE }
 
 @Composable
 private fun Tabs(
     database: ShreddishDatabase, model: AppModel, profile: ProfileEntity, today: LocalDate, members: List<app.shreddish.data.MemberEntity>,
-    preferences: PreferencesEntity, openSettings: () -> Unit, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
-    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, profileActions: ProfileActions,
+    preferences: PreferencesEntity, openMeal: (Long) -> Unit, plan: (LocalDate) -> Unit, regenerate: (Long) -> Unit,
+    openPrep: (String, Int?) -> Unit, journal: JournalActions, openRecipe: (String?) -> Unit, trackingActions: TrackingActions, settings: @Composable () -> Unit,
     tabState: androidx.compose.runtime.MutableState<Tab>, meals: app.shreddish.ui.meals.MealsState, openHistory: () -> Unit, openStock: (String?) -> Unit = {},
 ) {
     var tab by tabState
@@ -941,14 +937,38 @@ private fun Tabs(
                 Tab.RECIPES -> recipes?.let { recipes ->
                     RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
                 } ?: TabLoading()
-                Tab.PROFILE -> profile.targets(today)?.let {
+                Tab.TRACKING -> profile.targets(today)?.let { targets ->
                     val calibration by model.calibrationMessage.collectAsState()
-                    weights?.let { w -> TargetsScreen(profile, it, openSettings, w, calibration, profileActions) } ?: TabLoading()
-                } ?: app.shreddish.ui.targets.IncompleteProfileScreen(openSettings)
+                    val measurements by data.measurements.collectAsState()
+                    val plans = allPlans
+                    val w = weights
+                    val m = measurements
+                    if (plans == null || w == null || m == null) TabLoading() else {
+                        // Semaine d'aujourd'hui, sinon la dernière commencée ; aucune avant le premier planning.
+                        val week = remember(plans, today) {
+                            val (active, past) = plans.partition { it.plan.isCurrent }
+                            PlanStore.weekOf(today, PlanStore.browsableWeeks(active.sortedBy { it.plan.startDayKey }, past))?.takeIf { !it.plan.startDay.isAfter(today) }
+                        }
+                        val report = remember(plans, w, m, today) { monthlyReport(today, w, m, plans) }
+                        TrackingScreen(profile, targets, w, week, report, today, calibration, trackingActions)
+                    }
+                } ?: app.shreddish.ui.targets.IncompleteProfileScreen()
+                Tab.PROFILE -> settings()
             }
         }
         }
     }
+}
+
+/** Bilan des 30 derniers jours depuis la base. Tous les plannings, historique compris, un seul exemplaire par jour (`trackedMeals`). */
+private fun monthlyReport(
+    today: LocalDate, weights: List<app.shreddish.data.WeightEntryEntity>, measurements: List<app.shreddish.data.MeasurementEntity>, plans: List<app.shreddish.data.PlanWithDays>,
+): app.shreddish.core.MonthlyReport {
+    val days = plans.flatMap { p -> p.days.map { d -> app.shreddish.core.PlannedDayMeals(d.day.day, d.meals.map { it.status }, p.plan.isCurrent, p.plan.createdAtMillis) } }
+    return app.shreddish.core.MonthlyReport.make(
+        today, weights.map { app.shreddish.core.WeightPoint(app.shreddish.data.dayOf(it.dayKey), it.weightKg) },
+        measurements.map { it.day to it.waistCm }, app.shreddish.core.MonthlyReport.trackedMeals(days, today),
+    )
 }
 
 /** Écran de lancement : nom de l'app et loader, le temps de lire la base et les catalogues. */

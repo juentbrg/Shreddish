@@ -504,7 +504,7 @@ class PlanStore(private val database: ShreddishDatabase) {
         fun weekOf(day: LocalDate, weeks: List<PlanWithDays>): PlanWithDays? = weeks.lastOrNull { !it.plan.startDay.isAfter(day) } ?: weeks.firstOrNull()
 
         /**
-         * Cases d'une semaine dans la vue jour (2026-12-27, FR-018f ; `stripDays` iOS) : ses jours, plus ceux du journal sans
+         * Cases d'une semaine dans l'onglet Repas (2026-12-27, FR-018f ; `stripDays` iOS) : ses jours, plus ceux du journal sans
          * semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
          */
         fun stripDays(plan: PlanWithDays, weeks: List<PlanWithDays>, journal: List<Pair<DayWithMeals, PlanWithDays?>>): List<Pair<DayWithMeals, PlanWithDays?>> {

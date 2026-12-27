@@ -91,8 +91,8 @@ final class DesignTourUITests: XCTestCase {
         app.tab("Recettes").tap()
         shot("21-recipes", wait: 1)
 
-        app.tab("Profil").tap()
-        shot("22-profile", wait: 1)
+        app.tab("Suivi").tap()
+        shot("22-tracking", wait: 1)
         tapIfExists("weighIn")
         shot("23-weight", wait: 1)
         if app.navigationBars.buttons.firstMatch.exists { app.back() } else { app.swipeDown(velocity: .fast) }
@@ -102,7 +102,7 @@ final class DesignTourUITests: XCTestCase {
         tapIfExists("calibration")
         shot("25-calibration", wait: 1)
         if app.navigationBars.buttons.firstMatch.exists { app.back() }
-        tapIfExists("settings")
+        app.tab("Profil").tap()
         shot("26-settings", wait: 1)
         scrollDown(2)
         shot("27-settings-bottom")
@@ -146,14 +146,14 @@ final class DesignTourUITests: XCTestCase {
         shot("32-quick-add", wait: 1.5)
         if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
 
-        app.tab("Profil").tap()
+        app.tab("Suivi").tap()
         tapIfExists("bodyProgress")
         tapIfExists("addMeasurement")
         shot("33-measurement", wait: 1.2)
         if app.buttons["Annuler"].exists { app.buttons["Annuler"].tap() } else { app.swipeDown(velocity: .fast) }
         if app.navigationBars.buttons.firstMatch.exists { app.back() }
 
-        tapIfExists("settings")
+        app.tab("Profil").tap()
         tapIfExists("householdSettings")
         shot("34-household", wait: 1)
         tapIfExists("addMember")

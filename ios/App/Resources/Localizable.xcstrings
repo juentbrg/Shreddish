@@ -10027,6 +10027,34 @@
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
     },
+    "Corps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körper"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo"
+          }
+        }
+      }
+    },
     "Corriger le montant (%@)": {
       "localizations": {
         "de": {
@@ -11112,6 +11140,34 @@
       },
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
+    },
+    "Diète": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ernährung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieta"
+          }
+        }
+      }
     },
     "Emmental": {
       "localizations": {
@@ -18330,6 +18386,62 @@
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
     },
+    "Suivi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracking"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguimiento"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andamento"
+          }
+        }
+      }
+    },
+    "Tes cibles se recalculent à chaque changement.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Ziele werden bei jeder Änderung neu berechnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your targets update with every change."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus objetivos se recalculan con cada cambio."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi obiettivi si ricalcolano a ogni modifica."
+          }
+        }
+      }
+    },
     "Tes repas : noms des plats et des ingrédients avec leurs quantités (repas prévus ou à rédiger, stock, recettes enregistrées) et les envies que tu choisis": {
       "localizations": {
         "de": {
@@ -21556,40 +21668,6 @@
         }
       }
     },
-    "Pesées, mensurations et profil : tes cibles se recalculent à chaque changement.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiegungen, Maße und Profil: Deine Ziele werden bei jeder Änderung neu berechnet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weigh-ins, measurements and profile: your targets update with every change."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pesajes, medidas y perfil: tus objetivos se recalculan con cada cambio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pesées, mensurations et profil : tes cibles se recalculent à chaque changement."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pesate, misure e profilo: i tuoi obiettivi si ricalcolano a ogni modifica."
-          }
-        }
-      }
-    },
     "Pesées, photos, mesures": {
       "localizations": {
         "de": {
@@ -23528,34 +23606,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proteine e grassi coprono già tutto l'obiettivo: carboidrati a 0. Rivedi le impostazioni."
-          }
-        }
-      }
-    },
-    "Protéines, lipides, glucides": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eiweiß, Fett, Kohlenhydrate"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protein, fat, carbs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proteínas, grasas, carbohidratos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proteine, grassi, carboidrati"
           }
         }
       }

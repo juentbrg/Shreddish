@@ -231,7 +231,7 @@ propose de recalculer les cibles avec le nouveau poids.
   7 jours. Semaine créée dès ce jour : écarts repris. Jamais de planning : journal vide inchangé. Compté dans l'export
   de données et, sur iPhone, Apple Santé et la montre. iOS : `DayPlan` sans planning (schéma inchangé) ; Android : table
   `free_extra` (base version 4). Règle partagée : `freeCases` de `shared/fixtures/journal_days.json`.
-- **FR-018f** (2026-12-27) : Onglets Semaine et Journal réunis en un onglet « Repas » (4 onglets), ouvert sur aujourd'hui.
+- **FR-018f** (2026-12-27) : Onglets Semaine et Journal réunis en un onglet « Repas », ouvert sur aujourd'hui.
   Barre de semaine (flèches, balayage, « + » sous la dernière) : plannings actifs et passés ; semaine passée ouverte sur son
   dernier jour, semaine à venir sur son premier. Dessous, jours de cette semaine, jours libres rangés avec la semaine d'avant.
   Jusqu'à aujourd'hui : mangé face à la cible, prévu, eau, repas à cocher (nom : recette), écarts ; au-delà de 7 jours en
@@ -241,6 +241,13 @@ propose de recalculer les cibles avec le nouveau poids.
   au-dessus des jours. Partage et suppression : semaine affichée. Planning terminé : invitation à planifier au-dessus du jour
   libre. Génération lancée : retour à aujourd'hui (jour choisi oublié) ; nouveau planning en alerte, ou rien de prévu
   aujourd'hui : montré s'il commence plus tard. Rappels du bilan et de l'eau : aujourd'hui.
+- **FR-018g** (2026-12-27) : Onglet « Suivi », entre Recettes et Profil (5 onglets). Dans l'ordre : poids (« Peser », courbe et
+  historique) ; diète (cible et macros, alertes, calcul et sources un écran plus loin, réglage des macros, calibration) ;
+  bilan de la semaine (repas suivis, moyenne face à la cible) : semaine d'aujourd'hui, sinon la dernière commencée, absent
+  avant le premier planning, aussi ouvert depuis Repas ; corps (30 derniers jours, puis mensurations et photos). Rappel
+  grossesse et « pas un avis médical » visibles avec la cible. Fin du premier lancement et rappel de pesée : Suivi.
+  Onglet « Profil » : écran « Réglages » directement (fiche, programme, application, compte), titre gardé car cité par la
+  politique de confidentialité et l'aide. Pesée à un seul endroit : retirée de « Modifier mon profil ».
 
 **IA et clé API**
 

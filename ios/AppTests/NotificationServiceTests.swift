@@ -61,7 +61,7 @@ struct NotificationServiceTests {
         let cases = [
             Case(kind: "planNext", tab: .meals, link: .planNext),
             Case(kind: "prep", tab: .meals, link: .prep(planStartKey: 20_261_122)),
-            Case(kind: "weighIn", tab: .targets, link: .weighIn), Case(kind: "shopping", tab: .shopping, link: nil),
+            Case(kind: "weighIn", tab: .tracking, link: .weighIn), Case(kind: "shopping", tab: .shopping, link: nil),
             Case(kind: "recap", tab: .meals, link: .today),
         ]
         for item in cases {

@@ -75,7 +75,7 @@ extension PlanStore {
         weeks.last { $0.startDay <= day } ?? weeks.first
     }
 
-    /// Cases d'une semaine dans la vue jour (2026-12-27, FR-018f) : ses jours, plus ceux du journal (`journalDays`) sans
+    /// Cases d'une semaine dans l'onglet Repas (2026-12-27, FR-018f) : ses jours, plus ceux du journal (`journalDays`) sans
     /// semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
     public static func stripDays(of plan: WeeklyPlan, weeks: [WeeklyPlan], journal: [DayPlan]) -> [DayPlan] {
         let near = journal.filter { week(of: $0.day, in: weeks)?.id == plan.id }

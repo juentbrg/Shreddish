@@ -2,6 +2,8 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
+/// Onglet Profil : fiche, programme, application, compte (2026-12-27, FR-018g). Titre « Réglages » : chemin cité par les
+/// textes de l'app, la confidentialité et l'aide du site (« Réglages → Confidentialité »).
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -17,41 +19,38 @@ struct SettingsView: View {
                 profileCard
                     .cascadeIn(0)
                 group("Mon programme", index: 1) {
-                    row("Préférences repas", detail: mealsDetail, symbol: "fork.knife", tint: Theme.accent,
+                    IconRow("Préférences repas", detail: mealsDetail, symbol: "fork.knife", tint: Theme.accent,
                         id: "preferencesSettings") { PreferencesView() }
                     RowDivider()
-                    row("Ajuster les macros", detail: macrosDetail, symbol: "chart.pie.fill", tint: Theme.protein.ink,
-                        id: "macroSettings") { MacroSettingsView() }
-                    RowDivider()
-                    row("Mon foyer", detail: householdDetail, symbol: "person.2.fill", tint: Theme.carbs.ink,
+                    IconRow("Mon foyer", detail: householdDetail, symbol: "person.2.fill", tint: Theme.carbs.ink,
                         id: "householdSettings") { HouseholdView() }
                     RowDivider()
-                    row("Hydratation", detail: model.hydration.settings.enabled
+                    IconRow("Hydratation", detail: model.hydration.settings.enabled
                         ? String(localized: "Activée") : String(localized: "Désactivée"),
                         symbol: "drop.fill", tint: Theme.fat.ink, id: "hydrationSettings") { HydrationSettingsView() }
                 }
                 group("Application", index: 2) {
-                    row("Notifications", detail: model.notifications.settings.anyEnabled
+                    IconRow("Notifications", detail: model.notifications.settings.anyEnabled
                         ? String(localized: "Activées") : String(localized: "Désactivées"),
                         symbol: "bell.badge.fill", tint: Theme.tomatoInk, id: "notificationSettings") { NotificationSettingsView() }
                     RowDivider()
-                    row("Apple Santé", detail: model.health.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé"),
+                    IconRow("Apple Santé", detail: model.health.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé"),
                         symbol: "heart.fill", tint: Theme.tomato, id: "healthSettings") { HealthSettingsView() }
                     RowDivider()
                     appearanceRow
                 }
                 group("Compte", index: 3) {
-                    row("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
+                    IconRow("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
                         id: "subscriptionSettings") { SubscriptionSettingsView() }
                     RowDivider()
                     #if DEBUG
                     if model.server != nil {
-                        row("Code d'invitation", detail: inviteDetail, symbol: "ticket.fill", tint: Theme.accent,
+                        IconRow("Code d'invitation", detail: inviteDetail, symbol: "ticket.fill", tint: Theme.accent,
                             id: "inviteSettings") { InviteCodeView() }
                         RowDivider()
                     }
                     #endif
-                    row("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
+                    IconRow("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
                         symbol: "lock.fill", tint: Theme.success, id: "privacySettings") { PrivacySettingsView() }
                 }
                 eraseButton
@@ -94,8 +93,10 @@ struct SettingsView: View {
                         .font(Theme.display(22, .heavy, relativeTo: .title2))
                         .foregroundStyle(Theme.ink)
                     if let profile = profiles.first {
-                        let target = profile.targets(clock: model.clock).map { Format.kcal(Double($0.targetKcal)) }
-                        Text([target, "\(Format.number(profile.weightKg)) kg"].compactMap(\.self).joined(separator: " · "))
+                        let age = profile.age(on: model.clock.now, calendar: model.clock.calendar)
+                        Text([
+                            String(localized: "\(Format.number(profile.heightCm, digits: 0)) cm · \(age) ans"), "\(Format.number(profile.weightKg)) kg",
+                        ].joined(separator: " · "))
                             .font(Theme.text(.subheadline))
                             .foregroundStyle(Theme.muted)
                     }
@@ -118,7 +119,7 @@ struct SettingsView: View {
     // MARK: Lignes
 
     private func group<Content: View>(
-        _ title: LocalizedStringKey, index: Int, @ViewBuilder content: () -> Content
+        _ title: LocalizedStringKey, index: Int, @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
@@ -127,67 +128,20 @@ struct SettingsView: View {
                 .textCase(.uppercase)
                 .padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                content()
-            }
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            RowGroup(content: content)
         }
         .cascadeIn(index)
-    }
-
-    private func row<Destination: View>(
-        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, id: String,
-        @ViewBuilder destination: @escaping () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination) {
-            rowLabel(title, detail: detail, symbol: symbol, tint: tint) {
-                Image(systemName: "chevron.right")
-                    .font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .accessibilityHidden(true)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-    }
-
-    private func rowLabel<Trailing: View>(
-        _ title: LocalizedStringKey, detail: String, symbol: String, tint: Color, singleLineTitle: Bool = false,
-        @ViewBuilder trailing: () -> Trailing
-    ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                // Glyphe contrasté sur toutes les pastilles : crème sur couleur foncée (clair), presque noir sur
-                // couleur claire (sombre, où Theme.ink devient clair et le blanc disparaissait).
-                .foregroundStyle(Theme.onAccent)
-                .frame(width: 32, height: 32)
-                .background(tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: singleLineTitle, vertical: false)
-                if !detail.isEmpty {
-                    Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted).lineLimit(1)
-                }
-            }
-            Spacer(minLength: 8)
-            trailing()
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .contentShape(Rectangle())
     }
 
     /// Titre jamais coupé en plein mot (« Erscheinungsb/ild », « Apparenc/e » en grande police) : choix sous le
     /// titre quand la ligne ne tient pas.
     private var appearanceRow: some View {
         ViewThatFits(in: .horizontal) {
-            rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink, singleLineTitle: true) {
+            IconRowLabel(title: "Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink, singleLineTitle: true) {
                 appearancePicker
             }
             VStack(alignment: .leading, spacing: 0) {
-                rowLabel("Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) { EmptyView() }
+                IconRowLabel(title: "Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) { EmptyView() }
                 appearancePicker
                     .padding(.leading, 58)
                     .padding(.bottom, 8)
@@ -236,11 +190,6 @@ struct SettingsView: View {
         if preferences.batchCooking { parts.append(String(localized: "batch cooking")) }
         if preferences.eatingWindow != nil { parts.append(String(localized: "jeûne")) }
         return parts.joined(separator: " · ")
-    }
-
-    private var macrosDetail: String {
-        guard let targets = profiles.first?.targets(clock: model.clock) else { return "" }
-        return String(localized: "P \(targets.proteinG) g · G \(targets.carbsG) g · L \(targets.fatG) g")
     }
 
     private var householdDetail: String {
@@ -331,12 +280,5 @@ extension SettingsView {
         }
         // Rappels des repas supprimés retirés.
         Task { await model.notifications.reschedule() }
-    }
-}
-
-/// Séparateur entre deux lignes d'un groupe, aligné sur le texte.
-private struct RowDivider: View {
-    var body: some View {
-        Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 58)
     }
 }
