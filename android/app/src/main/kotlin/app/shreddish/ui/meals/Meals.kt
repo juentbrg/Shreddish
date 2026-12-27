@@ -73,7 +73,6 @@ import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.week.DayExtras
 import app.shreddish.ui.week.DayHero
-import app.shreddish.ui.week.DayMenu
 import app.shreddish.ui.week.DayNotices
 import app.shreddish.ui.week.EmptyState
 import app.shreddish.ui.week.PlanBanners
@@ -287,8 +286,8 @@ private fun DayPage(
         if (hydration != null) Box(Modifier.cascadeIn(0)) { HydrationCard(date, today, hydration) }
     } else Box(Modifier.cascadeIn(0)) { DayHero(day, plan?.plan?.targets) }
     if (plan != null) DayNotices(day, plan, today, actions, extras)
-    if (tracked) TrackedMeals(day, today, extras.allergies, journal, actions.openMeal, if (editable) replace else null)
-    else DayMenu(day, actions, extras, if (editable) replace else null)
+    // Jour à venir compris : un repas se saute ou se coche à l'avance.
+    TrackedMeals(day, today, extras.allergies, journal, actions.openMeal, if (editable) replace else null, dayCost(day, extras))
     if (editable) RegenerateDayButton(day, busy, actions)
     Box(Modifier.cascadeIn(day.meals.size + 1)) { DayExtrasCard(day, journal) }
 }

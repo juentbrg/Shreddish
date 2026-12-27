@@ -120,12 +120,14 @@ internal fun JournalDayStrip(days: List<DayWithMeals>, selected: Int?, today: Lo
  */
 @Composable
 internal fun TrackedMeals(
-    day: DayWithMeals, today: LocalDate, allergies: List<String>, actions: JournalActions, open: (Long) -> Unit, replace: ((Long) -> Unit)?,
+    day: DayWithMeals, today: LocalDate, allergies: List<String>, actions: JournalActions, open: (Long) -> Unit, replace: ((Long) -> Unit)?, cost: String,
 ) {
     val meals = day.meals
     val next = if (day.day.day == today) meals.firstOrNull { it.status == MealStatus.PLANNED } else null
     if (meals.isNotEmpty()) Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
+        // Jour à venir : coût de la journée (déjà dans la carte du haut jusqu'à aujourd'hui).
+        if (day.day.day.isAfter(today)) SectionTitle(stringResource(R.string.au_menu), cost)
+        else SectionTitle(stringResource(R.string.repas_du_jour), stringResource(R.string.sur_coches, meals.count { it.status != MealStatus.PLANNED }, meals.size))
         val view = rememberHapticView()
         // Repas coché depuis la carte du prochain repas : sa nouvelle ligne rejoue le retour visuel.
         var celebrate by remember { mutableStateOf<Long?>(null) }
@@ -280,6 +282,7 @@ private fun NextMealCard(meal: MealEntity, allergies: List<String>, open: () -> 
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.a_venir_f584, listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · ")), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Theme.palette.muted)
                 Text(meal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
+                Text("${meal.prepMinutes} min · ${Format.cost(meal.costEur)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
                 Text(stringResource(R.string.p_g_l_7a15, Format.kcal(meal.kcal), Format.grams(meal.proteinG), Format.grams(meal.carbsG), Format.grams(meal.fatG)), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
             AllergyMark(meal, allergies)
@@ -356,7 +359,8 @@ private fun MealStatusRow(meal: MealEntity, allergies: List<String>, open: () ->
                     textDecoration = if (meal.status == MealStatus.SKIPPED) TextDecoration.LineThrough else null,
                 )
                 val kcal = Format.kcal(if (meal.eatenFraction != null) meal.eatenMacros.kcal else meal.kcal)
-                Text((listOfNotNull(meal.time, mealTypeLabel(meal.type)) + kcal).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                Text(listOfNotNull(meal.time, mealTypeLabel(meal.type)).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+                Text("$kcal · ${meal.prepMinutes} min · ${Format.cost(meal.costEur)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
             }
             AllergyMark(meal, allergies)
             when (meal.status) {

@@ -69,7 +69,7 @@ class MealsScreenTest {
     }
 
     @Test
-    fun todayIsTrackedAndTomorrowIsRead() {
+    fun todayAndTomorrowAreTracked() {
         show(week("a", today, 7, current = true, first = 100))
         compose.onNodeWithTag("nextMeal").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("openMeal").performClick()
@@ -80,7 +80,9 @@ class MealsScreenTest {
         compose.onNodeWithTag("journal-day-1").performScrollTo().performClick()
         compose.onNodeWithText("Plat a1").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("nextMeal").assertDoesNotExist()
-        compose.onNodeWithTag("toggle-Plat a1").assertDoesNotExist()
+        // Repas à venir : coché ou sauté à l'avance.
+        compose.onNodeWithTag("toggle-Plat a1").performScrollTo().performClick()
+        assertEquals(101L to MealStatus.EATEN, statuses.last())
         compose.onNodeWithTag("regenerateDay").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("addExtra").performScrollTo().assertIsDisplayed()
     }

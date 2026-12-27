@@ -68,10 +68,11 @@ struct DayContent: View {
         // Jour libre : rien entre le bilan et les écarts.
         if !day.meals.isEmpty {
             VStack(alignment: .leading, spacing: 18) {
-                if isTracked {
+                if logs {
+                    // Jour à venir compris : un repas se saute ou se coche à l'avance.
                     TrackedMeals(
                         day: day, allergies: allergies, zoom: mealZoom,
-                        replace: isEditable ? { mealToReplace = $0 } : nil
+                        replace: isEditable ? { mealToReplace = $0 } : nil, cost: costText
                     )
                 } else {
                     VStack(alignment: .leading, spacing: 10) {

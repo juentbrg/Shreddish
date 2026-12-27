@@ -77,7 +77,13 @@ extension OnboardingUITests {
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 5))
         tomorrow.tap()
         XCTAssertTrue(app.staticTexts["Au menu"].waitForExistence(timeout: 3))
-        XCTAssertEqual(eat.count, 0)
+        // Repas à venir : cochable à l'avance.
+        XCTAssertEqual(eat.count, 4)
+        let first = eat.firstMatch
+        reveal(first, in: app)
+        first.tap()
+        Self.saveScreenshot(app, name: "meals-tomorrow-checked")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remettre à prévu'")).firstMatch.waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["regenerateDay"].exists)
         XCTAssertTrue(app.buttons["addExtra"].exists)
         Self.saveScreenshot(app, name: "meals-tomorrow")

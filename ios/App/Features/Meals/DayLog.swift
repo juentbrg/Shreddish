@@ -60,6 +60,8 @@ struct TrackedMeals: View {
     let zoom: Namespace.ID
     /// Remplacer un repas ; `nil` : jour passé.
     let replace: ((Meal) -> Void)?
+    /// Coût de la journée, montré un jour à venir (déjà dans la carte du haut jusqu'à aujourd'hui).
+    let cost: String
     /// Repas tout juste sautés d'un coup (« Marquer les repas restants comme sautés ») : remis à prévu par « Annuler ».
     @State private var bulkSkipped: [Meal] = []
     /// Courses du planning suivant recalculées une fois pour une série de coches.
@@ -76,10 +78,14 @@ struct TrackedMeals: View {
         VStack(alignment: .leading, spacing: 18) {
             if !meals.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionTitle(
-                        title: "Repas du jour",
-                        trailing: String(localized: "\(meals.filter { $0.status != .planned }.count) sur \(meals.count) cochés")
-                    )
+                    if day.day > model.today {
+                        SectionTitle(title: "Au menu", trailing: cost)
+                    } else {
+                        SectionTitle(
+                            title: "Repas du jour",
+                            trailing: String(localized: "\(meals.filter { $0.status != .planned }.count) sur \(meals.count) cochés")
+                        )
+                    }
                     ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
                         Group {
                             if meal === nextMeal {
@@ -428,7 +434,10 @@ struct NextMealCard: View {
                     let macros = Format.macros(
                         protein: Format.grams(meal.proteinG), carbs: Format.grams(meal.carbsG), fat: Format.grams(meal.fatG)
                     )
-                    Text("\(Format.kcal(meal.kcal)) · \(macros)")
+                    Text("\(Format.kcal(meal.kcal)) · \(meal.prepMinutes) min · \(Format.cost(meal.costEUR))")
+                        .font(Theme.text(.caption))
+                        .foregroundStyle(Theme.muted)
+                    Text(macros)
                         .font(Theme.text(.caption))
                         .foregroundStyle(Theme.muted)
                 }
@@ -510,6 +519,8 @@ struct MealStatusRow: View {
                     .actionShake(skippedTick)
                     .actionBurst(eatenTick, color: Theme.success, radius: 17)
                     .frame(width: 44, height: 44)
+                    // Rond vide : sans forme, seul son trait réagit au toucher.
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(meal.status == .planned ? "Mangé : \(meal.name)" : "Remettre à prévu : \(meal.name)")
@@ -519,7 +530,12 @@ struct MealStatusRow: View {
                         .font(Theme.text(.subheadline, .semibold))
                         .foregroundStyle(meal.status == .planned ? Theme.ink : Theme.muted)
                         .strikethrough(meal.status == .skipped)
-                    Text(subtitle).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                    Text([meal.time, meal.type.label].compactMap(\.self).joined(separator: " · "))
+                        .font(Theme.text(.caption))
+                        .foregroundStyle(Theme.muted)
+                    Text("\(eatenKcal) · \(meal.prepMinutes) min · \(Format.cost(meal.costEUR))")
+                        .font(Theme.text(.caption))
+                        .foregroundStyle(Theme.muted)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -558,9 +574,8 @@ struct MealStatusRow: View {
         }
     }
 
-    private var subtitle: String {
-        let kcal = meal.eatenFraction.map { _ in Format.kcal(meal.eatenMacros.kcal) } ?? Format.kcal(meal.kcal)
-        return ([meal.time, meal.type.label].compactMap(\.self) + [kcal]).joined(separator: " · ")
+    private var eatenKcal: String {
+        meal.eatenFraction.map { _ in Format.kcal(meal.eatenMacros.kcal) } ?? Format.kcal(meal.kcal)
     }
 
     private var statusLabel: String? {
