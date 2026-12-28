@@ -179,8 +179,7 @@ final class OnboardingUITests: XCTestCase {
     func testPaywallSingleCodeEntry() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         let subscription = app.buttons["subscriptionSettings"]
         reveal(subscription, in: app)
         subscription.tap()
@@ -201,8 +200,7 @@ final class OnboardingUITests: XCTestCase {
     func testSupplementProteinPerServing() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["preferencesSettings"].tap()
         let whey = app.buttons["suggestion-Whey"]
         reveal(whey, in: app)
@@ -350,13 +348,14 @@ final class OnboardingUITests: XCTestCase {
         assertUpcomingWeekShownWithBudgetAlert(app)
     }
 
-    /// Pesée depuis le profil, courbe et historique un écran plus loin.
-    func testWeighInFromProfile() {
+    /// Onglet Suivi (FR-018g) : pesée par « Peser », recalcul remis à plus tard, courbe et historique ; bilan de la semaine
+    /// une fois un planning créé.
+    func testWeighInFromTracking() {
         let app = launch()
         onboard(app)
-        app.tab("Profil").tap()
+        app.tab("Suivi").tap()
         XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
-        app.buttons["editProfile"].firstMatch.tap()
+        app.buttons["weighIn"].tap()
         let input = app.textFields["weightInput"]
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         input.tap()
@@ -364,18 +363,33 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["saveWeight"].tap()
         XCTAssertTrue(app.buttons["recalcTargets"].waitForExistence(timeout: 3))
         app.buttons["Plus tard"].tap()
+        app.back()
         app.buttons["weightHistory"].tap()
         let entry = app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS '79,5 kg'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["recalcTargets"].exists)
+        app.back()
+        XCTAssertFalse(app.buttons["weekReview"].exists)
+        app.tab("Repas").tap()
+        app.buttons["generateWeek"].tap()
+        app.buttons["startGeneration"].tap()
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        app.tab("Suivi").tap()
+        Self.saveScreenshot(app, name: "tracking")
+        let review = app.buttons["weekReview"]
+        reveal(review, in: app)
+        Self.saveScreenshot(app, name: "tracking-bottom")
+        review.tap()
+        XCTAssertTrue(app.navigationBars["Bilan de la semaine"].waitForExistence(timeout: 3))
     }
 
     /// Pesée oubliée (FR-016b) : hier choisi dans le calendrier, sans recalcul, puis retour à aujourd'hui.
     func testWeighInForAPastDay() {
         let app = launch()
         onboard(app)
-        app.tab("Profil").tap()
+        app.tab("Suivi").tap()
         XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
-        app.buttons["editProfile"].firstMatch.tap()
+        app.buttons["weighIn"].tap()
         XCTAssertTrue(app.textFields["Poids du jour (kg)"].waitForExistence(timeout: 5))
         let picker = app.datePickers["weightDate"]
         XCTAssertTrue(picker.exists)
@@ -398,7 +412,7 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["saveWeight"].tap()
         XCTAssertTrue(app.textFields["Poids du jour (kg)"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["recalcTargets"].exists)
-        app.buttons["weightHistory"].tap()
+        app.swipeUp()
         let entry = app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS '81,3 kg'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "weight-history")
@@ -428,8 +442,7 @@ final class OnboardingUITests: XCTestCase {
     func testEquipmentSuggestionAndBudgetPreset() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["preferencesSettings"].tap()
 
         let preset = app.buttons["budgetPreset-80"]
@@ -451,8 +464,7 @@ final class OnboardingUITests: XCTestCase {
     func testIntermittentFastingKeepsMealsInWindow() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["preferencesSettings"].tap()
         let toggle = app.switches["fastingToggle"]
         reveal(toggle, in: app)
@@ -477,8 +489,7 @@ final class OnboardingUITests: XCTestCase {
     func testNotificationSettings() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["notificationSettings"].tap()
         let meals = app.switches["mealReminders"]
         XCTAssertTrue(meals.waitForExistence(timeout: 3))

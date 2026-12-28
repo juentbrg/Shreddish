@@ -104,6 +104,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
         val choices = database.shopping().observeChoices().preloaded()
         val recipes = database.recipes().observe().preloaded()
         val weights = database.profiles().weights().preloaded()
+        val measurements = database.progress().observeMeasurements().preloaded()
     }
     val tabData = TabData()
 

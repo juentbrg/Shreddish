@@ -3,6 +3,19 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
+extension MonthlyReport {
+    /// Bilan des 30 derniers jours depuis la base. Tous les plannings, un seul exemplaire par jour (jour régénéré gardé
+    /// aussi dans l'historique).
+    static func make(
+        today: LocalDay, weights: [WeightEntry], measurements: [BodyMeasurement], plans: [WeeklyPlan]
+    ) -> MonthlyReport {
+        make(
+            today: today, weights: weights.map(\.point), measurements: measurements.map { (day: $0.day, waist: $0.waistCm) },
+            meals: trackedMeals(plans: plans, through: today)
+        )
+    }
+}
+
 /// Suivi des progrès (spec 017, FR-1708) : bilan des 30 derniers jours, mensurations, photos privées.
 struct BodyProgressView: View {
     @Environment(AppModel.self) private var model
@@ -18,15 +31,7 @@ struct BodyProgressView: View {
     @State private var sharePhotos = false
     @State private var shareNumbers = false
 
-    private var report: MonthlyReport {
-        let today = model.today
-        // Tous les plannings, un seul exemplaire par jour (jour régénéré gardé aussi dans l'historique).
-        let meals = MonthlyReport.trackedMeals(plans: plans, through: today)
-        return MonthlyReport.make(
-            today: today, weights: weights.map(\.point),
-            measurements: measurements.map { (day: $0.day, waist: $0.waistCm) }, meals: meals
-        )
-    }
+    private var report: MonthlyReport { .make(today: model.today, weights: weights, measurements: measurements, plans: plans) }
 
     var body: some View {
         List {
@@ -85,17 +90,9 @@ struct BodyProgressView: View {
             if let waist = report.waistChange {
                 LabeledContent("Tour de taille", value: "\(Format.signed(waist, digits: 1)) cm")
             }
-            if let adherence = report.adherence {
-                LabeledContent("Repas suivis", value: "\(Int((adherence * 100).rounded())) % (\(report.mealsEaten)/\(report.mealsPlanned))")
-                    .accessibilityIdentifier("adherence")
-            }
         } header: {
             ListHeader {
                 Text("30 derniers jours")
-            }
-        } footer: {
-            ListFooter {
-                Text("Repas suivis : cochés « mangé » parmi ceux prévus jusqu'à aujourd'hui.")
             }
         }
     }

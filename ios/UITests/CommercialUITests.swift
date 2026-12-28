@@ -6,8 +6,7 @@ extension OnboardingUITests {
     func testHouseholdMember() {
         let app = launch()
         onboard(app)
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["householdSettings"].tap()
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
@@ -85,7 +84,7 @@ extension OnboardingUITests {
         let app = launch()
         onboard(app)
         let progress = app.buttons["bodyProgress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        reveal(progress, in: app)
         progress.tap()
         app.buttons["addMeasurement"].tap()
         let waist = app.textFields["measure-0"]
@@ -146,15 +145,24 @@ extension OnboardingUITests {
     func testSettingsSubPages() {
         let app = launch()
         onboard(app)
-        for id in ["preferencesSettings", "macroSettings", "householdSettings", "notificationSettings", "healthSettings",
+        for id in ["preferencesSettings", "householdSettings", "notificationSettings", "healthSettings",
                    "subscriptionSettings", "privacySettings", "profileSettings"] {
-            app.buttons["settings"].tap()
+            app.tab("Profil").tap()
             let row = app.buttons[id]
             reveal(row, in: app)
             row.tap()
             sleep(1)
             Self.saveScreenshot(app, name: "sub-\(id)")
             app.back()
+        }
+        app.tab("Suivi").tap()
+        for id in ["targetDetail", "macroSettings", "calibration", "weightHistory", "bodyProgress"] {
+            let row = app.buttons[id]
+            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeDown() }
+            reveal(row, in: app)
+            row.tap()
+            sleep(1)
+            Self.saveScreenshot(app, name: "sub-\(id)")
             app.back()
         }
     }
@@ -163,10 +171,9 @@ extension OnboardingUITests {
     func testRedesignedSubPages() {
         let app = launch()
         onboard(app)
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "settings")
-        app.back()
         app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
@@ -188,7 +195,7 @@ extension OnboardingUITests {
     func testDayStructure() {
         let app = launch()
         onboard(app)
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["preferencesSettings"].tap()
         let mode = app.segmentedControls["dayStructureMode"]
         reveal(mode, in: app)
@@ -214,7 +221,7 @@ extension OnboardingUITests {
     func testBatchCookingSession() {
         let app = launch()
         onboard(app)
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["preferencesSettings"].tap()
         let toggle = app.switches["batchCookingToggle"]
         reveal(toggle, in: app)
@@ -360,7 +367,7 @@ extension OnboardingUITests {
     func testMemberWeighIns() {
         let app = launch()
         onboard(app)
-        app.buttons["settings"].tap()
+        app.tab("Profil").tap()
         app.buttons["householdSettings"].tap()
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
@@ -397,8 +404,6 @@ extension OnboardingUITests {
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
 
         app.tab("Profil").tap()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
         app.buttons["householdSettings"].tap()
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
@@ -521,7 +526,7 @@ extension OnboardingUITests {
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        for tab in ["Repas", "Courses", "Recettes", "Profil"] {
+        for tab in ["Repas", "Courses", "Recettes", "Suivi", "Profil"] {
             app.tab(tab).tap()
             let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
             let audits: XCUIAccessibilityAuditType = [
@@ -750,8 +755,7 @@ extension OnboardingUITests {
         for (language, week, groceries) in [("fr", "Repas", "Courses"), ("de", "Mahlzeiten", "Einkauf")] {
             let app = launch(language == "fr" ? [] : ["-AppleLanguages", "(\(language))", "-AppleLocale", "de_DE"])
             onboard(app)
-            XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-            app.buttons["settings"].tap()
+            app.tab("Profil").tap()
             app.buttons["householdSettings"].tap()
             app.buttons["addMember"].tap()
             let name = app.textFields["memberName"]
@@ -774,7 +778,7 @@ extension OnboardingUITests {
             XCTAssertGreaterThan(cost, 0, costLabel.label)
             let perPortion = Int((cost / 2 / 1.05).rounded())
 
-            // Profil : pile des réglages restée sur le foyer, remontée jusqu'aux réglages.
+            // Profil : pile restée sur le foyer, remontée jusqu'aux réglages.
             app.tab("Profil").tap()
             for _ in 0..<3 where !app.buttons["preferencesSettings"].exists { app.back() }
             XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))

@@ -83,8 +83,11 @@ struct RootView: View {
             Tab("Recettes", systemImage: "bookmark", value: AppModel.Tab.recipes) {
                 RecipesView()
             }
-            Tab("Profil", systemImage: "person.crop.circle", value: AppModel.Tab.targets) {
-                TargetsView()
+            Tab("Suivi", systemImage: "chart.line.uptrend.xyaxis", value: AppModel.Tab.tracking) {
+                TrackingView()
+            }
+            Tab("Profil", systemImage: "person.crop.circle", value: AppModel.Tab.profile) {
+                NavigationStack { SettingsView() }
             }
         }
         .overlay {

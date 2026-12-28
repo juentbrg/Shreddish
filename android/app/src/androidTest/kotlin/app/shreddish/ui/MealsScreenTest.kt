@@ -30,7 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 
-/** Onglet Repas (FR-018f) : aujourd'hui se coche, demain se consulte, la vue semaine mène au jour touché. */
+/** Onglet Repas (FR-018f) : aujourd'hui se coche, demain se consulte, la barre de semaine mène aux autres semaines. */
 @RunWith(AndroidJUnit4::class)
 class MealsScreenTest {
     @get:Rule val compose = createComposeRule()

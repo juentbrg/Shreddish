@@ -3,7 +3,6 @@ package app.shreddish.ui.settings
 import app.shreddish.ui.pressScaleClick
 import app.shreddish.ui.cascadeIn
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +57,6 @@ import app.shreddish.data.ProfileEntity
 import app.shreddish.ui.Format
 import app.shreddish.ui.Labels
 import app.shreddish.ui.PickerRow
-import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.RowDivider
 import app.shreddish.ui.SectionHeader
 import app.shreddish.ui.theme.Theme
@@ -75,7 +73,6 @@ class SettingsActions(
     val household: () -> Unit,
     val privacy: () -> Unit,
     val profile: () -> Unit,
-    val macros: () -> Unit,
     val eraseAll: () -> Unit,
     val subscription: () -> Unit = {},
     /** Détail de la ligne Abonnement. */
@@ -86,14 +83,17 @@ class SettingsActions(
     val inviteDetail: String = "",
 )
 
-/** Réglages (portage de `SettingsView` iOS) : profil, programme, application, compte. */
+/**
+ * Onglet Profil (portage de `SettingsView` iOS, FR-018g) : fiche, programme, application, compte. Titre « Réglages » : chemin
+ * cité par les textes de l'app, la confidentialité et l'aide du site.
+ */
 @Composable
 fun SettingsScreen(
     profile: ProfileEntity?, preferences: PreferencesEntity?, members: List<MemberEntity>, appearance: DeviceSettings.Appearance,
-    setAppearance: (DeviceSettings.Appearance) -> Unit, actions: SettingsActions, back: () -> Unit,
+    setAppearance: (DeviceSettings.Appearance) -> Unit, actions: SettingsActions,
 ) {
     var confirmErase by remember { mutableStateOf(false) }
-    PushedScreen(stringResource(R.string.reglages), back) {
+    app.shreddish.ui.LargeTitleColumn(stringResource(R.string.reglages), scroll = app.shreddish.ui.rememberTabScrollState()) {
         profile?.let { ProfileCard(it, actions.profile) }
         Group(stringResource(R.string.mon_programme), 1) {
             val meals = preferences?.let {
@@ -104,12 +104,6 @@ fun SettingsScreen(
                 ).joinToString(" · ")
             } ?: ""
             SettingRow(stringResource(R.string.preferences_repas), meals, Icons.Outlined.Restaurant, Theme.palette.accent, "preferencesSettings", actions.preferences)
-            RowDivider()
-            val targets = profile?.targets(LocalDate.now())
-            SettingRow(
-                stringResource(R.string.ajuster_les_macros), targets?.let { stringResource(R.string.p_g_g_g_l_g, it.proteinG, it.carbsG, it.fatG) } ?: "",
-                Icons.Filled.PieChart, Theme.palette.proteinInk, "macroSettings", actions.macros,
-            )
             RowDivider()
             SettingRow(
                 stringResource(R.string.mon_foyer),
@@ -181,8 +175,8 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(Labels.goal(profile.goal), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
-            val target = profile.targets(LocalDate.now())?.let { Format.kcal(it.targetKcal.toDouble()) }
-            Text(listOfNotNull(target, "${Format.number(profile.weightKg)}\u00A0kg").joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+            val body = stringResource(R.string.cm_ans, Format.number(profile.heightCm, 0), profile.age(LocalDate.now()))
+            Text("$body · ${Format.number(profile.weightKg)}\u00A0kg", style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
             Text(stringResource(R.string.modifier_mon_profil), style = MaterialTheme.typography.labelMedium, color = Theme.palette.accent)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
@@ -194,8 +188,14 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) {
 private fun Group(title: String, index: Int, content: @Composable () -> Unit) {
     Column(Modifier.cascadeIn(index)) {
         SectionHeader(title)
-        Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp))) { content() }
+        RowGroup(content)
     }
+}
+
+/** Carte d'un groupe de lignes (`RowGroup` iOS). */
+@Composable
+fun RowGroup(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp))) { content() }
 }
 
 @Composable
@@ -237,8 +237,9 @@ private fun AppearanceRow(appearance: DeviceSettings.Appearance, change: (Device
     }
 }
 
+/** Ligne à pastille vers un écran (`IconRow` iOS) : Réglages, Suivi. */
 @Composable
-private fun SettingRow(title: String, detail: String, icon: ImageVector, tint: Color, tag: String, onClick: () -> Unit) {
+fun SettingRow(title: String, detail: String, icon: ImageVector, tint: Color, tag: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp).testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +247,7 @@ private fun SettingRow(title: String, detail: String, icon: ImageVector, tint: C
         IconTile(icon, tint)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, maxLines = 1)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Theme.palette.muted)
     }

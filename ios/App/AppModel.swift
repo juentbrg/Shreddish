@@ -59,7 +59,7 @@ struct WeighInRoute: Hashable {}
 @Observable
 final class AppModel {
     enum Tab: Hashable {
-        case meals, shopping, recipes, targets
+        case meals, shopping, recipes, tracking, profile
     }
 
     let clock: any AppClock

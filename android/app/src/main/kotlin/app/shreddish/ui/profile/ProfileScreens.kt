@@ -198,11 +198,10 @@ fun WeightTrendSection(entries: List<WeightEntryEntity>, goal: Goal?) {
     }
 }
 
-/** « Modifier mon profil » (`ProfileEditView`) : pesée, rythme, historique, profil. */
+/** « Modifier mon profil » (`ProfileEditView`). Pesées dans l'onglet Suivi. */
 @Composable
 fun ProfileEditScreen(
-    profile: ProfileEntity, entries: List<WeightEntryEntity>, saveWeight: (Double, LocalDate) -> Unit, recalc: (Double) -> Unit,
-    openWeight: () -> Unit, save: (ProfileDraft) -> Unit, back: () -> Unit,
+    profile: ProfileEntity, save: (ProfileDraft) -> Unit, back: () -> Unit,
 ) {
     val today = LocalDate.now()
     val state = rememberSaveable(stateSaver = draftSaver) {
@@ -213,21 +212,9 @@ fun ProfileEditScreen(
             ),
         )
     }
-    // Poids du profil changé hors du formulaire (« Recalculer mes cibles ») : repris dans le brouillon, sinon
-    // « Enregistrer » remettrait l'ancien poids et annulerait le recalcul.
-    var seenWeight by rememberSaveable { mutableStateOf(profile.weightKg) }
-    androidx.compose.runtime.LaunchedEffect(profile.weightKg) {
-        if (profile.weightKg != seenWeight) {
-            seenWeight = profile.weightKg
-            state.value = state.value.copy(weight = Format.number(profile.weightKg))
-        }
-    }
     val valid = state.value.input(today) != null && profileFormError(state.value, today) == null
     PushedScreen(stringResource(R.string.modifier_mon_profil), back) {
-        PageHero(app.shreddish.ui.ShreddishIcons.Strength, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.pesees_mensurations_et_profil_tes_cibles_se))
-        WeightEntrySection(entries, profile, saveWeight, recalc)
-        WeightTrendSection(entries, profile.goal)
-        FormSection { ChevronRow(stringResource(R.string.courbe_et_historique_des_pesees), Modifier.testTag("weightHistory"), leading = Icons.Outlined.ShowChart, onClick = openWeight) }
+        PageHero(app.shreddish.ui.ShreddishIcons.Strength, Theme.palette.accent, Labels.goal(profile.goal), stringResource(R.string.tes_cibles_se_recalculent_a_chaque_changement))
         ProfileForm(state, today)
         // « Enregistrer » en bas du formulaire, bouton principal plein comme iOS.
         app.shreddish.ui.PillButton(stringResource(R.string.enregistrer), Modifier.testTag("saveProfile"), enabled = valid) { save(state.value); back() }
@@ -314,15 +301,11 @@ fun BodyProgressScreen(
             }
         }
     }) {
-        FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
+        FormSection(stringResource(R.string.t_30_derniers_jours)) {
             FormRow(stringResource(R.string.poids)) {
                 Text(report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
             }
             report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${Format.signed(it, 1)}\u00A0cm", color = Theme.palette.muted) } }
-            report.adherence?.let {
-                RowDivider()
-                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)}\u00A0% (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
-            }
         }
         FormSection(stringResource(R.string.mensurations), stringResource(R.string.le_matin_au_meme_endroit_ruban_a)) {
             for (entry in measurements) {

@@ -1,21 +1,25 @@
 package app.shreddish.ui.targets
 
 import app.shreddish.core.ladder
+import app.shreddish.ui.week.SectionTitle
+import app.shreddish.ui.RowDivider
+import app.shreddish.ui.settings.SettingRow
+import app.shreddish.ui.settings.RowGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Functions
+import androidx.compose.material.icons.filled.PieChart
 import app.shreddish.ui.pressScaleClick
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material.icons.outlined.ShowChart
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.TrackChanges
 import app.shreddish.data.key
 import androidx.compose.foundation.layout.Arrangement
@@ -24,14 +28,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,20 +58,18 @@ import app.shreddish.data.ProfileEntity
 import app.shreddish.ui.Card
 import app.shreddish.ui.Format
 import app.shreddish.ui.theme.Theme
-import kotlin.math.roundToInt
 
-/** Destinations de l'onglet Profil. */
-class ProfileActions(
-    val settings: () -> Unit = {}, val edit: () -> Unit = {}, val progress: () -> Unit = {}, val macros: () -> Unit = {},
-    val calibration: () -> Unit = {}, val weighIn: () -> Unit = {}, val dismissCalibration: () -> Unit = {},
+/** Destinations de l'onglet Suivi. */
+class TrackingActions(
+    val edit: () -> Unit = {}, val progress: () -> Unit = {}, val macros: () -> Unit = {}, val calibration: () -> Unit = {},
+    val weighIn: () -> Unit = {}, val weightHistory: () -> Unit = {}, val targetDetail: () -> Unit = {}, val weekReview: (String) -> Unit = {},
+    val dismissCalibration: () -> Unit = {},
 )
 
-/** Profil sans cibles calculables (`ContentUnavailableView` iOS) : message, réglages toujours accessibles. */
+/** Suivi sans cibles calculables (`ContentUnavailableView` iOS) ; fiche à compléter dans l'onglet Profil. */
 @Composable
-fun IncompleteProfileScreen(openSettings: () -> Unit) {
-    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.mon_profil), actions = {
-        app.shreddish.ui.CircleButton(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), Modifier.testTag("settings"), onClick = openSettings)
-    }) { scroll ->
+fun IncompleteProfileScreen() {
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.suivi)) { scroll ->
         Column(scroll.fillMaxSize().padding(32.dp).testTag("incompleteProfile"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(androidx.compose.material.icons.Icons.Outlined.PersonOff, null, tint = Theme.palette.accent, modifier = Modifier.size(44.dp))
             Text(stringResource(R.string.profil_incomplet_8a8f), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, color = Theme.palette.ink)
@@ -78,21 +77,26 @@ fun IncompleteProfileScreen(openSettings: () -> Unit) {
     }
 }
 
-/** Profil (portage de `TargetsView`) : cibles, pesée, réglages, détail du calcul (US1, US6, FR-002 à FR-005). */
+/**
+ * Onglet Suivi (portage de `TrackingView`, 2026-12-27, FR-018g) : poids, diète (cible, son calcul, macros, calibration),
+ * bilan de la semaine, corps (30 derniers jours, mensurations, photos). Fiche et réglages : onglet Profil.
+ */
 @Composable
-fun TargetsScreen(
-    profile: ProfileEntity, targets: NutritionTargets, openSettings: () -> Unit = {}, weights: List<app.shreddish.data.WeightEntryEntity> = emptyList(),
-    calibrationMessage: String? = null, actions: ProfileActions = ProfileActions(settings = openSettings),
+fun TrackingScreen(
+    profile: ProfileEntity, targets: NutritionTargets, weights: List<app.shreddish.data.WeightEntryEntity>, week: app.shreddish.data.PlanWithDays?,
+    report: app.shreddish.core.MonthlyReport, today: java.time.LocalDate, calibrationMessage: String? = null, actions: TrackingActions = TrackingActions(),
 ) {
-    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.mon_profil), actions = {
-        app.shreddish.ui.CircleButton(androidx.compose.material.icons.Icons.Outlined.Settings, stringResource(R.string.reglages), Modifier.testTag("settings"), onClick = actions.settings)
-    }) { scroll ->
+    app.shreddish.ui.LargeTitleLayout(stringResource(R.string.suivi)) { scroll ->
     Column(
         scroll.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ){
-        Hero(profile.goal, targets)
         WeightCard(profile, weights, actions.weighIn)
+        RowGroup {
+            SettingRow(stringResource(R.string.courbe_et_historique_des_pesees), "", Icons.AutoMirrored.Outlined.ShowChart, Theme.palette.success, "weightHistory", actions.weightHistory)
+        }
+        SectionTitle(stringResource(R.string.diete))
+        Hero(profile.goal, targets)
         calibrationMessage?.let {
             Card {
                 Row(verticalAlignment = Alignment.Top) {
@@ -117,22 +121,108 @@ fun TargetsScreen(
                 }
             }
         }
-        Tiles(profile, actions)
+        RowGroup {
+            SettingRow(stringResource(R.string.d_ou_vient_ta_cible), "Mifflin-St Jeor", Icons.Outlined.Functions, Theme.palette.ink, "targetDetail", actions.targetDetail)
+            RowDivider()
+            SettingRow(stringResource(R.string.ajuster_les_macros), stringResource(R.string.p_g_g_g_l_g, targets.proteinG, targets.carbsG, targets.fatG),
+                Icons.Filled.PieChart, Theme.palette.proteinInk, "macroSettings", actions.macros)
+            RowDivider()
+            SettingRow(stringResource(R.string.calibration), stringResource(if (profile.autoCalibrate ?: true) R.string.auto_par_les_pesees else R.string.manuelle),
+                Icons.Outlined.TrackChanges, Theme.palette.fatInk, "calibration", actions.calibration)
+        }
         if (profile.dailyActivity == null) {
             Card(Modifier.pressScaleClick(actions.edit)) {
                 Text(stringResource(R.string.precise_ton_activite_seances_intensite_pas_pour), color = Theme.palette.ink, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        TargetNotices(profile)
+        week?.let {
+            SectionTitle(stringResource(R.string.bilan_de_la_semaine), Format.shortRange(it.plan.startDay, it.endDay))
+            WeekReviewCard(it, today) { actions.weekReview(it.plan.id) }
+        }
+        SectionTitle(stringResource(R.string.corps), stringResource(R.string.t_30_derniers_jours))
+        BodyCard(report, actions.progress)
+    }
+    }
+}
+
+/** Rappels montrés à chaque consultation des cibles (spec 017, FR-1714) : grossesse non détectable, avis médical. */
+@Composable
+private fun TargetNotices(profile: ProfileEntity) {
+    if (profile.sex == Sex.FEMALE) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("pregnancyNotice")) {
+            Icon(Icons.Outlined.FavoriteBorder, null, tint = Theme.palette.ink)
+            Text(stringResource(R.string.enceinte_ou_allaitante_ces_cibles_ne_s), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+        }
+    }
+    Text(stringResource(R.string.estimations_pas_un_avis_medical), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+}
+
+/** Détail du calcul de la cible et ses sources (`TargetDetailView` iOS, FR-002 à FR-005, spec 032 S-13). */
+@Composable
+fun TargetDetailScreen(profile: ProfileEntity, targets: NutritionTargets, back: () -> Unit) {
+    app.shreddish.ui.PushedScreen(stringResource(R.string.ta_cible), back, inline = true) {
         Ladder(profile, targets)
         CalculationSources()
-        if (profile.sex == Sex.FEMALE) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("pregnancyNotice")) {
-                Icon(Icons.Outlined.FavoriteBorder, null, tint = Theme.palette.ink)
-                Text(stringResource(R.string.enceinte_ou_allaitante_ces_cibles_ne_s), style = MaterialTheme.typography.bodySmall, color = Theme.palette.ink)
+        TargetNotices(profile)
+    }
+}
+
+/** Repas mangés et moyenne face à la cible, vers le bilan complet (`WeekReviewCard` iOS, FR-018b). */
+@Composable
+private fun WeekReviewCard(week: app.shreddish.data.PlanWithDays, today: java.time.LocalDate, open: () -> Unit) {
+    val p = Theme.palette
+    val summary = app.shreddish.ui.journal.WeeklySummary.of(week.days, today)
+    Row(
+        Modifier.pressScaleClick(open).fillMaxWidth().background(p.card, RoundedCornerShape(22.dp)).padding(16.dp).testTag("weekReview"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val rate = summary.adherenceRate
+            if (rate == null) Text(stringResource(R.string.aucun_jour_termine_le_jour_compte_a), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+            else {
+                StatLine(stringResource(R.string.repas_suivis), Format.percent(rate), "${summary.eatenCount}/${summary.plannedCount}")
+                app.shreddish.ui.journal.Bar(rate, p.success, p.line, 8)
+                week.plan.targets?.let { targets ->
+                    val kcal = summary.averageActual.kcal
+                    StatLine(stringResource(R.string.moyenne_par_jour_12d7), Format.kcal(kcal), stringResource(R.string.texte_012a, Format.kcal(targets.targetKcal.toDouble())))
+                    app.shreddish.ui.journal.Bar(kcal / maxOf(targets.targetKcal, 1), if (kcal > targets.targetKcal * 1.1) p.tomato else p.ink, p.line, 8)
+                }
             }
         }
-        Text(stringResource(R.string.estimations_pas_un_avis_medical), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.muted)
     }
+}
+
+/** Poids et tour de taille sur 30 jours, puis mensurations, photos et partage (`BodyCard` iOS, FR-1708, FR-018g). */
+@Composable
+private fun BodyCard(report: app.shreddish.core.MonthlyReport, open: () -> Unit) {
+    RowGroup {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatLine(stringResource(R.string.poids), report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" }
+                ?: androidx.compose.ui.res.pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns))
+            report.waistChange?.let { StatLine(stringResource(R.string.tour_de_taille), "${Format.signed(it, 1)}\u00A0cm") }
+        }
+        HorizontalDivider(color = Theme.palette.line)
+        SettingRow(stringResource(R.string.mes_progres), stringResource(R.string.pesees_photos_mesures), Icons.Outlined.PhotoCamera, Theme.palette.wheatInk, "bodyProgress", open)
+    }
+}
+
+/** Libellé à gauche, valeur à droite ; valeur dessous si la ligne ne tient pas (très grande police). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StatLine(title: String, value: String, detail: String? = null) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, Modifier.padding(end = 8.dp).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(value) }
+                detail?.let { withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 13.sp, color = Theme.palette.muted)) { append(" $it") } }
+            },
+            Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink,
+        )
     }
 }
 
@@ -182,40 +272,6 @@ fun Sparkline(values: List<Double>, modifier: Modifier) {
         val color = if (values.last() <= values.first()) good else bad
         for (i in 1 until points.size) drawLine(color, points[i - 1], points[i], strokeWidth = 2.5f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
         drawCircle(color, 4 * density, points.last())
-    }
-}
-
-@Composable
-private fun Tiles(profile: ProfileEntity, actions: ProfileActions) {
-    val age = profile.age(java.time.LocalDate.now())
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Tuiles d'une rangée à la même hauteur, même si un texte passe à la ligne.
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.modifier_mon_profil), stringResource(R.string.cm_ans, Format.number(profile.heightCm, 0), age),
-                androidx.compose.material.icons.Icons.Outlined.Person, Theme.palette.line, Theme.palette.ink, "editProfile", actions.edit)
-            Tile(stringResource(R.string.mes_progres), stringResource(R.string.pesees_photos_mesures),
-                androidx.compose.material.icons.Icons.Outlined.ShowChart, Theme.palette.successSoft, Theme.palette.success, "bodyProgress", actions.progress)
-        }
-        // Tuiles d'une rangée à la même hauteur, même si un texte passe à la ligne.
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.ajuster_les_macros), stringResource(R.string.proteines_lipides_glucides),
-                androidx.compose.material.icons.Icons.Outlined.Tune, Theme.palette.carbsSoft, Theme.palette.carbsInk, "macroSettings", actions.macros)
-            Tile(stringResource(R.string.calibration), stringResource(if (profile.autoCalibrate ?: true) R.string.auto_par_les_pesees else R.string.manuelle),
-                androidx.compose.material.icons.Icons.Outlined.TrackChanges, Theme.palette.fatSoft, Theme.palette.fatInk, "calibration", actions.calibration)
-        }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Tile(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, soft: Color, ink: Color, tag: String, onClick: () -> Unit) {
-    Column(
-        Modifier.weight(1f).fillMaxHeight().heightIn(min = 138.dp).pressScaleClick(onClick).background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(14.dp).testTag(tag),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(36.dp).background(soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp)) }
-        // Coupé entre les mots seulement (« Kalibrierun / g » en allemand, très grande police).
-        app.shreddish.ui.WordFitText(title, MaterialTheme.typography.bodyMedium, color = Theme.palette.ink, fontWeight = FontWeight.Bold)
-        app.shreddish.ui.WordFitText(detail, MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
     }
 }
 

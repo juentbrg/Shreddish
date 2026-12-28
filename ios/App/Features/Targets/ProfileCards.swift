@@ -73,31 +73,47 @@ struct Sparkline: View {
     }
 }
 
-/// Tuile de réglage du profil : icône, titre, détail.
-struct ProfileTile: View {
-    let title: LocalizedStringKey
-    let detail: String
-    let symbol: String
-    let colors: (background: Color, ink: Color)
+/// Carte de l'objectif : kcal par jour et macros (même style que la carte du jour).
+struct TargetsHeroCard: View {
+    let goal: Goal
+    let targets: NutritionTargets
+    /// Ajustement de l'objectif (−20 % en sèche) ; `nil` : pas de badge.
+    var adjustment: Double?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(colors.ink)
-                .frame(width: 36, height: 36)
-                .background(colors.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            Text(title).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text("\(goal.label) · cible par jour")
+                        .font(Theme.text(.footnote, .medium))
+                        .foregroundStyle(Theme.muted)
+                    Spacer()
+                    if let adjustment, abs(adjustment) > 0.001 {
+                        Text(Format.percent(adjustment, signed: true))
+                            .font(Theme.text(.caption, .bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Theme.line, in: Capsule())
+                    }
+                }
+                Text(Format.kcal(Double(targets.targetKcal)))
+                    .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("targetKcal")
+            }
+            MacroSplitBar(
+                proteinG: Double(targets.proteinG), carbsG: Double(targets.carbsG), fatG: Double(targets.fatG)
+            )
+            MacroTileRow {
+                MacroTile(title: "Protéines", value: Double(targets.proteinG), target: nil, palette: Theme.protein)
+                MacroTile(title: "Glucides", value: Double(targets.carbsG), target: nil, palette: Theme.carbs)
+                MacroTile(title: "Lipides", value: Double(targets.fatG), target: nil, palette: Theme.fat)
+            }
         }
-        // Hauteur de la rangée : cartes d'une même ligne toujours égales, même en très grande taille.
-        .frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity, alignment: .topLeading)
-        .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .foregroundStyle(Theme.ink)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 

@@ -20,7 +20,7 @@ final class IPadUITests: XCTestCase {
 
     // MARK: Parcours vérifiés
 
-    /// Saisie du profil gardée à la rotation, puis les quatre onglets dans les deux sens.
+    /// Saisie du profil gardée à la rotation, puis les cinq onglets dans les deux sens.
     @MainActor
     func testTabsAndRotationKeepTypedProfile() {
         launch()
@@ -34,7 +34,8 @@ final class IPadUITests: XCTestCase {
         fillProfile(height: false)
         XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
         for (tab, title) in [
-            ("Repas", "Repas"), ("Courses", "Courses"), ("Recettes", "Recettes"), ("Profil", "Mon profil"),
+            ("Repas", "Repas"), ("Courses", "Courses"), ("Recettes", "Recettes"), ("Suivi", "Suivi"),
+            ("Profil", "Réglages"),
         ] {
             app.tab(tab).tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), title)
@@ -143,11 +144,11 @@ final class IPadUITests: XCTestCase {
         app.back()
         XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 5))
         shot("41-narrow-week")
-        for (index, name) in ["43-narrow-shopping", "44-narrow-recipes", "45-narrow-profile"].enumerated() {
+        for (index, name) in ["43-narrow-shopping", "44-narrow-recipes", "45-narrow-tracking"].enumerated() {
             tab(index + 1)
             shot(name)
         }
-        app.buttons["settings"].tap()
+        tab(4)
         shot("46-narrow-settings")
         zoomIfNarrow(below: full)
         shot("47-zoomed")
@@ -217,10 +218,12 @@ final class IPadUITests: XCTestCase {
         shots("21-new-recipe")
         closeSheet()
         tab(3)
+        shots("22-tracking")
+        for _ in 0..<4 where !app.buttons["bodyProgress"].isHittable { app.swipeUp() }
         app.buttons["bodyProgress"].tap()
         shots("22-progress")
         app.back()
-        app.buttons["settings"].tap()
+        tab(4)
         shots("23-settings")
         open("healthSettings", "24-health")
         app.back()
@@ -314,7 +317,7 @@ final class IPadUITests: XCTestCase {
     private func tab(_ index: Int) {
         let german = ProcessInfo.processInfo.environment["IPAD_LANG"] == "de"
         let names = german
-            ? ["Mahlzeiten", "Einkauf", "Rezepte", "Profil"] : ["Repas", "Courses", "Recettes", "Profil"]
+            ? ["Mahlzeiten", "Einkauf", "Rezepte", "Verlauf", "Profil"] : ["Repas", "Courses", "Recettes", "Suivi", "Profil"]
         let item = app.tab(names[index])
         if item.exists { item.tap() }
         // iPad mini en portrait : derniers onglets derrière le chevron de la barre du système (parfois annoncés

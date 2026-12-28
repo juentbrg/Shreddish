@@ -165,7 +165,7 @@ final class NotificationService: NSObject {
             model.selectedTab = .meals
             if let dayKey { model.deepLink = .prep(planStartKey: dayKey) }
         case .weighIn:
-            model.selectedTab = .targets
+            model.selectedTab = .tracking
             model.deepLink = .weighIn
         case .shopping:
             model.selectedTab = .shopping

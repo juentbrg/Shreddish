@@ -10,8 +10,6 @@ extension OnboardingUITests {
         XCTAssertFalse(app.buttons["hydrationAddGlass"].exists)
 
         app.tab("Profil").tap()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
-        app.buttons["settings"].tap()
         let row = app.buttons["hydrationSettings"]
         reveal(row, in: app)
         row.tap()
@@ -21,7 +19,6 @@ extension OnboardingUITests {
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["hydrationAutoGoal"].waitForExistence(timeout: 3))
         Self.saveScreenshot(app, name: "hydration-settings")
-        app.back()
         app.back()
 
         app.tab("Repas").tap()

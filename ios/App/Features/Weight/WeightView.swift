@@ -3,7 +3,7 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Suivi du poids, ouvert depuis le profil : pesée, rythme, courbe, historique (US6, FR-016, FR-017).
+/// Suivi du poids, ouvert depuis l'onglet Suivi : pesée, rythme, courbe, historique (US6, FR-016, FR-017).
 struct WeightView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -61,7 +61,7 @@ struct WeightView: View {
     }
 }
 
-/// Pesée du jour, ou d'un jour passé oublié (2026-12-23, FR-016b), et proposition de recalcul des cibles (profil et suivi du poids).
+/// Pesée du jour, ou d'un jour passé oublié (2026-12-23, FR-016b), et proposition de recalcul des cibles.
 struct WeightEntrySection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context

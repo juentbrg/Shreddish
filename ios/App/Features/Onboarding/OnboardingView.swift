@@ -127,7 +127,7 @@ struct OnboardingView: View {
         let day = model.today
         context.insert(WeightEntry(day: day, weightKg: input.weightKg, recordedAt: model.clock.now))
         try? context.save()
-        model.selectedTab = .targets
+        model.selectedTab = .tracking
     }
 }
 

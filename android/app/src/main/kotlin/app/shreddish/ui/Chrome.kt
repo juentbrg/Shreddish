@@ -251,11 +251,11 @@ fun LargeTitleLayout(
 fun LargeTitleColumn(
     title: String, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
     spacing: Dp = 18.dp, bottom: Dp = 32.dp, inline: Boolean = false, closeLabel: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit,
 ) {
-    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { scroll ->
+    LargeTitleLayout(title, modifier, back, actions, inline = inline, closeLabel = closeLabel) { nested ->
         Column(
-            scroll.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()
+            nested.fillMaxSize().verticalScroll(scroll).imePadding()
                 // Feuille ajustée au contenu : hauteur naturelle (marges comprises) remontée à la feuille.
                 .then(LocalSheetContentHeight.current?.let { report -> Modifier.onSizeChanged { report(it.height) } } ?: Modifier)
                 .padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
