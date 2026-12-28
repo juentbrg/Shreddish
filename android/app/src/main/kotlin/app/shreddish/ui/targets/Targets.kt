@@ -194,7 +194,7 @@ private fun WeekReviewCard(week: app.shreddish.data.PlanWithDays, today: java.ti
     }
 }
 
-/** Bilan des 30 derniers jours, puis mensurations, photos et partage (`BodyCard` iOS, spec 017, FR-1708). */
+/** Poids et tour de taille sur 30 jours, puis mensurations, photos et partage (`BodyCard` iOS, FR-1708, FR-018g). */
 @Composable
 private fun BodyCard(report: app.shreddish.core.MonthlyReport, open: () -> Unit) {
     RowGroup {
@@ -202,7 +202,6 @@ private fun BodyCard(report: app.shreddish.core.MonthlyReport, open: () -> Unit)
             StatLine(stringResource(R.string.poids), report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" }
                 ?: androidx.compose.ui.res.pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns))
             report.waistChange?.let { StatLine(stringResource(R.string.tour_de_taille), "${Format.signed(it, 1)}\u00A0cm") }
-            report.adherence?.let { StatLine(stringResource(R.string.repas_suivis), Format.percent(it), "(${report.mealsEaten}/${report.mealsPlanned})") }
         }
         HorizontalDivider(color = Theme.palette.line)
         SettingRow(stringResource(R.string.mes_progres), stringResource(R.string.pesees_photos_mesures), Icons.Outlined.PhotoCamera, Theme.palette.wheatInk, "bodyProgress", open)

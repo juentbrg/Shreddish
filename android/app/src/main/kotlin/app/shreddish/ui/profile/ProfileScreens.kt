@@ -301,15 +301,11 @@ fun BodyProgressScreen(
             }
         }
     }) {
-        FormSection(stringResource(R.string.t_30_derniers_jours), stringResource(R.string.repas_suivis_coches_mange_parmi_ceux_prevus)) {
+        FormSection(stringResource(R.string.t_30_derniers_jours)) {
             FormRow(stringResource(R.string.poids)) {
                 Text(report.weightChange?.let { "${Format.signed(it, 1)}\u00A0kg" } ?: pluralStringResource(R.plurals.pesees_08f7, report.weighIns, report.weighIns), color = Theme.palette.muted)
             }
             report.waistChange?.let { RowDivider(); FormRow(stringResource(R.string.tour_de_taille)) { Text("${Format.signed(it, 1)}\u00A0cm", color = Theme.palette.muted) } }
-            report.adherence?.let {
-                RowDivider()
-                FormRow(stringResource(R.string.repas_suivis), Modifier.testTag("adherence")) { Text("${Math.round(it * 100)}\u00A0% (${report.mealsEaten}/${report.mealsPlanned})", color = Theme.palette.muted) }
-            }
         }
         FormSection(stringResource(R.string.mensurations), stringResource(R.string.le_matin_au_meme_endroit_ruban_a)) {
             for (entry in measurements) {

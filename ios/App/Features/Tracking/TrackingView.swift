@@ -222,7 +222,8 @@ private struct WeekReviewCard: View {
     }
 }
 
-/// Bilan des 30 derniers jours, puis mensurations, photos et partage (spec 017, FR-1708).
+/// Poids et tour de taille sur 30 jours, puis mensurations, photos et partage (spec 017, FR-1708). Repas suivis : à la
+/// semaine seulement (FR-018g).
 private struct BodyCard: View {
     let report: MonthlyReport
 
@@ -231,9 +232,6 @@ private struct BodyCard: View {
             VStack(spacing: 12) {
                 stat("Poids", report.weightChange.map { "\(Format.signed($0, digits: 1)) kg" } ?? String(localized: "\(report.weighIns) pesées"))
                 if let waist = report.waistChange { stat("Tour de taille", "\(Format.signed(waist, digits: 1)) cm") }
-                if let adherence = report.adherence {
-                    stat("Repas suivis", "\(Format.percent(adherence)) (\(report.mealsEaten)/\(report.mealsPlanned))")
-                }
             }
             .padding(16)
             Rectangle().fill(Theme.line).frame(height: 1)

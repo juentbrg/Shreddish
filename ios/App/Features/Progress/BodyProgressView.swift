@@ -90,17 +90,9 @@ struct BodyProgressView: View {
             if let waist = report.waistChange {
                 LabeledContent("Tour de taille", value: "\(Format.signed(waist, digits: 1)) cm")
             }
-            if let adherence = report.adherence {
-                LabeledContent("Repas suivis", value: "\(Int((adherence * 100).rounded())) % (\(report.mealsEaten)/\(report.mealsPlanned))")
-                    .accessibilityIdentifier("adherence")
-            }
         } header: {
             ListHeader {
                 Text("30 derniers jours")
-            }
-        } footer: {
-            ListFooter {
-                Text("Repas suivis : cochés « mangé » parmi ceux prévus jusqu'à aujourd'hui.")
             }
         }
     }

@@ -1,11 +1,16 @@
 package app.shreddish.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.shreddish.R
+import app.shreddish.core.MealStatus
 import app.shreddish.core.MonthlyReport
 import app.shreddish.data.DayEntity
 import app.shreddish.data.DayWithMeals
@@ -34,7 +39,8 @@ class TrackingScreenTest {
     private fun show(week: PlanWithDays?) = compose.setContent {
         ShreddishTheme(false) {
             TrackingScreen(
-                profile, profile.targets(today)!!, emptyList(), week, MonthlyReport.make(today, emptyList(), emptyList(), emptyList()), today,
+                profile, profile.targets(today)!!, emptyList(), week,
+                MonthlyReport.make(today, emptyList(), emptyList(), listOf(today.minusDays(9) to MealStatus.PLANNED)), today,
                 actions = TrackingActions(
                     progress = { opened += "progress" }, macros = { opened += "macros" }, calibration = { opened += "calibration" },
                     weighIn = { opened += "weighIn" }, weightHistory = { opened += "history" }, targetDetail = { opened += "detail" }, weekReview = { opened += it },
@@ -66,5 +72,8 @@ class TrackingScreenTest {
         show(null)
         compose.onNodeWithTag("weekReview").assertDoesNotExist()
         compose.onNodeWithTag("bodyProgress").performScrollTo().assertIsDisplayed()
+        // Repas manqués sur 30 jours : jamais montrés, seul le bilan de la semaine les compte.
+        val tracked = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.repas_suivis)
+        compose.onAllNodesWithText(tracked, useUnmergedTree = true).assertCountEquals(0)
     }
 }

@@ -25189,40 +25189,6 @@
         }
       }
     },
-    "Repas suivis : cochés « mangé » parmi ceux prévus jusqu'à aujourd'hui.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eingehaltene Mahlzeiten: als „gegessen“ markiert unter den bis heute geplanten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meals followed: checked “eaten” out of those planned up to today."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comidas seguidas: marcadas «comido» entre las previstas hasta hoy."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repas suivis : cochés « mangé » parmi ceux prévus jusqu'à aujourd'hui."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasti seguiti: segnati «mangiato» tra quelli previsti fino a oggi."
-          }
-        }
-      }
-    },
     "Repas, courses et journal de ces jours supprimés. Pesées conservées.": {
       "localizations": {
         "de": {

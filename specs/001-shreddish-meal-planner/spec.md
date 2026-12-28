@@ -248,6 +248,8 @@ propose de recalculer les cibles avec le nouveau poids.
   grossesse et « pas un avis médical » visibles avec la cible. Fin du premier lancement et rappel de pesée : Suivi.
   Onglet « Profil » : écran « Réglages » directement (fiche, programme, application, compte), titre gardé car cité par la
   politique de confidentialité et l'aide. Pesée à un seul endroit : retirée de « Modifier mon profil ».
+  - 2026-12-28 : « Repas suivis » retiré du bilan des 30 jours (Suivi et « Mes progrès ») : culpabilisant, surtout en période
+    de fêtes. Gardé dans le bilan de la semaine.
 
 **IA et clé API**
 
