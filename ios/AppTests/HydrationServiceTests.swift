@@ -50,12 +50,13 @@ struct HydrationServiceTests {
         #expect(model.hydration.input(in: container.mainContext, clock: model.clock).snoozedUntil == nil)
     }
 
-    @Test func tappingAHydrationReminderOpensTheJournal() async {
-        model.selectedTab = .week
+    @Test func tappingAHydrationReminderOpensToday() async {
+        model.selectedTab = .shopping
         await model.notifications.handle(
             action: "com.apple.UNNotificationDefaultActionIdentifier", kind: "hydration", dayKey: model.clock.today.key, order: nil
         )
-        #expect(model.selectedTab == .journal)
+        #expect(model.selectedTab == .meals)
+        #expect(model.deepLink == .today)
     }
 
     @Test func goalFollowsLatestWeightAndManualOverride() throws {

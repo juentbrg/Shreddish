@@ -91,7 +91,7 @@ import app.shreddish.ui.PillButton
 import app.shreddish.ui.theme.Theme
 import java.time.LocalDate
 
-/** Actions de l'onglet Semaine. `plan` : ouvre « Planifier » à partir d'un jour. */
+/** Actions sur les plannings (onglet Repas, historique). `plan` : ouvre « Planifier » à partir d'un jour. */
 class WeekActions(
     val plan: (LocalDate) -> Unit,
     val delete: (String) -> Unit,
@@ -141,109 +141,9 @@ class DayExtras(
     val excludedFoods: List<String> = emptyList(),
 )
 
-/** Onglet Semaine (portage de `WeekView` iOS) : semaines parcourables, planning du jour, ou invitation à planifier. */
-@Composable
-fun WeekScreen(
-    plans: List<PlanWithDays>, today: LocalDate, hasKey: Boolean, busy: Boolean, warning: String?, actions: WeekActions,
-    extras: DayExtras = DayExtras(),
-    /** Astuce d'économie du jour (spec 027, FR-2716). */
-    tip: @Composable () -> Unit = {},
-) {
-    val active = plans.filter { it.plan.isCurrent }.sortedBy { it.plan.startDayKey }
-    val weeks = remember(plans) { app.shreddish.data.PlanStore.browsableWeeks(active, plans.filter { !it.plan.isCurrent }) }
-    // Nouveau jour : retour au planning du jour, choix d'une autre semaine oublié.
-    var selectedId by rememberSaveable(today) { mutableStateOf<String?>(null) }
-    val shown = weeks.firstOrNull { it.plan.id == selectedId } ?: app.shreddish.data.PlanStore.focusPlan(active, today)
-    // Planning visé par une alerte (budget, allergène, jour hors cible) : affiché avec son avertissement, dès qu'il
-    // est lu. Sans alerte, la semaine affichée ne change pas.
-    val warned = extras.alertPlanId?.takeIf { id -> weeks.any { it.plan.id == id } }
-    androidx.compose.runtime.LaunchedEffect(warned) { if (warned != null) selectedId = warned }
-    val hasPlanAhead = active.any { !it.endDay.isBefore(today) }
-    var menu by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    // « Planifier la suite » : seulement sous le dernier planning actif, s'il n'est pas terminé.
-    fun planNext(plan: PlanWithDays): (() -> Unit)? =
-        if (hasKey && !busy && plan.plan.id == active.lastOrNull()?.plan?.id && !plan.endDay.isBefore(today)) ({ actions.plan(plan.endDay.plusDays(1)) }) else null
-    val showing = shown != null && (hasPlanAhead || selectedId != null)
-    app.shreddish.ui.LargeTitleLayout(
-        stringResource(R.string.ma_semaine),
-        actions = {
-            Box {
-                app.shreddish.ui.CircleButton(Icons.Outlined.MoreHoriz, stringResource(R.string.options), Modifier.testTag("weekMenu")) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (active.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.planifier_une_semaine)) },
-                            enabled = !busy && hasKey,
-                            onClick = { menu = false; actions.plan(today) },
-                            modifier = Modifier.testTag("newWeek"),
-                        )
-                        shown?.let { plan ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.partager)) },
-                                onClick = { menu = false; actions.share(plan) },
-                                modifier = Modifier.testTag("shareWeek"),
-                            )
-                        }
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.historique)) },
-                        onClick = { menu = false; actions.history() },
-                        modifier = Modifier.testTag("history"),
-                    )
-                    // Action destructive toujours en dernier.
-                    if (active.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk) },
-                            enabled = !busy && shown != null,
-                            onClick = { menu = false; confirmDelete = true },
-                            modifier = Modifier.testTag("deletePlan"),
-                        )
-                    }
-                }
-            }
-                },
-        // Sélecteur de semaine épinglé sous le titre (`WeekNavigator` iOS).
-        pinned = { if (showing) WeekNavigator(weeks, shown!!, today, planNext(shown), Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 8.dp)) { selectedId = it } },
-    ) { scroll ->
-        Column(Modifier.fillMaxSize()) {
-        if (showing && shown != null) {
-            val index = weeks.indexOfFirst { it.plan.id == shown.plan.id }
-            Box(scroll.weight(1f).pointerInput(shown.plan.id, weeks.size) {
-                // Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
-                var dx = 0f
-                detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-                    val target = if (dx < 0) index + 1 else index - 1
-                    if (kotlin.math.abs(dx) > 80 * density && index >= 0 && target in weeks.indices) selectedId = weeks[target].plan.id
-                }) { _, amount -> dx += amount }
-            }) {
-                PlanContent(shown, today, warning, busy, actions, extras, planNext(shown), tip = tip)
-            }
-        } else {
-            // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
-            warning?.let { Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { WarningBanner(it) } }
-            Box(scroll.fillMaxSize()) { EmptyState(active.isEmpty(), hasKey, busy) { actions.plan(today) } }
-        }
-    }
-    }
-    if (confirmDelete && shown != null) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.supprimer_ce_planning_dcc8)) },
-            text = { Text(stringResource(R.string.repas_courses_et_journal_de_ces_jours)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; selectedId = null; actions.delete(shown.plan.id) }) {
-                    Text(stringResource(R.string.supprimer_le_planning), color = app.shreddish.ui.destructiveColor())
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.annuler)) } },
-        )
-    }
-}
-
 /** Bascule entre les semaines : précédente, suivante, ou planifier la suivante au bout de la dernière. */
 @Composable
-private fun WeekNavigator(weeks: List<PlanWithDays>, selected: PlanWithDays, today: LocalDate, planNext: (() -> Unit)?, modifier: Modifier, select: (String) -> Unit) {
+internal fun WeekNavigator(weeks: List<PlanWithDays>, selected: PlanWithDays, today: LocalDate, planNext: (() -> Unit)?, modifier: Modifier, select: (String) -> Unit) {
     val index = weeks.indexOfFirst { it.plan.id == selected.plan.id }.coerceAtLeast(0)
     val status = when {
         selected.contains(today) -> R.string.semaine_en_cours
@@ -281,9 +181,9 @@ private fun NavArrow(icon: ImageVector, label: String, tag: String, enabled: Boo
 }
 
 @Composable
-private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: () -> Unit) {
+internal fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, modifier: Modifier = Modifier.fillMaxSize(), plan: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        modifier.padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -312,97 +212,122 @@ private fun EmptyState(noPlan: Boolean, hasKey: Boolean, busy: Boolean, plan: ()
     }
 }
 
+/**
+ * Bandeaux au-dessus des repas (`PlanBanners` iOS) : avertissement de la dernière action, budget, cibles ajustées, aliments
+ * bannis. `plan` : planning affiché, null un jour sans planning (alertes générales seulement).
+ */
 @Composable
-/** `showHeader` : ouvert depuis l'historique (en lecture seule s'il est passé). */
-fun PlanContent(
-    plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, planNext: (() -> Unit)?,
-    showHeader: Boolean = false, tip: @Composable () -> Unit = {},
+internal fun PlanBanners(
+    plan: PlanWithDays?, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras, tip: @Composable () -> Unit = {},
 ) {
-    // Planning en cours, même ouvert depuis l'historique (`isEditable` iOS) : mêmes bandeaux que l'onglet Semaine
-    // (`WeekPlanList` iOS, partagée par l'historique).
-    val editable = plan.plan.isCurrent
-    val inWeekTab = editable
+    val current = plan?.plan?.isCurrent != false
+    // Bandeau effacé : recalculé (réglage de l'appareil).
+    val noticeRevision by app.shreddish.data.BudgetNoticeStore.revision.collectAsState()
+    val notice by androidx.compose.runtime.produceState<BudgetNoticeText?>(null, plan, busy, noticeRevision) { value = plan?.let { actions.budgetNotice(it) } }
+    if (current && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan?.plan?.id)) WarningBanner(warning)
+    // Budget : d'après les courses du foyer, jamais dans l'avertissement de la dernière action.
+    if (plan != null) notice?.let { n ->
+        val dismiss = { app.shreddish.data.BudgetNoticeStore.notice.dismiss(n.standing, plan.plan.id) }
+        if (n.standing.isAlert) WarningBanner(n.text, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null, dismiss)
+        else InfoBanner(n.text, dismiss)
+    }
+    if (current) extras.calibrationMessage?.let { message ->
+        Row(
+            Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Outlined.MonitorWeight, null, tint = Theme.palette.success)
+            Text(message, Modifier.weight(1f).testTag("weekCalibrationMessage"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.success)
+            IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
+        }
+    }
+    if (current) BannedMealsBanner(plan, busy, extras.excludedFoods, actions)
+    if (current) tip()
+}
+
+/** Coût prévu d'une journée, pour une personne ou pour le foyer. */
+@Composable
+internal fun dayCost(day: DayWithMeals, extras: DayExtras) =
+    if (extras.portions == 1.0) stringResource(R.string.la_journee, Format.cost(day.plannedCostEur))
+    else stringResource(R.string.pour_le_foyer, Format.cost(day.plannedCostEur * extras.portions))
+
+/** Session de batch cooking du jour et dernier remplacement à annuler. */
+@Composable
+internal fun DayNotices(day: DayWithMeals, plan: PlanWithDays, today: LocalDate, actions: WeekActions, extras: DayExtras) {
+    for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
+        PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
+            actions.openPrep(plan.plan.id, session.index)
+        }
+    }
+    extras.undoable?.takeIf { u -> u.dayId == day.day.id && day.meals.any { it.id == u.replacementId } }?.let {
+        app.shreddish.ui.meal.UndoReplacementCard(it.previous.name, actions.undo, actions.dismissUndo)
+    }
+}
+
+/** Repas prévus d'un jour, sans coche ; appui long pour remplacer si le jour est modifiable. */
+@Composable
+internal fun DayMenu(day: DayWithMeals, actions: WeekActions, extras: DayExtras, replace: ((Long) -> Unit)?) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(
+            stringResource(R.string.au_menu),
+            dayCost(day, extras),
+        )
+        // Changement de jour : les cartes reviennent en cascade.
+        day.meals.forEachIndexed { index, meal ->
+            androidx.compose.runtime.key(day.day.offset, meal.id) {
+                MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = replace?.let { run -> { run(meal.id) } },
+                    modifier = Modifier.cascadeIn(index))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RegenerateDayButton(day: DayWithMeals, busy: Boolean, actions: WeekActions) {
+    PillButton(
+        stringResource(R.string.regenerer_la_journee), Modifier.testTag("regenerateDay"), enabled = !busy, prominent = false,
+        icon = Icons.Outlined.Refresh,
+    ) { actions.regenerateDay(day.day.id) }
+}
+
+/** Feuille « Une envie particulière ? » du repas choisi. */
+@Composable
+internal fun ReplaceMealSheet(meal: MealEntity?, actions: WeekActions, dismiss: () -> Unit) {
+    if (meal == null) return
+    app.shreddish.ui.meal.ReplaceMealDialog(
+        meal.id, meal.name, actions.replaceOptions, replace = { actions.replaceMeal(meal.id, it) }, pick = { actions.placeRecipe(meal.id, it) },
+        dismiss = dismiss,
+    )
+}
+
+/** Planning ouvert depuis l'historique : jours et repas, sans suivi. */
+@Composable
+fun PlanContent(
+    plan: PlanWithDays, today: LocalDate, warning: String?, busy: Boolean, actions: WeekActions, extras: DayExtras,
+    tip: @Composable () -> Unit = {},
+) {
     // Identifiant gardé à la rotation : la feuille ouverte et ses envies restent.
     var toReplaceId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val toReplace = toReplaceId?.let { id -> plan.days.flatMap { it.meals }.firstOrNull { it.id == id } }
     var selectedOffset by rememberSaveable(plan.plan.id) { mutableStateOf<Int?>(null) }
     val days = plan.days
     val selected = days.firstOrNull { it.day.offset == (selectedOffset ?: days.firstOrNull { d -> d.day.day == today }?.day?.offset ?: 0) } ?: days.firstOrNull()
-    val targets = plan.plan.targets
     Column(
         Modifier.fillMaxSize().verticalScroll(app.shreddish.ui.rememberTabScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp + app.shreddish.ui.LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        if (showHeader) WeekHeader(plan, today)
-        // Bandeau effacé : recalculé (réglage de l'appareil).
-        val noticeRevision by app.shreddish.data.BudgetNoticeStore.revision.collectAsState()
-        val notice by androidx.compose.runtime.produceState<BudgetNoticeText?>(null, plan, busy, noticeRevision) { value = actions.budgetNotice(plan) }
-        if (inWeekTab && warning != null && (extras.warningPlanId == null || extras.warningPlanId == plan.plan.id)) WarningBanner(warning)
-        // Budget : d'après les courses du foyer, jamais dans l'avertissement de la dernière action.
-        notice?.let { n ->
-            val dismiss = { app.shreddish.data.BudgetNoticeStore.notice.dismiss(n.standing, plan.plan.id) }
-            if (n.standing.isAlert) WarningBanner(n.text, if (!busy) ({ actions.reduceCost(plan.plan.id) }) else null, dismiss)
-            else InfoBanner(n.text, dismiss)
-        }
-        if (inWeekTab) extras.calibrationMessage?.let { message ->
-            Row(
-                Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Outlined.MonitorWeight, null, tint = Theme.palette.success)
-                Text(message, Modifier.weight(1f).testTag("weekCalibrationMessage"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.success)
-                IconButton(onClick = extras.dismissCalibration) { Icon(Icons.Outlined.Close, stringResource(R.string.fermer), tint = Theme.palette.muted) }
-            }
-        }
-        if (inWeekTab) BannedMealsBanner(plan, busy, extras.excludedFoods, actions)
-        if (inWeekTab) tip()
+        WeekHeader(plan, today)
+        PlanBanners(plan, warning, busy, actions, extras, tip)
         DayStrip(days, selected?.day?.offset, today) { selectedOffset = it }
         selected?.let { day ->
-            // Jour passé : ni remplacement ni régénération (repas toujours cochables depuis leur fiche).
-            val dayEditable = editable && !day.day.day.isBefore(today)
-            androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, targets) } }
-            for (session in plan.plan.prepSessions.filter { it.dayOffset == day.day.offset }) {
-                PrepSessionBanner(session, plan.days.flatMap { it.meals }.count { it.prepSessionRef == session.index }, day.day.day == today) {
-                    actions.openPrep(plan.plan.id, session.index)
-                }
-            }
-            extras.undoable?.takeIf { u -> u.dayId == day.day.id && day.meals.any { it.id == u.replacementId } }?.let {
-                app.shreddish.ui.meal.UndoReplacementCard(it.previous.name, actions.undo, actions.dismissUndo)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle(
-                    stringResource(R.string.au_menu),
-                    if (extras.portions == 1.0) stringResource(R.string.la_journee, Format.cost(day.plannedCostEur))
-                    else stringResource(R.string.pour_le_foyer, Format.cost(day.plannedCostEur * extras.portions)),
-                )
-                // Changement de jour : les cartes reviennent en cascade.
-                day.meals.forEachIndexed { index, meal ->
-                    androidx.compose.runtime.key(day.day.offset, meal.id) {
-                        MealCard(meal, extras.allergies, onClick = { actions.openMeal(meal.id) }, onLongClick = if (dayEditable) ({ toReplaceId = meal.id }) else null,
-                            modifier = Modifier.cascadeIn(index))
-                    }
-                }
-            }
-            if (dayEditable) {
-                PillButton(
-                    stringResource(R.string.regenerer_la_journee), Modifier.testTag("regenerateDay"), enabled = !busy, prominent = false,
-                    icon = Icons.Outlined.Refresh,
-                ) { actions.regenerateDay(day.day.id) }
-            }
+            // Planning en cours, jour d'aujourd'hui ou à venir : remplacer, régénérer (jour passé : lecture seule).
+            val editable = plan.plan.isCurrent && !day.day.day.isBefore(today)
+            androidx.compose.runtime.key(day.day.offset) { Box(Modifier.cascadeIn(0)) { DayHero(day, plan.plan.targets) } }
+            DayNotices(day, plan, today, actions, extras)
+            DayMenu(day, actions, extras, if (editable) ({ toReplaceId = it }) else null)
+            if (editable) RegenerateDayButton(day, busy, actions)
         }
-        WeekCard(plan, targets, actions) { actions.openPrep(plan.plan.id, null) }
-        toReplace?.let { meal ->
-            app.shreddish.ui.meal.ReplaceMealDialog(
-                meal.id, meal.name, actions.replaceOptions, replace = { actions.replaceMeal(meal.id, it) }, pick = { actions.placeRecipe(meal.id, it) },
-                dismiss = { toReplaceId = null },
-            )
-        }
-        planNext?.let {
-            PillButton(
-                stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = Icons.Outlined.EditCalendar,
-                subtitle = stringResource(R.string.des_le, Format.weekdayLong(plan.endDay.plusDays(1))), onClick = it,
-            )
-        }
+        WeekCard(plan, plan.plan.targets, actions) { actions.openPrep(plan.plan.id, null) }
+        ReplaceMealSheet(toReplaceId?.let { id -> plan.days.flatMap { it.meals }.firstOrNull { it.id == id } }, actions) { toReplaceId = null }
     }
 }
 
@@ -426,7 +351,7 @@ private fun WeekHeader(plan: PlanWithDays, today: LocalDate) {
 }
 
 @Composable
-private fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null, dismiss: (() -> Unit)? = null) {
+internal fun WarningBanner(text: String, reduceCost: (() -> Unit)? = null, dismiss: (() -> Unit)? = null) {
     // `WarningBanner` iOS : alerte en tomate, action en bouton plein ; bandeau du budget effaçable (2026-12-15).
     Column(
         Modifier.fillMaxWidth().background(Theme.palette.tomatoSoft, RoundedCornerShape(22.dp))
@@ -480,7 +405,7 @@ fun SectionTitle(title: String, trailing: String? = null) {
 
 /** Repas à venir qui contiennent un aliment banni, avec un bouton pour tous les remplacer. */
 @Composable
-private fun BannedMealsBanner(plan: PlanWithDays, busy: Boolean, excludedFoods: List<String>, actions: WeekActions) {
+private fun BannedMealsBanner(plan: PlanWithDays?, busy: Boolean, excludedFoods: List<String>, actions: WeekActions) {
     // Relu à chaque changement des plannings, des aliments bannis ou de fin d'un remplacement.
     val meals by androidx.compose.runtime.produceState(emptyList<MealEntity>(), plan, busy, excludedFoods) { value = actions.bannedMeals() }
     if (meals.isEmpty()) return
@@ -532,7 +457,7 @@ fun DayStripCell(date: LocalDate, isSelected: Boolean, today: LocalDate, modifie
 
 /** Kcal prévues et macros face aux cibles (`DayHeroCard` iOS). */
 @Composable
-private fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
+internal fun DayHero(day: DayWithMeals, targets: NutritionTargets?) {
     val totals = day.plannedTotals
     val deviation = Totals.deviation(totals, (targets?.targetKcal ?: 0).toDouble())
     val off = Totals.isOffTarget(deviation)
@@ -675,7 +600,7 @@ fun MealCard(meal: MealEntity, allergies: List<String> = emptyList(), onClick: (
 
 /** Carte de la semaine : cible par jour et ticket estimé (paquets entiers, comme l'onglet Courses). */
 @Composable
-private fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: WeekActions, openPrep: () -> Unit) {
+internal fun WeekCard(plan: PlanWithDays, targets: NutritionTargets?, actions: WeekActions, openPrep: () -> Unit) {
     // Même ticket que l'onglet Courses : tous les repas, mangés compris (spec 019, FR-1904).
     // Réponse à une astuce dans les courses (FR-2718) : ticket recalculé.
     val hackRevision by app.shreddish.data.PlanHackStore.revision.collectAsState()

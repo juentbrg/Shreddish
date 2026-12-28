@@ -11,8 +11,9 @@ struct DayContent: View {
     @Query var allPreferences: [Preferences]
     @Query var members: [HouseholdMember]
     let day: DayPlan
+    /// Onglet Repas : eau et écarts, repas à cocher jusqu'à aujourd'hui (FR-018f). Historique : lecture seule.
+    var logs = false
     @State private var confirmRegenerate = false
-    /// Repas à remplacer, en attente de confirmation.
     /// Repas à remplacer : feuille « Une envie particulière ? ».
     @State private var mealToReplace: Meal?
     /// Zoom d'une carte de repas vers son détail.
@@ -20,6 +21,13 @@ struct DayContent: View {
 
     /// Planning en cours, jour d'aujourd'hui ou à venir : remplacer, régénérer (jour passé : repas seulement cochés).
     private var isEditable: Bool { day.plan?.isCurrent == true && day.day >= model.today }
+    /// Aujourd'hui ou jour passé : mangé face à la cible, repas à cocher. Jour à venir : ce qui est prévu.
+    private var isTracked: Bool { logs && day.day <= model.today }
+    private var costText: String {
+        members.isEmpty
+            ? String(localized: "\(Format.cost(day.plannedCostEUR)) la journée")
+            : String(localized: "\(Format.cost(day.plannedCostEUR * Household.portions(members))) pour le foyer")
+    }
     /// Allergies du foyer (dépend aussi de `members` : une allergie de membre ajoutée redessine la journée).
     private var allergies: [String] {
         Household.allergies(user: allPreferences.first?.allergyList ?? [], members: members)
@@ -27,8 +35,21 @@ struct DayContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            DayHeroCard(day: day, targets: day.plan?.targets)
+            if isTracked {
+                // Cibles du profil un jour sans planning (FR-018e).
+                JournalHeroCard(
+                    day: day, isToday: day.day == model.today,
+                    targets: day.plan?.targets ?? profiles.first?.targets(clock: model.clock), cost: costText
+                )
                 .cascadeIn(0)
+                if model.hydration.settings.enabled {
+                    HydrationCard(day: day.day)
+                        .cascadeIn(0)
+                }
+            } else {
+                DayHeroCard(day: day, targets: day.plan?.targets)
+                    .cascadeIn(0)
+            }
             if let plan = day.plan {
                 ForEach(plan.prepSessions.filter { $0.dayOffset == day.offset }, id: \.index) { session in
                     PrepSessionBanner(plan: plan, session: session, isToday: day.day == model.today)
@@ -44,61 +65,75 @@ struct DayContent: View {
                 }
             }
         }
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(
-                    title: "Au menu",
-                    trailing: members.isEmpty
-                        ? String(localized: "\(Format.cost(day.plannedCostEUR)) la journée")
-                        : String(localized: "\(Format.cost(day.plannedCostEUR * Household.portions(members))) pour le foyer")
-                )
-                ForEach(Array(day.sortedMeals.enumerated()), id: \.element.id) { index, meal in
-                    NavigationLink {
-                        MealDetailView(meal: meal)
-                            .navigationTransition(.zoom(sourceID: meal.id, in: mealZoom))
-                    } label: {
-                        MealCard(meal: meal, allergies: allergies)
-                            .matchedTransitionSource(id: meal.id, in: mealZoom)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .cascadeIn(index + 1)
-                    .contextMenu {
-                        if isEditable {
-                            Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath") { mealToReplace = meal }
+        // Jour libre : rien entre le bilan et les écarts.
+        if !day.meals.isEmpty {
+            VStack(alignment: .leading, spacing: 18) {
+                if logs {
+                    // Jour à venir compris : un repas se saute ou se coche à l'avance.
+                    TrackedMeals(
+                        day: day, allergies: allergies, zoom: mealZoom,
+                        replace: isEditable ? { mealToReplace = $0 } : nil, cost: costText
+                    )
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitle(
+                            title: "Au menu",
+                            trailing: costText
+                        )
+                        ForEach(Array(day.sortedMeals.enumerated()), id: \.element.id) { index, meal in
+                            NavigationLink {
+                                MealDetailView(meal: meal)
+                                    .navigationTransition(.zoom(sourceID: meal.id, in: mealZoom))
+                            } label: {
+                                MealCard(meal: meal, allergies: allergies)
+                                    .matchedTransitionSource(id: meal.id, in: mealZoom)
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityIdentifier("openMeal")
+                            .cascadeIn(index + 1)
+                            .contextMenu {
+                                if isEditable {
+                                    Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath") { mealToReplace = meal }
+                                }
+                            }
                         }
                     }
                 }
-            }
-            if isEditable {
-                Button {
-                    confirmRegenerate = true
-                } label: {
-                    Label("Régénérer la journée", systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(PillButtonStyle(prominent: false))
-                .disabled(model.isBusy)
-                .accessibilityIdentifier("regenerateDay")
-            }
-        }
-        .sideColumn(.trailing)
-        .sheet(item: $mealToReplace) { meal in
-            ReplaceMealSheet(
-                mealName: meal.name, type: meal.type, preferences: allPreferences.first,
-                replace: { cravings in replace(meal, cravings: cravings) },
-                pick: { recipe in
-                    // Feuille fermée d'abord : le repas remplacé est supprimé.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(450))
-                        use(recipe, for: meal)
+                if isEditable {
+                    Button {
+                        confirmRegenerate = true
+                    } label: {
+                        Label("Régénérer la journée", systemImage: "arrow.clockwise")
                     }
+                    .buttonStyle(PillButtonStyle(prominent: false))
+                    .disabled(model.isBusy)
+                    .accessibilityIdentifier("regenerateDay")
                 }
-            )
-        }
-        .sheet(isPresented: $confirmRegenerate) {
-            RegenerateDaySheet(day: day, today: model.today) { pantry in
-                confirmRegenerate = false
-                regenerate(pantry: pantry)
             }
+            .sideColumn(.trailing)
+            .sheet(item: $mealToReplace) { meal in
+                ReplaceMealSheet(
+                    mealName: meal.name, type: meal.type, preferences: allPreferences.first,
+                    replace: { cravings in replace(meal, cravings: cravings) },
+                    pick: { recipe in
+                        // Feuille fermée d'abord : le repas remplacé est supprimé.
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(450))
+                            use(recipe, for: meal)
+                        }
+                    }
+                )
+            }
+            .sheet(isPresented: $confirmRegenerate) {
+                RegenerateDaySheet(day: day, today: model.today) { pantry in
+                    confirmRegenerate = false
+                    regenerate(pantry: pantry)
+                }
+            }
+        }
+        if logs {
+            ExtrasCard(day: day)
+                .cascadeIn(day.meals.count + 1)
         }
     }
 

@@ -33,13 +33,13 @@ struct NotificationServiceTests {
     }
 
     @Test func tappingAMealReminderOpensItsRecipe() async throws {
-        model.selectedTab = .journal
+        model.selectedTab = .shopping
         let meal = try #require(meal)
         await model.notifications.handle(
             action: "com.apple.UNNotificationDefaultActionIdentifier", kind: "meal",
             dayKey: model.clock.today.key, order: meal.order
         )
-        #expect(model.selectedTab == .week)
+        #expect(model.selectedTab == .meals)
         #expect(model.deepLink == .meal(MealRef(dayKey: model.clock.today.key, order: meal.order)))
     }
 
@@ -59,9 +59,10 @@ struct NotificationServiceTests {
             let link: DeepLink?
         }
         let cases = [
-            Case(kind: "planNext", tab: .week, link: .planNext),
-            Case(kind: "prep", tab: .week, link: .prep(planStartKey: 20_261_122)),
+            Case(kind: "planNext", tab: .meals, link: .planNext),
+            Case(kind: "prep", tab: .meals, link: .prep(planStartKey: 20_261_122)),
             Case(kind: "weighIn", tab: .targets, link: .weighIn), Case(kind: "shopping", tab: .shopping, link: nil),
+            Case(kind: "recap", tab: .meals, link: .today),
         ]
         for item in cases {
             let (kind, tab, link) = (item.kind, item.tab, item.link)

@@ -36,6 +36,8 @@ struct LiveWeek: Equatable {
 
 /// Écran ouvert au toucher d'un rappel (spec 016).
 enum DeepLink: Hashable {
+    /// Jour à suivre (bilan, eau).
+    case today
     case meal(MealRef)
     case planNext
     /// Sessions de batch cooking du planning qui commence ce jour.
@@ -57,7 +59,7 @@ struct WeighInRoute: Hashable {}
 @Observable
 final class AppModel {
     enum Tab: Hashable {
-        case week, journal, shopping, recipes, targets
+        case meals, shopping, recipes, targets
     }
 
     let clock: any AppClock
@@ -89,7 +91,7 @@ final class AppModel {
     let packagedFoods = OpenFoodFactsClient(transport: URLSessionTransport())
     let isUITest: Bool
 
-    var selectedTab: Tab = .week
+    var selectedTab: Tab = .meals
     /// Action IA demandée sans consentement : écran d'accord affiché (spec 017).
     var needsAIConsent = false
     /// Écran à ouvrir (toucher d'un rappel), consommé par l'onglet concerné.
@@ -108,7 +110,7 @@ final class AppModel {
     /// d'une génération ; `nil` : action sans planning (avertissement montré partout).
     var warningPlanID: UUID?
     /// Planning visé par une alerte (budget, allergène, jour hors cible…) à la fin de la dernière action : montré
-    /// dans l'onglet Semaine avec son avertissement ; sans alerte, la semaine affichée ne change pas.
+    /// dans l'onglet Repas avec son avertissement ; sans alerte, la semaine affichée ne change pas.
     var alertPlanID: UUID?
     /// Dernier repas remplacé à la main : on peut le remettre (appui involontaire, objet tombé sur l'écran).
     var undoableReplacement: ReplacedMeal?

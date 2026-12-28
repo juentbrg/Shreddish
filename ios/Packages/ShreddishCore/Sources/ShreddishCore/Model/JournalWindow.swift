@@ -48,13 +48,14 @@ public enum JournalWindow {
 }
 
 extension PlanStore {
-    /// Jours du journal (`JournalWindow`) : planning du jour (`focusPlan` des plannings actifs) et 7 derniers jours de
-    /// tous les plannings, historique compris.
+    /// Jours de l'onglet Repas (`JournalWindow`) : planning du jour (`focusPlan` des plannings actifs), jours à venir des
+    /// autres plannings actifs (2026-12-27, FR-018f) et 7 derniers jours de tous les plannings, historique compris.
     public static func journalDays(_ plans: [WeeklyPlan], today: LocalDay) -> [DayPlan] {
         let focus = focusPlan(plans.filter(\.isCurrent), today: today)
+        let ahead = plans.filter(\.isCurrent).flatMap(\.days).filter { $0.day > today }
         let days = plans.flatMap { plan in plan.days.map { (day: $0, plan: plan) } }
         return JournalWindow.days(
-            days, focusDays: Set(focus?.days.map(\.dayKey) ?? []), today: today,
+            days, focusDays: Set(((focus?.days ?? []) + ahead).map(\.dayKey)), today: today,
             day: \.day.day, isCurrent: \.plan.isCurrent, createdAt: \.plan.createdAt
         ).map(\.day)
     }
@@ -67,6 +68,19 @@ extension PlanStore {
             hasPlans: !plans.isEmpty, today: today
         ).map(\.key))
         return (planned + free.filter { shown.contains($0.dayKey) }).sorted { $0.dayKey < $1.dayKey }
+    }
+
+    /// Semaine (`browsableWeeks`) où se trouve un jour : la dernière commencée ce jour-là ou avant, sinon la première.
+    public static func week(of day: LocalDay, in weeks: [WeeklyPlan]) -> WeeklyPlan? {
+        weeks.last { $0.startDay <= day } ?? weeks.first
+    }
+
+    /// Cases d'une semaine dans la vue jour (2026-12-27, FR-018f) : ses jours, plus ceux du journal (`journalDays`) sans
+    /// semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
+    public static func stripDays(of plan: WeeklyPlan, weeks: [WeeklyPlan], journal: [DayPlan]) -> [DayPlan] {
+        let near = journal.filter { week(of: $0.day, in: weeks)?.id == plan.id }
+        let taken = Set(near.map(\.dayKey))
+        return (plan.days.filter { !taken.contains($0.dayKey) } + near).sorted { $0.dayKey < $1.dayKey }
     }
 
     /// Jours sans planning (FR-018e), un `DayPlan` sans `plan` ni repas.

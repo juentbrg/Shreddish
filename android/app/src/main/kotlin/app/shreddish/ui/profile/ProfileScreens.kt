@@ -187,7 +187,7 @@ fun WeightTrendSection(entries: List<WeightEntryEntity>, goal: Goal?) {
     val rate = WeightTrend.weeklyLossRate(points) ?: return
     FormSection(stringResource(R.string.rythme)) {
         FormRow(stringResource(if (rate >= 0) R.string.perte_moyenne else R.string.prise_moyenne)) {
-            Text(stringResource(R.string.semaine_2e9c, Format.number(kotlin.math.abs(rate), 2)), color = Theme.palette.muted)
+            Text(stringResource(R.string.semaine, Format.number(kotlin.math.abs(rate), 2)), color = Theme.palette.muted)
         }
         if (goal != null && WeightTrend.isTooFast(points, goal)) {
             Row(Modifier.padding(16.dp).testTag("tooFast"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

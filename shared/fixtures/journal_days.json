@@ -1,5 +1,5 @@
 {
-  "about": "Jours atteignables depuis le journal (JournalWindow, 2026-12-20) : jours du planning affiché (focus) et 7 derniers jours de tous les plannings ; un seul exemplaire par jour, planning actif sinon le plus récent (même règle que le bilan). Jours en clé AAAAMMJJ, created : date de création relative. Écrit à la main, joué par les tests iOS et Android. freeCases (2026-12-23, FR-018e) : jours sans planning ajoutés au journal ; covered : jours de planning déjà montrés, logged : jours libres avec un écart.",
+  "about": "Jours atteignables depuis le journal (JournalWindow, 2026-12-20) : jours du planning affiché et, depuis le 2026-12-27 (FR-018f), jours à venir des autres plannings actifs (focus : les deux, réunis par PlanStore.journalDays) et 7 derniers jours de tous les plannings ; un seul exemplaire par jour, planning actif sinon le plus récent (même règle que le bilan). Jours en clé AAAAMMJJ, created : date de création relative. Écrit à la main, joué par les tests iOS et Android. freeCases (2026-12-23, FR-018e) : jours sans planning ajoutés au journal ; covered : jours de planning déjà montrés, logged : jours libres avec un écart.",
   "cases": [
     {
       "label": "semaine finie hier, nouvelle semaine dès aujourd'hui : les 7 jours d'avant restent atteignables",

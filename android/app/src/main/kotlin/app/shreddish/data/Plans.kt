@@ -475,13 +475,15 @@ class PlanStore(private val database: ShreddishDatabase) {
 
         /**
          * Jours du journal (`JournalWindow`, `journalDays` iOS) avec leur planning : planning du jour (`focusPlan` des
-         * plannings actifs) et 7 derniers jours de tous les plannings, historique compris.
+         * plannings actifs), jours à venir des autres plannings actifs (2026-12-27, FR-018f) et 7 derniers jours de tous les
+         * plannings, historique compris.
          */
         fun journalDays(plans: List<PlanWithDays>, today: LocalDate): List<Pair<DayWithMeals, PlanWithDays>> {
             val focus = focusPlan(plans.filter { it.plan.isCurrent }, today)
             val days = plans.flatMap { plan -> plan.days.map { it to plan } }
+            val ahead = plans.filter { it.plan.isCurrent }.flatMap { it.days }.map { it.day.day }.filter { it.isAfter(today) }
             return app.shreddish.core.JournalWindow.days(
-                days, focus?.days?.map { it.day.day }?.toSet() ?: emptySet(), today,
+                days, focus?.days.orEmpty().map { it.day.day }.toSet() + ahead, today,
                 { it.first.day.day }, { it.second.plan.isCurrent }, { it.second.plan.createdAtMillis },
             )
         }
@@ -496,6 +498,19 @@ class PlanStore(private val database: ShreddishDatabase) {
                 DayWithMeals(DayEntity(FreeExtraEntity.freeDayId(day.key), "", day.key, 0), emptyList(), extras[day.key].orEmpty().map { it.asExtra }) to null
             }
             return (planned + loose).sortedBy { it.first.day.dayKey }
+        }
+
+        /** Semaine (`browsableWeeks`) où se trouve un jour : la dernière commencée ce jour-là ou avant, sinon la première. */
+        fun weekOf(day: LocalDate, weeks: List<PlanWithDays>): PlanWithDays? = weeks.lastOrNull { !it.plan.startDay.isAfter(day) } ?: weeks.firstOrNull()
+
+        /**
+         * Cases d'une semaine dans la vue jour (2026-12-27, FR-018f ; `stripDays` iOS) : ses jours, plus ceux du journal sans
+         * semaine à eux (jour libre, jour gardé d'un planning remplacé), rangés avec la semaine qui les précède.
+         */
+        fun stripDays(plan: PlanWithDays, weeks: List<PlanWithDays>, journal: List<Pair<DayWithMeals, PlanWithDays?>>): List<Pair<DayWithMeals, PlanWithDays?>> {
+            val near = journal.filter { weekOf(it.first.day.day, weeks)?.plan?.id == plan.plan.id }
+            val taken = near.map { it.first.day.dayKey }.toSet()
+            return (plan.days.filter { it.day.dayKey !in taken }.map { it to plan } + near).sortedBy { it.first.day.dayKey }
         }
 
         /** Planning à montrer : celui qui contient aujourd'hui, sinon le prochain, sinon le dernier. */

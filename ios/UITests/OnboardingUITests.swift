@@ -88,7 +88,7 @@ final class OnboardingUITests: XCTestCase {
     func testWithoutKeyShowsServiceUnavailable() {
         let app = launch(["-uitest-no-key"])
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         XCTAssertTrue(app.staticTexts["aiUnavailable"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["generateWeek"].exists)
     }
@@ -97,14 +97,14 @@ final class OnboardingUITests: XCTestCase {
     func testGenerateWeekThenShoppingList() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         let generate = app.buttons["generateWeek"]
         XCTAssertTrue(generate.waitForExistence(timeout: 5))
         generate.tap()
         let start = app.buttons["startGeneration"]
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         start.tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.tab("Courses").tap()
         XCTAssertTrue(app.descendants(matching: .any)["weekCost"].waitForExistence(timeout: 5))
         // Stock en bouton sous le budget, plus de carte ni d'icône en haut (spec 027, FR-2725).
@@ -142,15 +142,15 @@ final class OnboardingUITests: XCTestCase {
     func testRecipeStepsSwipe() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         let start = app.buttons["startGeneration"]
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         start.tap()
-        let day = app.buttons["day-0"]
+        let day = app.buttons["journal-day-0"]
         XCTAssertTrue(day.waitForExistence(timeout: 10))
         day.tap()
-        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        let meal = app.meal("Porridge")
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
         let cooking = app.buttons["cookingMode"]
@@ -250,9 +250,9 @@ final class OnboardingUITests: XCTestCase {
     /// génération avec son avertissement (spec 027, FR-2703b), la semaine en cours juste avant, inchangée.
     func assertUpcomingWeekShownWithBudgetAlert(_ app: XCUIApplication) {
         let status = app.staticTexts["weekStatus"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
         XCTAssertEqual(status.label, "Semaine à venir")
+        XCTAssertFalse(app.buttons["journal-day-0"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Courses estimées'")).firstMatch
             .waitForExistence(timeout: 3))
         app.buttons["previousWeek"].tap()
@@ -270,10 +270,10 @@ final class OnboardingUITests: XCTestCase {
     func testPlanUpcomingWeek() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.buttons["weekMenu"].tap()
         app.buttons["newWeek"].tap()
         let tomorrow = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Demain'")).firstMatch
@@ -288,10 +288,10 @@ final class OnboardingUITests: XCTestCase {
     func testPlanNextWeekFromButton() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         let next = app.buttons["planNextWeek"]
         for _ in 0..<5 where !next.isHittable { app.swipeUp() }
         // Pas de débordement horizontal de la semaine.
@@ -310,13 +310,13 @@ final class OnboardingUITests: XCTestCase {
     func testSaveRecipeAndPlanItNextWeek() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        let day = app.buttons["day-0"]
+        let day = app.buttons["journal-day-0"]
         XCTAssertTrue(day.waitForExistence(timeout: 10))
         day.tap()
-        let meal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Porridge'")).firstMatch
+        let meal = app.meal("Porridge")
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
         XCTAssertTrue(app.buttons["cookingMode"].waitForExistence(timeout: 15))
@@ -334,7 +334,7 @@ final class OnboardingUITests: XCTestCase {
         queue.switches.firstMatch.tap()
         XCTAssertEqual(queue.value as? String, "1")
 
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         // Retour du détail du repas à la semaine.
         app.back()
         let next = app.buttons["planNextWeek"]
@@ -408,14 +408,14 @@ final class OnboardingUITests: XCTestCase {
     func testDeleteCurrentPlan() {
         let app = launch()
         onboard(app)
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         let generate = app.buttons["generateWeek"]
         XCTAssertTrue(generate.waitForExistence(timeout: 5))
         generate.tap()
         let start = app.buttons["startGeneration"]
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         start.tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         app.buttons["weekMenu"].tap()
         app.buttons["deletePlan"].tap()
         let confirm = app.buttons["Supprimer le planning"]
@@ -463,12 +463,12 @@ final class OnboardingUITests: XCTestCase {
         reveal(note, in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 3))
 
-        app.tab("Semaine").tap()
+        app.tab("Repas").tap()
         let generate = app.buttons["generateWeek"]
         XCTAssertTrue(generate.waitForExistence(timeout: 5))
         generate.tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS '12:00'")).firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS '08:00'")).firstMatch.exists)
     }
@@ -496,6 +496,11 @@ extension XCUIApplication {
     func tab(_ label: String) -> XCUIElement {
         let bar = tabBars.buttons[label]
         return bar.exists ? bar : buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Repas du jour ou de la page affichée, par son nom : ouvre la recette (le rond à cocher porte aussi le nom).
+    func meal(_ name: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier == 'openMeal' AND label CONTAINS %@", name)).firstMatch
     }
 
     /// Retour : barre de navigation sur iPhone, colonne latérale sur grand écran.

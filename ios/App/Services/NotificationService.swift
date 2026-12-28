@@ -156,13 +156,13 @@ final class NotificationService: NSObject {
     private func open(_ kind: ReminderKind?, dayKey: Int?, order: Int?, model: AppModel) {
         switch kind {
         case .meal:
-            model.selectedTab = .week
+            model.selectedTab = .meals
             if let dayKey, let order { model.deepLink = .meal(MealRef(dayKey: dayKey, order: order)) }
         case .planNext:
-            model.selectedTab = .week
+            model.selectedTab = .meals
             model.deepLink = .planNext
         case .prep:
-            model.selectedTab = .week
+            model.selectedTab = .meals
             if let dayKey { model.deepLink = .prep(planStartKey: dayKey) }
         case .weighIn:
             model.selectedTab = .targets
@@ -170,7 +170,8 @@ final class NotificationService: NSObject {
         case .shopping:
             model.selectedTab = .shopping
         case .recap, .hydration:
-            model.selectedTab = .journal
+            model.selectedTab = .meals
+            model.deepLink = .today
         case nil: break
         }
     }

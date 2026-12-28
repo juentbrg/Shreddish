@@ -137,6 +137,6 @@ fun HistoryPlanScreen(
     tip: @Composable () -> Unit = {},
 ) {
     PushedScreen(stringResource(if (plan.plan.isCurrent) R.string.semaine_en_cours else R.string.ancienne_semaine), back, scrolls = false, inline = true) {
-        PlanContent(plan, today, warning, busy, actions, extras, null, showHeader = true, tip = tip)
+        PlanContent(plan, today, warning, busy, actions, extras, tip)
     }
 }
