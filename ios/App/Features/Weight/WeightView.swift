@@ -61,7 +61,7 @@ struct WeightView: View {
     }
 }
 
-/// Pesée du jour et proposition de recalcul des cibles (profil et suivi du poids).
+/// Pesée du jour, ou d'un jour passé oublié (2026-12-23, FR-016b), et proposition de recalcul des cibles (profil et suivi du poids).
 struct WeightEntrySection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -69,6 +69,8 @@ struct WeightEntrySection: View {
     @Query var profiles: [Profile]
     var focusOnAppear = false
     @State private var input = ""
+    /// Jour passé choisi ; nil : aujourd'hui.
+    @State private var pastDay: LocalDay?
     @FocusState private var inputFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Pesée enregistrée : coche qui apparaît avec un anneau, retour haptique.
@@ -89,13 +91,29 @@ struct WeightEntrySection: View {
             .onChange(of: entries.last?.weightKg) { proposeLatestWeighIn() }
     }
 
+    /// Date de la pesée : aujourd'hui, ou un jour des 12 derniers mois.
+    private var dayPicker: some View {
+        let calendar = model.clock.calendar
+        let today = model.today
+        return DatePicker("Date", selection: Binding(
+            get: { (pastDay ?? today).startDate(calendar: calendar) },
+            set: {
+                let day = LocalDay(date: $0, calendar: calendar)
+                pastDay = day < today ? day : nil
+            }
+        ), in: today.adding(days: -WeightEntry.pastDays).startDate(calendar: calendar)...model.clock.now, displayedComponents: .date)
+            .environment(\.locale, Format.locale)
+            .accessibilityIdentifier("weightDate")
+    }
+
     @ViewBuilder private var content: some View {
         Section {
+            dayPicker
             // Très grandes tailles : bouton sous le champ plutôt que « Enregi/strer » coupé.
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout())
             layout {
-                TextField("Poids du jour (kg)", text: $input)
+                TextField(pastDay == nil ? "Poids du jour (kg)" : "Poids (kg)", text: $input)
                     .keyboardType(.decimalPad)
                     .focused($inputFocused)
                     .accessibilityIdentifier("weightInput")
@@ -115,7 +133,9 @@ struct WeightEntrySection: View {
             }
         } footer: {
             ListFooter {
-                if let last = entries.last {
+                if let pastDay, let existing = entries.first(where: { $0.dayKey == pastDay.key }) {
+                    Text("Déjà \(Format.number(existing.weightKg)) kg ce jour-là : remplacé à l'enregistrement.")
+                } else if let last = entries.last {
                     // Date en milieu de phrase, mois en toutes lettres : ni majuscule ni point d'abréviation avant le point.
                     let day = Format.weekdayLong(last.day)
                     Text("Dernière pesée : \(Format.number(last.weightKg)) kg, \(day). Une par jour, le matin à jeun.")
@@ -176,19 +196,16 @@ struct WeightEntrySection: View {
 
     private func save() {
         guard let weight = parsedInput else { return }
-        let today = model.today
-        if let existing = entries.first(where: { $0.dayKey == today.key }) {
-            existing.weightKg = weight
-            existing.recordedAt = model.clock.now
-        } else {
-            context.insert(WeightEntry(day: today, weightKg: weight, recordedAt: model.clock.now))
-        }
+        let isLatest = WeightEntry.log(weight, on: pastDay ?? model.today, at: model.clock.now, in: context)
         try? context.save()
         withAnimation(.spring(duration: 0.4, bounce: 0.4)) {
             input = ""
+            // Retour à aujourd'hui : pesée du jour à la suite, sans remplacer le jour passé.
+            pastDay = nil
             savedTick += 1
         }
-        if let profile = profiles.first, abs(profile.weightKg - weight) >= 0.1 {
+        // Pesée antérieure à la dernière : poids actuel inchangé, pas de recalcul.
+        if isLatest, let profile = profiles.first, abs(profile.weightKg - weight) >= 0.1 {
             pendingRecalc = weight
         }
     }

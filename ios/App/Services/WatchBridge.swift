@@ -66,14 +66,7 @@ final class WatchBridge: NSObject {
             if let plan = meal?.day?.plan { PlanStore.loggingChanged(in: plan, in: context) }
         case let .weight(kg):
             guard NutritionCalculator.weightRange.contains(kg) else { return }
-            let today = model.today
-            let entries = (try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []
-            if let existing = entries.first(where: { $0.dayKey == today.key }) {
-                existing.weightKg = kg
-                existing.recordedAt = model.clock.now
-            } else {
-                context.insert(WeightEntry(day: today, weightKg: kg, recordedAt: model.clock.now))
-            }
+            WeightEntry.log(kg, on: model.today, at: model.clock.now, in: context)
         }
         try? context.save()
         push()

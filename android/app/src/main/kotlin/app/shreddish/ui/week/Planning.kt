@@ -266,7 +266,6 @@ private fun DayGrid(items: List<Pair<String, LocalDate>>, selected: LocalDate, t
 }
 
 /** Date choisie dans un intervalle (`DatePicker` iOS). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateField(label: String, value: LocalDate, from: LocalDate, to: LocalDate, onChange: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -277,28 +276,33 @@ private fun DateField(label: String, value: LocalDate, from: LocalDate, to: Loca
         Text(label, Modifier.weight(1f), color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
         Text(Format.shortDate(value), color = Theme.palette.accent, style = MaterialTheme.typography.bodyLarge)
     }
-    if (open) {
-        val utc = java.time.ZoneOffset.UTC
-        val state = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = value.atStartOfDay(utc).toInstant().toEpochMilli(),
-            selectableDates = object : androidx.compose.material3.SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    val day = java.time.Instant.ofEpochMilli(utcTimeMillis).atZone(utc).toLocalDate()
-                    return !day.isBefore(from) && !day.isAfter(to)
-                }
-            },
-        )
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    open = false
-                    state.selectedDateMillis?.let { onChange(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) }
-                }) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.annuler)) } },
-        ) { androidx.compose.material3.DatePicker(state) }
-    }
+    if (open) DayPickerDialog(value, from, to, close = { open = false }, onChange)
+}
+
+/** Calendrier limité à un intervalle de jours. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayPickerDialog(value: LocalDate, from: LocalDate, to: LocalDate, close: () -> Unit, onChange: (LocalDate) -> Unit) {
+    val utc = java.time.ZoneOffset.UTC
+    val state = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = value.atStartOfDay(utc).toInstant().toEpochMilli(),
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                val day = java.time.Instant.ofEpochMilli(utcTimeMillis).atZone(utc).toLocalDate()
+                return !day.isBefore(from) && !day.isAfter(to)
+            }
+        },
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = close,
+        confirmButton = {
+            TextButton(onClick = {
+                close()
+                state.selectedDateMillis?.let { onChange(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) }
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.annuler)) } },
+    ) { androidx.compose.material3.DatePicker(state) }
 }
 
 /** Recettes sauvegardées à replacer (`RecipePicker`). */
