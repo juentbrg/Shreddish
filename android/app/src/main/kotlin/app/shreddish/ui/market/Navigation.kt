@@ -125,7 +125,7 @@ val TabBarInset = 74.dp
 val LocalPageShown = compositionLocalOf { true }
 
 /**
- * Pages des onglets : une page ouverte reste prête, y revenir ne la reconstruit pas. Cachée, elle n'est ni placée ni lue par TalkBack, et
+ * Pages des onglets : une page ouverte reste prête, y revenir ne la reconstruit pas. Cachée, elle n'est ni dessinée ni lue par TalkBack, et
  * garde son dernier contenu : rien n'y est recalculé. La page choisie apparaît en fondu sur celle qu'on quitte.
  */
 @Composable
@@ -137,17 +137,25 @@ fun TabPages(selected: Tab, page: @Composable (Tab) -> Unit) {
     val seen = remember { arrayOf(selected) }
     LaunchedEffect(selected) { if (seen[0] != selected) { seen[0] = selected; focus.clearFocus() } }
     val transition = updateTransition(selected, label = "tabs")
+    val fade = if (reduceMotion()) 0 else 180
     Box(Modifier.fillMaxSize()) {
         for (tab in Tab.entries) if (tab in opened) key(tab) {
-            val alpha = transition.animateFloat({ tween(180) }, label = "fade") { if (it == tab) 1f else 0f }
+            val alpha = transition.animateFloat({ tween(fade) }, label = "fade") { if (it == tab) 1f else 0f }
             val drawn by remember { derivedStateOf { alpha.value > 0f } }
             val isShown = tab == selected
             val leaves = tab == transition.currentState && !isShown
             val content = remember { arrayOf(page) }
             if (isShown) content[0] = page
+            // Page cachée : mesurée et posée hors de l'écran, jamais retirée de la mise en page (sinon les transitions de l'app plantent si
+            // son contenu a changé entre-temps).
+            val isHidden = !isShown && !drawn
             Box(
-                if (isShown || drawn) Modifier.zIndex(if (isShown) 1f else 0f).graphicsLayer { this.alpha = if (leaves) 1f else alpha.value }.fillMaxSize()
-                else Modifier.clearAndSetSemantics { }.layout { _, constraints -> layout(constraints.maxWidth, constraints.maxHeight) { } },
+                Modifier.zIndex(if (isShown) 1f else 0f).then(if (isHidden) Modifier.clearAndSetSemantics { } else Modifier).layout { page, constraints ->
+                    val placed = page.measure(constraints)
+                    layout(placed.width, placed.height) {
+                        placed.placeWithLayer(if (isHidden) 2 * placed.width else 0, 0) { this.alpha = if (leaves) 1f else alpha.value }
+                    }
+                }.fillMaxSize(),
             ) { CompositionLocalProvider(LocalPageShown provides isShown) { holder.SaveableStateProvider(tab) { content[0](tab) } } }
         }
     }
