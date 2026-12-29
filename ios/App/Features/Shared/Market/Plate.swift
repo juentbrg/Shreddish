@@ -346,6 +346,8 @@ struct StillPlate: View {
 
     let items: [Item]
     var side: CGFloat = 240
+    /// Aliments qui tournent dans l'assiette (degrés), l'ombre reste en bas.
+    var turn = 0.0
 
     /// Aliments répartis dans le creux de l'assiette, le premier devant.
     static func arrange(_ arts: [String], dimmed: Set<String> = []) -> [Item] {
@@ -368,12 +370,15 @@ struct StillPlate: View {
             Circle().fill(Color(light: 0x3C2814, dark: 0x000000).opacity(0.12)).padding(side * 0.012).offset(y: side * 0.046)
             Circle().fill(Theme.card)
             Circle().strokeBorder(Theme.line, lineWidth: 2.5).padding(side * 0.108)
-            ForEach(items, id: \.self) { item in
-                FoodImage(item.art, size: side * item.size)
-                    .opacity(item.opacity)
-                    .position(x: side * item.x, y: side * item.y)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            ZStack {
+                ForEach(items, id: \.self) { item in
+                    FoodImage(item.art, size: side * item.size)
+                        .opacity(item.opacity)
+                        .position(x: side * item.x, y: side * item.y)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
             }
+            .rotationEffect(.degrees(turn))
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)

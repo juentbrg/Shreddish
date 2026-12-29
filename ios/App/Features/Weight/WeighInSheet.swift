@@ -88,7 +88,7 @@ struct WeighInSheet: View {
                         .foregroundStyle(Theme.onAccent)
                         .accessibilityLabel("Poids (kg)")
                         .accessibilityIdentifier("weightInput")
-                    Text(verbatim: previous == nil ? "kg" : String(localized: "kg, \(Format.signed(delta, digits: 1)) depuis la dernière"))
+                    Text(verbatim: previous == nil || abs(delta) < 0.05 ? "kg" : String(localized: "kg, \(Format.signed(delta, digits: 1)) depuis la dernière"))
                         .font(Theme.text(.footnote, .semibold))
                         .foregroundStyle(Theme.onAccent.opacity(0.9))
                         .multilineTextAlignment(.center)

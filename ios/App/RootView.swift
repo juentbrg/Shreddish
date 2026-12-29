@@ -134,13 +134,11 @@ struct RootView: View {
         }
         .sheet(isPresented: $model.needsAIConsent) { AIConsentView() }
         .sheet(isPresented: $model.needsPaywall) { PaywallView() }
-        .alert(
-            String(localized: "Génération impossible"),
-            isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
+        .sheet(isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            ConfirmSheet(
+                glyph: .food("casserole"), title: Text("Génération impossible"), message: Text(model.errorMessage ?? ""),
+                confirm: "OK", cancel: nil
+            ) { model.errorMessage = nil }
         }
     }
 }
@@ -186,46 +184,41 @@ struct BusyOverlay: View {
     let message: String
     /// Plats déjà reçus (génération de la semaine en flux).
     var liveMeals: [String] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var turn = 0.0
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.25).ignoresSafeArea()
-            VStack(spacing: 12) {
-                ProgressView()
-                    .controlSize(.large)
-                Text(message)
-                    .font(Theme.display(20, .bold, relativeTo: .headline))
-                    .multilineTextAlignment(.center)
-                if liveMeals.isEmpty {
-                    Text("Ça peut prendre jusqu'à une minute.")
-                        .font(Theme.text(.footnote))
-                        .foregroundStyle(Theme.muted)
-                } else {
-                    Text("\(liveMeals.count) repas au menu")
-                        .font(Theme.text(.subheadline, .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .contentTransition(.numericText())
-                    VStack(alignment: .leading, spacing: 6) {
-                        // Plats de batch cooking au même nom : identifiés par leur rang.
-                        ForEach(Array(liveMeals.suffix(5).enumerated()), id: \.offset) { _, name in
-                            Label(name, systemImage: "checkmark.circle.fill")
-                                .font(Theme.text(.footnote))
-                                .foregroundStyle(Theme.ink)
-                                .lineLimit(1)
-                                .transition(Motion.riseIn)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .motion(value: liveMeals)
-                }
+        VStack(spacing: 14) {
+            StillPlate(items: Self.foods, side: 236, turn: turn)
+                .padding(.bottom, 16)
+            Text(message)
+                .font(Theme.display(28, .heavy, relativeTo: .title)).tracking(-0.4)
+                .foregroundStyle(Theme.ink)
+            if let last = liveMeals.last {
+                Text("\(liveMeals.count) repas au menu")
+                    .contentTransition(.numericText())
+                Text(last).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                    .lineLimit(1).id(last).transition(Motion.riseIn)
+            } else {
+                Text("Ça peut prendre jusqu'à une minute.")
             }
-            .padding(24)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .padding(32)
+        }
+        .font(Theme.text(.body))
+        .foregroundStyle(Theme.budget.ink)
+        .multilineTextAlignment(.center)
+        .motion(value: liveMeals)
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.budget.soft.ignoresSafeArea())
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 9).repeatForever(autoreverses: false)) { turn = 360 }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("busy")
     }
+
+    private static let foods = StillPlate.arrange(["saumon", "tomate", "oeuf", "pates", "avocat"])
 }
 
 /// Feuilles ouvertes par le bouton « + » : pesée et écart du jour.

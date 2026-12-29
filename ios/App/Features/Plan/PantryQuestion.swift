@@ -51,39 +51,29 @@ struct PantryQuestion: View {
     var suggestionsTitle: LocalizedStringKey = "Restes de ta dernière liste"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Des ingrédients à écouler ?")
-            FittingPicker(title: "Des ingrédients à écouler ?", selection: $hasPantry) {
-                Text("Non").tag(false)
-                Text("Oui").tag(true)
+        VStack(alignment: .leading, spacing: 14) {
+            Toggle(isOn: $hasPantry.animation(Motion.snappy)) {
+                Text("Des ingrédients à écouler ?").font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .tint(Color(hex: 0x3B9157))
+            .frame(minHeight: 44)
             .accessibilityIdentifier("hasPantry")
             if hasPantry {
-                Text("Restes, conserves, féculents… L'IA s'en sert en priorité et ils sont déduits des courses.")
-                    .font(Theme.text(.footnote))
-                    .foregroundStyle(Theme.muted)
+                NoteText("Restes, conserves, féculents… L'IA s'en sert en priorité et ils sont déduits des courses.")
                 if rows.contains(where: \.isSuggested) {
-                    Text(suggestionsTitle)
-                        .font(Theme.text(.subheadline, .semibold))
-                    VStack(spacing: 0) {
+                    SectionHead(suggestionsTitle, size: 20)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach($rows) { $row in
-                            if row.isSuggested {
-                                SuggestedPantryRow(row: $row)
-                                if row.id != rows.last(where: \.isSuggested)?.id { Divider().overlay(Theme.line) }
-                            }
+                            if row.isSuggested { SuggestedPantryTile(row: $row) }
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    Text("Autres ingrédients")
-                        .font(Theme.text(.subheadline, .semibold))
-                        .padding(.top, 4)
                 }
                 ForEach($rows) { $row in
                     if !row.isSuggested { customRow($row) }
                 }
-                Button("Ajouter un ingrédient", systemImage: "plus") { rows.append(PantryRow()) }
-                    .font(Theme.text(.subheadline, .semibold))
+                Button { withAnimation(Motion.snappy) { rows.append(PantryRow()) } } label: { IconText("Ajouter un ingrédient", icon: "plus") }
+                    .buttonStyle(.market(.card))
                     .accessibilityIdentifier("addPantry")
             }
         }
@@ -93,14 +83,15 @@ struct PantryQuestion: View {
     }
 
     private func customRow(_ row: Binding<PantryRow>) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
+            FoodImage(FoodArt.match(row.wrappedValue.name) ?? "panier", size: 36)
             TextField("Ingrédient", text: row.name)
                 .textInputAutocapitalization(.sentences)
                 .accessibilityIdentifier("pantryName")
             TextField("Qté", text: row.quantity)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 64)
+                .frame(width: 60)
                 .accessibilityIdentifier("pantryQuantity")
             Picker("Unité", selection: row.unit) {
                 Text("g").tag(MeasureUnit.g)
@@ -108,52 +99,63 @@ struct PantryQuestion: View {
                 Text("pièce").tag(MeasureUnit.piece)
             }
             .labelsHidden()
+            .tint(Theme.ink)
             .fixedSize()
-            Button("Retirer", systemImage: "xmark.circle.fill") { rows.removeAll { $0.id == row.wrappedValue.id } }
-                .labelStyle(.iconOnly)
-                .foregroundStyle(Theme.muted)
+            RoundButton("Retirer", icon: "x", kind: .clear, tint: Theme.muted) {
+                withAnimation(Motion.snappy) { rows.removeAll { $0.id == row.wrappedValue.id } }
+            }
+            .padding(.horizontal, -8)
         }
         .font(Theme.text(.body))
-        .card()
+        .frame(minHeight: 44)
+        .marketCard(padding: 10, radius: 27)
     }
 }
 
 /// Reste proposé : case à cocher, nom et quantité modifiable. Décoché, il reste en place, grisé.
-private struct SuggestedPantryRow: View {
+private struct SuggestedPantryTile: View {
     @Binding var row: PantryRow
 
+    /// Teinte stable, tirée du nom.
+    private var palette: MacroPalette {
+        [Theme.leaf, Theme.action, Theme.budget, Theme.fat, Theme.plum][row.name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 5]
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                row.isSelected.toggle()
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: row.isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(row.isSelected ? Theme.success : Theme.muted)
-                    Text(row.name)
-                        .font(Theme.text(.subheadline, .semibold))
-                        .foregroundStyle(row.isSelected ? Theme.ink : Theme.muted)
+        VStack(alignment: .leading, spacing: 4) {
+            Button { row.isSelected.toggle() } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top) {
+                        FoodImage(FoodArt.match(row.name) ?? "panier", size: 48)
+                        Spacer(minLength: 0)
+                        CheckCircle(isOn: row.isSelected)
+                    }
+                    Text(row.name).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(minHeight: 48)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(row.name)
             .accessibilityAddTraits(row.isSelected ? .isSelected : [])
             .accessibilityHint("Coché : utilisé en priorité.")
             .accessibilityIdentifier("pantrySuggestion")
-            TextField("Qté", text: $row.quantity)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 56)
-                .font(Theme.text(.subheadline))
-                .disabled(!row.isSelected)
-                .accessibilityLabel("Quantité de \(row.name)")
-            Text(row.unit == .piece ? String(localized: "pièce") : row.unit.rawValue)
-                .font(Theme.text(.subheadline))
-                .foregroundStyle(Theme.muted)
+            HStack(spacing: 4) {
+                TextField("Qté", text: $row.quantity)
+                    .keyboardType(.decimalPad)
+                    .fixedSize()
+                    .disabled(!row.isSelected)
+                    .accessibilityLabel("Quantité de \(row.name)")
+                Text(row.unit == .piece ? String(localized: "pièce") : row.unit.rawValue)
+            }
+            .font(Theme.text(.body, .bold))
+            .foregroundStyle(palette.ink)
+            .frame(minHeight: 32)
         }
-        .opacity(row.isSelected ? 1 : 0.6)
+        .padding(14)
+        .background(row.isSelected ? palette.soft : Theme.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .opacity(row.isSelected ? 1 : 0.7)
+        .sensoryFeedback(.selection, trigger: row.isSelected)
     }
 }

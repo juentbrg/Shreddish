@@ -184,12 +184,15 @@ public enum FoodArt {
         match(name) ?? fallback(aisle)
     }
 
-    /// Dessins d'un repas, le plus lourd d'abord, sans doublon ni condiment (sauf s'il n'y a rien d'autre) ; sans
-    /// ingrédient, d'après le nom du plat.
+    /// Dessins d'un repas : aliments cités dans son nom, dans l'ordre du nom, puis les autres, le plus lourd d'abord ; sans
+    /// doublon ni condiment (sauf s'il n'y a rien d'autre). Sans ingrédient, d'après le nom du plat.
     public static func meal(name: String, ingredients: [IngredientDTO], limit: Int = 3) -> [String] {
+        let title = normalized(name).split(separator: " ")
         let ranked = ingredients.enumerated()
-            .map { (index: $0.offset, art: art(for: $0.element.name, aisle: $0.element.aisle), grams: grams($0.element)) }
-            .sorted { ($0.grams, -$0.index) > ($1.grams, -$1.index) }
+            .map { index, item in
+                (index: index, cited: position(of: item.name, in: title), art: art(for: item.name, aisle: item.aisle), grams: grams(item))
+            }
+            .sorted { ($0.cited, -$0.grams, $0.index) < ($1.cited, -$1.grams, $1.index) }
             .map(\.art)
         var result: [String] = []
         for art in ranked.filter({ !condiments.contains($0) }) + ranked where result.count < limit && !result.contains(art) {
@@ -197,6 +200,12 @@ public enum FoodArt {
             result.append(art)
         }
         return result.isEmpty ? [match(name) ?? "plat"] : result
+    }
+
+    /// Rang du premier mot de l'ingrédient (3 lettres au moins) cité dans le titre ; `Int.max` : pas cité.
+    private static func position(of ingredient: String, in title: [Substring]) -> Int {
+        let words: [Substring] = normalized(ingredient).split(separator: " ").filter { $0.count >= 3 }
+        return title.firstIndex(where: words.contains) ?? .max
     }
 
     private static func grams(_ ingredient: IngredientDTO) -> Double {

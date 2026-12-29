@@ -669,6 +669,31 @@ struct CheckCircle: View {
     }
 }
 
+/// Anneau de progression, rempli à l'apparition ; contenu au centre.
+struct MarketRing<Center: View>: View {
+    let value: Double
+    var side: CGFloat = 140
+    var lineWidth: CGFloat = 17
+    var color: Color = Theme.leaf.bar
+    var track: Color = Theme.well
+    @ViewBuilder let center: Center
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0.0
+
+    var body: some View {
+        ZStack {
+            Circle().inset(by: lineWidth / 2).stroke(track, lineWidth: lineWidth)
+            Circle().inset(by: lineWidth / 2).trim(from: 0, to: min(max(reduceMotion ? value : shown, 0), 1))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            center.lineLimit(1).minimumScaleFactor(0.5).padding(lineWidth + 6).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .frame(width: side, height: side)
+        .onAppear { withAnimation(.spring(duration: 0.9, bounce: 0.15)) { shown = value } }
+        .onChange(of: value) { _, new in withAnimation(.spring(duration: 0.6, bounce: 0.2)) { shown = new } }
+    }
+}
+
 /// Jauge pleine largeur, remplie à l'apparition.
 struct MarketBar: View {
     let value: Double

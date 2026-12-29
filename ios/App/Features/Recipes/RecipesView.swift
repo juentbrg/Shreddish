@@ -291,35 +291,47 @@ struct RecipePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Recettes à replacer", trailing: picked.isEmpty ? nil : String(localized: "\(picked.count) choisies"))
-            Text("L'IA les place dans la semaine, quantités ajustées à tes cibles.")
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.muted)
-            ForEach(recipes) { recipe in
-                let isPicked = picked.contains(recipe.id)
-                Button {
-                    if isPicked { picked.remove(recipe.id) } else { picked.insert(recipe.id) }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(isPicked ? Theme.accent : Theme.muted)
-                        MealTile(type: recipe.type)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(recipe.name).font(Theme.text(.subheadline, .semibold))
-                            Text("\(recipe.type.label) · \(Format.kcal(recipe.kcal))").font(Theme.text(.caption))
-                                .foregroundStyle(Theme.muted)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .card()
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isPicked ? .isSelected : [])
-                .accessibilityIdentifier("pickRecipe")
+            SectionHead("Recettes à replacer") {
+                if !picked.isEmpty { Tag(String(localized: "\(picked.count) choisies"), palette: Theme.action) }
             }
+            NoteText("L'IA les place dans la semaine, quantités ajustées à tes cibles.").padding(.horizontal, 4)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(recipes) { recipe in
+                        let isPicked = picked.contains(recipe.id)
+                        Button {
+                            if isPicked { picked.remove(recipe.id) } else { picked.insert(recipe.id) }
+                        } label: {
+                            card(recipe, isPicked: isPicked)
+                        }
+                        .buttonStyle(SpringPressStyle())
+                        .accessibilityLabel("\(recipe.name), \(recipe.type.label), \(Format.kcal(recipe.kcal))")
+                        .accessibilityAddTraits(isPicked ? .isSelected : [])
+                        .accessibilityIdentifier("pickRecipe")
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 4)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -20)
+            .sensoryFeedback(.selection, trigger: picked)
         }
+    }
+
+    private func card(_ recipe: SavedRecipe, isPicked: Bool) -> some View {
+        VStack(spacing: 6) {
+            PairArt(arts: recipe.arts(2), size: 84)
+                .background(recipe.type.palette.soft, in: Circle())
+                .overlay(Circle().strokeBorder(Theme.check, lineWidth: isPicked ? 3 : 0))
+                .overlay(alignment: .topTrailing) {
+                    if isPicked { CheckCircle(isOn: true).offset(x: 4, y: -2).transition(.scale.combined(with: .opacity)) }
+                }
+                .motion(.spring(duration: 0.35, bounce: 0.5), value: isPicked)
+            Text(recipe.name)
+                .font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
+                .lineLimit(2).multilineTextAlignment(.center)
+        }
+        .frame(width: 96)
     }
 }

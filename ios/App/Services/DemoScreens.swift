@@ -16,13 +16,30 @@ struct DemoScreens: ViewModifier {
             .task {
                 guard ProcessInfo.processInfo.arguments.contains("-uitest-demo") else { return }
                 try? await Task.sleep(for: .milliseconds(900))
-                name = DemoData.argument("-uitest-show")
+                await showAll()
                 guard let count = DemoData.argument("-uitest-eat").flatMap(Int.init), let day = today else { return }
                 for meal in day.sortedMeals.prefix(count) {
                     try? await Task.sleep(for: .milliseconds(700))
                     meal.setStatus(.eaten, at: model.clock.now)
                 }
             }
+    }
+
+    /// Écrans l'un après l'autre (`-uitest-show a,b`) : `demo-ready` écrit une fois l'écran posé, attendu effacé pour passer au suivant.
+    private func showAll() async {
+        let names = DemoData.argument("-uitest-show")?.split(separator: ",").map(String.init) ?? []
+        guard names.count > 1 else { return name = names.first }
+        let signal = FileManager.default.temporaryDirectory.appending(path: "demo-ready")
+        for (index, next) in names.enumerated() {
+            let parts = next.split(separator: ":")
+            name = String(parts[0])
+            try? await Task.sleep(for: .seconds(parts.count > 1 ? Double(parts[1]) ?? 1.6 : 1.6))
+            try? Data(next.utf8).write(to: signal)
+            while FileManager.default.fileExists(atPath: signal.path) { try? await Task.sleep(for: .milliseconds(60)) }
+            guard index < names.count - 1 else { return }
+            name = nil
+            try? await Task.sleep(for: .milliseconds(650))
+        }
     }
 
     private func shown(_ kind: String) -> Binding<Bool> {
@@ -33,16 +50,30 @@ struct DemoScreens: ViewModifier {
         ((try? context.fetch(FetchDescriptor<DayPlan>())) ?? []).first { $0.day == model.today }
     }
 
+    /// Semaine passée, entièrement suivie.
+    private var past: WeeklyPlan? {
+        ((try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []).first { $0.endDay < model.today }
+    }
+
     @ViewBuilder private func sheet(_ name: String) -> some View {
         if let day = today, let meal = day.sortedMeals.dropFirst().first {
             switch name.dropFirst(6) {
             case "options":
                 WeekOptionsSheet(plan: day.plan, summaryPlan: day.plan, hasPlans: true, canPlan: true, historyCount: 8) { _ in }
+            case "planifier": NewWeekSheet(today: model.today, activePlans: day.plan.map { [$0] } ?? []) { _, _, _, _ in }
+            case "regenerer": RegenerateDaySheet(day: day, today: model.today) { _ in }
+            case "erreur":
+                ConfirmSheet(
+                    glyph: .food("casserole"), title: Text("Génération impossible"),
+                    message: Text("Le service ne répond pas. Réessaie dans un instant."), confirm: "OK", cancel: nil
+                ) {}
             case "alertes": AlertsSheet(plan: day.plan)
             case "part": PartSheet(meal: meal, logger: DayLogger(), canReplace: true) {}
             case "eau": HydrationSheet(day: day.day)
             case "ecarts": ExtrasSheet(day: day) {}
             case "ecart": QuickAddView(day: day)
+            case "saisie": AddExtraView(day: day)
+            case "portion": PortionView(choice: PortionChoice(food: FoodSearch.search("chocolat noir")[0])) { _, _ in }
             case "pesee": WeighInSheet()
             default: Text(verbatim: name)
             }
@@ -54,7 +85,9 @@ struct DemoScreens: ViewModifier {
             switch name.dropFirst(5) {
             case "fiche": MealDetailView(meal: meal)
             case "batch": PrepSessionView(plan: plan)
-            case "bilan": WeeklySummaryView(plan: plan)
+            case "bilan": WeeklySummaryView(plan: past ?? plan)
+            case "occupe": BusyOverlay(message: String(localized: "Recherche d'une alternative…"))
+            case "generation": WeekGenerationPreview()
             case "historique": PlanHistoryView()
             case "profil": SettingsView()
             default: Text(verbatim: name)

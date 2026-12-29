@@ -6,18 +6,25 @@ struct AllergyWarning: View {
     let conflict: AllergyConflict
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .top, spacing: 12) {
+            Ico("alert", size: 22).foregroundStyle(Theme.tomatoInk).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
                 Text("Allergène possible : \(conflict.allergy)")
-                    .font(Theme.text(.subheadline, .semibold))
+                    .font(Theme.text(.subheadline, .bold))
+                    .foregroundStyle(Theme.ink)
                 Text("Trouvé dans « \(conflict.food) ». Vérifie les ingrédients et les étiquettes avant de servir.")
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.muted)
+                    .font(Theme.text(.footnote))
+                    .foregroundStyle(Theme.tomatoInk)
+                if conflict.isTrace {
+                    Text("L'emballage indique « peut contenir des traces ».")
+                        .font(Theme.text(.footnote))
+                        .foregroundStyle(Theme.tomatoInk)
+                }
             }
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Theme.tomato)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .softCard(Theme.action)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("allergyWarning")
     }

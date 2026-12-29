@@ -65,6 +65,29 @@ struct ArtTile: View {
     }
 }
 
+/// Deux aliments qui se chevauchent (repas, recette).
+struct PairArt: View {
+    let arts: [String]
+    var size: CGFloat = 54
+
+    var body: some View {
+        ZStack {
+            if arts.count < 2 {
+                FoodImage(arts.first ?? "plat", size: size * 0.66)
+            } else {
+                FoodImage(arts[0], size: size * 0.6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(size * 0.07)
+                FoodImage(arts[1], size: size * 0.56)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(size * 0.05)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Tuile d'un repas : ses deux aliments principaux sur la teinte du moment.
 struct MealArtTile: View {
     let type: MealType
@@ -72,21 +95,8 @@ struct MealArtTile: View {
     var size: CGFloat = 54
 
     var body: some View {
-        ZStack {
-            if arts.count < 2 {
-                FoodImage(arts.first ?? "plat", size: size * 0.7)
-            } else {
-                FoodImage(arts[0], size: size * 0.63)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(size * 0.055)
-                FoodImage(arts[1], size: size * 0.59)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(size * 0.02)
-            }
-        }
-        .frame(width: size, height: size)
-        .background(type.palette.soft, in: RoundedRectangle(cornerRadius: size * 0.34, style: .continuous))
-        .accessibilityHidden(true)
+        PairArt(arts: arts, size: size)
+            .background(type.palette.soft, in: RoundedRectangle(cornerRadius: size * 0.34, style: .continuous))
     }
 }
 
@@ -94,6 +104,12 @@ extension Meal {
     /// Dessins du repas (`FoodArt`), les plus lourds d'abord. Lecture mémorisée : une carte est redessinée souvent.
     @MainActor func arts(_ limit: Int = 3) -> [String] {
         ArtMemo.shared.arts(name: name, data: ingredientsData, limit: limit) { ingredients }
+    }
+}
+
+extension SavedRecipe {
+    @MainActor func arts(_ limit: Int = 3) -> [String] {
+        ArtMemo.shared.arts(name: name, data: ingredientsData, limit: limit) { dto.ingredients }
     }
 }
 

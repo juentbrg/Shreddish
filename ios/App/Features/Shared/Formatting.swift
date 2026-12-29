@@ -161,12 +161,12 @@ enum Format {
         return inSentence ? text : text.capitalizedFirst
     }
 
-    /// « JEU. » pour le sélecteur de jours.
+    /// « Jeu » pour le sélecteur de jours.
     static func weekdayShort(_ day: LocalDay) -> String {
         day.startDate(calendar: frenchCalendar)
             .formatted(Date.FormatStyle(date: .omitted, time: .omitted).weekday(.abbreviated).locale(locale))
             .replacingOccurrences(of: ".", with: "")
-            .uppercased()
+            .capitalizedFirst
     }
 
     /// « jeudi 12 novembre ».
@@ -198,6 +198,11 @@ enum Format {
     /// « Dec 12 – 18 » (intervalle de la langue). Le jour en toutes lettres reste pour les phrases.
     static func shortRange(_ start: LocalDay, _ end: LocalDay) -> String {
         let calendar = frenchCalendar
+        // À cheval sur deux années, le système ajoute l'année aux deux dates : « 29 déc. – 4 janv. » suffit.
+        if start.year != end.year {
+            let day = Date.FormatStyle(date: .omitted, time: .omitted).day().month(.abbreviated).locale(locale)
+            return [start, end].map { $0.startDate(calendar: calendar).formatted(day) }.joined(separator: " – ")
+        }
         let style = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             .day().month(.abbreviated)
         return (start.startDate(calendar: calendar)..<end.startDate(calendar: calendar)).formatted(style)

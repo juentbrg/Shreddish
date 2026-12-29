@@ -130,6 +130,11 @@ enum DemoData {
             let extra = ExtraEntry(name: name, quantityLabel: label, macros: .init(kcal: kcal, proteinG: 1, carbsG: 12, fatG: 6), loggedAt: now)
             ((try? context.fetch(FetchDescriptor<DayPlan>())) ?? []).first { $0.day == today }?.extras.append(extra)
         }
+        for (name, kcal, protein, grams) in [("Chocolat noir 70 %", 572.0, 9.0, 20.0), ("Comté", 409, 27, 30), ("Banane", 91, 1, 120), ("Amandes grillées", 634, 21, 25)] {
+            let food = QuickFood(name: name, per100g: .init(kcal: kcal, proteinG: protein, carbsG: 20, fatG: 30), grams: grams, usedAt: now)
+            food.isFavorite = kcal > 400 && kcal < 600
+            context.insert(food)
+        }
         try? context.save()
         openRequestedTab(model)
     }

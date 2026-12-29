@@ -164,17 +164,16 @@ struct HackOffers: View {
         Group {
             if !shown.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("Astuces pour tenir ce budget", systemImage: "sparkles")
-                        .font(Theme.text(.caption, .bold))
-                        .foregroundStyle(Theme.wheatInk)
+                    HStack(spacing: 10) {
+                        Ico("bulb", size: 24).foregroundStyle(Theme.budget.ink)
+                        Text("Astuces pour tenir ce budget").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                    }
                     Text("Coche celles que tu te sens de faire.")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.muted)
+                        .font(Theme.text(.footnote))
+                        .foregroundStyle(Theme.budget.ink)
                     ForEach(shown, id: \.0.id) { hack, gain in row(hack, gain: gain) }
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.wheat.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .softCard(Theme.budget)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("hackOffers")
             }
@@ -191,11 +190,9 @@ struct HackOffers: View {
             decided()
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(isOn ? Theme.accent : Theme.muted)
+                CheckCircle(isOn: isOn)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(HackText.title(hack)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                    Text(HackText.title(hack)).font(Theme.text(.body, .bold)).foregroundStyle(Theme.ink)
                     Text(HackText.detail(hack)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Environ \(Format.money(gain, whole: true)) de moins sur le minimum.")
