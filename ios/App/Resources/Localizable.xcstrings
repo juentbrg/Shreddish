@@ -42625,6 +42625,62 @@
           }
         }
       }
+    },
+    "Appui long sur une semaine pour la supprimer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche gedrückt halten, um sie zu löschen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long press a week to delete it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una semana para eliminarla."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuta una settimana per eliminarla."
+          }
+        }
+      }
+    },
+    "Pour 100 g. Plus de 3 000 aliments, valeurs ANSES.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 100 g. Über 3.000 Lebensmittel, ANSES-Werte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 g. More than 3,000 foods, ANSES values."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por 100 g. Más de 3000 alimentos, valores de ANSES."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 g. Oltre 3.000 alimenti, valori ANSES."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

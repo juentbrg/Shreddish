@@ -197,6 +197,10 @@ struct SubPage<Content: View>: View {
     var subtitle: String?
     var palette: MacroPalette = Theme.budget
     var art: String?
+    /// Grand pictogramme à la place du dessin.
+    var icon: String?
+    /// Bandeau pleine largeur sous le titre, à la place du bord dentelé.
+    var hero: AnyView?
     var columns = false
     var spacing: CGFloat = 20
     @ViewBuilder let content: Content
@@ -205,12 +209,14 @@ struct SubPage<Content: View>: View {
 
     init(
         _ title: LocalizedStringKey, subtitle: String? = nil, palette: MacroPalette = Theme.budget, art: String? = nil,
-        columns: Bool = false, spacing: CGFloat = 20, @ViewBuilder content: () -> Content
+        icon: String? = nil, hero: AnyView? = nil, columns: Bool = false, spacing: CGFloat = 20, @ViewBuilder content: () -> Content
     ) {
         self.title = Text(title)
         self.subtitle = subtitle
         self.palette = palette
         self.art = art
+        self.icon = icon
+        self.hero = hero
         self.columns = columns
         self.spacing = spacing
         self.content = content()
@@ -229,6 +235,8 @@ struct SubPage<Content: View>: View {
         self.content = content()
     }
 
+    private var hasDrawing: Bool { art != nil || icon != nil }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -243,20 +251,21 @@ struct SubPage<Content: View>: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: art == nil ? 40 : 62, alignment: .leading)
-                .padding(.trailing, art == nil ? 0 : 108)
+                .frame(maxWidth: .infinity, minHeight: hasDrawing ? 62 : 40, alignment: .leading)
+                .padding(.trailing, hasDrawing ? 108 : 0)
                 .padding(.top, 4)
                 .padding(.bottom, subtitle == nil ? 14 : 18)
                 .overlay(alignment: .bottomTrailing) {
                     if let art { FoodImage(art, size: 104).offset(x: 6, y: 28).modifier(Bob()) }
+                    if let icon { Ico(icon, size: 78).foregroundStyle(palette.bar).modifier(Sway()).offset(x: -4) }
                 }
                 .marketColumn(Theme.contentWidth(in: width, columns: columns))
                 .marketField(palette)
-                .zIndex(1)
-                FieldEdge(palette: palette)
+                .zIndex(hasDrawing ? 1 : 0)
+                if let hero { hero } else { FieldEdge(palette: palette) }
                 VStack(alignment: .leading, spacing: spacing) { content }
                     .marketColumn(Theme.contentWidth(in: width, columns: columns))
-                    .padding(.top, art == nil ? 16 : 22)
+                    .padding(.top, hasDrawing ? 22 : 16)
                     .padding(.bottom, 32)
             }
         }

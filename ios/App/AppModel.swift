@@ -110,6 +110,8 @@ final class AppModel {
 
     /// Action IA demandée sans consentement : écran d'accord affiché (spec 017).
     var needsAIConsent = false
+    /// Profil tout juste enregistré : premier lancement gardé à l'écran, le temps de montrer la cible.
+    var isRevealingTarget = false
     /// Écran à ouvrir (toucher d'un rappel), consommé par l'onglet concerné.
     var deepLink: DeepLink?
     /// Génération IA en cours : un seul appel à la fois.

@@ -2,184 +2,166 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Onglet Profil : fiche, programme, application, compte (2026-12-27, FR-018g). Titre « Réglages » : chemin cité par les
-/// textes de l'app, la confidentialité et l'aide du site (« Réglages → Confidentialité »).
+/// Profil, ouvert par l'avatar de chaque onglet (spec 035) : fiche, programme en tuiles, application, compte. Chemin cité par
+/// les textes de l'app et de la confidentialité (« Profil → Confidentialité »).
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Query private var profiles: [Profile]
     @Query private var allPreferences: [Preferences]
-    @Query private var members: [HouseholdMember]
-    @State private var confirmErase = false
+    @Query(sort: \HouseholdMember.createdAt) private var members: [HouseholdMember]
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                profileCard
-                    .cascadeIn(0)
-                group("Mon programme", index: 1) {
-                    IconRow("Préférences repas", detail: mealsDetail, symbol: "fork.knife", tint: Theme.accent,
-                        id: "preferencesSettings") { PreferencesView() }
-                    RowDivider()
-                    IconRow("Mon foyer", detail: householdDetail, symbol: "person.2.fill", tint: Theme.carbs.ink,
-                        id: "householdSettings") { HouseholdView() }
-                    RowDivider()
-                    IconRow("Hydratation", detail: model.hydration.settings.enabled
-                        ? String(localized: "Activée") : String(localized: "Désactivée"),
-                        symbol: "drop.fill", tint: Theme.fat.ink, id: "hydrationSettings") { HydrationSettingsView() }
-                }
-                group("Application", index: 2) {
-                    IconRow("Notifications", detail: model.notifications.settings.anyEnabled
-                        ? String(localized: "Activées") : String(localized: "Désactivées"),
-                        symbol: "bell.badge.fill", tint: Theme.tomatoInk, id: "notificationSettings") { NotificationSettingsView() }
-                    RowDivider()
-                    IconRow("Apple Santé", detail: model.health.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé"),
-                        symbol: "heart.fill", tint: Theme.tomato, id: "healthSettings") { HealthSettingsView() }
-                    RowDivider()
-                    appearanceRow
-                }
-                group("Compte", index: 3) {
-                    IconRow("Abonnement", detail: subscriptionDetail, symbol: "sparkles", tint: Theme.wheatInk,
-                        id: "subscriptionSettings") { SubscriptionSettingsView() }
-                    RowDivider()
-                    #if DEBUG
-                    if model.server != nil {
-                        IconRow("Code d'invitation", detail: inviteDetail, symbol: "ticket.fill", tint: Theme.accent,
-                            id: "inviteSettings") { InviteCodeView() }
-                        RowDivider()
-                    }
-                    #endif
-                    IconRow("Confidentialité", detail: String(localized: "Export, consentement, conditions"),
-                        symbol: "lock.fill", tint: Theme.success, id: "privacySettings") { PrivacySettingsView() }
-                }
-                eraseButton
-                    .cascadeIn(4)
-                Text([
+        SubPage("Profil", spacing: 26) {
+            profileCard.padding(.top, -40)
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHead("Mon programme")
+                program
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHead("Application")
+                appearanceCard
+                application
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                EraseButton()
+                NoteText([
                     String(localized: """
                         Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si \
                         elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
                         """),
                     FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
                 ].joined(separator: " "))
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-            .frame(maxWidth: Theme.readableWidth)
-            .frame(maxWidth: .infinity)
         }
-        .paperBackground()
-        .navigationTitle("Réglages")
     }
 
-    // MARK: Profil
+    // MARK: Fiche
 
     private var profileCard: some View {
-        NavigationLink {
-            ProfileEditView()
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(width: 56, height: 56)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .accessibilityHidden(true)
+        NavigationLink { ProfileEditView() } label: {
+            HStack(spacing: 16) {
+                ArtTile(glyph: profiles.first?.goal.glyph ?? .icon("user"), palette: Theme.action, size: 82)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(profiles.first?.goal.label ?? String(localized: "Mon profil"))
-                        .font(Theme.display(22, .heavy, relativeTo: .title2))
-                        .foregroundStyle(Theme.ink)
+                        .font(Theme.display(26, .heavy, relativeTo: .title2)).tracking(-0.6).foregroundStyle(Theme.ink)
                     if let profile = profiles.first {
                         let age = profile.age(on: model.clock.now, calendar: model.clock.calendar)
                         Text([
                             String(localized: "\(Format.number(profile.heightCm, digits: 0)) cm · \(age) ans"), "\(Format.number(profile.weightKg)) kg",
                         ].joined(separator: " · "))
-                            .font(Theme.text(.subheadline))
-                            .foregroundStyle(Theme.muted)
+                            .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
                     }
-                    Text("Modifier mon profil")
-                        .font(Theme.text(.caption, .semibold))
-                        .foregroundStyle(Theme.accent)
+                    Text("Modifier mon profil").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.accent)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .accessibilityHidden(true)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .card(padding: 16, radius: 24)
+            .marketCard()
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(SpringPressStyle())
         .accessibilityIdentifier("profileSettings")
     }
 
-    // MARK: Lignes
+    // MARK: Programme
 
-    private func group<Content: View>(
-        _ title: LocalizedStringKey, index: Int, @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(Theme.text(.footnote, .bold))
-                .foregroundStyle(Theme.muted)
-                .textCase(.uppercase)
-                .padding(.horizontal, 4)
-                .accessibilityAddTraits(.isHeader)
-            RowGroup(content: content)
+    private var program: some View {
+        VStack(spacing: 12) {
+            NavigationLink { PreferencesView() } label: {
+                ThemeTile(title: "Préférences repas", detail: mealsDetail, palette: Theme.leaf, minHeight: 126, inset: 112) {
+                    ZStack {
+                        FoodImage("brocoli", size: 58).offset(x: 6, y: -34)
+                        FoodImage("riz", size: 66).offset(x: -58, y: 22)
+                        FoodImage("tomate", size: 60).offset(x: 14, y: 26)
+                    }
+                    .frame(width: 118, height: 116)
+                }
+            }
+            .accessibilityIdentifier("preferencesSettings")
+            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                GridRow {
+                    NavigationLink { BudgetPreferencesPage() } label: {
+                        ThemeTile(title: "Budget", detail: budgetDetail, palette: Theme.action) {
+                            FoodImage("ticket", size: 62).padding(14).modifier(Bob(distance: 3))
+                        }
+                    }
+                    .accessibilityIdentifier("budgetSettings")
+                    NavigationLink { HouseholdView() } label: {
+                        ThemeTile(title: "Mon foyer", detail: householdDetail, palette: Theme.plum) { household }
+                    }
+                    .accessibilityIdentifier("householdSettings")
+                }
+                GridRow {
+                    NavigationLink { HydrationSettingsView() } label: {
+                        ThemeTile(title: "Hydratation", detail: hydrationDetail, palette: Theme.fat) {
+                            FoodImage("eau", size: 66).padding(14).modifier(Bob(distance: 3))
+                        }
+                    }
+                    .accessibilityIdentifier("hydrationSettings")
+                    NavigationLink { NotificationSettingsView() } label: {
+                        ThemeTile(title: "Rappels", detail: remindersDetail, palette: Theme.carbs) {
+                            Ico("bell", size: 54).foregroundStyle(Theme.carbs.bar).modifier(Sway()).padding(18)
+                        }
+                    }
+                    .accessibilityIdentifier("notificationSettings")
+                }
+            }
         }
-        .cascadeIn(index)
+        .buttonStyle(SpringPressStyle())
     }
 
-    /// Titre jamais coupé en plein mot (« Erscheinungsb/ild », « Apparenc/e » en grande police) : choix sous le
-    /// titre quand la ligne ne tient pas.
-    private var appearanceRow: some View {
-        ViewThatFits(in: .horizontal) {
-            IconRowLabel(title: "Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink, singleLineTitle: true) {
-                appearancePicker
+    /// Jusqu'à trois personnes, puis « + ».
+    private var household: some View {
+        HStack(spacing: -10) {
+            PersonBadge(name: String(localized: "Toi"), index: 0)
+            ForEach(Array(members.prefix(2).enumerated()), id: \.element.id) { index, member in
+                PersonBadge(name: member.name, index: index + 1)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                IconRowLabel(title: "Apparence", detail: "", symbol: "circle.lefthalf.filled", tint: Theme.ink) { EmptyView() }
-                appearancePicker
-                    .padding(.leading, 58)
-                    .padding(.bottom, 8)
-            }
+            Ico("plus", size: 19).foregroundStyle(Theme.ink).frame(width: 42, height: 42).background(Theme.card, in: Circle())
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+    }
+
+    // MARK: Application
+
+    private var appearanceCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Apparence").font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+            SegmentBar(
+                options: [.init(.system, "Auto"), .init(.light, "Clair"), .init(.dark, "Sombre")], selection: $appearance
+            )
+        }
+        .marketCard(padding: 16)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("appearancePicker")
     }
 
-    private var appearancePicker: some View {
-        Picker("Apparence", selection: $appearance) {
-            ForEach(AppAppearance.allCases) { Text($0.label).tag($0) }
+    private var application: some View {
+        RowCard {
+            row("Apple Santé", healthDetail, icon: "heart", palette: Theme.action, id: "healthSettings") { HealthSettingsView() }
+            row("Abonnement", subscriptionDetail, icon: "card", palette: Theme.budget, id: "subscriptionSettings") { SubscriptionSettingsView() }
+            row("Confidentialité", String(localized: "Export, consentement, conditions"), icon: "shield", palette: Theme.leaf,
+                id: "privacySettings") { PrivacySettingsView() }
+            #if DEBUG
+            if model.server != nil {
+                row("Code d'invitation", inviteDetail, icon: "mail", palette: Theme.plum, id: "inviteSettings") { InviteCodeView() }
+            }
+            #endif
         }
-        .labelsHidden()
-        .tint(Theme.muted)
-        .fixedSize()
     }
 
-    private var eraseButton: some View {
-        Button(role: .destructive) {
-            confirmErase = true
-        } label: {
-            Label("Supprimer toutes mes données", systemImage: "trash")
-                .font(Theme.text(.body, .semibold))
-                .foregroundStyle(Theme.tomatoInk)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    private func row(
+        _ title: LocalizedStringKey, _ detail: String, icon: String, palette: MacroPalette, id: String,
+        @ViewBuilder destination: @escaping () -> some View
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            MarketRow(title: Text(title), detail: detail) { ArtTile(glyph: .icon(icon), palette: palette) } trailing: { RowChevron() }
         }
         .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("eraseAll")
-        .confirmationDialog("Supprimer toutes tes données ?", isPresented: $confirmErase, titleVisibility: .visible) {
-            Button("Tout supprimer", role: .destructive, action: eraseAll)
-        } message: {
-            // Spec 032 S-10 : ce que l'effacement touche hors de l'appareil.
-            Text("""
-                Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur. Ton abonnement à la \
-                boutique n'est pas touché.
-                """)
-        }
+        .accessibilityIdentifier(id)
     }
 
     // MARK: Résumés
@@ -192,8 +174,26 @@ struct SettingsView: View {
         return parts.joined(separator: " · ")
     }
 
+    private var budgetDetail: String {
+        guard let preferences = allPreferences.first else { return "" }
+        return String(localized: "\(Format.money(preferences.weeklyBudget, whole: true)) par semaine")
+    }
+
     private var householdDetail: String {
         members.isEmpty ? String(localized: "Toi seul") : String(localized: "\(members.count + 1) personnes")
+    }
+
+    private var hydrationDetail: String {
+        model.hydration.settings.enabled
+            ? String(localized: "\(Format.liters(model.hydration.goalMl(in: context, includeTodayActivity: false))) par jour")
+            : String(localized: "Désactivée")
+    }
+
+    private var remindersDetail: String { NotificationSettingsView.summary(model.notifications) }
+
+    private var healthDetail: String {
+        guard model.health.isEnabled else { return String(localized: "Désactivé") }
+        return model.hydration.settings.enabled ? String(localized: "Activé, eau comprise") : String(localized: "Activé")
     }
 
     #if DEBUG
@@ -213,72 +213,5 @@ struct SettingsView: View {
                 ? String(localized: "Essai gratuit de 7 jours") : String(localized: "S'abonner")
         }
         return active.isTrial ? String(localized: "Essai en cours") : String(localized: "Actif")
-    }
-}
-
-extension SettingsView {
-    /// Efface toutes les données locales (FR-211).
-    private func eraseAll() {
-        try? context.delete(model: ShoppingItem.self)
-        try? context.delete(model: ExtraEntry.self)
-        try? context.delete(model: Meal.self)
-        try? context.delete(model: DayPlan.self)
-        try? context.delete(model: WeeklyPlan.self)
-        try? context.delete(model: WeightEntry.self)
-        try? context.delete(model: Preferences.self)
-        // Spec 017 : tout ce que l'app stocke, photos comprises (RGPD, FR-1714).
-        try? context.delete(model: SavedRecipe.self)
-        try? context.delete(model: QuickFood.self)
-        try? context.delete(model: BodyMeasurement.self)
-        try? context.delete(model: ProgressPhoto.self)
-        try? context.delete(model: MemberWeight.self)
-        try? context.delete(model: MemberIntake.self)
-        try? context.delete(model: HouseholdMember.self)
-        try? context.delete(model: ShoppingReceipt.self)
-        try? context.delete(model: ShoppingValidation.self)
-        try? context.delete(model: WaterEntry.self)
-        UserDefaultsFoodMatchCache().removeAll()
-        // Réglages stockés hors de la base : consentement IA, Santé, rappels, pesée remise à plus tard.
-        // Accès gratuit déjà utilisé gardé : pas de nouvel essai en effaçant ses données.
-        AIConsent.revoke()
-        model.health.isEnabled = false
-        model.notifications.settings = NotificationSettings()
-        model.hydration.reset()
-        UserDefaults.standard.removeObject(forKey: NotificationService.settingsKey)
-        UserDefaults.standard.removeObject(forKey: "weightRecalcDismissed")
-        appearance = .system
-        DayStructure.store(nil)
-        UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
-        ManualStock.clear()
-        UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
-        UserDefaults.standard.removeObject(forKey: BudgetNotice.storageKey)
-        UserDefaults.standard.removeObject(forKey: Variety.storageKey)
-        UserDefaults.standard.removeObject(forKey: Prices.calibrationStartKey)
-        // Actions IA en attente et étapes cochées des séances de batch cooking.
-        model.forgetPendingWork()
-        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("prepProgress-") {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-        try? context.delete(model: Profile.self)
-        try? context.save()
-        Prices.shared.refresh(in: context)
-        model.calibrationMessage = nil
-        model.warningMessage = nil
-        model.undoableReplacement = nil
-        model.selectedTab = .meals
-        // Serveur (spec 032 S-10) : accès par code oublié, transaction à renvoyer, identifiant d'achat renouvelé ;
-        // installation supprimée au mieux (jamais bloquant hors réseau), jeton effacé du trousseau. Abonnement en
-        // cours renvoyé ensuite : nouvelle installation abonnée, pas de refus à la prochaine action IA.
-        model.subscriptions.setServerAccess(until: nil)
-        UserDefaults.standard.removeObject(forKey: EntitlementSync.lastSentKey)
-        UserDefaults.standard.removeObject(forKey: SubscriptionStore.accountTokenKey)
-        let server = model.server
-        let subscriptions = model.subscriptions
-        Task {
-            if let server { await server.eraseInstall() } else { KeychainInstallTokenStore().delete() }
-            await subscriptions.refresh()
-        }
-        // Rappels des repas supprimés retirés.
-        Task { await model.notifications.reschedule() }
     }
 }

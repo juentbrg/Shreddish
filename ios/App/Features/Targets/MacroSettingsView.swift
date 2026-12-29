@@ -109,7 +109,7 @@ private struct MacroOverrideCard: View {
             .accessibilityIdentifier(id)
             if let current = value {
                 Slider(
-                    value: Binding(get: { current }, set: { value = ($0 / step).rounded() * step }), in: range, step: step
+                    value: Binding(get: { current }, set: { value = ($0 / step).rounded() * step }), in: range
                 ) { Text(title) } minimumValueLabel: { bound(range.lowerBound) } maximumValueLabel: { bound(range.upperBound) }
                     .tint(palette.bar)
                     .accessibilityValue(Text(format(current)))

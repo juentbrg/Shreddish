@@ -8,65 +8,51 @@ struct StoreErrorView: View {
     @State private var resetFailed = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                Image(systemName: "externaldrive.badge.exclamationmark")
-                    .font(.system(size: 44))
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                    .padding(.top, 48)
-                Text("Impossible d'ouvrir tes données")
-                    .font(Theme.display(22, .bold, relativeTo: .title2))
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                // swiftlint:disable:next line_length
-                Text("Tes repas, pesées et réglages n'ont pas pu être chargés. Réessaie ; si le problème persiste, exporte le fichier brut avant de réinitialiser.")
-                    .font(Theme.text(.subheadline))
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                if resetFailed {
-                    Text("La réinitialisation a échoué.")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.tomatoInk)
-                }
-                Button("Réessayer", action: retry)
-                    .buttonStyle(PillButtonStyle())
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("storeRetry")
-                let files = ModelContainerFactory.storeFiles().filter {
-                    (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
-                }
-                if !files.isEmpty {
-                    ShareLink(items: files) {
-                        Text("Exporter le fichier brut")
-                    }
-                    .buttonStyle(PillButtonStyle(prominent: false))
-                }
-                Button(role: .destructive) {
-                    confirmReset = true
-                } label: {
-                    Text("Réinitialiser")
-                        .font(Theme.text(.body, .semibold))
-                        .foregroundStyle(Theme.tomatoInk)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.tomatoSoft, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("storeReset")
-                .confirmationDialog("Réinitialiser les données ?", isPresented: $confirmReset, titleVisibility: .visible) {
-                    Button("Tout supprimer", role: .destructive, action: reset)
-                } message: {
-                    Text("Repas, journal, pesées et réglages seront supprimés. Irréversible.")
-                }
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-            .frame(maxWidth: Theme.readableWidth)
-            .frame(maxWidth: .infinity)
+        let files = ModelContainerFactory.storeFiles().filter {
+            (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
         }
-        .paperBackground()
+        ScrollView {
+            VStack(spacing: 0) {
+                FoodImage("bocal", size: 170).rotationEffect(.degrees(14)).modifier(Sway())
+                    .frame(maxWidth: .infinity).padding(.vertical, 46).marketField(Theme.neutral)
+                FieldEdge(palette: Theme.neutral)
+                VStack(spacing: 12) {
+                    Text("Impossible d'ouvrir tes données").font(Theme.display(33, .heavy, relativeTo: .title)).tracking(-0.8)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    // swiftlint:disable:next line_length
+                    Text("Tes repas, pesées et réglages n'ont pas pu être chargés. Réessaie ; si le problème persiste, exporte le fichier brut avant de réinitialiser.")
+                        .font(Theme.text(.body)).foregroundStyle(Theme.muted)
+                    if resetFailed {
+                        Text("La réinitialisation a échoué.").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.tomatoInk)
+                    }
+                    Button("Réessayer", action: retry)
+                        .buttonStyle(.market)
+                        .padding(.top, 10)
+                        .accessibilityIdentifier("storeRetry")
+                    if !files.isEmpty {
+                        ShareLink(items: files) { IconText("Exporter le fichier brut", icon: "share") }.buttonStyle(.market(.card))
+                    }
+                    Button("Réinitialiser") { confirmReset = true }
+                        .font(Theme.text(.body, .bold)).foregroundStyle(Theme.tomatoInk)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .buttonStyle(PressableStyle())
+                        .accessibilityIdentifier("storeReset")
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .marketColumn(520)
+                .padding(.vertical, 24)
+            }
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .sheet(isPresented: $confirmReset) {
+            ConfirmSheet(
+                glyph: .icon("trash"), title: Text("Réinitialiser les données ?"),
+                message: Text("Repas, journal, pesées et réglages seront supprimés. Irréversible."), confirm: "Tout supprimer",
+                confirmID: "confirmStoreReset", action: reset
+            )
+        }
     }
 
     private func reset() {

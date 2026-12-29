@@ -28,89 +28,118 @@ struct MemberJournalView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                HStack {
-                    Button("Jour précédent", systemImage: "chevron.left") { day = shownDay.adding(days: -1) }
-                        .labelStyle(.iconOnly)
-                    Spacer()
-                    Text(shownDay == model.today ? String(localized: "Aujourd'hui") : Format.weekdayName(shownDay))
-                        .font(Theme.text(.headline))
-                    Spacer()
-                    Button("Jour suivant", systemImage: "chevron.right") { day = shownDay.adding(days: 1) }
-                        .labelStyle(.iconOnly)
-                        .disabled(shownDay >= model.today)
-                }
-                .buttonStyle(.borderless)
-                LabeledContent("Mangé", value: Format.kcal(total.kcal))
-                    .accessibilityIdentifier("memberTotal")
-                if let target = member.targets(clock: model.clock) {
-                    LabeledContent("Sa cible", value: Format.kcal(Double(target.targetKcal)))
-                }
-                MacroLine(macros: total)
-            }
+        SubPage(verbatim: String(localized: "Journal de \(member.name)"), palette: Theme.leaf, spacing: 24) {
+            dayPicker
+            total(member.targets(clock: model.clock)?.targetKcal)
             if !plannedMeals.isEmpty {
-                Section {
-                    ForEach(plannedMeals) { meal in mealRow(meal) }
-                } header: {
-                    ListHeader { Text("Repas du planning") }
-                } footer: {
-                    ListFooter { Text("À sa portion : \(Format.portion(member.portion)).") }
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHead("Repas du planning")
+                    ForEach(plannedMeals) { meal in mealCard(meal) }
+                    NoteText("À sa portion : \(Format.portion(member.portion)).").padding(.horizontal, 4)
                 }
             }
-            Section {
-                ForEach(dayEntries.filter { $0.mealOrder == nil }) { entry in
-                    LabeledContent(entry.name, value: Format.kcal(entry.kcal))
-                }
-                .onDelete { offsets in
-                    let extras = dayEntries.filter { $0.mealOrder == nil }
-                    offsets.map { extras[$0] }.forEach(context.delete)
-                    try? context.save()
-                }
-                Button("Ajouter un écart", systemImage: "plus") { addingExtra = true }
-                    .accessibilityIdentifier("addMemberExtra")
-            } header: {
-                ListHeader { Text("Écarts") }
-            }
+            extras
         }
-        .themedList()
-        .navigationTitle(String(localized: "Journal de \(member.name)"))
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $addingExtra) {
-            MemberExtraForm { name, macros in
-                context.insert(MemberIntake(memberID: member.id, day: shownDay, name: name, macros: macros, loggedAt: model.clock.now))
+            MemberExtraSheet(member: member.name) { name, macros in
+                withAnimation(Motion.snappy) {
+                    context.insert(MemberIntake(memberID: member.id, day: shownDay, name: name, macros: macros, loggedAt: model.clock.now))
+                }
                 try? context.save()
             }
         }
     }
 
-    private func mealRow(_ meal: Meal) -> some View {
-        let logged = dayEntries.first { $0.mealOrder == meal.order }
-        return Menu {
-            Button("Mangé", systemImage: "checkmark.circle") { log(meal, fraction: 1) }
-            Button("La moitié", systemImage: "circle.lefthalf.filled") { log(meal, fraction: 0.5) }
-            if let logged {
-                Button("Pas mangé", systemImage: "xmark.circle", role: .destructive) {
-                    context.delete(logged)
-                    try? context.save()
+    private var dayPicker: some View {
+        HStack {
+            RoundButton("Jour précédent", icon: "left") { withAnimation(Motion.snappy) { day = shownDay.adding(days: -1) } }
+            Text(shownDay == model.today ? String(localized: "Aujourd'hui") : Format.weekdayName(shownDay).capitalizedFirst)
+                .font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                .contentTransition(.opacity)
+                .frame(maxWidth: .infinity)
+            RoundButton("Jour suivant", icon: "right") { withAnimation(Motion.snappy) { day = shownDay.adding(days: 1) } }
+                .disabled(shownDay >= model.today)
+                .opacity(shownDay >= model.today ? 0.4 : 1)
+        }
+    }
+
+    private func total(_ target: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(verbatim: Format.number(total.kcal, digits: 0)).font(Theme.display(40, .heavy, relativeTo: .largeTitle)).tracking(-1.2)
+                    .foregroundStyle(Theme.ink).rollingNumber(total.kcal)
+                Text(verbatim: target.map { String(localized: "sur \(Format.kcal(Double($0)))") } ?? "kcal")
+                    .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+            }
+            if let target { MarketBar(value: total.kcal / Double(max(target, 1))) }
+            MacroLine(macros: total)
+        }
+        .marketCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("memberTotal")
+    }
+
+    /// Non, la moitié ou mangé : un toucher par repas.
+    private func mealCard(_ meal: Meal) -> some View {
+        let logged = dayEntries.first { $0.mealOrder == meal.order }, full = meal.dto.kcal * member.portion
+        let share = logged.map { $0.kcal > full * 0.75 ? 1.0 : 0.5 } ?? 0
+        return VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                MealArtTile(type: meal.type, arts: meal.arts(2), size: 48)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: meal.name).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                    NoteText(meal.type.label)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                NoteText(Format.kcal(logged?.kcal ?? full))
+            }
+            .accessibilityElement(children: .combine)
+            SegmentBar(options: [
+                .init(0.0, "Non", id: "memberMeal-\(meal.order)-none"), .init(0.5, verbatim: "½", id: "memberMeal-\(meal.order)-half"),
+                .init(1.0, "Mangé", id: "memberMeal-\(meal.order)-full"),
+            ], selection: Binding(get: { share }, set: { set(meal, fraction: $0, logged: logged) }))
+        }
+        .marketCard(padding: 14)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("memberMeal-\(meal.order)")
+    }
+
+    private var extras: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHead("Écarts")
+            let extras = dayEntries.filter { $0.mealOrder == nil }
+            if !extras.isEmpty {
+                RowCard {
+                    ForEach(extras) { entry in
+                        HStack(spacing: 12) {
+                            FoodImage(FoodArt.art(for: entry.name), size: 38)
+                            Text(verbatim: entry.name).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(verbatim: Format.kcal(entry.kcal)).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
+                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.tomatoInk) {
+                                withAnimation(Motion.snappy) { context.delete(entry) }
+                                try? context.save()
+                            }
+                            .padding(.trailing, -10)
+                        }
+                        .frame(minHeight: 58)
+                    }
                 }
             }
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(meal.name).foregroundStyle(Theme.ink)
-                    Text(meal.type.label).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-                }
-                Spacer()
-                if let logged {
-                    Text(Format.kcal(logged.kcal)).foregroundStyle(Theme.muted)
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
-                } else {
-                    Image(systemName: "circle").foregroundStyle(Theme.muted)
-                }
+            Button { addingExtra = true } label: { IconText("Ajouter un écart", icon: "plus") }
+                .buttonStyle(.market(.card))
+                .accessibilityIdentifier("addMemberExtra")
+        }
+    }
+
+    private func set(_ meal: Meal, fraction: Double, logged: MemberIntake?) {
+        withAnimation(Motion.snappy) {
+            if fraction > 0 { log(meal, fraction: fraction) } else if let logged {
+                context.delete(logged)
+                try? context.save()
             }
         }
-        .accessibilityIdentifier("memberMeal-\(meal.order)")
     }
 
     private func log(_ meal: Meal, fraction: Double) {
@@ -122,44 +151,38 @@ struct MemberJournalView: View {
 }
 
 /// Écart d'un membre : nom et valeurs saisies.
-private struct MemberExtraForm: View {
+private struct MemberExtraSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let member: String
     let onAdd: (String, MacroTotals) -> Void
     @State private var name = ""
     @State private var kcal = ""
     @State private var protein = ""
 
     var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Ex. part de gâteau", text: $name)
-                    .accessibilityIdentifier("memberExtraName")
-                LabeledContent("Calories") {
-                    TextField("250", text: $kcal).keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                        .accessibilityIdentifier("memberExtraKcal")
+        MarketSheet(verbatim: String(localized: "Écart de \(member)"), closeLabel: "Annuler") {
+            FieldBox(label: "Nom") {
+                TextField("Ex. part de gâteau", text: $name).accessibilityIdentifier("memberExtraName")
+            }
+            HStack(spacing: 12) {
+                FieldBox(label: "Calories", unit: "kcal") {
+                    TextField("250", text: $kcal).keyboardType(.numberPad).accessibilityIdentifier("memberExtraKcal")
                 }
-                LabeledContent("Protéines (g)") {
-                    TextField("0", text: $protein).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                FieldBox(label: "Protéines", unit: "g") {
+                    TextField("0", text: $protein).keyboardType(.decimalPad).accessibilityIdentifier("memberExtraProtein")
                 }
             }
-            .themedList()
-            .sheetTitle("Écart")
-            .navigationBarTitleDisplayMode(.inline)
-            .keyboardDoneButton()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        let macros = MacroTotals(
-                            kcal: Format.parse(kcal) ?? 0, proteinG: Format.parse(protein) ?? 0, carbsG: 0, fatG: 0
-                        )
-                        onAdd(name.trimmingCharacters(in: .whitespaces), macros)
-                        dismiss()
-                    } label: { SheetConfirmLabel(title: "Ajouter") }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || Format.parse(kcal) == nil)
-                    .accessibilityIdentifier("saveMemberExtra")
-                }
+        } footer: {
+            Button("Ajouter") {
+                onAdd(name.trimmingCharacters(in: .whitespaces), MacroTotals(
+                    kcal: Format.parse(kcal) ?? 0, proteinG: Format.parse(protein) ?? 0, carbsG: 0, fatG: 0
+                ))
+                dismiss()
             }
+            .buttonStyle(.market)
+            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || Format.parse(kcal) == nil)
+            .accessibilityIdentifier("saveMemberExtra")
         }
+        .keyboardDoneButton()
     }
 }

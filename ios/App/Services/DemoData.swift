@@ -90,6 +90,18 @@ enum DemoData {
     }
 
     /// Une fois, base vide : profil, semaine passée suivie, semaine en cours, pesées, eau, écarts, recettes, foyer.
+    /// `-uitest-foyer` : deux personnes, des compléments, des allergies ; planche des réglages remplis.
+    private static func seedHousehold(in context: ModelContext) {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-foyer") else { return }
+        context.insert(HouseholdMember(name: "Lou", portion: 0.75))
+        context.insert(HouseholdMember(name: "Nino", portion: 0.5, createdAt: .now.addingTimeInterval(1)))
+        guard let preferences = try? context.fetch(FetchDescriptor<Preferences>()).first else { return }
+        preferences.allergyList = ["Lait", "Kiwi"]
+        preferences.supplementList = ["Whey", "Créatine"]
+        preferences.likedFoods = ["Avocat", "Saumon", "Tomate"]
+        preferences.eatingWindow = .default
+    }
+
     static func seed(model: AppModel, in context: ModelContext) {
         guard ProcessInfo.processInfo.arguments.contains("-uitest-demo"),
               ((try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0) == 0 else { return }
@@ -104,6 +116,7 @@ enum DemoData {
         preferences.batchCooking = true
         preferences.excludedFoods = ["Champignons"]
         context.insert(preferences)
+        seedHousehold(in: context)
         guard let targets = profile.targets(clock: model.clock) else { return }
         _ = try? PlanStore.saveWeek(
             week(batch: false), startDay: today.adding(days: -7), targets: targets, createdAt: now.addingTimeInterval(-7 * 86_400),

@@ -66,7 +66,9 @@ struct WeighInSheet: View {
             }
             scale
             comparison
-            WeightRuler(value: $weight, range: NutritionCalculator.weightRange) { isTyping = false }
+            MarketRuler(
+                label: "Poids", value: $weight, range: NutritionCalculator.weightRange, tick: 0.1, format: { "\(Format.number($0)) kg" }
+            ) { isTyping = false }
                 .frame(height: 100)
                 .padding(.horizontal, -20)
         } footer: {
@@ -202,69 +204,5 @@ struct WeighInSheet: View {
             try? await Task.sleep(for: .milliseconds(800))
             if changes { withAnimation(Motion.snappy) { recalc = parsed } } else { dismiss() }
         }
-    }
-}
-
-/// Règle graduée à glisser : 9 pt par 100 g, aiguille au centre, un cran sous le doigt à chaque graduation.
-struct WeightRuler: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let onDrag: () -> Void
-    @State private var start: Double?
-
-    private static let pitch: CGFloat = 9
-
-    var body: some View {
-        Canvas { context, size in
-            let center = size.width / 2
-            let tenths = Int((value * 10).rounded(.down))
-            let span = Int(center / Self.pitch) + 2
-            for tenth in (tenths - span)...(tenths + span) where range.contains(Double(tenth) / 10) {
-                let x = center + (CGFloat(tenth) - CGFloat(value * 10)) * Self.pitch
-                let isKilo = tenth.isMultiple(of: 10), isHalf = tenth.isMultiple(of: 5)
-                let height: CGFloat = isKilo ? 34 : isHalf ? 24 : 15
-                context.fill(
-                    Path(roundedRect: CGRect(x: x - 1.25, y: 14, width: 2.5, height: height), cornerRadius: 1.25),
-                    with: .color(Theme.leaf.ink.opacity(isKilo ? 0.9 : 0.4))
-                )
-                if isKilo {
-                    context.draw(
-                        Text(verbatim: "\(tenth / 10)").font(Theme.display(15, .bold)).foregroundStyle(Theme.leaf.ink),
-                        at: CGPoint(x: x, y: 66)
-                    )
-                }
-            }
-            context.fill(Path(roundedRect: CGRect(x: center - 2, y: 6, width: 4, height: 50), cornerRadius: 2), with: .color(Theme.accent))
-        }
-        .background(Theme.leaf.soft)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 4)
-                .onChanged { drag in
-                    let origin = start ?? value
-                    if start == nil { start = value; onDrag() }
-                    set(origin - drag.translation.width / Self.pitch / 10)
-                }
-                .onEnded { drag in
-                    let origin = start ?? value
-                    start = nil
-                    withAnimation(Motion.snappy) { set(origin - drag.predictedEndTranslation.width / Self.pitch / 10) }
-                }
-        )
-        .sensoryFeedback(.selection, trigger: Int((value * 10).rounded()))
-        .accessibilityElement()
-        .accessibilityLabel("Poids")
-        .accessibilityValue(Text(verbatim: "\(Format.number(value)) kg"))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: set(value + 0.1)
-            case .decrement: set(value - 0.1)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func set(_ new: Double) {
-        value = (min(max(new, range.lowerBound), range.upperBound) * 10).rounded() / 10
     }
 }

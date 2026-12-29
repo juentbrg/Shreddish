@@ -41,6 +41,16 @@ struct ProfileDraft: Equatable {
         )
     }
 
+    /// Champs hors limites, dans l'ordre d'affichage.
+    func fieldErrors(clock: any AppClock) -> [ProfileValidationError] {
+        var errors: [ProfileValidationError] = []
+        let age = clock.calendar.dateComponents([.year], from: birthDate, to: clock.now).year ?? 0
+        if !NutritionCalculator.ageRange.contains(age) { errors.append(.ageOutOfRange) }
+        if let value = Format.parse(height), !NutritionCalculator.heightRange.contains(value) { errors.append(.heightOutOfRange) }
+        if let value = Format.parse(weight), !NutritionCalculator.weightRange.contains(value) { errors.append(.weightOutOfRange) }
+        return errors
+    }
+
     /// Message d'erreur de saisie, `nil` si le profil est valide.
     func validationMessage(clock: any AppClock) -> String? {
         guard let input = input(clock: clock) else {
@@ -79,110 +89,6 @@ extension ProfileValidationError {
         case .overrideOutOfRange(.fatPerKg): String(localized: "Lipides : de 0,6 à 1,5 g par kg.")
         case .overrideOutOfRange(.calorieAdjustment): String(localized: "Ajustement calorique : de −30 % à +20 %.")
         case .trainingOutOfRange: String(localized: "Entraînement : de 0 à 14 séances, de 15 à 240 minutes.")
-        }
-    }
-}
-
-struct ProfileFormView: View {
-    @Binding var draft: ProfileDraft
-    let clock: any AppClock
-
-    var body: some View {
-        ThemedSection("Toi") {
-            FittingPicker(title: "Genre", selection: $draft.sex) {
-                ForEach(Sex.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-            DatePicker(
-                "Date de naissance", selection: $draft.birthDate,
-                in: ...clock.now, displayedComponents: .date
-            )
-            .environment(\.locale, Format.locale)
-            LabeledContent("Taille (cm)") {
-                TextField("180", text: $draft.height)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("height")
-            }
-            LabeledContent("Poids (kg)") {
-                TextField("80", text: $draft.weight)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("weight")
-            }
-        }
-        Section {
-            Picker("Au quotidien", selection: $draft.dailyActivity) {
-                ForEach(DailyActivity.allCases, id: \.self) { level in
-                    VStack(alignment: .leading) {
-                        Text(level.label)
-                        Text(level.detail).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-                    }
-                    .tag(level)
-                }
-            }
-            .pickerStyle(.navigationLink)
-            .accessibilityIdentifier("dailyActivity")
-        } header: {
-            ListHeader {
-                Text("Activité hors sport")
-            }
-        }
-        TrainingSection(training: $draft.training, weightKg: Format.parse(draft.weight))
-        ThemedSection("Objectif") {
-            FittingPicker(title: "Objectif", selection: $draft.goal) {
-                ForEach(Goal.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-        }
-        if let message = draft.validationMessage(clock: clock) {
-            Section {
-                Label(message, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(Theme.tomato)
-                    .accessibilityIdentifier("validationError")
-            }
-        }
-    }
-}
-
-/// Séances par semaine, durée moyenne, intensité (spec 002, FR-102).
-struct TrainingSection: View {
-    @Binding var training: TrainingLoad
-    let weightKg: Double?
-
-    var body: some View {
-        Section {
-            Stepper(
-                training.sessionsPerWeek > 1
-                    ? String(localized: "\(training.sessionsPerWeek) séances par semaine")
-                    : String(localized: "\(training.sessionsPerWeek) séance par semaine"),
-                value: $training.sessionsPerWeek, in: TrainingLoad.sessionsRange
-            )
-            .accessibilityIdentifier("sessions")
-            if training.sessionsPerWeek > 0 {
-                Stepper(
-                    String(localized: "\(training.minutesPerSession) min par séance"),
-                    value: $training.minutesPerSession, in: TrainingLoad.minutesRange, step: 15
-                )
-                .accessibilityIdentifier("sessionMinutes")
-                FittingPicker(title: "Intensité", selection: $training.intensity) {
-                    ForEach(TrainingIntensity.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .accessibilityIdentifier("intensity")
-            }
-        } header: {
-            ListHeader {
-                Text("Entraînement")
-            }
-        } footer: {
-            ListFooter {
-                VStack(alignment: .leading, spacing: 4) {
-                    if training.sessionsPerWeek > 0 {
-                        Text(training.intensity.detail)
-                    }
-                    if let weightKg, training.sessionsPerWeek > 0 {
-                        Text("≈ \(Format.kcal(training.kcalPerSession(weightKg: weightKg))) par séance.")
-                    }
-                }
-            }
         }
     }
 }

@@ -11,53 +11,46 @@ struct InviteCodeView: View {
 
     var body: some View {
         let until = model.subscriptions.hasServerAccess ? model.subscriptions.serverAccessUntil : nil
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if let until {
-                    Label {
-                        Text("Accès à l'IA jusqu'au \(until.formatted(date: .long, time: .omitted))")
-                            .font(Theme.text(.body, .semibold))
-                    } icon: {
-                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success)
-                    }
-                    .card()
-                    .accessibilityIdentifier("inviteActive")
+        SubPage("Code d'invitation", palette: Theme.plum, spacing: 16) {
+            if let until {
+                VStack(spacing: 12) {
+                    Ico("check", size: 58).foregroundStyle(Theme.leaf.ink).frame(width: 128, height: 128)
+                        .background(Theme.leaf.soft, in: Circle())
+                    Text("IA activée").font(Theme.display(29, .heavy, relativeTo: .title)).tracking(-0.7).foregroundStyle(Theme.ink)
+                    Text("Accès à l'IA jusqu'au \(until.formatted(date: .long, time: .omitted))")
+                        .font(Theme.text(.body)).foregroundStyle(Theme.muted)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Saisis le code reçu pour activer l'IA.")
-                        .font(Theme.text(.body))
-                        .foregroundStyle(Theme.ink)
-                    TextField("XXXX-XXXX-XXXX", text: $code)
-                        .focused($typing)
-                        .font(Theme.display(22, .bold, relativeTo: .title3).monospaced())
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .submitLabel(.go)
-                        .onSubmit(activate)
-                        .padding(12)
-                        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .accessibilityIdentifier("inviteCodeField")
-                    if let error {
-                        Text(error).font(Theme.text(.footnote)).foregroundStyle(Theme.tomato)
-                            .accessibilityIdentifier("inviteError")
-                    }
-                    Button(action: activate) {
-                        Text(activating ? "…" : String(localized: "Activer"))
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .disabled(activating || code.trimmingCharacters(in: .whitespaces).count < 12)
-                    .accessibilityIdentifier("activateInvite")
-                    Text("Un code par personne, valable sur un seul appareil.")
-                        .font(Theme.text(.caption))
-                        .foregroundStyle(Theme.muted)
-                }
-                .card()
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("inviteActive")
             }
-            .padding(20)
+            Text("Saisis le code reçu pour activer l'IA.").font(Theme.text(.body)).foregroundStyle(Theme.muted)
+            TextField("XXXX-XXXX-XXXX", text: $code)
+                .focused($typing)
+                .font(Theme.display(25, .heavy, relativeTo: .title2))
+                .multilineTextAlignment(.center)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .submitLabel(.go)
+                .onSubmit(activate)
+                .frame(minHeight: 82)
+                .marketCard(padding: 0)
+                .accessibilityIdentifier("inviteCodeField")
+            if let error {
+                HStack(spacing: 10) {
+                    Ico("alert", size: 20)
+                    Text(error).font(Theme.text(.subheadline, .semibold)).accessibilityIdentifier("inviteError")
+                }
+                .foregroundStyle(Theme.tomatoInk)
+            }
+            Button(action: activate) { Text(activating ? "…" : String(localized: "Activer")) }
+                .buttonStyle(.market)
+                .disabled(activating || code.trimmingCharacters(in: .whitespaces).count < 12)
+                .accessibilityIdentifier("activateInvite")
+            NoteText("Un code par personne, valable sur un seul appareil.").frame(maxWidth: .infinity)
         }
-        .paperBackground()
-        .navigationTitle("Code d'invitation")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear { if until == nil { typing = true } }
     }
 

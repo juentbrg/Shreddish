@@ -14,7 +14,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        if profile == nil {
+        if profile == nil || model.isRevealingTarget {
             OnboardingView()
                 #if DEBUG
                 .onAppear { DemoData.seed(model: model, in: context) }

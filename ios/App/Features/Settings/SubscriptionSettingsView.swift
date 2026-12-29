@@ -1,8 +1,8 @@
 import StoreKit
 import SwiftUI
 
-/// Réglages → Abonnement (spec 017, FR-1715) : formule en cours, essai, renouvellement, gestion Apple ;
-/// écran d'achat seulement sans abonnement.
+/// Profil → Abonnement (spec 017, FR-1715) : carte de fidélité de l'essai, formule, échéance, gestion Apple ; écran d'achat
+/// seulement sans abonnement.
 struct SubscriptionSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var showPaywall = false
@@ -13,70 +13,38 @@ struct SubscriptionSettingsView: View {
 
     var body: some View {
         let store = model.subscriptions
-        List {
-            Section {
-                PageHero(
-                    symbol: "sparkles", tint: Theme.wheatInk,
-                    title: store.active.map { $0.isTrial ? String(localized: "Essai en cours") : String(localized: "Abonnement actif") }
-                        ?? String(localized: "Shreddish complet"),
-                    message: String(localized: """
-                        Menus de la semaine, recettes, courses au prix \
-                        réel, suivi : un abonnement pour tout le foyer.
-                        """)
-                )
-            }
+        SubPage("Abonnement", spacing: 16) {
+            card(store.active)
             if let active = store.active {
-                Section {
-                    LabeledContent("Formule", value: active.isYearly ? String(localized: "Annuelle") : String(localized: "Mensuelle"))
-                    if let date = active.expiresAt {
-                        LabeledContent(Self.dateLabel(active), value: date.formatted(date: .long, time: .omitted))
-                    }
-                } header: {
-                    ListHeader { Text(active.isTrial ? "Essai gratuit en cours" : "Abonnement actif") }
-                } footer: {
-                    if !active.willRenew {
-                        ListFooter { Text("Résilié : accès complet jusqu'à la date de fin.") }
-                    }
+                RowCard {
+                    line("Formule", active.isYearly ? String(localized: "Annuelle") : String(localized: "Mensuelle"))
+                    if let date = active.expiresAt { line(Self.dateLabel(active), date.formatted(date: .long, time: .omitted)) }
                 }
-                .accessibilityIdentifier("activeSubscription")
-                Section {
-                    Button("Gérer mon abonnement", systemImage: "creditcard") { showManage = true }
-                        .accessibilityIdentifier("manageSubscription")
-                }
+                Button("Gérer mon abonnement") { showManage = true }
+                    .buttonStyle(.market(.calm))
+                    .accessibilityIdentifier("manageSubscription")
             } else {
-                Section {
-                    // Action principale de l'écran : bouton plein, couleur de l'app (pas une ligne de liste).
-                    Button(
-                        store.isEligibleForTrial ? "Essayer 7 jours gratuitement" : "S'abonner",
-                        systemImage: "sparkles"
-                    ) { showPaywall = true }
-                    .buttonStyle(PillButtonStyle())
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                Button(store.isEligibleForTrial ? "Essayer 7 jours gratuitement" : "S'abonner") { showPaywall = true }
+                    .buttonStyle(.market)
                     .accessibilityIdentifier("openPaywall")
-                } footer: {
-                    ListFooter { Text("Un abonnement couvre tout le foyer.") }
-                }
+            }
+            if let restoreMessage {
+                NoticeCard(palette: Theme.neutral, icon: "info", message: restoreMessage).accessibilityIdentifier("restoreMessage")
             }
             // Même ordre que l'écran d'achat (paywall) : « Restaurer mes achats », puis « J'ai un code ».
-            Section {
-                Button("Restaurer mes achats", systemImage: "arrow.clockwise") {
+            RowCard {
+                action("Restaurer mes achats", glyph: .icon("refresh"), id: "restoreSubscription") {
                     Task {
                         await store.restore()
-                        restoreMessage = store.isSubscribed ? nil : String(localized: "Aucun abonnement à restaurer.")
+                        withAnimation(Motion.snappy) {
+                            restoreMessage = store.isSubscribed ? nil : String(localized: "Aucun abonnement à restaurer.")
+                        }
                     }
                 }
-                .accessibilityIdentifier("restoreSubscription")
-                Button("Code promo App Store", systemImage: "ticket") { redeeming = true }
-                    .accessibilityIdentifier("redeemCode")
-            } footer: {
-                if let restoreMessage {
-                    ListFooter { Text(restoreMessage) }.accessibilityIdentifier("restoreMessage")
-                }
+                action("Code promo App Store", glyph: .food("ticket"), id: "redeemCode") { redeeming = true }
             }
+            NoteText("Un abonnement couvre tout le foyer.").padding(.horizontal, 4)
         }
-        .themedList()
-        .navigationTitle("Abonnement")
         .task { await store.load() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .manageSubscriptionsSheet(isPresented: $showManage)
@@ -84,8 +52,87 @@ struct SubscriptionSettingsView: View {
         .onChange(of: showManage) { _, shown in if !shown { Task { await store.refresh() } } }
     }
 
+    // MARK: Carte
+
+    /// Sept pastilles : une par jour d'essai, toutes pleines une fois abonné.
+    private func card(_ active: ActiveSubscription?) -> some View {
+        let filled = active.map { $0.isTrial ? trialDay($0) : 7 } ?? 0
+        return VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top) {
+                Text("Shreddish complet").font(Theme.display(23, .heavy, relativeTo: .title3)).tracking(-0.5)
+                Spacer(minLength: 8)
+                FoodImage("balance", size: 50).modifier(Bob(distance: 3))
+            }
+            HStack(spacing: 8) {
+                ForEach(1...7, id: \.self) { day in
+                    ZStack {
+                        if day <= filled {
+                            Circle().fill(Theme.onAccent)
+                            Ico("check", size: 19).foregroundStyle(Theme.accent)
+                        } else {
+                            Circle().strokeBorder(Theme.onAccent.opacity(0.75), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                        }
+                    }
+                    .frame(maxWidth: 38)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: headline(active)).font(Theme.display(20, .bold, relativeTo: .headline))
+                Text(verbatim: detail(active)).font(Theme.text(.subheadline))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Theme.onAccent)
+        .padding(20)
+        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .floatingShadow()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(active == nil ? "noSubscription" : "activeSubscription")
+    }
+
+    private func trialDay(_ active: ActiveSubscription) -> Int {
+        guard let end = active.expiresAt else { return 1 }
+        let left = Int((end.timeIntervalSince(model.clock.now) / 86_400).rounded(.up))
+        return min(max(8 - left, 1), 7)
+    }
+
+    private func headline(_ active: ActiveSubscription?) -> String {
+        guard let active else { return String(localized: "Pas encore abonné") }
+        if !active.willRenew { return String(localized: "Résilié") }
+        return active.isTrial ? String(localized: "Essai, jour \(trialDay(active)) sur 7") : String(localized: "Abonnement actif")
+    }
+
+    private func detail(_ active: ActiveSubscription?) -> String {
+        guard let active else {
+            return String(localized: "Menus de la semaine, recettes, courses au prix réel, suivi : un abonnement pour tout le foyer.")
+        }
+        guard let date = active.expiresAt?.formatted(date: .long, time: .omitted) else { return String(localized: "Un abonnement couvre tout le foyer.") }
+        if !active.willRenew { return String(localized: "Accès complet jusqu'au \(date).") }
+        return active.isTrial ? String(localized: "Premier paiement le \(date).") : String(localized: "Renouvellement le \(date).")
+    }
+
     private static func dateLabel(_ active: ActiveSubscription) -> LocalizedStringKey {
         if !active.willRenew { return "Fin de l'accès" }
         return active.isTrial ? "Premier paiement" : "Renouvellement"
+    }
+
+    // MARK: Lignes
+
+    private func line(_ title: LocalizedStringKey, _ value: String) -> some View {
+        MarketRow(title: Text(title)) {
+            Text(verbatim: value).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func action(_ title: LocalizedStringKey, glyph: ArtTile.Glyph, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            MarketRow(title: Text(title)) { ArtTile(glyph: glyph, palette: Theme.neutral) } trailing: { RowChevron() }
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier(id)
     }
 }

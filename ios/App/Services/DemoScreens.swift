@@ -126,6 +126,12 @@ struct DemoScreens: ViewModifier {
             case "pieces": StockEditSheet(row: nil, start: "oignon") { _ in }
             case "mesures": MeasurementSheet(last: [])
         case "ajoutstock": StockEditSheet(row: nil) { _ in }
+        case "membre": MemberSheet(member: nil, mainKcal: 2000) { _ in }
+        case "complement": SupplementSheet(name: "Whey", preferences: Preferences())
+        case "dose": SupplementSheet(name: "Créatine", preferences: Preferences())
+        case "allergie": AddItemSheet(title: "Autre allergie", placeholder: "ex. kiwi", suggestions: Suggestions.foods) { _ in }
+        case "accord": AIConsentView()
+        case "offre": PaywallView()
         default: Text(verbatim: name)
         }
     }
@@ -155,7 +161,39 @@ struct DemoScreens: ViewModifier {
         case "macros": MacroSettingsView()
         case "calibration": CalibrationView()
         case "progres": BodyProgressView()
-        default: Text(verbatim: name)
+        default: settingsPage(name)
+        }
+    }
+
+    @ViewBuilder private func settingsPage(_ name: String) -> some View {
+        switch name.dropFirst(5) {
+        case "modifier": ProfileEditView()
+        case "foyer": HouseholdView()
+        case "journalmembre":
+            if let member = ((try? context.fetch(FetchDescriptor<HouseholdMember>())) ?? []).first { MemberJournalView(member: member) }
+        case "hydratation": HydrationSettingsView()
+        case "rappels": NotificationSettingsView()
+        case "sante": HealthSettingsView()
+        case "abonnement": SubscriptionSettingsView()
+        case "confidentialite": PrivacySettingsView()
+        case "legal": LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
+        case "code": InviteCodeView()
+        case "erreurbase": StoreErrorView {}
+        default: preferencesPage(name)
+        }
+    }
+
+    @ViewBuilder private func preferencesPage(_ name: String) -> some View {
+        if let preferences = ((try? context.fetch(FetchDescriptor<Preferences>())) ?? []).first {
+            switch name.dropFirst(5) {
+            case "preferences": PreferencesView()
+            case "rythme": RhythmPage(preferences: preferences)
+            case "gouts": TastesPage(preferences: preferences)
+            case "alimentation": HealthPreferencesPage(preferences: preferences)
+            case "budget": BudgetPreferencesPage()
+            case "equipement": KitchenPage(preferences: preferences)
+            default: Text(verbatim: name)
+            }
         }
     }
 }
