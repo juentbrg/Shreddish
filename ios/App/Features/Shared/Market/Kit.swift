@@ -782,13 +782,18 @@ struct MacroGauge: View {
                 if isStacked {
                     VStack(alignment: .leading, spacing: 0) {
                         name
-                        amount
+                        amount(value)
                     }
                 } else {
                     HStack(spacing: 0) {
                         name.fixedSize()
                         Spacer(minLength: 5)
-                        amount.fixedSize()
+                        // Place gardée pour la cible atteinte : même disposition du premier au dernier repas.
+                        ZStack(alignment: .trailing) {
+                            amount(target ?? value).hidden()
+                            amount(value)
+                        }
+                        .fixedSize()
                     }
                 }
             }
@@ -807,7 +812,7 @@ struct MacroGauge: View {
         Text(title).font(Theme.text(.footnote, .semibold)).foregroundStyle(palette.ink)
     }
 
-    private var amount: some View {
+    private func amount(_ value: Double) -> some View {
         HStack(spacing: 0) {
             Text(Format.number(value, digits: 0)).fontWeight(.bold).foregroundStyle(Theme.ink).rollingNumber(value)
             if let target { Text(verbatim: "/\(Format.number(target, digits: 0))").foregroundStyle(Theme.muted) }

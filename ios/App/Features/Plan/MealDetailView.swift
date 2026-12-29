@@ -231,7 +231,6 @@ struct MealDetailView: View {
                 bannedMeals = PlanStore.upcomingMeals(containing: food, from: model.today, in: context)
                 banned = food
             }
-            riceLeftoverNote
         }
     }
 
