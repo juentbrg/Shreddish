@@ -35,18 +35,22 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 
 | Écran | iOS | Android |
 |---|---|---|
-| Composants, dessins, barre, « + », feuilles | x | |
-| Repas (jour, à venir, passé, vide, alertes, options, part, eau, écarts) | x | |
-| Pesée | x | |
-| Historique, bilan, planifier, régénérer, génération, occupé | x | |
-| Ajouter un écart, portion, saisie libre, scanner | x | |
-| Fiche repas, mode cuisine, remplacer, modifier, signaler, bannir | x | |
-| Batch cooking | x | |
-| Courses, ticket, stock, partage, rappels | x | |
-| Recettes, fiche, création | x | |
-| Suivi, poids, cible, macros, calibration, mensurations | x | |
-| Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | x | |
-| Arrivée, accord IA, offre, erreur de base | x | |
-| Cartes à partager | x | |
-| iPad, montre | x | |
-| Nuit, grand texte, 5 langues, « Réduire les animations » | x | |
+| Composants, dessins, barre, « + », feuilles | x | x |
+| Repas (jour, à venir, passé, vide, alertes, options, part, eau, écarts) | x | ~ |
+| Pesée | x | x |
+| Historique, bilan, planifier, régénérer, génération, occupé | x | x |
+| Ajouter un écart, portion, saisie libre, scanner | x | ~ |
+| Fiche repas, mode cuisine, remplacer, modifier, signaler, bannir | x | ~ |
+| Batch cooking | x | x |
+| Courses, ticket, stock, partage, rappels | x | ~ |
+| Recettes, fiche, création | x | x |
+| Suivi, poids, cible, macros, calibration, mensurations | x | x |
+| Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | x | ~ |
+| Arrivée, accord IA, offre, erreur de base | x | ~ |
+| Cartes à partager | x | ~ |
+| iPad, montre | x | x |
+| Nuit, grand texte, 5 langues, « Réduire les animations » | x | x |
+
+Reste à voir sur Android (`~`) : messages de calibration et de cible ajustée ; échec du scanner ; bannir jusqu'au bout ; stock vide ou à
+corriger ; hydratation coupée, rappels refusés, foyer d'une personne, membre calculé ; prix réels, essai et résiliation (produits Play) ;
+cartes avec photos.
