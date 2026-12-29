@@ -17,6 +17,16 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 - **FR-3508** Mouvements coupés par « Réduire les animations » ; textes agrandis sans coupure ; grande fenêtre : barre latérale, deux colonnes.
 - **FR-3509** iPad et tablettes : barre latérale dès 700 × 620 points.
 
+### Écarts aux planches, demandés après essai sur iPhone (2026-12-29)
+
+- **FR-3510** Barre du bas : comptoir à fond plein collé en bas, coins hauts arrondis ; rien ne se lit derrière. Onglets en dessins (bol,
+  panier, casserole, balance), pastille de la couleur de la page sous l'onglet choisi, « + » tomate.
+- **FR-3511** Courses : avancement et reste à payer sur le comptoir, au-dessus des onglets ; articles cochés vers le panier de l'onglet
+  (grande fenêtre : panier posé seul en bas). Ligne : dessin, nom, « quantité · prix », rond à droite, sans filet ; denrée fragile
+  « Reste à finir sous N jours » ; autres conseils au chevron. Un achat malin à la fois, replié. Stock et ticket en deux petites cartes.
+  « Réduire le coût » dans la carte du total.
+- **FR-3512** Macros du jour : même disposition pour les trois, choisie sur la cible atteinte. Riz des restes : une note, en haut de la fiche.
+
 ## Suivi des écrans
 
 État : `x` fait et comparé à la maquette, `~` écrit, à vérifier. Colonnes iOS, Android.
