@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,8 +198,11 @@ fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual
         }
     }
     portion?.let { choice ->
+        // Saisie hors de la feuille : gardée quand l'activité est recréée.
+        val text = rememberSaveable { mutableStateOf(Math.round(choice.grams).toString()) }
+        val favorite = rememberSaveable { mutableStateOf(choice.isFavorite) }
         MarketSheet({ portion = null }) {
-            PortionPage(choice, allergies) { grams, favorite ->
+            PortionPage(choice, allergies, text, favorite) { grams, favorite ->
                 portion = null
                 scope.launch {
                     QuickLog.log(dao, choice.name, choice.per100g, grams, choice.barcode, choice.foodCode, dayId, favorite, allergens = choice.allergens, traces = choice.traces)
@@ -273,9 +276,9 @@ fun FoodRow(name: String, per100g: MacroTotals, modifier: Modifier = Modifier, h
 
 /** Portion en grammes, macros calculées, favori (`PortionView`). */
 @Composable
-private fun PortionPage(choice: PortionChoice, allergies: List<String>, add: (Double, Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(Math.round(choice.grams).toString()) }
-    var favorite by rememberSaveable { mutableStateOf(choice.isFavorite) }
+private fun PortionPage(choice: PortionChoice, allergies: List<String>, input: MutableState<String>, starred: MutableState<Boolean>, add: (Double, Boolean) -> Unit) {
+    var text by input
+    var favorite by starred
     val view = rememberHapticView()
     val grams = Format.parse(text) ?: 0.0
     val macros = choice.per100g * (grams / 100)
@@ -358,7 +361,7 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit) {
         value, change, Modifier.testTag(tag), label = title, placeholder = "0", unit = unit, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), spoken = title,
     )
     SheetPage(stringResource(R.string.saisie_libre), closeLabel = stringResource(R.string.annuler), footer = {
-        MarketButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
+        MarketButton(stringResource(R.string.ajouter_87c5), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
     }) {
         FieldBox(name, { name = it }, Modifier.testTag("extraName"), label = stringResource(R.string.nom), placeholder = stringResource(R.string.carre_de_chocolat), spoken = stringResource(R.string.nom))
         FieldBox(quantity, { quantity = it }, label = stringResource(R.string.quantite_facultatif), placeholder = stringResource(R.string.t_2_carres), spoken = stringResource(R.string.quantite_facultatif))

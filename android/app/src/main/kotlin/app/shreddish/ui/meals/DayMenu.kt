@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -135,9 +132,8 @@ private fun MealRow(
                 }
             }
         }
-        DropdownMenu(menu, { menu = false }, containerColor = Theme.palette.card, shape = RoundedCornerShape(22.dp)) {
-            @Composable fun item(text: String, tag: String? = null, run: () -> Unit) =
-                DropdownMenuItem({ Text(text, style = Type.body(FontWeight.Medium), color = Theme.palette.ink) }, { menu = false; run() }, if (tag != null) Modifier.testTag(tag) else Modifier)
+        MarketMenu(menu, { menu = false }) {
+            @Composable fun item(text: String, tag: String? = null, run: () -> Unit) = MenuItem(text, if (tag != null) Modifier.testTag(tag) else Modifier) { menu = false; run() }
             for (fraction in listOf(1.0, 0.75, 0.5, 0.25)) item(fractionText(fraction)) { set(MealStatus.EATEN, fraction) }
             item(stringResource(R.string.saute)) { set(MealStatus.SKIPPED, null) }
             if (meal.status != MealStatus.PLANNED) item(stringResource(R.string.remettre_a_prevu_3d78)) { set(MealStatus.PLANNED, null) }
@@ -167,7 +163,7 @@ fun ExtrasCard(day: DayWithMeals, today: LocalDate, square: Boolean, add: () -> 
         }
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().offset(y = (-4).dp), contentAlignment = Alignment.CenterEnd) { FoodImage(extras.lastOrNull()?.let { FoodArt.match(it.name) } ?: "chocolat", 54.dp, Modifier.sway()) }
-        MarketButton(stringResource(R.string.ajouter), Modifier.testTag("addExtra"), icon = "plus", kind = ButtonKind.Tinted(tint), small = true, onClick = add)
+        MarketButton(stringResource(R.string.ajouter_87c5), Modifier.testTag("addExtra"), icon = "plus", kind = ButtonKind.Tinted(tint), small = true, onClick = add)
     } else Row(
         Modifier.fillMaxWidth().tap(pressed = 0.98f, onClick = touch).testTag("addExtra").background(tint.soft, RoundedCornerShape(26.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),

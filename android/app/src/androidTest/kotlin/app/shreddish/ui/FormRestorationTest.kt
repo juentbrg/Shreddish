@@ -106,7 +106,7 @@ class FormRestorationTest {
         compose.onNodeWithTag("reportComment").performTextInput("arachides")
         rotate()
         compose.onNodeWithTag("reportComment").assertTextContains("arachides")
-        compose.onNodeWithTag("sendReport").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("sendReport").assertIsDisplayed().performClick()
         assertEquals(ReportReason.ALLERGEN to "arachides", sent)
     }
 }

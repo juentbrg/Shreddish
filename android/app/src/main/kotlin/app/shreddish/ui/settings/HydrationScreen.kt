@@ -109,7 +109,7 @@ fun HydrationScreen(
         }
         FormSection(
             stringResource(R.string.rappels_pour_boire),
-            stringResource(if (s.mode == HydrationReminderMode.SMART) R.string.seulement_quand_tu_as_au_moins_un else R.string.a_intervalle_regulier_pendant_la_journee_meme),
+            stringResource(if (s.mode == HydrationReminderMode.SMART) R.string.seulement_quand_tu_as_au_moins_un_8468 else R.string.a_intervalle_regulier_pendant_la_journee_meme_0e14),
         ) {
             PickerRow(
                 stringResource(R.string.rappels), s.mode, HydrationReminderMode.entries,

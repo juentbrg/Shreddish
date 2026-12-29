@@ -75,9 +75,9 @@ fun PreferencesScreen(
 ) {
     val p = preferences
     PushedScreen(stringResource(R.string.preferences_repas), back) {
-        PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, pluralStringResource(R.plurals.repas_par_jour, p.mealsPerDay, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
+        PageHero(Icons.Outlined.Restaurant, Theme.palette.accent, pluralStringResource(R.plurals.repas_par_jour_a458, p.mealsPerDay, p.mealsPerDay), stringResource(R.string.budget_regimes_allergies_structure_l_ia_les))
         FormSection(stringResource(R.string.repas_12ab), stringResource(R.string.collations_incluses_4_3_repas_1_collation)) {
-            StepperRow(pluralStringResource(R.plurals.repas_par_jour, p.mealsPerDay, p.mealsPerDay), p.mealsPerDay, 2..5) { count ->
+            StepperRow(pluralStringResource(R.plurals.repas_par_jour_a458, p.mealsPerDay, p.mealsPerDay), p.mealsPerDay, 2..5) { count ->
                 // Structure manuelle recalée sur le nouveau nombre de repas.
                 save(if (p.dayStructure != null) p.copy(mealsPerDay = count).withDayStructure(DayStructure.suggested(count, p.eatingWindow)) else p.copy(mealsPerDay = count))
             }
@@ -107,7 +107,7 @@ fun PreferencesScreen(
             }
         }
         EditableListSection(
-            stringResource(R.string.allergies), stringResource(R.string.ex_arachide), p.allergies,
+            stringResource(R.string.allergies_276d), stringResource(R.string.ex_arachide), p.allergies,
             stringResource(R.string.verifiees_sur_chaque_repas_ingredients_recette_produits), Suggestions.allergens, label = { Suggestions.label(it) },
         ) { save(p.withList(ListField.ALLERGIES, it)) }
         EditableListSection(
@@ -154,7 +154,7 @@ internal fun VarietySection(choice: app.shreddish.core.Variety?, adapted: app.sh
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(description), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
             Text(stringResource(R.string.plus_tu_manges_varie_plus_le_panier), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-            if (warning) Text(stringResource(R.string.avec_ce_reglage_ton_budget_risque_de), style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato)
+            if (warning) Text(stringResource(R.string.avec_ce_reglage_ton_budget_risque_de_64b6), style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato)
         }
     }) {
         Segmented(choice, listOf(null) + app.shreddish.core.Variety.entries, {
@@ -261,7 +261,7 @@ internal fun BudgetSection(p: PreferencesEntity, save: (PreferencesEntity) -> Un
         }
     }) {
         var text by remember(p.weeklyBudget) { mutableStateOf(Format.number(p.weeklyBudget, 2)) }
-        FormRow(stringResource(R.string.par_semaine_et_par_portion)) {
+        FormRow(stringResource(R.string.par_semaine_et_par_portion_a880)) {
             // Symbole placé comme dans les montants de la langue (« €60 », « 60 € »), comme iOS.
             val symbol = java.util.Currency.getInstance(level.region.currency).getSymbol(java.util.Locale.getDefault())
             val leads = Format.currencyLeads
@@ -374,7 +374,7 @@ fun SupplementScreen(name: String, preferences: PreferencesEntity, save: (Prefer
                 PickerRow(stringResource(R.string.unite), info.doseUnit ?: SupplementUnit.G, SupplementUnit.entries, { Labels.unit(it) }) { update(info.copy(doseUnit = it)) }
                 RowDivider()
                 val perDay = info.dosesPerDay ?: 1
-                StepperRow(pluralStringResource(R.plurals.prises_par_jour, perDay, perDay), perDay, 1..4) { update(info.copy(dosesPerDay = it)) }
+                StepperRow(pluralStringResource(R.plurals.prises_par_jour_ad99, perDay, perDay), perDay, 1..4) { update(info.copy(dosesPerDay = it)) }
             }
         }
     }

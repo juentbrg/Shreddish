@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,28 +104,40 @@ fun FieldEdge(tint: Tint, modifier: Modifier = Modifier) = Scallops(tint.soft, m
 
 /**
  * Page racine d'un onglet : défilement, en-tête de couleur sous la barre d'état, contenu en cartes. `overlap` : le contenu remonte
- * de cette hauteur sur le champ de couleur (assiette, balance).
+ * de cette hauteur sur le champ de couleur (assiette, balance). `stall` : store rayé au lieu du champ de couleur (Courses).
+ * `accessory` : posé juste au-dessus de la barre du bas (panier).
  */
 @Composable
 fun RootPage(
     tint: Tint, modifier: Modifier = Modifier, overlap: Dp = 0.dp, spacing: Dp = 28.dp, width: Dp = ReadableWidth, scroll: ScrollState = rememberTabScrollState(),
-    header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit,
+    stall: Boolean = false, accessory: (@Composable () -> Unit)? = null, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
+    var accessoryHeight by remember { mutableIntStateOf(0) }
     val field by animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            Column(Modifier.fillMaxWidth().background(field).statusBarsPadding()) {
-                Column(Modifier.marketColumn(width), content = header)
-                Spacer(Modifier.height(overlap))
+            if (stall) {
+                Spacer(Modifier.fillMaxWidth().background(Theme.palette.accent).statusBarsPadding())
+                Awning(pitch = 33.dp, height = 28.dp)
+                Column(Modifier.marketColumn(width).padding(top = 4.dp), content = header)
+            } else {
+                Column(Modifier.fillMaxWidth().background(field).statusBarsPadding()) {
+                    Column(Modifier.marketColumn(width), content = header)
+                    Spacer(Modifier.height(overlap))
+                }
+                Scallops(field)
             }
-            Scallops(field)
             Column(
                 Modifier.pulledUp(if (overlap > 0.dp) overlap + 16.dp else 0.dp).marketColumn(width)
-                    .padding(top = if (overlap > 0.dp) 0.dp else 14.dp, bottom = 24.dp + LocalBottomInset.current),
+                    .padding(
+                        top = if (overlap > 0.dp) 0.dp else 14.dp,
+                        bottom = 24.dp + LocalBottomInset.current + if (accessory == null) 0.dp else with(LocalDensity.current) { accessoryHeight.toDp() },
+                    ),
                 Arrangement.spacedBy(spacing), content = content,
             )
         }
         StatusVeil(scroll)
+        accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomInset.current).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
     }
 }
 

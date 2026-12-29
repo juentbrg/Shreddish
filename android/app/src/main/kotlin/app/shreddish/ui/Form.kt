@@ -329,7 +329,7 @@ fun EditableListSection(
         }
         Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             InlineField(draft, { draft = it }, placeholder, Modifier.weight(1f).testTag("$title-field"), onDone = { add(draft) })
-            TextButton(onClick = { add(draft) }, enabled = draft.isNotBlank()) { Text(stringResource(R.string.ajouter), color = Theme.palette.accent) }
+            TextButton(onClick = { add(draft) }, enabled = draft.isNotBlank()) { Text(stringResource(R.string.ajouter_87c5), color = Theme.palette.accent) }
         }
         if (matches.isNotEmpty()) {
             Row(

@@ -1019,6 +1019,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
     suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
         store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
 
+    /** Repas à venir qui contiennent cet aliment. */
+    suspend fun upcomingMeals(food: String): Int = store.upcomingMeals(listOf(food), LocalDate.now()).size
+
     /** Ticket d'un planning (tous les repas, mangés compris) face au budget du foyer. */
     suspend fun weekBudget(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.WeekBudget? {
         val preferences = database.preferences().read() ?: return null

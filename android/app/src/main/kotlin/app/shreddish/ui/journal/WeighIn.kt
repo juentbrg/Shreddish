@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -149,7 +148,7 @@ fun WeighInSheet(entries: List<WeightEntryEntity>, profileKg: Double, today: Loc
                     // Jour de la semaine dans les 7 jours, sinon la date.
                     if (from.plusDays(7).isAfter(day)) stringResource(R.string.kg_depuis, Format.signed(delta, 1), Format.weekdayName(from)) else stringResource(R.string.kg_depuis_le_239c, Format.signed(delta, 1), Format.shortDate(from))
                 }
-                else -> stringResource(R.string.une_pesee_par_jour_le_matin_a)
+                else -> stringResource(R.string.une_pesee_par_jour_le_matin_a_00da)
             },
             Modifier.fillMaxWidth().testTag("weightNote"), align = TextAlign.Center,
         )

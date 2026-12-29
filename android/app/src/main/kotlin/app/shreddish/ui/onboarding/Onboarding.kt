@@ -331,7 +331,7 @@ fun ActivitySections(
         Format.parse(weight)?.let { stringResource(R.string.par_seance, Format.kcal(t.kcalPerSession(it))) },
     ).joinToString("\n") else null
     app.shreddish.ui.FormSection(stringResource(R.string.entrainement), footer) {
-        val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine, t.sessionsPerWeek) else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
+        val sessions = if (t.sessionsPerWeek > 1) stringResource(R.string.seances_par_semaine_8ad2, t.sessionsPerWeek) else stringResource(R.string.seance_par_semaine, t.sessionsPerWeek)
         app.shreddish.ui.FormRow(sessions) {
             app.shreddish.ui.StepperCapsule(t.sessionsPerWeek > 0, t.sessionsPerWeek < 14,
                 { onTraining(t.copy(sessionsPerWeek = t.sessionsPerWeek - 1)) }, { onTraining(t.copy(sessionsPerWeek = t.sessionsPerWeek + 1)) })

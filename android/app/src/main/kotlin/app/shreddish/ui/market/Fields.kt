@@ -1,8 +1,5 @@
 package app.shreddish.ui.market
 
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -16,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -35,6 +33,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +41,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
@@ -125,3 +127,17 @@ fun numberWidth(text: String, style: TextStyle): Dp {
     val density = LocalDensity.current
     return remember(text, style, density) { with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() + 6.dp } }
 }
+
+/** Champ sans cadre, posé dans une ligne ou une carte. */
+@Composable
+fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier, style: androidx.compose.ui.text.TextStyle, number: Boolean = false, enabled: Boolean = true, label: String = placeholder, singleLine: Boolean = true) =
+    BasicTextField(
+        value, onChange, modifier.semantics { contentDescription = label }, enabled = enabled, singleLine = singleLine, textStyle = style, cursorBrush = SolidColor(Theme.palette.accent),
+        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+        decorationBox = { inner ->
+            Box(contentAlignment = if (style.textAlign == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart) {
+                if (value.isEmpty()) Text(placeholder, style = style.copy(color = Theme.palette.muted.copy(alpha = 0.6f)), maxLines = 1)
+                inner()
+            }
+        },
+    )

@@ -103,7 +103,7 @@ private fun TabCell(tab: Tab, isOn: Boolean, modifier: Modifier, spacing: Dp, on
 /** Bouton « + » : ouvre pesée, eau, écart, planification, recette. */
 @Composable
 private fun AddButton(side: Dp, onClick: () -> Unit) = Box(
-    Modifier.tap(label = stringResource(R.string.ajouter), onClick = onClick).testTag("addMenu").size(side).floatingBackground(side / 2, Theme.palette.ink),
+    Modifier.tap(label = stringResource(R.string.ajouter_87c5), onClick = onClick).testTag("addMenu").size(side).floatingBackground(side / 2, Theme.palette.ink),
     contentAlignment = Alignment.Center,
 ) { CapFont(1f) { Ico("plus", 26.dp, tint = Theme.palette.paper) } }
 

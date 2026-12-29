@@ -343,7 +343,7 @@ private fun Ladder(profile: ProfileEntity, targets: NutritionTargets) {
             Text(Format.kcal(targets.targetKcal.toDouble()), style = MaterialTheme.typography.titleLarge, color = Theme.palette.paper)
         }
         Text(
-            stringResource(R.string.proteines_g_kg_lipides_g_kg_glucides, Format.number(b.proteinPerKg), Format.number(b.fatPerKg)),
+            stringResource(R.string.proteines_g_kg_lipides_g_kg_glucides_e973, Format.number(b.proteinPerKg), Format.number(b.fatPerKg)),
             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
         )
     }

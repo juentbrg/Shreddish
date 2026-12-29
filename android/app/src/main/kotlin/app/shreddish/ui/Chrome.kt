@@ -573,6 +573,9 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
         val offset = remember { androidx.compose.animation.core.Animatable(full) }
         val shown = 1f - (offset.value / full).coerceIn(0f, 1f)
         var closing by remember { androidx.compose.runtime.mutableStateOf(false) }
+        // Saisie en cours : la feuille ne se ferme plus d'un geste, seulement par ses boutons ou « Retour ».
+        var guarded by remember { androidx.compose.runtime.mutableStateOf(false) }
+        var handleFill by remember { androidx.compose.runtime.mutableStateOf<Color?>(null) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
             if (reduce) offset.snapTo(0f) else offset.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
         }
@@ -587,7 +590,7 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
         fun drag(dy: Float) { if (!closing) scope.launch { offset.snapTo((offset.value + dy).coerceAtLeast(0f)) } }
         fun settle(velocity: Float) {
             if (closing) return
-            if (offset.value > height * 0.3f || velocity > 1500f) close() else scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.8f)) }
+            if (!guarded && (offset.value > height * 0.3f || velocity > 1500f)) close() else scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.8f)) }
         }
         // Contenu déjà en haut, tiré vers le bas : la feuille suit le doigt.
         val pull = remember(height) {
@@ -616,7 +619,7 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
         // Voile : touché, ferme la feuille.
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f * shown))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!guarded) close() },
         )
         val sheetHeight by animateDpAsState(with(density) { height.toDp() }, if (reduce) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.9f, stiffness = 500f), label = "detent")
         val shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
@@ -626,12 +629,12 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
                 .graphicsLayer { translationY = offset.value }.background(Theme.palette.paper, shape).clip(shape).nestedScroll(pull)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
-            Box(Modifier.fillMaxWidth().height(SheetHandle).then(handle), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxWidth().background(handleFill ?: Color.Transparent).height(SheetHandle).then(handle), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.padding(top = 8.dp).size(38.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape))
             }
             androidx.compose.runtime.CompositionLocalProvider(
                 // Barre d'onglets sous la fenêtre de la feuille : pas de marge pour elle ici.
-                LocalInSheet provides true, LocalSheetClose provides { close() }, LocalBottomInset provides 0.dp, LocalSheetDrag provides handle,
+                LocalInSheet provides true, LocalSheetClose provides { close() }, LocalSheetStyle provides remember { SheetStyle({ handleFill = it }, { guarded = it }) }, LocalBottomInset provides 0.dp, LocalSheetDrag provides handle,
                 LocalSheetContentHeight provides if (detent != SheetDetent.LARGE) ({ contentPx = it }) else null,
             ) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigation).imePadding()) { content() }
@@ -639,6 +642,11 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
         }
     }
 }
+
+/** Réglages d'une feuille par son contenu : couleur sous la poignée, fermeture d'un geste refusée. */
+class SheetStyle(val fill: (Color?) -> Unit, val guard: (Boolean) -> Unit)
+
+val LocalSheetStyle = androidx.compose.runtime.staticCompositionLocalOf<SheetStyle?> { null }
 
 /** Hauteur de la poignée d'une feuille. */
 private val SheetHandle = 20.dp

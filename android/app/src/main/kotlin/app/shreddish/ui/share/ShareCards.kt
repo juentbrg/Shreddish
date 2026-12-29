@@ -344,7 +344,7 @@ private fun BudgetContent(days: List<DayWithMeals>, mealCount: Int, cost: Double
             Text(pluralStringResource(R.plurals.de_courses_pour_repas, mealCount, mealCount), style = text(13, Story.paper.copy(alpha = 0.65f)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassStat(Format.money(if (mealCount == 0) 0.0 else total / mealCount), stringResource(R.string.par_repas))
+            GlassStat(Format.money(if (mealCount == 0) 0.0 else total / mealCount), stringResource(R.string.par_repas_b810))
             GlassStat(Format.money(if (days.isEmpty()) 0.0 else total / days.size), stringResource(R.string.par_jour_156b))
         }
         DayBars(days.map { level.local(it.plannedCostEur) }, 0.0, days, Story.wheat)
@@ -407,7 +407,7 @@ fun ProgressShareCard(report: MonthlyReport, before: Bitmap?, after: Bitmap?, sh
         }
         if (report.curve.size >= 2) {
             Column(Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.courbe_de_poids_30_jours), style = text(12, p.muted, FontWeight.Bold))
+                Text(stringResource(R.string.courbe_de_poids_30_jours_8fa9), style = text(12, p.muted, FontWeight.Bold))
                 Canvas(Modifier.fillMaxWidth().height(110.dp)) {
                     val points = report.curve.map { Offset((it.x * size.width).toFloat(), ((1 - it.y) * size.height).toFloat()) }
                     val path = Path().apply { moveTo(points[0].x, points[0].y); points.drop(1).forEach { lineTo(it.x, it.y) } }
@@ -462,7 +462,7 @@ fun ReceiptShareCard(estimated: Double, paid: Double, budget: Double, verdict: S
             Text(verdict, style = text(17, if (difference <= 0) p.accent else p.tomatoInk, FontWeight.Bold))
             if (budget > 0) {
                 Text(
-                    stringResource(if (paid <= budget) R.string.dans_le_budget_de else R.string.budget_prevu, Format.money(budget)),
+                    stringResource(if (paid <= budget) R.string.dans_le_budget_de_8da6 else R.string.budget_prevu, Format.money(budget)),
                     style = text(15, p.muted, FontWeight.Normal),
                 )
             }

@@ -14,14 +14,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -216,7 +214,7 @@ private fun WaterAmountSheet(add: (Int) -> Unit) {
     val focus = remember { FocusRequester() }
     val label = stringResource(R.string.quantite_bue_en_ml)
     SheetPage(stringResource(R.string.autre_quantite), closeLabel = stringResource(R.string.annuler), footer = {
-        MarketButton(stringResource(R.string.ajouter), Modifier.testTag("saveWater"), enabled = amount != null) { amount?.let(add); close() }
+        MarketButton(stringResource(R.string.ajouter_87c5), Modifier.testTag("saveWater"), enabled = amount != null) { amount?.let(add); close() }
     }) {
         Row(Modifier.fillMaxWidth().tap(pressed = 1f) { focus.requestFocus() }, Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             BasicTextField(

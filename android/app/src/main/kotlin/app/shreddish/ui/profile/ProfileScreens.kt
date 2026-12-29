@@ -136,7 +136,7 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
     FormSection(
         stringResource(R.string.pesee),
         replaced?.let { stringResource(R.string.deja_kg_ce_jour_la_remplace_a, Format.number(it.weightKg)) } ?: last?.let { stringResource(R.string.derniere_pesee_kg_une_par_jour_le, Format.number(it.weightKg), Format.weekdayLong(dayOf(it.dayKey))) }
-            ?: stringResource(R.string.une_pesee_par_jour_le_matin_a),
+            ?: stringResource(R.string.une_pesee_par_jour_le_matin_a_00da),
     ) {
         FormRow(stringResource(R.string.date), Modifier.testTag("weightDate"), onClick = { picking = true }) {
             Text(if (day == today) stringResource(R.string.aujourd_hui_baca) else Format.capitalizedFirst(Format.day(day)), color = Theme.palette.accent, style = MaterialTheme.typography.bodyLarge)
@@ -166,7 +166,7 @@ fun WeightEntrySection(entries: List<WeightEntryEntity>, profile: ProfileEntity,
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.recalculer_tes_cibles_avec_kg, Format.number(last.weightKg)), style = MaterialTheme.typography.titleMedium, color = Theme.palette.ink)
                 profile.targets(LocalDate.now())?.let {
-                    Text(stringResource(R.string.cible_actuelle_calculee_sur_kg, Format.kcal(it.targetKcal.toDouble()), Format.number(profile.weightKg)), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
+                    Text(stringResource(R.string.cible_actuelle_calculee_sur_kg_4321, Format.kcal(it.targetKcal.toDouble()), Format.number(profile.weightKg)), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     app.shreddish.ui.CompactButton(stringResource(R.string.recalculer_mes_cibles), Modifier.testTag("recalcTargets")) { recalc(last.weightKg) }
@@ -401,7 +401,7 @@ fun MacroSettingsScreen(profile: ProfileEntity, save: (ProfileEntity) -> Unit, b
                 // D'où viennent les valeurs : jamais « par défaut » quand le budget ou un réglage les a changées (comme iOS).
                 stringResource(R.string.p_g_g_g_l_g, it.proteinG, it.carbsG, it.fatG) + " · " + stringResource(when {
                     profile.proteinPerKg != null || profile.fatPerKg != null || profile.calorieAdjustment != null -> R.string.avec_tes_reglages_modifiables_ci_dessous
-                    profile.budgetProteinPerKg(today) != null -> R.string.calculees_pour_ton_objectif_proteines_ajustees_a
+                    profile.budgetProteinPerKg(today) != null -> R.string.calculees_pour_ton_objectif_proteines_ajustees_a_feb0
                     else -> R.string.valeurs_par_defaut_calculees_pour_ton_objectif
                 }))
         }
@@ -444,8 +444,8 @@ private fun Override(
                 StepButton("−", value - step >= range.start - 1e-9) { change((Math.rint((value - step) / step) * step).coerceIn(range)) }
                 StepButton("+", value + step <= range.endInclusive + 1e-9) { change((Math.rint((value + step) / step) * step).coerceIn(range)) }
             }
-        } else if (adjusted != null) FormRow(stringResource(R.string.ajustees_a_ton_budget)) { Text(format(adjusted), color = Theme.palette.muted) }
-        else FormRow(stringResource(R.string.par_defaut)) { Text(format(default), color = Theme.palette.muted) }
+        } else if (adjusted != null) FormRow(stringResource(R.string.ajustees_a_ton_budget_3708)) { Text(format(adjusted), color = Theme.palette.muted) }
+        else FormRow(stringResource(R.string.par_defaut_4550)) { Text(format(default), color = Theme.palette.muted) }
     }
 }
 
@@ -466,13 +466,13 @@ fun CalibrationScreen(
                     }
                     RowDivider(); FormRow(stringResource(R.string.apport_moyen)) { Text(Format.kcal(e.averageIntake), color = Theme.palette.muted) }
                     RowDivider(); FormRow(stringResource(R.string.poids)) { Text(stringResource(R.string.kg_semaine, Format.signed(e.weeklyChangeKg, 2)), color = Theme.palette.muted) }
-                    RowDivider(); FormRow(stringResource(R.string.jours_de_journal_complets)) { Text("${e.completeDays}", color = Theme.palette.muted) }
+                    RowDivider(); FormRow(stringResource(R.string.jours_de_journal_complets_5662)) { Text("${e.completeDays}", color = Theme.palette.muted) }
                 }
             }
             is CalibrationOutcome.InsufficientData -> FormSection(stringResource(R.string.pas_encore_assez_de_donnees), stringResource(R.string.coche_tous_tes_repas_et_pese_toi)) {
-                ProgressRow(stringResource(R.string.jours_de_journal_complets), outcome.completeDays, EnergyCalibration.REQUIRED_COMPLETE_DAYS)
+                ProgressRow(stringResource(R.string.jours_de_journal_complets_5662), outcome.completeDays, EnergyCalibration.REQUIRED_COMPLETE_DAYS)
                 RowDivider()
-                ProgressRow(stringResource(R.string.jours_couverts_par_les_pesees), outcome.weightSpanDays, EnergyCalibration.REQUIRED_WEIGHT_SPAN_DAYS)
+                ProgressRow(stringResource(R.string.jours_couverts_par_les_pesees_9d58), outcome.weightSpanDays, EnergyCalibration.REQUIRED_WEIGHT_SPAN_DAYS)
             }
             is CalibrationOutcome.Implausible -> FormSection(stringResource(R.string.estimation_ecartee)) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

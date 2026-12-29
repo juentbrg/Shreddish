@@ -1,5 +1,7 @@
 package app.shreddish.ui.market
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -9,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -18,7 +19,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -182,6 +182,64 @@ fun MarketCard(
 fun SoftCard(
     tint: Tint, modifier: Modifier = Modifier, padding: Dp = 18.dp, corner: Dp = 26.dp, spacing: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit,
 ) = Column(modifier.fillMaxWidth().background(tint.soft, RoundedCornerShape(corner)).padding(padding), Arrangement.spacedBy(spacing), content = content)
+
+/** Papier de ticket : haut arrondi, bas en dents de scie (`receiptPaper` iOS). */
+@Composable
+fun Modifier.receiptPaper(padding: Dp = 18.dp): Modifier {
+    val fill = Theme.palette.card
+    val shadow = Theme.palette.shadow.copy(alpha = 0.09f)
+    return fillMaxWidth().drawWithCache {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb(); setShadowLayer(20.dp.toPx(), 0f, 8.dp.toPx(), shadow.toArgb()) }
+        val tooth = 8.dp.toPx()
+        val count = maxOf(4, (size.width / (tooth * 2)).roundToInt())
+        val step = size.width / count
+        val r = 24.dp.toPx()
+        val path = android.graphics.Path().apply {
+            moveTo(0f, size.height - tooth)
+            lineTo(0f, r)
+            quadTo(0f, 0f, r, 0f)
+            lineTo(size.width - r, 0f)
+            quadTo(size.width, 0f, size.width, r)
+            lineTo(size.width, size.height - tooth)
+            for (i in 0 until count) {
+                val x = size.width - i * step
+                lineTo(x - step / 2, size.height)
+                lineTo(x - step, size.height - tooth)
+            }
+            close()
+        }
+        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawPath(path, paint) } }
+    }.padding(padding).padding(bottom = 8.dp)
+}
+
+/** Trait pointillé d'un ticket. */
+@Composable
+fun DashedLine(modifier: Modifier = Modifier) {
+    val line = Theme.palette.line
+    Canvas(modifier.fillMaxWidth().height(2.dp)) {
+        drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())))
+    }
+}
+
+/** Deux éléments aux bords d'une ligne, posés sur la même ligne de texte ; l'un sous l'autre si la largeur manque. */
+@Composable
+fun SpreadRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { children, constraints ->
+    val width = constraints.maxWidth
+    val placed = children.map { it.measure(Constraints(maxWidth = width)) }
+    if (placed.sumOf { it.width } <= width) {
+        fun base(p: androidx.compose.ui.layout.Placeable) = p[androidx.compose.ui.layout.FirstBaseline].takeIf { it != androidx.compose.ui.layout.AlignmentLine.Unspecified } ?: p.height
+        val line = placed.maxOfOrNull { base(it) } ?: 0
+        layout(width, placed.maxOfOrNull { line - base(it) + it.height } ?: 0) {
+            placed.forEachIndexed { i, p -> p.placeRelative(if (i == 0) 0 else width - p.width, line - base(p)) }
+        }
+    } else {
+        val gap = 4.dp.roundToPx()
+        layout(width, placed.sumOf { it.height } + gap * (placed.size - 1)) {
+            var y = 0
+            for (p in placed) { p.placeRelative(0, y); y += p.height + gap }
+        }
+    }
+}
 
 // MARK: Toucher
 
@@ -479,17 +537,20 @@ fun Chip(
     val p = Theme.palette
     val fill by animateColorAsState(if (isOn) p.ink else if (inset) p.well else p.card, tween(160), label = "chip")
     val interaction = remember { MutableInteractionSource() }
-    Row(
+    val color = if (isOn) p.paper else p.ink
+    // Pas de poids sur le texte : dans une rangée qui défile, la largeur est infinie et le texte tomberait à zéro.
+    Box(
         modifier.springPress(interaction).selectable(isOn, interaction, null, enabled, Role.Button) { Haptics.tick(view); onClick() }
             .then(if (isOn || inset) Modifier.background(fill, RoundedCornerShape(22.dp)) else Modifier.cardBackground(22.dp, fill))
             .heightIn(min = 44.dp).padding(start = if (art == null) 16.dp else 10.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val color = if (isOn) p.paper else p.ink
-        art?.let { FoodImage(it, 26.dp) }
-        icon?.let { Ico(it, 18.dp, tint = color) }
-        Text(text, Modifier.weight(1f, fill = false), style = Type.sub(FontWeight.SemiBold), color = color)
-        trailing?.let { Ico(it, 16.dp, tint = color) }
+        Row(Modifier.padding(end = if (trailing == null) 0.dp else 23.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            art?.let { FoodImage(it, 26.dp) }
+            icon?.let { Ico(it, 18.dp, tint = color) }
+            Text(text, style = Type.sub(FontWeight.SemiBold), color = color)
+        }
+        trailing?.let { Ico(it, 16.dp, Modifier.align(Alignment.CenterEnd), tint = color) }
     }
 }
 
@@ -662,3 +723,41 @@ fun NoticeCard(
 @Composable
 fun Inked(color: Color, style: TextStyle = LocalTextStyle.current, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalContentColor provides color, LocalTextStyle provides style, content = content)
+
+// MARK: Menus et grilles
+
+/** Menu d'une ligne ou d'un bouton : carte aux grands coins. */
+@Composable
+fun MarketMenu(open: Boolean, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    DropdownMenu(open, dismiss, containerColor = Theme.palette.card, shape = RoundedCornerShape(22.dp), content = content)
+
+@Composable
+fun MenuItem(text: String, modifier: Modifier = Modifier, icon: String? = null, danger: Boolean = false, selected: Boolean = false, onClick: () -> Unit) {
+    val color = if (danger) Theme.palette.tomatoInk else Theme.palette.ink
+    DropdownMenuItem(
+        { Text(text, style = Type.body(FontWeight.Medium), color = color) }, onClick, modifier,
+        leadingIcon = icon?.let { { Ico(it, 20.dp, tint = color) } }, trailingIcon = if (selected) ({ Ico("check", 18.dp, tint = Theme.palette.check) }) else null,
+    )
+}
+
+/** Tuiles de même hauteur par rangée, autant de colonnes que la largeur en tient (`GridItem(.adaptive)` iOS). */
+@Composable
+fun TileGrid(min: Dp, modifier: Modifier = Modifier, spacing: Dp = 10.dp, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+    val gap = spacing.roundToPx()
+    // Très grande police : tuiles plus larges, donc moins nombreuses.
+    val least = (min.toPx() * if (fontScale >= 1.6f) 1.5f else 1f).toInt()
+    val columns = ((constraints.maxWidth + gap) / (least + gap)).coerceAtLeast(1)
+    val width = (constraints.maxWidth - gap * (columns - 1)) / columns
+    val rows = measurables.chunked(columns).map { row ->
+        val height = row.maxOf { it.minIntrinsicHeight(width) }
+        row.map { it.measure(Constraints.fixed(width, height)) }
+    }
+    val total = rows.sumOf { it.first().height } + gap * (rows.size - 1).coerceAtLeast(0)
+    layout(constraints.maxWidth, total) {
+        var y = 0
+        for (row in rows) {
+            row.forEachIndexed { i, tile -> tile.placeRelative(i * (width + gap), y) }
+            y += row.first().height + gap
+        }
+    }
+}

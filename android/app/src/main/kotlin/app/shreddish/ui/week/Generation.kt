@@ -276,7 +276,7 @@ fun AIConsentScreen(accept: () -> Unit, later: () -> Unit, back: (() -> Unit)? =
         }
         PillButton(stringResource(R.string.j_accepte), Modifier.padding(top = 8.dp).testTag("acceptAIConsent"), onClick = accept)
         TextButton(onClick = later, modifier = Modifier.fillMaxWidth().testTag("declineAIConsent")) { Text(stringResource(R.string.pas_maintenant), color = Theme.palette.ink) }
-        Text(stringResource(R.string.sans_accord_l_app_fonctionne_sauf_la), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+        Text(stringResource(R.string.sans_accord_l_app_fonctionne_sauf_la_2795), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
     }
 }
 

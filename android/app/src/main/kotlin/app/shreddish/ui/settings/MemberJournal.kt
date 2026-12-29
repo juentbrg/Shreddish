@@ -160,7 +160,7 @@ private fun ExtraDialog(dismiss: () -> Unit, add: (String, Double, Double) -> Un
         },
         confirmButton = {
             TextButton(enabled = valid, onClick = { add(name.trim(), Format.parse(kcal) ?: 0.0, Format.parse(protein) ?: 0.0); dismiss() }, modifier = Modifier.testTag("saveMemberExtra")) {
-                Text(stringResource(R.string.ajouter))
+                Text(stringResource(R.string.ajouter_87c5))
             }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.annuler)) } },

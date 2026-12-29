@@ -103,6 +103,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Autorisation des rappels déjà demandée (une seule fois, comme iOS). */
+/** Fiche d'un repas : « Remplacer ce repas » choisi après un signalement. */
+private const val REPLACE_AFTER_REPORT = "replaceAfterReport"
 private const val NOTIFICATIONS_ASKED = "notificationsPermissionAsked"
 
 class MainActivity : ComponentActivity() {
@@ -283,7 +285,7 @@ private object Route {
     const val PRIVACY = "settings/privacy"
     const val MEAL = "meal/{id}"
     const val MEAL_EDIT = "meal/{id}/edit"
-    const val MEAL_REPORT = "meal/{id}/report"
+    const val MEAL_REPORT = "meal/{id}/report?replace={replace}"
     const val PREP = "prep/{plan}?session={session}"
     const val QUICK_ADD = "journal/add/{day}"
     const val NOTIFICATIONS = "settings/notifications"
@@ -466,6 +468,9 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             }
             if (plans != null && meal == null) LaunchedEffect(Unit) { if (nav.currentBackStackEntry?.id == entry.id) back() }
             if (meal != null && plan != null) {
+                // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
+                val replaceable = plan.plan.isCurrent && plan.days.firstOrNull { d -> d.meals.any { it.id == id } }?.day?.day?.isBefore(today) == false
+                val askReplace by entry.savedStateHandle.getStateFlow(REPLACE_AFTER_REPORT, false).collectAsState()
                 val session = meal.prepSessionRef?.let { ref -> plan.plan.prepSessions.firstOrNull { it.index == ref } }
                 Box {
                     MealDetailScreen(
@@ -477,11 +482,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                             prioritize = { model.recipes.prioritize(meal.id) }, ban = { model.ban(it) }, replaceAll = model::replaceAll,
                             openSession = session?.let { s -> { nav.navigate("prep/${plan.plan.id}?session=${s.index}") } },
                             // Mode serveur seulement : c'est lui qui reçoit le signalement.
-                            report = if (model.serverMode) ({ model.openReport(); nav.navigate("meal/${meal.id}/report") }) else null,
+                            report = if (model.serverMode) ({ model.openReport(); nav.navigate("meal/${meal.id}/report?replace=$replaceable") }) else null,
                         ),
                         back,
-                        // Jour passé : repas seulement cochés, pas d'autre idée (comme « Remplacer ce repas »).
-                        replaceable = plan.plan.isCurrent && plan.days.firstOrNull { d -> d.meals.any { it.id == id } }?.day?.day?.isBefore(today) == false,
+                        replaceable = replaceable, askReplace = askReplace, replaceAsked = { entry.savedStateHandle[REPLACE_AFTER_REPORT] = false },
                         undoable = state.undoable, undo = model::undoReplacement, dismissUndo = model::dismissUndo,
                         plan = plan,
                     )
@@ -504,14 +508,15 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             }
         }
         }
-        dialog(Route.MEAL_REPORT, listOf(navArgument("id") { type = NavType.LongType }), dialogProperties = sheetDialog) { entry ->
-            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
+        dialog(Route.MEAL_REPORT, listOf(navArgument("id") { type = NavType.LongType }, navArgument("replace") { type = NavType.BoolType; defaultValue = false }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.FIT, dismiss = back) {
                 val id = entry.arguments?.getLong("id") ?: 0
                 var meal by remember { mutableStateOf<app.shreddish.data.MealEntity?>(null) }
                 LaunchedEffect(id) { meal = database.plans().meal(id) }
                 val report by model.report.collectAsState()
                 meal?.let { current ->
-                    app.shreddish.ui.meal.ReportMealScreen(current.name, report, send = { reason, comment -> model.sendReport(reason, current.dto, comment) }, back)
+                    app.shreddish.ui.meal.ReportMealScreen(current.name, report, send = { reason, comment -> model.sendReport(reason, current.dto, comment) }, back,
+                        replace = if (entry.arguments?.getBoolean("replace") == true) ({ nav.previousBackStackEntry?.savedStateHandle?.set(REPLACE_AFTER_REPORT, true) }) else null)
                 }
             }
         }
@@ -537,7 +542,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
             recipes?.firstOrNull { it.id == id }?.let { recipe ->
                 Box {
-                    SavedRecipeScreen(recipe, prefs.supplements, setQueued = { model.saveRecipe(recipe.copy(isQueued = it)) },
+                    SavedRecipeScreen(recipe, prefs.supplements, prefs.settings(members.flatMap { it.allergies }).allergies, setQueued = { model.saveRecipe(recipe.copy(isQueued = it)) },
                         edit = { nav.navigate("recipe/edit?id=${recipe.id}") }, delete = { model.deleteRecipe(recipe.id) }, back)
                 }
             }
@@ -546,6 +551,10 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) {
             val id = entry.arguments?.getString("id")
             val recipes by remember { database.recipes().observe() }.collectAsState(initial = null)
+            // Nouvelle recette : ingrédients des 7 derniers jours planifiés, à ajouter d'un toucher.
+            val recentIngredients by androidx.compose.runtime.produceState(emptyList<app.shreddish.core.IngredientDTO>(), id) {
+                if (id == null) value = PlanStore(database).observeAll().first().flatMap { it.days }.sortedByDescending { it.day.day }.take(7).flatMap { it.meals }.flatMap { it.ingredients }
+            }
             recipes?.let { list ->
                 val existing = list.firstOrNull { it.id == id }
                 Box(Modifier) {
@@ -553,7 +562,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                         existing?.dto ?: BLANK_RECIPE, model.resolver(prefs), prefs.settings(members.flatMap { it.allergies }).allergies,
                         stringResource(if (existing == null) R.string.nouvelle_recette else R.string.modifier_la_recette),
                         save = { meal -> model.saveRecipe(existing?.applying(meal) ?: app.shreddish.data.SavedRecipeEntity.of(meal, System.currentTimeMillis())) }, back,
-                        recipe = true,
+                        recipe = true, recent = recentIngredients,
                     )
                 }
             }
@@ -944,12 +953,12 @@ private fun Tabs(
                             validate = model::validateShopping, reopen = model::reopenShopping, decide = model::decidePlanHack,
                             ban = { model.ban(it) }, replaceAll = model::replaceAll, recordReceipt = model::recordReceipt,
                             comparedLevel = { model.prices.level(it) },
-                            openStock = openStock,
+                            openStock = openStock, reduceCost = model::reduceCost, upcoming = { model.upcomingMeals(it) },
                         ),
                     )
                 }
                 Tab.RECIPES -> recipes?.let { recipes ->
-                    RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe)
+                    RecipesScreen(recipes, open = { openRecipe(it) }, create = { openRecipe(null) }, delete = model::deleteRecipe, setQueued = { recipe, on -> model.saveRecipe(recipe.copy(isQueued = on)) })
                 } ?: TabLoading()
                 Tab.TRACKING -> profile.targets(today)?.let { targets ->
                     val calibration by model.calibrationMessage.collectAsState()
