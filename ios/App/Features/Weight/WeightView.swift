@@ -44,7 +44,7 @@ struct WeightView: View {
     @ViewBuilder private var figures: some View {
         let points = entries.map(\.point), month = entries.filter { $0.day >= model.today.adding(days: -28) }
         let rate = WeightTrend.weeklyLossRate(points)
-        HStack(spacing: 12) {
+        TilePair {
             if let first = month.first, let last = month.last, month.count > 1 {
                 figure("Depuis 4 semaines", value: "\(Format.signed(last.weightKg - first.weightKg, digits: 1)) kg", note: nil)
             }
@@ -53,7 +53,6 @@ struct WeightView: View {
                     .accessibilityIdentifier("weeklyRate")
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
         if let goal = profiles.first?.goal, WeightTrend.isTooFast(points, goal: goal) {
             NoticeCard(palette: Theme.action, icon: "alert", title: String(localized: "Rythme rapide"), message: String(localized: """
                 Plus de 1 % du poids par semaine. Risque de perte musculaire, pense à remonter un peu les calories.

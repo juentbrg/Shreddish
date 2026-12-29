@@ -111,6 +111,8 @@ struct ChoiceTile: View {
             if let art { FoodImage(art, size: 46) }
             Text(verbatim: title).font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                // Trois par ligne : « Pescétarien » entier.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: art == nil ? 72 : 108)

@@ -7,6 +7,7 @@ import SwiftUI
 /// calibration), corps (30 derniers jours, mensurations, photos). Fiche et réglages : Profil.
 struct TrackingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query private var profiles: [Profile]
     @Query private var plans: [WeeklyPlan]
     @Query(sort: \WeightEntry.dayKey) private var weights: [WeightEntry]
@@ -99,23 +100,26 @@ struct TrackingView: View {
 
     @ViewBuilder private func weight(_ recent: [WeightEntry], current: Double) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                change(current)
-                Spacer(minLength: 0)
+            let isLarge = typeSize.isAccessibilitySize
+            let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                change(current).frame(maxWidth: .infinity, alignment: .leading)
                 Button { isWeighing = true } label: { IconText("Me peser", icon: "plus", size: 19) }
-                    .buttonStyle(.market(.primary, small: true, hugging: true))
+                    .buttonStyle(.market(.primary, small: true, hugging: !isLarge))
                     .accessibilityIdentifier("weighIn")
             }
             RecalcProposal()
             if recent.count > 1 {
                 VStack(spacing: 2) {
                     WeightCurve(entries: recent, pointed: $pointed).frame(height: 134)
-                    HStack {
-                        Text(Format.shortDate(recent[0].day))
-                        Spacer(minLength: 0)
-                        historyLink
-                        Spacer(minLength: 0)
-                        Text(Format.shortDate(recent[recent.count - 1].day))
+                    let first = Text(Format.shortDate(recent[0].day)), last = Text(Format.shortDate(recent[recent.count - 1].day))
+                    Group {
+                        if isLarge {
+                            HStack { first; Spacer(minLength: 8); last }
+                            historyLink
+                        } else {
+                            HStack { first; Spacer(minLength: 0); historyLink; Spacer(minLength: 0); last }
+                        }
                     }
                     .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
                     .padding(.horizontal, 16)
@@ -125,7 +129,11 @@ struct TrackingView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .marketShadow()
             } else {
-                HStack { NoteText("Deux pesées, et ta courbe se dessine ici."); Spacer(minLength: 8); historyLink }
+                let empty = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                empty {
+                    NoteText("Deux pesées, et ta courbe se dessine ici.").frame(maxWidth: .infinity, alignment: .leading)
+                    historyLink
+                }
                     .marketCard(padding: 16)
             }
         }
@@ -304,7 +312,8 @@ struct DayTally: View {
             if share >= 1 {
                 Ico("check", size: 18).foregroundStyle(Theme.leaf.bar)
             } else if isPast, planned > 0 {
-                Text(verbatim: "\(eaten)/\(planned)").font(Theme.text(.caption2, .bold)).foregroundStyle(Theme.ink).dynamicTypeSize(.large)
+                Text(verbatim: "\(eaten)/\(planned)").font(Theme.text(.caption2, .bold)).foregroundStyle(Theme.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6).dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
         }
         .frame(width: 37, height: 37)

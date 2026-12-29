@@ -291,7 +291,7 @@ private struct PlateSpin: UIGestureRecognizerRepresentable {
     /// Demi-côté de l'assiette : centre de rotation.
     let radius: CGFloat
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> HorizontalLock { HorizontalLock() }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer = UIPanGestureRecognizer()
@@ -319,16 +319,6 @@ private struct PlateSpin: UIGestureRecognizerRepresentable {
             ended(max(-120, min(120, velocity.x * (y > 0 ? -1 : 1) * 0.05)))
             context.coordinator.last = nil
         default: break
-        }
-    }
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var last: CGPoint?
-
-        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            let velocity = pan.velocity(in: pan.view)
-            return abs(velocity.x) > abs(velocity.y)
         }
     }
 }

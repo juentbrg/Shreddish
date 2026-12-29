@@ -27,6 +27,5 @@ struct RegenerateDaySheet: View {
                 .buttonStyle(.market)
                 .accessibilityIdentifier("confirmRegenerateDay")
         }
-        .keyboardDoneButton()
     }
 }

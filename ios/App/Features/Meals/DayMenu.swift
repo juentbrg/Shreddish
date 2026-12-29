@@ -262,7 +262,7 @@ struct ExtrasCard: View {
                 .softCard(Theme.budget, padding: 16)
             }
             .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("addExtra")
+            .accessibilityIdentifier(extras.isEmpty ? "addExtra" : "openExtras")
         }
     }
 }

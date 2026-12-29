@@ -76,15 +76,15 @@ struct SupplementSheet: View {
             .accessibilityIdentifier("supplementKind")
             if kind == .macro {
                 flavor("Goût")
-                HStack(spacing: 12) {
+                TilePair {
                     field("Taille d'une dose", $info.servingG, unit: "g", id: "servingSize")
                     field("Calories", $info.kcalPerServing, unit: "kcal", id: "kcalPerServing")
                 }
-                HStack(spacing: 12) {
+                TilePair {
                     field("Protéines", $info.proteinPerServingG, unit: "g", id: "proteinPerServing")
                     field("Glucides", $info.carbsPerServingG, unit: "g", id: "carbsPerServing")
                 }
-                HStack(spacing: 12) {
+                TilePair {
                     field("Lipides", $info.fatPerServingG, unit: "g", id: "fatPerServing")
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
@@ -102,7 +102,6 @@ struct SupplementSheet: View {
             .buttonStyle(.market(.danger))
             .accessibilityIdentifier("removeSupplement")
         }
-        .keyboardDoneButton()
         .onAppear { info = preferences.supplementInfo(for: name) }
         .onChange(of: info) { _, value in preferences.setSupplementInfo(value, for: name) }
     }

@@ -272,6 +272,5 @@ private struct WaterAmountSheet: View {
             .disabled(amount == nil)
             .accessibilityIdentifier("saveWater")
         }
-        .keyboardDoneButton()
     }
 }

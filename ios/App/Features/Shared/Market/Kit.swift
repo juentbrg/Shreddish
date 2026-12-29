@@ -230,6 +230,7 @@ struct MarketRow<Leading: View, Trailing: View>: View {
                 title
                     .font(Theme.text(.body, .semibold))
                     .foregroundStyle(Theme.ink)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail, !detail.isEmpty {
                     Text(verbatim: detail)
@@ -362,6 +363,7 @@ struct MarketButtonStyle: ButtonStyle {
         configuration.label
             .font(Theme.text(small ? .subheadline : .body, .bold))
             .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .foregroundStyle(isEnabled ? colors.ink : Theme.muted)
             .padding(.horizontal, small ? 17 : hugging ? 20 : 22)
             .padding(.vertical, small ? 6 : 10)
@@ -521,7 +523,8 @@ struct Tag: View {
         .padding(.horizontal, 11)
         .padding(.vertical, 5)
         .frame(minHeight: 28)
-        .background(palette.soft, in: Capsule())
+        // Arrondi complet sur une ligne, pas de disque sur trois (très grande police).
+        .background(palette.soft, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 }
 
@@ -676,6 +679,7 @@ struct SegmentBar<Value: Hashable>: View {
                     .font(Theme.text(.subheadline, .semibold))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .fixedSize(horizontal: fixed, vertical: false)
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -873,7 +877,7 @@ struct FieldBox<Field: View>: View {
                     .focused($focused)
                     .font(Theme.text(.body, .medium))
                     .frame(minHeight: 52)
-                if let unit { Text(verbatim: unit).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted) }
+                if let unit { Text(verbatim: unit).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize() }
             }
             .padding(.horizontal, 18)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous))

@@ -54,7 +54,6 @@ struct MemberSheet: View {
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (useProfile && draft == nil))
                 .accessibilityIdentifier("saveMember")
         }
-        .keyboardDoneButton()
         .onAppear(perform: load)
         .sheet(isPresented: $isConfirmingRemoval) {
             ConfirmSheet(
@@ -91,6 +90,7 @@ struct MemberSheet: View {
                 RoundButton("Moins", icon: "minus", side: 58) { step(-0.25) }.disabled(portion <= HouseholdMember.portionRange.lowerBound)
                 VStack(spacing: 2) {
                     Text(verbatim: Format.portion(portion)).font(Theme.display(28, .heavy, relativeTo: .title2)).tracking(-0.7)
+                        .lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(Theme.ink).contentTransition(.numericText()).multilineTextAlignment(.center)
                     Text(comparison).font(Theme.text(.footnote)).foregroundStyle(Theme.leaf.ink)
                 }

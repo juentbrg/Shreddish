@@ -5,6 +5,7 @@ import SwiftUI
 /// Pesée (spec 035) : règle à glisser ou poids tapé, plateau de la balance qui penche, un jour passé possible (FR-016b), puis
 /// recalcul des cibles proposé si le poids a changé (FR-017).
 struct WeighInSheet: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -48,11 +49,12 @@ struct WeighInSheet: View {
 
     private var scaleSheet: some View {
         MarketSheet("Pesée", closeLabel: "Annuler", spacing: 14) {
-            HStack(spacing: 12) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 Button { withAnimation(Motion.snappy) { isPickingDay = true } } label: {
                     HStack(spacing: 8) {
                         Ico("cal", size: 19)
-                        Text(isPast ? Format.day(chosen, calendar: model.clock.calendar) : String(localized: "Aujourd'hui"))
+                        Text(isPast ? Format.day(chosen, calendar: model.clock.calendar) : String(localized: "Aujourd'hui")).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 18).frame(minHeight: 46)
@@ -61,8 +63,8 @@ struct WeighInSheet: View {
                 .buttonStyle(SpringPressStyle())
                 .accessibilityHint("Choisir le jour de la pesée")
                 .accessibilityIdentifier("weightDay")
-                Spacer(minLength: 0)
-                NoteText("Le matin, à jeun").multilineTextAlignment(.trailing)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                NoteText("Le matin, à jeun").multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             }
             scale
             comparison
@@ -75,7 +77,8 @@ struct WeighInSheet: View {
             HStack(spacing: 10) {
                 step("minus", "Retirer 100 g", -0.1)
                 Button(action: save) {
-                    if saved > 0 { IconText("Pesée notée", icon: "check") } else { Text("Enregistrer") }
+                    Group { if saved > 0 { IconText("Pesée notée", icon: "check") } else { Text("Enregistrer") } }
+                        .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .buttonStyle(.market(saved > 0 ? .tinted(Theme.leaf) : .primary))
                 .disabled(parsed == nil)
@@ -83,9 +86,12 @@ struct WeighInSheet: View {
                 step("plus", "Ajouter 100 g", 0.1)
             }
         }
-        .keyboardDoneButton()
         .onChange(of: weight) { _, new in if !isTyping { input = Format.number(new) } }
         .onChange(of: input) { if isTyping, let parsed { weight = parsed } }
+        // Saisie au clavier : champ vidé au toucher, dernier poids remis si rien n'est tapé.
+        .onChange(of: isTyping) { _, typing in
+            if typing { input = "" } else if parsed == nil { input = Format.number(weight) }
+        }
     }
 
     private var previous: WeightEntry? { entries.last { $0.dayKey < chosen.key } }

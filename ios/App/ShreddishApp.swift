@@ -44,6 +44,8 @@ struct ShreddishApp: App {
                 .tint(Theme.accent)
                 .font(Theme.text())
                 .foregroundStyle(Theme.ink)
+                // Texte jusqu'à 235 % (200 % exigés, WCAG 1.4.4) ; au-delà, les mots longs seraient coupés.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                 .preferredColorScheme(appearance.colorScheme)
                 #if DEBUG
                 .overlay {

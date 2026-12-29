@@ -60,6 +60,7 @@ struct SubscriptionSettingsView: View {
         return VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top) {
                 Text("Shreddish complet").font(Theme.display(23, .heavy, relativeTo: .title3)).tracking(-0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 Spacer(minLength: 8)
                 FoodImage("balance", size: 50).modifier(Bob(distance: 3))
             }

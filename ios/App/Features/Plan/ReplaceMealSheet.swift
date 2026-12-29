@@ -125,6 +125,7 @@ private struct CravingTile: View {
                 FoodImage(CravingText.art(craving), size: 42)
                 Text(CravingText.label(craving)).font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 92)

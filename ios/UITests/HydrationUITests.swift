@@ -3,35 +3,32 @@ import XCTest
 /// Hydratation (spec 034) : désactivée par défaut, activée dans les réglages, un verre ajouté au journal.
 extension OnboardingUITests {
     func testHydrationAddGlass() {
-        let app = launch()
-        onboard(app)
+        let app = launchReady()
         app.tab("Repas").tap()
         XCTAssertFalse(app.otherElements["hydrationCard"].exists)
         XCTAssertFalse(app.buttons["hydrationAddGlass"].exists)
 
-        app.tab("Profil").tap()
-        let row = app.buttons["hydrationSettings"]
-        reveal(row, in: app)
-        row.tap()
+        app.openSettings("hydrationSettings")
         let toggle = app.switches["hydrationToggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        XCTAssertTrue(toggle.appears(within: 3))
         XCTAssertEqual(toggle.value as? String, "0")
-        toggle.switches.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["hydrationAutoGoal"].waitForExistence(timeout: 3))
+        app.flip("hydrationToggle")
+        XCTAssertTrue(app.descendants(matching: .any)["hydrationAutoGoal"].appears(within: 3))
         Self.saveScreenshot(app, name: "hydration-settings")
         app.back()
 
         app.tab("Repas").tap()
         let add = app.buttons["hydrationAddGlass"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        app.reveal(add)
+        XCTAssertTrue(add.appears(within: 5))
         let progress = app.descendants(matching: .any)["hydrationProgress"]
-        XCTAssertTrue(progress.label.hasPrefix("0 ml"), progress.label)
+        XCTAssertTrue((progress.value as? String ?? "").hasPrefix("0"), "\(progress.value ?? "")")
         add.tap()
-        XCTAssertTrue(app.buttons["hydrationUndo"].waitForExistence(timeout: 3))
-        let after = app.descendants(matching: .any)["hydrationProgress"]
-        XCTAssertTrue(after.label.hasPrefix("250 ml"), after.label)
+        XCTAssertTrue(app.buttons["hydrationUndo"].appears(within: 3))
+        let drunk = { (app.any("hydrationProgress").value as? String ?? "").replacingOccurrences(of: "\u{00A0}", with: " ") }
+        XCTAssertTrue(drunk().hasPrefix("250 ml"), drunk())
         Self.saveScreenshot(app, name: "hydration-journal")
         app.buttons["hydrationUndo"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["hydrationProgress"].label.hasPrefix("0 ml"))
+        XCTAssertTrue(drunk().hasPrefix("0"), drunk())
     }
 }

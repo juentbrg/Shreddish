@@ -245,6 +245,8 @@ struct SubPage<Content: View>: View {
                         .font(Theme.display(34, .heavy, relativeTo: .largeTitle))
                         .tracking(-0.85)
                         .foregroundStyle(Theme.ink)
+                        // « Abonnement », « Historique » : entiers à côté du dessin.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .accessibilityAddTraits(.isHeader)
                     if let subtitle {
                         Text(verbatim: subtitle).font(Theme.text(.subheadline)).foregroundStyle(palette.ink)
@@ -344,6 +346,17 @@ struct MarketSheet<Content: View, Footer: View>: View {
     @State private var footerHeight: CGFloat = 0
 
     var body: some View {
+        // Dans une feuille, « OK » au-dessus du clavier (seule sortie d'un pavé numérique) n'existe qu'avec une pile de navigation.
+        NavigationStack {
+            page.keyboardDoneButton().toolbar(.hidden, for: .navigationBar)
+        }
+        .presentationDetents(isTall ? [.large] : [.height(contentHeight + chromeHeight + footerHeight)])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(36)
+        .presentationBackground(Theme.paper)
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) { content }
                 .marketColumn()
@@ -352,7 +365,6 @@ struct MarketSheet<Content: View, Footer: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
             header.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
         }
@@ -364,10 +376,6 @@ struct MarketSheet<Content: View, Footer: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .background(Theme.paper.ignoresSafeArea())
-        .presentationDetents(isTall ? [.large] : [.height(contentHeight + chromeHeight + footerHeight)])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(36)
-        .presentationBackground(Theme.paper)
     }
 
     private var header: some View {
@@ -377,6 +385,8 @@ struct MarketSheet<Content: View, Footer: View>: View {
                     .font(Theme.display(26, .heavy, relativeTo: .title2))
                     .tracking(-0.6)
                     .foregroundStyle(Theme.ink)
+                    // Déjà grand : « particulière », « Mensurations » restent entiers.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)

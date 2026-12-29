@@ -148,6 +148,15 @@ struct ServedMealCard: View {
         }
     }
 
+    @ViewBuilder private var others: some View {
+        Button("Moitié") { set(.eaten, 0.5) }
+            .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
+            .accessibilityIdentifier("servedHalf")
+        Button("Sauté") { set(.skipped) }
+            .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
+            .accessibilityIdentifier("servedSkipped")
+    }
+
     @ViewBuilder private var actions: some View {
         switch meal.status {
         case .planned:
@@ -157,13 +166,9 @@ struct ServedMealCard: View {
                 Button { set(.eaten) } label: { IconText("Mangé", icon: "check") }
                     .buttonStyle(.market)
                     .accessibilityIdentifier("servedEaten")
-                HStack(spacing: 8) {
-                    Button("Moitié") { set(.eaten, 0.5) }
-                        .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
-                        .accessibilityIdentifier("servedHalf")
-                    Button("Sauté") { set(.skipped) }
-                        .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
-                        .accessibilityIdentifier("servedSkipped")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { others }
+                    VStack(spacing: 8) { others }
                 }
                 .lineLimit(1)
                 .layoutPriority(1)

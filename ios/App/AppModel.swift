@@ -134,6 +134,8 @@ final class AppModel {
     var undoableReplacement: ReplacedMeal?
     /// Dernier ajustement de calibration appliqué (spec 002).
     var calibrationMessage: String?
+    /// Bandeau du budget effacé (réglage de l'appareil, non observé) : change pour rafraîchir la pastille et la feuille.
+    var dismissedNotices = 0
     /// Jour affiché, observé : les écrans se recalent à minuit et au retour dans l'app un autre jour.
     private(set) var dayKey: Int
 

@@ -127,20 +127,25 @@ struct OnboardingView: View {
     private func finish() {
         guard let draft, let input = draft.input(clock: model.clock) else { return }
         model.isRevealingTarget = true
+        draft.store(input, preferences: preferences, clock: model.clock, in: context)
+        go(.target)
+    }
+}
+
+extension ProfileDraft {
+    /// Profil, préférences (une seule fois) et première pesée enregistrés.
+    @MainActor
+    func store(_ input: ProfileInput, preferences: Preferences, clock: any AppClock, in context: ModelContext) {
         let profile = Profile(
-            sex: input.sex, birthDate: draft.birthDate, heightCm: input.heightCm, weightKg: input.weightKg,
-            activity: input.activity, goal: input.goal
+            sex: input.sex, birthDate: birthDate, heightCm: input.heightCm, weightKg: input.weightKg, activity: input.activity, goal: input.goal
         )
         profile.dailyActivity = input.dailyActivity
         profile.training = input.training
-        profile.disclaimerAcceptedAt = model.clock.now
+        profile.disclaimerAcceptedAt = clock.now
         context.insert(profile)
-        if (try? context.fetchCount(FetchDescriptor<Preferences>())) ?? 0 == 0 {
-            context.insert(preferences)
-        }
-        context.insert(WeightEntry(day: model.today, weightKg: input.weightKg, recordedAt: model.clock.now))
+        if (try? context.fetchCount(FetchDescriptor<Preferences>())) ?? 0 == 0 { context.insert(preferences) }
+        context.insert(WeightEntry(day: clock.today, weightKg: input.weightKg, recordedAt: clock.now))
         try? context.save()
-        go(.target)
     }
 }
 
@@ -318,6 +323,8 @@ private struct TargetReveal: View {
                 .padding(.top, 34)
                 .padding(.bottom, 22)
                 .marketField(Theme.leaf)
+                // Ombre de l'assiette par-dessus le bord dentelé.
+                .zIndex(1)
                 FieldEdge(palette: Theme.leaf)
                 if let targets {
                     VStack(spacing: 18) {
@@ -363,8 +370,9 @@ private struct TargetReveal: View {
             }
             VStack(spacing: 0) {
                 Text(verbatim: Format.number(Double(targets.targetKcal) * progress, digits: 0))
-                    .font(Theme.display(54, .heavy, relativeTo: .largeTitle)).tracking(-2).foregroundStyle(Theme.ink)
                     .modifier(CountUp(value: Double(targets.targetKcal) * progress))
+                    // Police posée après : elle vaut aussi pour le nombre qui défile.
+                    .font(Theme.display(54, .heavy, relativeTo: .largeTitle)).tracking(-2).foregroundStyle(Theme.ink)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 Text("kcal par jour").font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
             }

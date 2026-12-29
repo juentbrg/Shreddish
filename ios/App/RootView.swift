@@ -17,7 +17,10 @@ struct RootView: View {
         if profile == nil || model.isRevealingTarget {
             OnboardingView()
                 #if DEBUG
-                .onAppear { DemoData.seed(model: model, in: context) }
+                .onAppear {
+                    if model.isUITest { UITestAITransport.seedProfile(model: model, in: context) }
+                    DemoData.seed(model: model, in: context)
+                }
                 #endif
         } else {
             tabs

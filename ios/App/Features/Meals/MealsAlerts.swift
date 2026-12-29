@@ -63,6 +63,7 @@ struct MealsAlert: Identifiable {
             cost: summary.checkoutEur, preferences: preferences, days: plan.days.count,
             portions: Household.portions(members), stock: summary.keptEur
         )
+        _ = model.dismissedNotices
         guard BudgetNotice.isShown(status.standing, planId: plan.id) else { return nil }
         let cost = Format.cost(summary.checkoutEur)
         let budget = Format.money(status.budget), ceiling = Format.money(status.ceiling)
@@ -85,18 +86,24 @@ struct MealsAlert: Identifiable {
 /// Pastille d'alerte sous les jours : premier message, nombre des autres, « Voir ».
 struct AlertPill: View {
     let alerts: [MealsAlert]
+    @Environment(\.dynamicTypeSize) private var typeSize
     let open: () -> Void
 
     var body: some View {
         if let first = alerts.first {
             Button(action: open) {
-                HStack(spacing: 8) {
-                    Ico(isInfo(first) ? "info" : "alert", size: 20)
-                    Text(first.text)
-                        .font(Theme.text(.subheadline, .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                // Très grande police : « Voir » sous le message, qui garde toute la largeur.
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    HStack(spacing: 8) {
+                        Ico(isInfo(first) ? "info" : "alert", size: 20)
+                        Text(first.text)
+                            .font(Theme.text(.subheadline, .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     Text(alerts.count > 1 ? String(localized: "Voir les \(alerts.count)") : String(localized: "Voir"))
                         .font(Theme.text(.footnote, .bold))
                         .padding(.horizontal, 13)
@@ -158,11 +165,8 @@ struct AlertsSheet: View {
     @Query private var allPreferences: [Preferences]
     @Query private var members: [HouseholdMember]
     let plan: WeeklyPlan?
-    /// Bandeau du budget effacé : liste recalculée (réglage de l'appareil, non observé).
-    @State private var revision = 0
 
     var body: some View {
-        let _ = revision
         let alerts = MealsAlert.all(plan: plan, preferences: allPreferences.first, members: members, model: model, context: context)
         MarketSheet("À regarder") {
             if alerts.isEmpty { NoteText("Rien à signaler.") }
@@ -209,7 +213,7 @@ struct AlertsSheet: View {
 
     private func hide(_ standing: BudgetStanding, _ planID: UUID) {
         BudgetNotice.dismiss(standing, planId: planID)
-        withAnimation(Motion.snappy) { revision += 1 }
+        withAnimation(Motion.snappy) { model.dismissedNotices += 1 }
     }
 
     private func reduceCost() {

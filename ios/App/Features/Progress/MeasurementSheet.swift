@@ -74,7 +74,6 @@ struct MeasurementSheet: View {
                 .disabled(values.isEmpty)
                 .accessibilityIdentifier("saveMeasurement")
         }
-        .keyboardDoneButton()
         .sensoryFeedback(.selection, trigger: values[current])
         .onChange(of: input) {
             guard isTyping else { return }

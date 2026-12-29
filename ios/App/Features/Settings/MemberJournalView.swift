@@ -183,6 +183,5 @@ private struct MemberExtraSheet: View {
             .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || Format.parse(kcal) == nil)
             .accessibilityIdentifier("saveMemberExtra")
         }
-        .keyboardDoneButton()
     }
 }

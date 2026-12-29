@@ -83,7 +83,6 @@ struct ReportMealSheet: View {
                 .accessibilityIdentifier("sendReport")
         }
         .sensoryFeedback(.selection, trigger: reason)
-        .keyboardDoneButton()
         .sheet(isPresented: $sent, onDismiss: { dismiss() }) {
             ConfirmSheet(
                 glyph: .icon("flag"), palette: Theme.leaf, title: Text("Merci, signalement envoyé."),

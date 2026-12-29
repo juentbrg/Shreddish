@@ -14,7 +14,7 @@ struct ShareListSheet: View {
             "Partager la liste",
             subtitle: count == 1 ? String(localized: "1 article à acheter") : String(localized: "\(count) articles à acheter")
         ) {
-            HStack(spacing: 12) {
+            TilePair {
                 ShareLink(item: ShoppingExport.text(plan)) { tile("En texte, par rayon", icon: "share", palette: Theme.leaf) }
                     .accessibilityIdentifier("shareAsText")
                 Button(action: send) { tile("Vers Rappels", icon: "list", palette: Theme.fat) }
@@ -22,7 +22,6 @@ struct ShareListSheet: View {
                     .accessibilityIdentifier("sendToReminders")
             }
             .buttonStyle(SpringPressStyle())
-            .fixedSize(horizontal: false, vertical: true)
             if let result {
                 NoticeCard(palette: result.isError ? Theme.action : Theme.leaf, icon: result.isError ? "alert" : "check", message: result.text)
                     .accessibilityIdentifier("remindersResult")

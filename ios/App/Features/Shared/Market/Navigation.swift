@@ -101,7 +101,9 @@ private struct TabButton: View {
                 Text(tab.title)
                     .font(Theme.text(.caption2, .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
+                    // « Mahlzeiten » en grande police : dans l'arrondi de la pastille.
+                    .padding(.horizontal, isVertical ? 4 : 6)
             }
             .foregroundStyle(isOn ? Theme.onAccent : Theme.muted)
             .frame(maxWidth: .infinity, minHeight: isVertical ? 80 : 54)

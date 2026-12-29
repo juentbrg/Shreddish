@@ -152,7 +152,7 @@ struct VarietyCard: View {
                     Circle().fill(Color(hex: colors[days[index]])).padding(6).background(Theme.well, in: Circle()).frame(maxWidth: 42)
                         .aspectRatio(1, contentMode: .fit)
                     Text(verbatim: String(Format.weekdayShort(model.today.adding(days: index)).prefix(2)).capitalizedFirst)
-                        .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+                        .font(Theme.text(.footnote)).foregroundStyle(Theme.muted).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
                 .frame(maxWidth: .infinity)
             }

@@ -139,26 +139,3 @@ struct MacroTileLayout: Layout {
         return widest * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
     }
 }
-
-/// Répartition des calories entre protéines, glucides et lipides (4 / 4 / 9 kcal par gramme).
-struct MacroSplitBar: View {
-    let proteinG: Double
-    let carbsG: Double
-    let fatG: Double
-
-    var body: some View {
-        let parts = [(proteinG * 4, Theme.protein.bar), (carbsG * 4, Theme.carbs.bar), (fatG * 9, Theme.fat.bar)]
-        let total = max(parts.reduce(0) { $0 + $1.0 }, 1)
-        GeometryReader { proxy in
-            HStack(spacing: 3) {
-                ForEach(parts.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(parts[index].1)
-                        .frame(width: max(0, (proxy.size.width - 6) * parts[index].0 / total))
-                }
-            }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
-    }
-}

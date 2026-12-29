@@ -205,15 +205,12 @@ struct RangeCalendar: View {
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 10)
-                    .onChanged { drag in
-                        let from = anchor ?? day(at: drag.startLocation, rows: rows)
-                        anchor = from
-                        select(from: from, to: day(at: drag.location, rows: rows))
-                    }
-                    .onEnded { _ in anchor = nil }
-            )
+            // Un geste vertical fait défiler la feuille.
+            .gesture(HorizontalPan { drag in
+                let from = anchor ?? day(at: drag.start, rows: rows)
+                anchor = from
+                select(from: from, to: day(at: drag.location, rows: rows))
+            } ended: { _ in anchor = nil })
         }
         .marketCard(padding: 14)
         .sensoryFeedback(.selection, trigger: [start.key, end.key])

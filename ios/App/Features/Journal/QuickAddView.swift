@@ -46,7 +46,6 @@ struct QuickAddView: View {
             }
             if query.count < 2 { starters } else { results }
         } footer: {}
-        .keyboardDoneButton()
         .onAppear { suggestions = QuickLog.suggestions(in: context) }
         .sheet(item: $shown) { sheet($0) }
     }
@@ -402,7 +401,6 @@ struct PortionView: View {
             .accessibilityIdentifier("addPortion")
         }
         .sensoryFeedback(.selection, trigger: grams)
-        .keyboardDoneButton()
     }
 }
 

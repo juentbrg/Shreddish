@@ -39,12 +39,12 @@ struct AddExtraView: View {
             FieldBox(label: "Quantité, facultatif") {
                 TextField("2 carrés", text: $quantity).accessibilityLabel("Quantité, facultatif")
             }
-            Grid(horizontalSpacing: 12, verticalSpacing: 14) {
-                GridRow {
+            VStack(spacing: 14) {
+                TilePair {
                     number("Calories", unit: "kcal", text: $kcal, id: "extraKcal")
                     number("Protéines", unit: "g", text: $protein, id: "extraProtein")
                 }
-                GridRow {
+                TilePair {
                     number("Glucides", unit: "g", text: $carbs, id: "extraCarbs")
                     number("Lipides", unit: "g", text: $fat, id: "extraFat")
                 }
@@ -66,7 +66,6 @@ struct AddExtraView: View {
                 .accessibilityIdentifier("saveExtra")
         }
         .motion(value: kcal.isEmpty && macros.kcal > 0)
-        .keyboardDoneButton()
     }
 
     private func number(_ title: LocalizedStringKey, unit: String, text: Binding<String>, id: String) -> some View {

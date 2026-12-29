@@ -121,6 +121,8 @@ struct ThemeTile<Drawing: View>: View {
                 Text(title).font(Theme.display(22, .bold, relativeTo: .title3)).minimumScaleFactor(0.6)
             }
             .tracking(-0.4).foregroundStyle(Theme.ink)
+            // « Préférences » tient encore sur une ligne à cette taille.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             Text(verbatim: detail).font(Theme.text(.subheadline)).foregroundStyle(palette.ink).padding(.trailing, inset)
             Spacer(minLength: 0)
         }

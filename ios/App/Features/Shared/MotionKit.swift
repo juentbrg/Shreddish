@@ -3,25 +3,6 @@ import SwiftUI
 // Motion design : arrivée douce des cartes, chiffres qui défilent, jauges qui se remplissent sur place,
 // appui qui s'enfonce. Tout est coupé par « Réduire les animations » (spec 017, FR-1713).
 
-/// Carte qui apparaît en fondu en montant à peine, décalée selon son rang (sans mise à l'échelle :
-/// rien ne bouge à l'intérieur).
-private struct CascadeIn: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let index: Int
-    @State private var shown = false
-
-    func body(content: Content) -> some View {
-        let hidden = !reduceMotion && !shown
-        content
-            .opacity(hidden ? 0 : 1)
-            .offset(y: hidden ? 10 : 0)
-            .onAppear {
-                guard !reduceMotion, !shown else { return }
-                withAnimation(.easeOut(duration: 0.35).delay(Double(min(index, 8)) * 0.04)) { shown = true }
-            }
-    }
-}
-
 /// Chiffre qui défile quand sa valeur change (kcal, macros, ticket).
 private struct RollingNumber: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,9 +20,6 @@ private struct RollingNumber: ViewModifier {
 }
 
 extension View {
-    /// Arrivée en fondu ; `index` : rang dans la liste.
-    func cascadeIn(_ index: Int) -> some View { modifier(CascadeIn(index: index)) }
-
     /// Chiffre animé quand il change.
     func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
 }

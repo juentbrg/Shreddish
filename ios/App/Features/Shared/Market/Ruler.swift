@@ -42,17 +42,15 @@ struct MarketRuler: View {
         .background(palette.soft)
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 4)
-                .onChanged { drag in
-                    let origin = start ?? value
-                    if start == nil { start = value; onDrag() }
-                    set(origin - drag.translation.width / Self.pitch * tick)
-                }
-                .onEnded { drag in
-                    let origin = start ?? value
-                    start = nil
-                    withAnimation(Motion.snappy) { set(origin - drag.predictedEndTranslation.width / Self.pitch * tick) }
-                }
+            HorizontalPan { drag in
+                let origin = start ?? value
+                if start == nil { start = value; onDrag() }
+                set(origin - drag.translation / Self.pitch * tick)
+            } ended: { drag in
+                let origin = start ?? value
+                start = nil
+                withAnimation(Motion.snappy) { set(origin - drag.predictedTranslation / Self.pitch * tick) }
+            }
         )
         .sensoryFeedback(.selection, trigger: Int((value / tick).rounded()))
         .accessibilityElement()
@@ -71,5 +69,60 @@ struct MarketRuler: View {
         let snapped = (min(max(new, range.lowerBound), range.upperBound) / tick).rounded() * tick
         // 78,30000000000001 : arrondi au millième.
         value = (snapped * 1000).rounded() / 1000
+    }
+}
+
+/// Glissement horizontal seulement : un geste vertical commencé sur la vue fait défiler la page, sans rien changer.
+struct HorizontalPan: UIGestureRecognizerRepresentable {
+    struct Drag {
+        let start: CGPoint
+        let location: CGPoint
+        let velocity: CGFloat
+
+        var translation: CGFloat { location.x - start.x }
+        /// Avec l'élan au lâcher.
+        var predictedTranslation: CGFloat { translation + velocity * 0.2 }
+    }
+
+    let changed: (Drag) -> Void
+    let ended: (Drag) -> Void
+
+    init(changed: @escaping (Drag) -> Void, ended: @escaping (Drag) -> Void) {
+        self.changed = changed
+        self.ended = ended
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> HorizontalLock { HorizontalLock() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.maximumNumberOfTouches = 1
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        let point = context.converter.localLocation
+        if recognizer.state == .began { context.coordinator.last = point }
+        guard let start = context.coordinator.last else { return }
+        let drag = Drag(start: start, location: point, velocity: recognizer.velocity(in: recognizer.view).x)
+        switch recognizer.state {
+        case .began, .changed: changed(drag)
+        case .ended, .cancelled, .failed:
+            ended(drag)
+            context.coordinator.last = nil
+        default: break
+        }
+    }
+}
+
+/// Refuse un glissement plutôt vertical : la page défile.
+final class HorizontalLock: NSObject, UIGestureRecognizerDelegate {
+    var last: CGPoint?
+
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: pan.view)
+        return abs(velocity.x) > abs(velocity.y)
     }
 }
