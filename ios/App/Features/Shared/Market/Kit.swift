@@ -773,18 +773,23 @@ struct MacroGauge: View {
     let value: Double
     let target: Double?
     let palette: MacroPalette
+    /// Quantité sous le nom.
+    var isStacked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                    name
-                    Spacer(minLength: 2)
-                    amount
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    name
-                    amount
+            Group {
+                if isStacked {
+                    VStack(alignment: .leading, spacing: 0) {
+                        name
+                        amount
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        name.fixedSize()
+                        Spacer(minLength: 5)
+                        amount.fixedSize()
+                    }
                 }
             }
             .lineLimit(1)

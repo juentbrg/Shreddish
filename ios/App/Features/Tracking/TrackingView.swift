@@ -103,7 +103,7 @@ struct TrackingView: View {
             let isLarge = typeSize.isAccessibilitySize
             let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
-                change(current).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 0) { change(current); Spacer(minLength: 0) }
                 Button { isWeighing = true } label: { IconText("Me peser", icon: "plus", size: 19) }
                     .buttonStyle(.market(.primary, small: true, hugging: !isLarge))
                     .accessibilityIdentifier("weighIn")

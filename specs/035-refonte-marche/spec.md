@@ -36,5 +36,5 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 | Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | x | |
 | Arrivée, accord IA, offre, erreur de base | x | |
 | Cartes à partager | x | |
-| iPad, montre | ~ | |
+| iPad, montre | x | |
 | Nuit, grand texte, 5 langues, « Réduire les animations » | x | |

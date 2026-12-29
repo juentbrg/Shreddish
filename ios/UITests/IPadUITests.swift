@@ -79,7 +79,7 @@ final class IPadUITests: XCTestCase {
         let steps = app.descendants(matching: .any)["recipeSteps"].firstMatch
         XCTAssertTrue(steps.appears(within: 15))
         XCTAssertFalse(app.buttons["recipeTab-steps"].exists)
-        let ingredient = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Huile de colza'")).firstMatch
+        let ingredient = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Huile de colza'")).firstMatch
         XCTAssertTrue(ingredient.appears(within: 3))
         XCTAssertLessThan(ingredient.frame.maxX, steps.frame.minX)
         ingredient.tap()

@@ -148,31 +148,31 @@ struct ServedMealCard: View {
         }
     }
 
-    @ViewBuilder private var others: some View {
+    private var eaten: some View {
+        Button { set(.eaten) } label: { IconText("Mangé", icon: "check") }
+            .buttonStyle(.market)
+            .accessibilityIdentifier("servedEaten")
+    }
+
+    @ViewBuilder private func others(hugging: Bool) -> some View {
         Button("Moitié") { set(.eaten, 0.5) }
-            .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
+            .buttonStyle(.market(.calm, hugging: hugging))
             .accessibilityIdentifier("servedHalf")
         Button("Sauté") { set(.skipped) }
-            .buttonStyle(.market(.calm, hugging: typeSize < .xLarge))
+            .buttonStyle(.market(.calm, hugging: hugging))
             .accessibilityIdentifier("servedSkipped")
     }
 
     @ViewBuilder private var actions: some View {
         switch meal.status {
         case .planned:
-            // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen »).
-            let layout = typeSize >= .xLarge ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Button { set(.eaten) } label: { IconText("Mangé", icon: "check") }
-                    .buttonStyle(.market)
-                    .accessibilityIdentifier("servedEaten")
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { others }
-                    VStack(spacing: 8) { others }
-                }
-                .lineLimit(1)
-                .layoutPriority(1)
+            // Une ligne si les trois tiennent, sinon « Mangé » au-dessus ; jamais tronqués (« Ausgelassen »).
+            ViewThatFits(in: .horizontal) {
+                if typeSize < .xLarge { HStack(spacing: 6) { eaten; others(hugging: true) } }
+                VStack(spacing: 8) { eaten; HStack(spacing: 8) { others(hugging: false) } }
+                VStack(spacing: 8) { eaten; others(hugging: false) }
             }
+            .lineLimit(1)
         case .eaten:
             HStack(spacing: 8) {
                 Button { choosePart(meal) } label: {
@@ -241,14 +241,22 @@ struct DayMacros: View {
         let isAhead = day.day > model.today
         let totals = isAhead ? day.plannedTotals : day.actualTotals
         VStack(alignment: .leading, spacing: 14) {
-            EvenRow(spacing: 16) {
-                MacroGauge(title: "Protéines", value: totals.proteinG, target: targets.map { Double($0.proteinG) }, palette: Theme.protein)
-                MacroGauge(title: "Glucides", value: totals.carbsG, target: targets.map { Double($0.carbsG) }, palette: Theme.carbs)
-                MacroGauge(title: "Lipides", value: totals.fatG, target: targets.map { Double($0.fatG) }, palette: Theme.fat)
+            // Les trois sur une ligne, ou les trois sur deux.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { gauges(totals, isStacked: false) }
+                EvenRow(spacing: 16) { gauges(totals, isStacked: true) }
             }
             flags(isAhead: isAhead)
         }
         .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private func gauges(_ totals: MacroTotals, isStacked: Bool) -> some View {
+        MacroGauge(
+            title: "Protéines", value: totals.proteinG, target: targets.map { Double($0.proteinG) }, palette: Theme.protein, isStacked: isStacked
+        )
+        MacroGauge(title: "Glucides", value: totals.carbsG, target: targets.map { Double($0.carbsG) }, palette: Theme.carbs, isStacked: isStacked)
+        MacroGauge(title: "Lipides", value: totals.fatG, target: targets.map { Double($0.fatG) }, palette: Theme.fat, isStacked: isStacked)
     }
 
     /// Écart du jour prévu à la cible (FR-011, FR-018b) et glucides nettement au-dessus (spec 004).
