@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -46,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.ui.Format
@@ -120,8 +122,8 @@ fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?,
         val state = if (validatedOn != null) 2 else if (total > 0 && checked == total) 1 else 0
         AnimatedContent(state, Modifier.weight(1f), { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "basket") { shown ->
             when (shown) {
-                2 -> CapFont(1.3f) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(1.dp)) {
+                2 -> CapFont(1.3f) { ValidatedRow {
+                    Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(1.dp)) {
                         Text(stringResource(R.string.courses_validees), style = Type.body(FontWeight.Bold), color = p.paper)
                         validatedOn?.let { NoteText(it, color = p.paper.copy(alpha = 0.8f)) }
                     }
@@ -142,5 +144,21 @@ fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?,
                 }
             }
         }
+    }
+}
+
+/** Texte puis bouton à droite ; dessous si un mot du texte n'a plus la place (« abgeschlossen » en grande police). */
+@Composable
+private fun ValidatedRow(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { (text, button), constraints ->
+    val width = constraints.maxWidth
+    val gap = 8.dp.roundToPx()
+    val side = button.measure(Constraints(maxWidth = width))
+    val inline = text.minIntrinsicWidth(Constraints.Infinity) + gap + side.width <= width
+    val words = text.measure(Constraints(maxWidth = if (inline) width - gap - side.width else width))
+    if (inline) {
+        val height = maxOf(words.height, side.height)
+        layout(width, height) { words.placeRelative(0, (height - words.height) / 2); side.placeRelative(width - side.width, (height - side.height) / 2) }
+    } else {
+        layout(width, words.height + gap + side.height) { words.placeRelative(0, 0); side.placeRelative(0, words.height + gap) }
     }
 }

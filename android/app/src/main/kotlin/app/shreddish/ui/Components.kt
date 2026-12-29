@@ -91,7 +91,12 @@ fun FitText(
         style = style.copy(fontSize = style.fontSize * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
         maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         onTextLayout = { layout ->
-            if ((layout.didOverflowWidth || layout.isLineEllipsized(0)) && scale > minScale) scale = maxOf(minScale, scale - 0.05f) else ready = true
+            // Taille visée d'après la largeur du texte entier : une ou deux passes, le texte ne reste pas invisible en se cherchant.
+            val room = layout.layoutInput.constraints.maxWidth
+            val natural = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+            if ((layout.didOverflowWidth || layout.isLineEllipsized(0)) && scale > minScale)
+                scale = maxOf(minScale, minOf(scale - 0.02f, if (room > 0 && natural > room) scale * room / natural else scale))
+            else ready = true
         },
     )
 }
