@@ -23,14 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
-import androidx.compose.material.icons.outlined.ArrowCircleUp
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import app.shreddish.ui.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,9 +57,7 @@ import app.shreddish.core.MealType
 import app.shreddish.ui.Feedback
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
-import app.shreddish.ui.PillButton
 import app.shreddish.ui.RollingText
-import app.shreddish.ui.SectionHeader
 import app.shreddish.ui.feedbackOn
 import app.shreddish.ui.market.*
 import app.shreddish.ui.reduceMotion

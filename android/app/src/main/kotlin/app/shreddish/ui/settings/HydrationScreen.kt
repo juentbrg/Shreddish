@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,10 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WaterDrop
 import app.shreddish.ui.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,18 +59,9 @@ import app.shreddish.core.HydrationReminderMode
 import app.shreddish.core.HydrationSettings
 import app.shreddish.health.HealthConnectWater
 import app.shreddish.ui.FitText
-import app.shreddish.ui.FormRow
-import app.shreddish.ui.FormSection
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
-import app.shreddish.ui.PageHero
-import app.shreddish.ui.PickerRow
-import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.RollingText
-import app.shreddish.ui.RowDivider
-import app.shreddish.ui.StepperRow
-import app.shreddish.ui.TimeRow
-import app.shreddish.ui.ToggleRow
 import app.shreddish.ui.journal.mlText
 import app.shreddish.ui.market.*
 import app.shreddish.ui.rememberHapticView

@@ -18,8 +18,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -145,13 +143,6 @@ fun Modifier.cascadeIn(index: Int): Modifier = composed {
         progress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
     }
     graphicsLayer { alpha = progress.value; translationY = (1 - progress.value) * 8.dp.toPx() }
-}
-
-/** Carte qui s'enfonce légèrement sous le doigt ; `interaction` à passer au `clickable` de la carte. */
-fun Modifier.pressScale(interaction: MutableInteractionSource): Modifier = composed {
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && !reduceMotion()) 0.97f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "press")
-    graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
 /** Jauge posée dès l'affichage, qui se remplit sur place depuis zéro, puis suit la valeur. */

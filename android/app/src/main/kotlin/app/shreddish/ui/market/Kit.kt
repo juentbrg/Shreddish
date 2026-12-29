@@ -41,8 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -739,11 +737,6 @@ fun NoticeCard(
     }
     actions?.invoke(this)
 }
-
-/** Couleur et style de texte par défaut d'un bloc (`foregroundStyle` + `font` iOS). */
-@Composable
-fun Inked(color: Color, style: TextStyle = LocalTextStyle.current, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides color, LocalTextStyle provides style, content = content)
 
 // MARK: Menus et grilles
 

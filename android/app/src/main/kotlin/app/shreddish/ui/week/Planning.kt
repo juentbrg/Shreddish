@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import app.shreddish.ui.Text
 import androidx.compose.material3.TextButton
@@ -185,7 +183,7 @@ private fun CustomPantryRow(row: PantryRow, update: (PantryRow) -> Unit, remove:
                 Text(unit(row.unit), style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
                 Ico("down", 16.dp, tint = Theme.palette.muted)
             }
-            DropdownMenu(open, { open = false }) { for (option in MeasureUnit.entries) DropdownMenuItem({ Text(unit(option)) }, { open = false; update(row.copy(unit = option)) }) }
+            MarketMenu(open, { open = false }) { for (option in MeasureUnit.entries) MenuItem(unit(option), selected = option == row.unit) { open = false; update(row.copy(unit = option)) } }
         }
         RoundButton(stringResource(R.string.retirer), "x", kind = RoundKind.CLEAR, tint = Theme.palette.muted, onClick = remove)
     }
@@ -356,7 +354,8 @@ private fun RangeCalendar(today: LocalDate, planned: Set<Int>, start: LocalDate,
                     }
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val slop = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+                        // Geste parti à la verticale : la feuille défile, la période ne bouge pas.
+                        val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
                         val from = dayAt(down.position)
                         fun select(to: LocalDate) {
                             val limit = today.plusDays(LAST_START)

@@ -1,21 +1,11 @@
 package app.shreddish.ui.week
 
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.MealType
 import app.shreddish.data.MealEntity
@@ -86,9 +76,6 @@ internal fun ReplaceMealSheet(meal: MealEntity?, actions: WeekActions, dismiss: 
     )
 }
 
-@Composable
-fun SectionTitle(title: String, trailing: String? = null) = app.shreddish.ui.market.SectionHead(title, note = trailing)
-
 private data class TileStyle(val icon: ImageVector, val soft: @Composable () -> Color, val ink: @Composable () -> Color)
 
 private fun tile(type: MealType) = when (type) {
@@ -98,10 +85,6 @@ private fun tile(type: MealType) = when (type) {
     MealType.SNACK -> TileStyle(app.shreddish.ui.ShreddishIcons.Carrot, { Theme.palette.proteinSoft }, { Theme.palette.proteinInk })
     MealType.DINNER -> TileStyle(app.shreddish.ui.ShreddishIcons.MoonStars, { Theme.palette.plumSoft }, { Theme.palette.plumInk })
 }
-
-/** Encre du moment du repas (libellé « Déjeuner · 12:30 »). */
-@Composable
-fun mealTypeInk(type: MealType) = tile(type).ink()
 
 @Composable
 fun mealTypeLabel(type: MealType) = stringResource(
@@ -113,19 +96,3 @@ fun mealTypeLabel(type: MealType) = stringResource(
     },
 )
 
-@Composable
-fun MealTile(type: MealType, size: Int = 44) {
-    val style = tile(type)
-    Box(Modifier.size(size.dp).background(style.soft(), RoundedCornerShape((size * 0.3).dp)), contentAlignment = Alignment.Center) {
-        Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size((size * 0.5).dp))
-    }
-}
-
-/** Bandeau teinté du moment du repas, symbole au centre (carte de recette, `tileColors` iOS). */
-@Composable
-fun MealTypeBand(type: MealType, modifier: Modifier = Modifier) {
-    val style = tile(type)
-    Box(modifier.fillMaxWidth().heightIn(min = 76.dp).background(style.soft()), contentAlignment = Alignment.Center) {
-        Icon(style.icon, null, tint = style.ink(), modifier = Modifier.size(30.dp))
-    }
-}

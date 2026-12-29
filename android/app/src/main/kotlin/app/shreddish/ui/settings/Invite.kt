@@ -13,9 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.MaterialTheme
 import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -46,10 +42,6 @@ import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.RedeemFailure
 import app.shreddish.ui.FitText
-import app.shreddish.ui.FormRow
-import app.shreddish.ui.FormSection
-import app.shreddish.ui.PillButton
-import app.shreddish.ui.PushedScreen
 import app.shreddish.ui.market.*
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Type

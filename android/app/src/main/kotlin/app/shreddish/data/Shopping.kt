@@ -25,7 +25,6 @@ import app.shreddish.core.StockItem
 import app.shreddish.core.ShoppingSummary
 import app.shreddish.core.TextNormalizer
 import kotlinx.coroutines.flow.Flow
-import java.util.UUID
 
 /** Article de la liste de courses (`ShoppingItem` iOS) ; `key` garde la coche entre deux reconstructions. */
 @Entity(

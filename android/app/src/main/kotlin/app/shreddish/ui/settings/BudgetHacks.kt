@@ -22,13 +22,7 @@ import app.shreddish.core.BudgetGuide
 import app.shreddish.core.BudgetHack
 import app.shreddish.core.MacroTotals
 import app.shreddish.core.PriceCatalog
-import app.shreddish.core.ShoppingHabits
 import app.shreddish.ui.Format
-import app.shreddish.ui.FormSection
-import app.shreddish.ui.PickerRow
-import app.shreddish.ui.PillButton
-import app.shreddish.ui.RowDivider
-import app.shreddish.ui.ToggleRow
 import app.shreddish.ui.shopping.prepText
 import app.shreddish.ui.market.*
 import app.shreddish.ui.theme.Theme

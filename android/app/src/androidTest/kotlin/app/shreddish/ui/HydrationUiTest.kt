@@ -19,7 +19,6 @@ import app.shreddish.data.key
 import app.shreddish.health.HealthConnectWater
 import app.shreddish.ui.journal.HydrationCard
 import app.shreddish.ui.journal.HydrationUi
-import app.shreddish.ui.journal.mlText
 import app.shreddish.ui.settings.HydrationScreen
 import app.shreddish.ui.theme.ShreddishTheme
 import org.junit.Assert.assertTrue
@@ -66,7 +65,7 @@ class HydrationUiTest {
         compose.onNodeWithTag("hydrationAutoGoal").assertDoesNotExist()
         compose.onNodeWithTag("hydrationToggle").performClick()
         compose.onNodeWithTag("hydrationAutoGoal").assertIsDisplayed()
-        compose.onNodeWithText(mlText(2350)).assertIsDisplayed()
+        compose.onNodeWithText(Format.liters(2350)).assertIsDisplayed()
         assertTrue(saved?.enabled == true && saved?.healthConnect == false)
     }
 }

@@ -100,8 +100,6 @@ private fun text(weight: Int) = Font(
     R.font.dm_sans, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/** Bricolage Grotesque pour les titres, DM Sans pour le texte (polices variables de l'app iOS). */
-val Display = FontFamily(display(400), display(600), display(700), display(800))
 val Text = FontFamily(text(400), text(500), text(600), text(700))
 
 private val typography = Typography(

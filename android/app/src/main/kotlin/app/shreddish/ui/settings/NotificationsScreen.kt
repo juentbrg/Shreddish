@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsActive
 import app.shreddish.ui.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,14 +38,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.shreddish.R
 import app.shreddish.notifications.NotificationSettings
-import app.shreddish.ui.FormSection
 import app.shreddish.ui.Haptics
-import app.shreddish.ui.PageHero
-import app.shreddish.ui.PickerRow
-import app.shreddish.ui.PushedScreen
-import app.shreddish.ui.RowDivider
-import app.shreddish.ui.TimeRow
-import app.shreddish.ui.ToggleRow
 import app.shreddish.ui.market.*
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme

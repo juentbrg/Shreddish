@@ -2,28 +2,22 @@ package app.shreddish.ui.settings
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,25 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.TrendingDown
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import app.shreddish.ui.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,14 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,22 +55,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.shreddish.R
 import app.shreddish.billing.ActiveSubscription
 import app.shreddish.billing.Plan
 import app.shreddish.billing.SubscriptionStore
-import app.shreddish.ui.ActionRow
-import app.shreddish.ui.ChevronRow
-import app.shreddish.ui.FormRow
-import app.shreddish.ui.FormSection
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.LocalSheetClose
-import app.shreddish.ui.PageHero
-import app.shreddish.ui.PillButton
-import app.shreddish.ui.PushedScreen
-import app.shreddish.ui.RowDivider
 import app.shreddish.ui.findActivity
 import app.shreddish.ui.market.*
 import app.shreddish.ui.reduceMotion
@@ -104,7 +69,6 @@ import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Type
 import kotlin.math.ceil
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -113,6 +77,7 @@ import kotlinx.coroutines.launch
  * promo Google Play) ; conditions de renouvellement et liens conditions et confidentialité en pied. Formules
  * indisponibles : message, aucune promesse d'essai ni bouton d'achat.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
     // Conditions et confidentialité poussées dans la feuille (`NavigationLink` iOS) : le paywall reste ouvert dessous.
@@ -172,9 +137,9 @@ fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp)) {
             NoteText(stringResource(if (store.isEligibleForTrial) R.string.android_paywall_trial_note else R.string.android_paywall_note))
-            Wrap(Modifier.testTag("paywallLegal"), 18.dp) {
-                TextAction(stringResource(R.string.conditions_d_utilisation)) { legal = false }
-                TextAction(stringResource(R.string.politique_de_confidentialite)) { legal = true }
+            FlowRow(Modifier.testTag("paywallLegal"), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TextAction(stringResource(R.string.conditions_d_utilisation), style = Type.note(FontWeight.SemiBold)) { legal = false }
+                TextAction(stringResource(R.string.politique_de_confidentialite), style = Type.note(FontWeight.SemiBold)) { legal = true }
             }
         }
     }
