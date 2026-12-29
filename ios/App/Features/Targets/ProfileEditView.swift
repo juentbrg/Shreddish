@@ -72,8 +72,7 @@ struct ProfileEditView: View {
         }
         .padding(.leading, 22)
         .padding(8)
-        .background(Theme.ink, in: Capsule())
-        .floatingShadow()
+        .background { Capsule().fill(Theme.ink).floatingShadow() }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 

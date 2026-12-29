@@ -113,8 +113,7 @@ extension View {
     func marketCard(padding: CGFloat = 18, radius: CGFloat = 26) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .marketShadow()
+            .background { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.card).marketShadow() }
     }
 
     /// Carte de couleur, sans ombre.
@@ -209,8 +208,7 @@ struct RowCard<Content: View>: View {
         }
         .padding(.horizontal, padding)
         .padding(.vertical, 4)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
     }
 }
 
@@ -890,8 +888,7 @@ struct FieldBox<Field: View>: View {
                 if let unit { Text(verbatim: unit).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize() }
             }
             .padding(.horizontal, 18)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous))
-            .marketShadow()
+            .background { RoundedRectangle(cornerRadius: 27, style: .continuous).fill(Theme.card).marketShadow() }
             .overlay(RoundedRectangle(cornerRadius: 27, style: .continuous).strokeBorder(Theme.fat.bar, lineWidth: focused ? 2.5 : 0))
             .contentShape(Rectangle())
             .onTapGesture { focused = true }

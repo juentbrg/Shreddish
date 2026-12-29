@@ -113,8 +113,7 @@ struct BasketBar: View {
         .padding(.trailing, 8)
         .padding(.vertical, 6)
         .frame(minHeight: 68)
-        .background(Theme.ink, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .floatingShadow()
+        .background { RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.ink).floatingShadow() }
         .frame(maxWidth: 560)
         .padding(.horizontal, 14)
         .padding(.top, 8)

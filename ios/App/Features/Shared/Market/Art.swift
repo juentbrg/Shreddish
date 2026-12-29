@@ -1,10 +1,40 @@
 import ShreddishCore
 import SwiftUI
+import UIKit
+
+/// Dessins vectoriels tracés une fois par taille, puis réutilisés tels quels par toutes les pages : retracés à chaque affichage et à
+/// chaque image d'une animation, ils faisaient l'essentiel du calcul.
+@MainActor
+enum Drawings {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 48 << 20
+        return cache
+    }()
+
+    /// Dessin centré dans un carré de `side` points.
+    static func image(_ name: String, side: CGFloat, scale: CGFloat) -> UIImage {
+        let pixels = max(1, (side * scale).rounded(.up)), key = "\(name)|\(pixels)|\(scale)" as NSString
+        if let known = cache.object(forKey: key) { return known }
+        guard let vector = UIImage(named: name), vector.size.width > 0, vector.size.height > 0 else { return UIImage() }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        let box = CGSize(width: pixels / scale, height: pixels / scale)
+        let fit = min(box.width / vector.size.width, box.height / vector.size.height)
+        let size = CGSize(width: vector.size.width * fit, height: vector.size.height * fit)
+        let image = UIGraphicsImageRenderer(size: box, format: format).image { _ in
+            vector.draw(in: CGRect(origin: CGPoint(x: (box.width - size.width) / 2, y: (box.height - size.height) / 2), size: size))
+        }.withRenderingMode(vector.renderingMode)
+        cache.setObject(image, forKey: key, cost: Int(pixels * pixels) * 4)
+        return image
+    }
+}
 
 /// Dessin d'un aliment ou d'un objet du marché (`shared/illustrations/food`, spec 035). Décoratif : jamais lu.
 struct FoodImage: View {
     let name: String
     var size: CGFloat = 44
+    @Environment(\.displayScale) private var displayScale
 
     init(_ name: String, size: CGFloat = 44) {
         self.name = name
@@ -12,9 +42,8 @@ struct FoodImage: View {
     }
 
     var body: some View {
-        Image("Food/\(name)")
+        Image(uiImage: Drawings.image("Food/\(name)", side: size, scale: displayScale))
             .resizable()
-            .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -25,6 +54,7 @@ struct Ico: View {
     let name: String
     var size: CGFloat = 22
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.displayScale) private var displayScale
 
     init(_ name: String, size: CGFloat = 22) {
         self.name = name
@@ -33,9 +63,8 @@ struct Ico: View {
 
     var body: some View {
         let side = size * min(max(scale, 1), 1.5)
-        Image("Ico/\(name)")
+        Image(uiImage: Drawings.image("Ico/\(name)", side: side, scale: displayScale))
             .resizable()
-            .scaledToFit()
             .frame(width: side, height: side)
             .accessibilityHidden(true)
     }

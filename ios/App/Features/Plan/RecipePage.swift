@@ -285,8 +285,7 @@ private struct MacroShare: View {
                     .frame(width: filled || reduceMotion ? max(44, box.size.width * Double(share) / 100) : 44)
             }
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).marketShadow() }
         .onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.15).delay(delay)) { filled = true } }
         .accessibilityElement(children: .combine)
     }

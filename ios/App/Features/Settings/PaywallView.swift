@@ -169,9 +169,8 @@ struct PaywallView: View {
             }
             .foregroundStyle(Theme.ink)
             .padding(18)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
             .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.accent, lineWidth: isSelected ? 3 : 0) }
-            .marketShadow()
             .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
         .buttonStyle(SpringPressStyle())

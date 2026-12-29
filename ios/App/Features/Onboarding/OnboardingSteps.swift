@@ -109,9 +109,8 @@ private struct RulerCard: View {
             }
             .frame(height: 68)
         }
-        .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .onChange(of: isTyping) { _, typing in
             guard let text else { return }

@@ -22,6 +22,10 @@ struct ShoppingListView: View {
     /// Réponses aux achats malins du planning (spec 027, FR-2718) : relues après chaque choix.
     @State private var hackRevision = 0
     @State private var flight = BasketFlight()
+    /// Produits en stock déduits de la liste, par planning ; absent : pas encore comptés.
+    @State private var stockCounts: [UUID: Int] = [:]
+    /// Première ouverture : premier rayon seul, les autres juste après, l'onglet répond sans attendre toute la liste.
+    @State private var isSettled = false
 
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
 
@@ -98,19 +102,18 @@ struct ShoppingListView: View {
                 }
             }
             TilePair {
-                // Stock montré : repas mangés retirés (FR-2728).
-                StockButton(
-                    plan: plan, count: PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context).count,
-                    isTile: true
-                )
+                StockButton(plan: plan, count: stockCounts[plan.id] ?? countStock(plan), isTile: true)
                 ReceiptButton(plan: plan, budget: budget(of: plan)) { sheet = .receipt(plan) }.id(plan.id)
             }
-            ForEach(aisles, id: \.self) { aisle in
-                AisleStall(aisle: aisle, items: grouped[aisle] ?? [], hacks: uses) { item, frame in
+            ForEach(isSettled ? aisles : Array(aisles.prefix(1)), id: \.self) { aisle in
+                AisleStall(
+                    aisle: aisle, items: grouped[aisle] ?? [], hacks: uses, isLocked: isValidated, portions: Household.portions(members)
+                ) { item, frame in
                     toggle(item, in: plan, from: frame)
                 } showActions: { item in
                     sheet = .item(item, plan)
                 }
+                .equatable()
                 .sideColumn(.trailing)
             }
             if !isValidated, items.contains(where: \.isChecked) {
@@ -123,11 +126,21 @@ struct ShoppingListView: View {
                     .sideColumn(.trailing)
             }
         }
-        // Repas cochés ou décochés ailleurs (journal, montre) : liste recalculée à l'affichage (spec 019).
-        .task(id: "\(plan.id)-\(logged)") {
+        // Repas cochés ou décochés ailleurs (journal, montre), stock corrigé : liste et compte refaits à chaque affichage (spec 019),
+        // une fois la page posée.
+        .settles($isSettled)
+        .task(id: "\(plan.id)-\(logged)-\(hackRevision)") {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
             PlanStore.rebuildStaleShoppingList(for: plan, in: context)
-            try? context.save()
+            if context.hasChanges { try? context.save() }
+            stockCounts[plan.id] = countStock(plan)
         }
+    }
+
+    /// Stock montré : repas mangés retirés (FR-2728).
+    private func countStock(_ plan: WeeklyPlan) -> Int {
+        PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context).count
     }
 
     private func costs(_ plan: WeeklyPlan, isValidated: Bool) -> some View {
@@ -323,8 +336,7 @@ struct ShoppingTile: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
         .contentShape(Rectangle())
     }
 }

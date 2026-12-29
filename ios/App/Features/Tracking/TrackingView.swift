@@ -17,6 +17,9 @@ struct TrackingView: View {
     /// Pesée montrée du doigt sur la courbe.
     @State private var pointed: Date?
 
+    /// Première ouverture : cadran d'abord, courbe et suite juste après, l'onglet répond sans attendre toute la page.
+    @State private var isSettled = false
+
     var body: some View {
         NavigationStack {
             Group {
@@ -74,13 +77,16 @@ struct TrackingView: View {
             // Grande fenêtre : poids et bilan à gauche, cible et corps à droite.
             SideColumns(spacing: 28) {
                 weight(recent, current: current)
-                if let week = reviewedWeek { WeekReview(plan: week) }
-                TargetSection(profile: profile, targets: targets).sideColumn(.trailing)
-                BodySection(
-                    report: .make(today: model.today, weights: weights, measurements: measurements, plans: plans), photos: photos
-                )
-                .sideColumn(.trailing)
+                if isSettled {
+                    if let week = reviewedWeek { WeekReview(plan: week) }
+                    TargetSection(profile: profile, targets: targets).sideColumn(.trailing)
+                    BodySection(
+                        report: .make(today: model.today, weights: weights, measurements: measurements, plans: plans), photos: photos
+                    )
+                    .sideColumn(.trailing)
+                }
             }
+            .settles($isSettled)
             .padding(.top, ScaleDial.overhang - 4)
         }
         .sensoryFeedback(.selection, trigger: shown?.dayKey) { _, new in new != nil }
@@ -111,7 +117,7 @@ struct TrackingView: View {
             RecalcProposal()
             if recent.count > 1 {
                 VStack(spacing: 2) {
-                    WeightCurve(entries: recent, pointed: $pointed).frame(height: 134)
+                    Group { if isSettled { WeightCurve(entries: recent, pointed: $pointed) } else { Color.clear } }.frame(height: 134)
                     let first = Text(Format.shortDate(recent[0].day)), last = Text(Format.shortDate(recent[recent.count - 1].day))
                     Group {
                         if isLarge {
@@ -125,9 +131,8 @@ struct TrackingView: View {
                     .padding(.horizontal, 16)
                 }
                 .padding(.top, 14)
-                .background(Theme.card)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .marketShadow()
+                .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
             } else {
                 let empty = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 empty {

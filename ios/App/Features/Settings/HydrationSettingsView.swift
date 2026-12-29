@@ -97,9 +97,8 @@ struct HydrationSettingsView: View {
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity)
                         .frame(height: 124)
-                        .background(isOn ? Theme.fat.soft : Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .background { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(isOn ? Theme.fat.soft : Theme.card).marketShadow() }
                         .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.fat.ink, lineWidth: isOn ? 2.5 : 0) }
-                        .marketShadow()
                     }
                     .buttonStyle(SpringPressStyle())
                     .accessibilityLabel(Text(verbatim: Format.ml(ml)))

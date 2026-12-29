@@ -83,8 +83,7 @@ struct AllergyPicker: View {
                     .foregroundStyle(isOn ? Theme.tomatoSoft : Theme.ink)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 44)
-                    .background(isOn ? Theme.tomatoInk : Theme.card, in: Capsule())
-                    .marketShadow()
+                    .background { Capsule().fill(isOn ? Theme.tomatoInk : Theme.card).marketShadow() }
                 }
                 .buttonStyle(SpringPressStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])

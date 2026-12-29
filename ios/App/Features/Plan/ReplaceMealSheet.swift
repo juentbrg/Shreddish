@@ -129,9 +129,8 @@ private struct CravingTile: View {
             }
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 92)
-            .background(isOn ? Theme.action.soft : Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(isOn ? Theme.action.soft : Theme.card).marketShadow() }
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.action.ink, lineWidth: isOn ? 2.5 : 0))
-            .marketShadow()
             .opacity(isEnabled ? 1 : 0.5)
         }
         .buttonStyle(SpringPressStyle())

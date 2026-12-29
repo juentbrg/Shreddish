@@ -3,12 +3,21 @@ import SwiftData
 import SwiftUI
 
 /// Étal d'un rayon : bande de sa couleur aux festons ronds, articles à toucher.
-struct AisleStall: View {
+struct AisleStall: View, Equatable {
     let aisle: Aisle
     let items: [ShoppingItem]
     let hacks: [String: PlanHacks.Use]
+    /// Courses validées : liste figée.
+    let isLocked: Bool
+    /// Parts du foyer : riz des restes prévus en quantités du foyer.
+    let portions: Double
     let toggle: (ShoppingItem, CGRect) -> Void
     let showActions: (ShoppingItem) -> Void
+
+    /// Actions hors comparaison : elles ne dépendent que de ce qui est comparé. Coches et quantités : suivies par chaque ligne.
+    nonisolated static func == (a: AisleStall, b: AisleStall) -> Bool {
+        a.aisle == b.aisle && a.items.elementsEqual(b.items, by: ===) && a.hacks == b.hacks && a.isLocked == b.isLocked && a.portions == b.portions
+    }
 
     var body: some View {
         let sorted = items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -33,15 +42,14 @@ struct AisleStall: View {
             .padding(.bottom, 2)
             VStack(spacing: 0) {
                 ForEach(sorted) { item in
-                    ShoppingRow(item: item, hacks: hacks, toggle: { toggle(item, $0) }, showActions: { showActions(item) })
+                    ShoppingRow(item: item, hacks: hacks, portions: portions, toggle: { toggle(item, $0) }, showActions: { showActions(item) })
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
-        .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
     }
 }
 
@@ -55,11 +63,10 @@ struct ShoppingRow: View {
     let item: ShoppingItem
     /// Achats malins du planning (spec 027, FR-2718).
     var hacks: [String: PlanHacks.Use] = [:]
+    let portions: Double
     /// Cadre du dessin, d'où l'article s'envole.
     let toggle: (CGRect) -> Void
     let showActions: () -> Void
-    /// Foyer : riz des restes prévus en quantités du foyer.
-    @Query private var members: [HouseholdMember]
     @State private var isOpen = false
     @State private var art = FrameBox()
     /// Appui long : le relâchement ne coche pas l'article.
@@ -221,7 +228,7 @@ struct ShoppingRow: View {
     /// Jours du planning lus seulement pour le riz.
     private var riceLeftovers: [String] {
         guard RigidStarch.isRiceLine(key: item.key), let plan = item.plan else { return [] }
-        return RiceLeftoverText.shopping(lineKey: item.key, plan: plan, portions: Household.portions(members))
+        return RiceLeftoverText.shopping(lineKey: item.key, plan: plan, portions: portions)
     }
 }
 

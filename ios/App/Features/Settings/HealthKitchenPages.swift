@@ -116,9 +116,8 @@ struct ChoiceTile: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: art == nil ? 72 : 108)
-        .background(isOn ? palette.soft : Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(isOn ? palette.soft : Theme.card).marketShadow() }
         .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(palette.ink, lineWidth: isOn ? 2.5 : 0) }
-        .marketShadow()
     }
 }
 

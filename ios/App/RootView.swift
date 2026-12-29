@@ -84,13 +84,7 @@ struct RootView: View {
         @Bindable var model = model
         return HStack(spacing: 0) {
             if hasSideRail { MarketSideRail() }
-            // Un onglet garde son défilement et sa navigation ; barre dessinée par chaque page racine.
-            TabView(selection: $model.selectedTab) {
-                Tab(value: AppModel.Tab.meals) { MealsView().toolbar(.hidden, for: .tabBar) }
-                Tab(value: AppModel.Tab.shopping) { ShoppingListView().toolbar(.hidden, for: .tabBar) }
-                Tab(value: AppModel.Tab.recipes) { RecipesView().toolbar(.hidden, for: .tabBar) }
-                Tab(value: AppModel.Tab.tracking) { TrackingView().toolbar(.hidden, for: .tabBar) }
-            }
+            TabPages()
         }
         .background(Theme.paper.ignoresSafeArea())
         .environment(\.hasSideRail, hasSideRail)
@@ -117,6 +111,7 @@ struct RootView: View {
         .modifier(QuickActionSheets())
         #if DEBUG
         .modifier(DemoScreens())
+        .modifier(FrameProbe())
         #endif
         .overlay {
             Group {
@@ -179,6 +174,35 @@ extension RootView {
         } else {
             PlanStore.cleanUpStoredData(in: context, today: today)
             UserDefaults.standard.set(build, forKey: key)
+        }
+    }
+}
+
+/// Les quatre onglets : chacun garde son défilement et sa navigation, barre dessinée par chaque page racine.
+private struct TabPages: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        TabView(selection: $model.selectedTab) {
+            ForEach(AppModel.Tab.allCases, id: \.self) { tab in
+                Tab(value: tab) { TabPage(tab: tab).toolbar(.hidden, for: .tabBar) }
+            }
+        }
+    }
+}
+
+/// Page d'un onglet, sans autre entrée que l'onglet : changer d'onglet, ouvrir le menu « + » ou montrer un mot bref ne redessine
+/// aucune page.
+private struct TabPage: View {
+    let tab: AppModel.Tab
+
+    var body: some View {
+        switch tab {
+        case .meals: MealsView()
+        case .shopping: ShoppingListView()
+        case .recipes: RecipesView()
+        case .tracking: TrackingView()
         }
     }
 }

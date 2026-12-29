@@ -54,9 +54,8 @@ struct GoalPicker: View {
                         CheckCircle(isOn: isOn)
                     }
                     .padding(18)
-                    .background(isOn ? option.palette.soft : Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(isOn ? option.palette.soft : Theme.card).marketShadow() }
                     .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(option.palette.ink, lineWidth: isOn ? 2.5 : 0) }
-                    .marketShadow()
                 }
                 .buttonStyle(SpringPressStyle())
                 .accessibilityElement(children: .combine)

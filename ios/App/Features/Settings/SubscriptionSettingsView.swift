@@ -88,8 +88,7 @@ struct SubscriptionSettingsView: View {
         }
         .foregroundStyle(Theme.onAccent)
         .padding(20)
-        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .floatingShadow()
+        .background { RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.accent).floatingShadow() }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(active == nil ? "noSubscription" : "activeSubscription")
     }

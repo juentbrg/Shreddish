@@ -89,10 +89,11 @@ final class AppModel {
     let isUITest: Bool
 
     var selectedTab: Tab = .meals {
-        didSet { if oldValue != selectedTab { previousTab = oldValue } }
+        didSet { if oldValue != selectedTab { arrival = TabArrival(from: oldValue, count: arrival.count + 1) } }
     }
-    /// Onglet quitté : la pastille de la barre part de lui (spec 035).
-    private(set) var previousTab: Tab = .meals
+    /// Dernier changement d'onglet : la pastille de la barre part de l'onglet quitté (spec 035). Lu à l'arrivée sur une page, jamais
+    /// observé : une page cachée ne se redessine pas.
+    @ObservationIgnored private(set) var arrival = TabArrival(from: .meals, count: 0)
     /// Onglet déjà affiché touché de nouveau : retour en haut de la page.
     private(set) var tabReselected = 0
     /// Profil demandé depuis la barre latérale (iPad).

@@ -76,42 +76,106 @@ struct HydrationCard: View {
     }
 }
 
-/// Eau qui monte, surface ondulée ; niveau posé sans mouvement si les animations sont réduites.
+/// Eau qui monte, surface ondulée ; niveau posé sans mouvement si les animations sont réduites. Vague jouée par le moteur
+/// d'affichage : aucun calcul de l'app tant que le niveau ne change pas.
 struct WaterLevel: View {
     /// Part remplie, 0 à 1.
     let level: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || level <= 0)) { timeline in
-            let phase = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5
-            WaterShape(level: min(max(level, 0), 1), phase: phase)
-                .fill(Theme.wave.opacity(0.55))
-        }
-        .animation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3), value: level)
-        .accessibilityHidden(true)
+        Wave(level: min(max(level, 0), 1), isStill: reduceMotion).accessibilityHidden(true)
+    }
+
+    private struct Wave: UIViewRepresentable {
+        let level: Double
+        let isStill: Bool
+
+        func makeUIView(context: Context) -> UIView { WaveView() }
+
+        func updateUIView(_ view: UIView, context: Context) { (view as? WaveView)?.show(level, isStill: isStill) }
     }
 }
 
-private struct WaterShape: Shape {
-    var level: Double
-    var phase: Double
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
+private final class WaveView: UIView {
+    /// Longueur d'une ondulation, parcourue en 5 s.
+    private static let period: CGFloat = 100
+    /// Monte et descend avec le niveau ; la vague y défile.
+    private let water = CALayer()
+    private let wave = CAShapeLayer()
+    private var level = 0.0
+    private var isStill = false
+    private var drawn = CGSize.zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        water.addSublayer(wave)
+        layer.addSublayer(water)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: Self, _) in view.tint() }
+        tint()
     }
 
-    func path(in rect: CGRect) -> Path {
-        guard level > 0 else { return Path() }
-        let top = rect.maxY - rect.height * min(level, 0.96)
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        for x in stride(from: rect.minX, through: rect.maxX + 4, by: 4) {
-            path.addLine(to: CGPoint(x: x, y: top + 5 * sin((x / 100 + phase) * 2 * .pi)))
+    @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+    private func tint() { wave.fillColor = UIColor(Theme.wave).resolvedColor(with: traitCollection).withAlphaComponent(0.55).cgColor }
+
+    /// Haut de l'eau ; jamais tout à fait pleine.
+    private var top: CGFloat { bounds.height * (1 - min(level, 0.96)) }
+
+    func show(_ level: Double, isStill: Bool) {
+        let old = self.level
+        self.level = level
+        self.isStill = isStill
+        flow()
+        guard level != old, bounds.height > 0 else { return }
+        let start = water.presentation()?.position.y ?? water.position.y
+        place()
+        guard !isStill, window != nil else { return }
+        let rise = CASpringAnimation(perceptualDuration: 0.9, bounce: 0.3)
+        rise.keyPath = "position.y"
+        rise.fromValue = start
+        rise.toValue = top
+        rise.duration = rise.settlingDuration
+        water.add(rise, forKey: "niveau")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != drawn else { return }
+        drawn = bounds.size
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: bounds.height + 60))
+        for x in stride(from: 0, through: bounds.width + Self.period + 4, by: 4) {
+            path.addLine(to: CGPoint(x: x, y: 5 * sin(x / Self.period * 2 * .pi)))
         }
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: bounds.width + Self.period + 4, y: bounds.height + 60))
         path.closeSubpath()
-        return path
+        wave.path = path
+        place()
+        flow()
+    }
+
+    private func place() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        water.isHidden = level <= 0
+        water.position = CGPoint(x: 0, y: top)
+        CATransaction.commit()
+    }
+
+    private func flow() {
+        guard !isStill, level > 0 else { return wave.removeAnimation(forKey: "vague") }
+        guard wave.animation(forKey: "vague") == nil else { return }
+        let flow = CABasicAnimation(keyPath: "transform.translation.x")
+        flow.fromValue = 0
+        flow.toValue = -Self.period
+        flow.duration = 5
+        flow.repeatCount = .infinity
+        // Gardée en arrière-plan et sur un onglet caché.
+        flow.isRemovedOnCompletion = false
+        wave.add(flow, forKey: "vague")
     }
 }
 

@@ -133,6 +133,7 @@ struct ServedMealCard: View {
         .background {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(Theme.card)
+                .marketShadow()
                 .overlay(alignment: .top) {
                     // Pointe vers l'assiette.
                     if points {
@@ -140,7 +141,6 @@ struct ServedMealCard: View {
                             .frame(width: 22, height: 22).rotationEffect(.degrees(45)).offset(y: -8)
                     }
                 }
-                .marketShadow()
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.2), value: meal.statusRaw)
         .contextMenu {

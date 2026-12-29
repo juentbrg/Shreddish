@@ -309,8 +309,7 @@ struct IngredientGrid: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
-            .background(isReady ? Theme.leaf.soft : Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .marketShadow()
+            .background { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(isReady ? Theme.leaf.soft : Theme.card).marketShadow() }
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(SpringPressStyle())

@@ -141,8 +141,7 @@ struct ReceiptSheet: View {
                     }
                     .foregroundStyle(Theme.ink)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .marketShadow()
+                    .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).marketShadow() }
                 }
                 .buttonStyle(SpringPressStyle())
                 .buttonRepeatBehavior(key == "⌫" ? .enabled : .disabled)

@@ -110,8 +110,7 @@ struct CookingModeView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
-        .marketShadow()
+        .background { RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Theme.card).marketShadow() }
     }
 
     private func go(to target: Int) {

@@ -180,8 +180,7 @@ extension BudgetAmountCard {
                     .foregroundStyle(isOn ? Theme.paper : Theme.ink)
                     .padding(.horizontal, 11)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(isOn ? Theme.ink : Theme.card, in: Capsule())
-                    .marketShadow()
+                    .background { Capsule().fill(isOn ? Theme.ink : Theme.card).marketShadow() }
             }
             .buttonStyle(SpringPressStyle())
             .accessibilityAddTraits(isOn ? .isSelected : [])

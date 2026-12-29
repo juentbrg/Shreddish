@@ -113,8 +113,7 @@ struct WeekShareCard: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .marketShadow()
+            .background { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.card).marketShadow() }
         }
     }
 
@@ -390,7 +389,7 @@ extension View {
     }
 
     @MainActor fileprivate func storyImage() -> Image? {
-        let renderer = ImageRenderer(content: environment(\.colorScheme, .light))
+        let renderer = ImageRenderer(content: environment(\.colorScheme, .light).environment(\.displayScale, 3))
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
     }

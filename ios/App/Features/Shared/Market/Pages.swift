@@ -83,7 +83,6 @@ struct RootPage<Header: View, Content: View>: View {
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
-    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width: CGFloat = 0
     @State private var isPastHeader = false
@@ -113,6 +112,8 @@ struct RootPage<Header: View, Content: View>: View {
                     .padding(.top, overlap > 0 ? -(overlap + 16) : 14)
                     .padding(.bottom, 24)
             }
+            // Un texte qui change le fait d'un coup, sans fondu recalculé à chaque image ; les chiffres qui roulent gardent leur effet.
+            .contentTransition(.identity)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: palette.key)
         }
         .scrollPosition($position)
@@ -123,15 +124,11 @@ struct RootPage<Header: View, Content: View>: View {
             withAnimation(.easeOut(duration: 0.2)) { isPastHeader = past }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .modifier(MarketDock(accessory: accessory))
+        .modifier(MarketDock(tab: tab, accessory: accessory))
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showProfile) { SettingsView() }
-        .onChange(of: model.tabReselected) {
-            guard model.selectedTab == tab else { return }
-            withAnimation(Motion.snappy) { position.scrollTo(edge: .top) }
-        }
-        .onChange(of: model.profileRequested) {
-            if model.selectedTab == tab { showProfile = true }
+        .background {
+            TabSignals(tab: tab) { withAnimation(Motion.snappy) { position.scrollTo(edge: .top) } } profile: { showProfile = true }
         }
         .environment(\.openProfile, OpenProfile { showProfile = true })
     }
@@ -146,6 +143,32 @@ struct RootPage<Header: View, Content: View>: View {
         .opacity(isPastHeader ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Passe à vrai une fois la page affichée : la suite, sous l'écran ou lourde à construire, vient juste après.
+    func settles(_ isSettled: Binding<Bool>) -> some View {
+        task {
+            guard !isSettled.wrappedValue else { return }
+            try? await Task.sleep(for: .milliseconds(30))
+            isSettled.wrappedValue = true
+        }
+    }
+}
+
+/// Onglet touché de nouveau, profil demandé depuis la barre latérale : écoutés à part, la page entière ne se redessine pas.
+private struct TabSignals: View {
+    let tab: AppModel.Tab
+    let toTop: () -> Void
+    let profile: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Color.clear
+            .onChange(of: model.tabReselected) { if model.selectedTab == tab { toTop() } }
+            .onChange(of: model.profileRequested) { if model.selectedTab == tab { profile() } }
+            .accessibilityHidden(true)
     }
 }
 

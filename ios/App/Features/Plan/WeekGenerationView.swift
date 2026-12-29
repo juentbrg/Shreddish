@@ -105,10 +105,9 @@ struct WeekGenerationView: View {
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.2), value: meals.count)
             .frame(maxWidth: .infinity, minHeight: 82)
-            .background(Theme.card)
             // Plat sortant coupé au bord de la carte.
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .marketShadow()
+            .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
             .accessibilityElement(children: .combine)
         }
     }

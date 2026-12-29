@@ -45,6 +45,7 @@ extension AppModel.Tab {
 /// Bas d'une page racine : panier des courses, puis barre flottante. Le contenu se fond dans le papier avant de les atteindre :
 /// rien ne se lit derrière ni entre eux. Grande fenêtre : onglets dans la barre latérale, le panier reste seul.
 struct MarketDock: ViewModifier {
+    let tab: AppModel.Tab
     var accessory: AnyView?
     @Environment(\.hasSideRail) private var hasSideRail
 
@@ -55,7 +56,7 @@ struct MarketDock: ViewModifier {
             } else {
                 VStack(spacing: 0) {
                     accessory
-                    MarketTabBar().padding(.horizontal, 14).padding(.bottom, 2)
+                    MarketTabBar(tab: tab).padding(.horizontal, 14).padding(.bottom, 2)
                 }
                 .frame(maxWidth: .infinity)
                 .background { veil }
@@ -75,27 +76,19 @@ struct MarketDock: ViewModifier {
     }
 }
 
-/// Barre flottante : quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ».
+/// Barre flottante : quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ». Chaque page a la
+/// sienne, toujours sur son onglet : une page cachée n'a rien à redessiner.
 struct MarketTabBar: View {
+    let tab: AppModel.Tab
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Onglet montré par la pastille : part de l'onglet précédent à l'arrivée sur la page.
-    @State private var shown: AppModel.Tab?
 
     var body: some View {
+        let arrival = { model.arrival }
         HStack(spacing: 10) {
             HStack(spacing: 0) {
-                ForEach(AppModel.Tab.allCases, id: \.self) { tab in TabButton(tab: tab, isOn: tab == current) }
+                ForEach(AppModel.Tab.allCases, id: \.self) { TabButton(tab: $0, isOn: $0 == tab, arrival: arrival) }
             }
-            .background {
-                GeometryReader { proxy in
-                    let width = proxy.size.width / CGFloat(AppModel.Tab.allCases.count)
-                    Capsule()
-                        .fill(current.palette.soft)
-                        .frame(width: width)
-                        .offset(x: width * CGFloat(AppModel.Tab.allCases.firstIndex(of: current) ?? 0))
-                }
-            }
+            .background { TabPill(tab: tab, arrival: arrival) }
             .padding(5)
             .frame(maxWidth: 440)
             .background(Capsule().fill(Theme.card).floatingShadow())
@@ -104,35 +97,23 @@ struct MarketTabBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tabBar")
-        .onAppear {
-            shown = model.previousTab
-            slide(to: model.selectedTab)
-        }
-        .onChange(of: model.selectedTab) { _, tab in slide(to: tab) }
-    }
-
-    private var current: AppModel.Tab { shown ?? model.selectedTab }
-
-    private func slide(to tab: AppModel.Tab) {
-        withAnimation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.3)) { shown = tab }
     }
 }
 
 private struct TabButton: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tab: AppModel.Tab
     let isOn: Bool
     var isVertical = false
+    /// Changement d'onglet à rejouer quand la page apparaît ; nul : barre latérale.
+    var arrival: (() -> TabArrival)?
 
     var body: some View {
         Button {
             model.select(tab)
         } label: {
             VStack(spacing: isVertical ? 6 : 2) {
-                FoodImage(tab.art, size: isVertical ? 36 : 30)
-                    .scaleEffect(isOn ? 1.14 : 0.94, anchor: .bottom)
-                    .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.5), value: isOn)
+                TabArt(tab: tab, size: isVertical ? 36 : 30, isOn: isOn, arrival: arrival)
                 Text(tab.title)
                     .font(Theme.text(.caption2, isOn ? .bold : .semibold))
                     .lineLimit(1)

@@ -21,6 +21,9 @@ struct RecipesView: View {
         kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, prepSessionRef: nil, time: nil
     )
 
+    /// Première ouverture : cartes juste après le reste, l'onglet répond sans les attendre.
+    @State private var isSettled = false
+
     var body: some View {
         NavigationStack {
             RootPage(tab: .recipes, palette: Theme.budget, columns: true, spacing: 18) {
@@ -35,6 +38,7 @@ struct RecipesView: View {
                 if recipes.isEmpty { empty } else { list }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .settles($isSettled)
             .sheet(isPresented: $creating) {
                 MealEditView(meal: Self.blank, title: "Nouvelle recette", namePlaceholder: "Nom de la recette") { meal in
                     context.insert(SavedRecipe(meal: meal, savedAt: model.clock.now))
@@ -85,7 +89,9 @@ struct RecipesView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Moment du repas")
         if search.isEmpty, filter == .all { queued }
-        if shown.isEmpty {
+        if !isSettled {
+            EmptyView()
+        } else if shown.isEmpty {
             EmptyPlate(
                 title: search.isEmpty ? "Rien ici pour l'instant" : "Pas de recette « \(search) »",
                 message: search.isEmpty ? Text("Aucune recette pour ce moment.") : Text("Crée-la, ou efface la recherche.")
