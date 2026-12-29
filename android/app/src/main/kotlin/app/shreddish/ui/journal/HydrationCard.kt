@@ -220,7 +220,7 @@ private fun WaterAmountSheet(add: (Int) -> Unit) {
     }) {
         Row(Modifier.fillMaxWidth().tap(pressed = 1f) { focus.requestFocus() }, Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             BasicTextField(
-                text, { text = it.filter(Char::isDigit).take(4) }, Modifier.alignByBaseline().width(IntrinsicSize.Min).widthIn(min = 40.dp).focusRequester(focus).semantics { contentDescription = label }.testTag("hydrationOtherAmount"),
+                text, { text = it.filter(Char::isDigit).take(4) }, Modifier.alignByBaseline().width(numberWidth(text.ifEmpty { "0" }, Type.display(68))).focusRequester(focus).semantics { contentDescription = label }.testTag("hydrationOtherAmount"),
                 textStyle = Type.display(68).copy(color = Theme.palette.ink, textAlign = TextAlign.End), singleLine = true, cursorBrush = SolidColor(Theme.palette.accent),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )

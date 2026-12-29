@@ -1,67 +1,87 @@
 package app.shreddish.ui.journal
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.ai.OpenFoodFacts
 import app.shreddish.core.AllergenFamily
 import app.shreddish.core.AllergyGuard
-import app.shreddish.core.FoodSearch
+import app.shreddish.core.FoodArt
 import app.shreddish.core.MacroTotals
 import app.shreddish.data.JournalDao
 import app.shreddish.data.QuickFoodEntity
 import app.shreddish.data.QuickLog
+import app.shreddish.ui.Feedback
 import app.shreddish.ui.Format
-import app.shreddish.ui.FormRow
-import app.shreddish.ui.FormSection
-import app.shreddish.ui.InlineField
-import app.shreddish.ui.PushedScreen
-import app.shreddish.ui.RowDivider
-import app.shreddish.ui.SectionHeader
-import app.shreddish.ui.ToggleRow
+import app.shreddish.ui.Haptics
+import app.shreddish.ui.RollingText
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.market.*
 import app.shreddish.ui.meal.AllergyWarningCard
+import app.shreddish.ui.reduceMotion
+import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Tint
+import app.shreddish.ui.theme.Type
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.launch
 
 /** Aliment choisi, en attente de sa portion (`PortionChoice`). */
@@ -87,165 +107,242 @@ private val portionSaver = androidx.compose.runtime.saveable.listSaver<PortionCh
     },
 )
 
+/** Code-barres lu mais produit inutilisable, ou lecteur absent. */
+private enum class ScanFailure(val icon: String, val title: Int?, val message: Int) {
+    UNKNOWN("search", R.string.produit_inconnu, R.string.produit_inconnu_d_open_food_facts_cherche),
+    INCOMPLETE("info", R.string.valeurs_manquantes, R.string.ce_produit_n_a_pas_de_valeurs),
+    OFFLINE("wifi", R.string.pas_de_connexion, R.string.pas_de_connexion_cherche_l_aliment_dans),
+    /** Lecteur Google Play services absent ou en échec : recherche et saisie libre restent. */
+    READER("cam", null, R.string.android_scanner_unavailable),
+}
+
 /**
  * Journal rapide (portage de `QuickAddView`, spec 017 FR-1716) : favoris et récents en un toucher, recherche Ciqual,
- * code-barres (Open Food Facts), saisie libre en dernier recours.
+ * code-barres (Open Food Facts), saisie libre en dernier recours. `noted` : écart enregistré, en kcal.
  */
 @Composable
-fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual: () -> Unit, back: () -> Unit) {
+fun QuickAddScreen(dao: JournalDao, dayId: Long, allergies: List<String>, manual: () -> Unit, back: () -> Unit, noted: (Double) -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     var suggestions by remember { mutableStateOf(emptyList<QuickFoodEntity>()) }
     var portion by rememberSaveable(stateSaver = portionSaver) { mutableStateOf<PortionChoice?>(null) }
     var lookingUp by remember { mutableStateOf(false) }
-    var scanError by rememberSaveable { mutableStateOf<String?>(null) }
+    var failure by rememberSaveable { mutableStateOf<ScanFailure?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val search = remember { FocusRequester() }
     LaunchedEffect(Unit) { suggestions = QuickLog.suggestions(dao) }
     fun lookUp(code: String) = scope.launch {
-        scanError = null
-        QuickLog.find(dao, "", code, null)?.let {
-            portion = PortionChoice(it.name, it.per100g, it.lastGrams, it.barcode, it.foodCode, it.isFavorite, it.allergens, it.traces)
-            return@launch
-        }
+        QuickLog.find(dao, "", code, null)?.let { portion = PortionChoice(it); return@launch }
         lookingUp = true
         try {
             val product = OpenFoodFacts.product(code) { context.getString(R.string.produit, it) }
             portion = PortionChoice(product.name, product.per100g, product.servingG ?: 100.0, product.barcode, null, false, product.allergens, product.traces)
         } catch (e: OpenFoodFacts.Error) {
-            scanError = context.getString(
-                when (e.failure) {
-                    OpenFoodFacts.Failure.NOT_FOUND -> R.string.produit_inconnu_d_open_food_facts_cherche
-                    OpenFoodFacts.Failure.INCOMPLETE -> R.string.valeurs_nutritionnelles_manquantes_pour_ce_produit_saisis
-                    OpenFoodFacts.Failure.NETWORK -> R.string.pas_de_connexion_cherche_l_aliment_dans
-                },
-            )
+            failure = when (e.failure) {
+                OpenFoodFacts.Failure.NOT_FOUND -> ScanFailure.UNKNOWN
+                OpenFoodFacts.Failure.INCOMPLETE -> ScanFailure.INCOMPLETE
+                OpenFoodFacts.Failure.NETWORK -> ScanFailure.OFFLINE
+            }
         } finally {
             lookingUp = false
         }
     }
-    PushedScreen(stringResource(R.string.ajouter_au_journal), back, inline = true, closeLabel = stringResource(R.string.fermer)) {
-        // Recherche iOS : capsule avec loupe.
-        Row(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(50)).border(0.5.dp, Theme.palette.line, RoundedCornerShape(50)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Search, null, tint = Theme.palette.ink, modifier = Modifier.size(20.dp))
-            InlineField(query, { query = it }, stringResource(R.string.chercher_un_aliment), Modifier.weight(1f).testTag("quickSearch"))
-        }
+    fun scan() {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_E, Barcode.FORMAT_UPC_A).build()
+        GmsBarcodeScanning.getClient(context, options).startScan().addOnSuccessListener { barcode -> barcode.rawValue?.let { lookUp(it) } }
+            .addOnFailureListener { failure = ScanFailure.READER }
+    }
+    SheetPage(stringResource(R.string.ajouter_un_ecart)) {
+        FieldBox(
+            query, { query = it }, Modifier.focusRequester(search).testTag("quickSearch"), placeholder = stringResource(R.string.chercher_un_aliment), icon = "search",
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            trailing = if (query.isEmpty()) null else ({ RoundButton(stringResource(R.string.effacer), "x", kind = RoundKind.CLEAR, tint = Theme.palette.muted) { query = "" } }),
+        )
         if (query.trim().length < 2) {
-            FormSection {
-                Option(Icons.Outlined.QrCodeScanner, stringResource(R.string.scanner_un_code_barres), "scanBarcode") {
-                    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_E, Barcode.FORMAT_UPC_A).build()
-                    scanError = null
-                    // Lecteur Google Play services absent ou en échec : message, recherche et saisie libre restent.
-                    GmsBarcodeScanning.getClient(context, options).startScan().addOnSuccessListener { barcode -> barcode.rawValue?.let { lookUp(it) } }
-                        .addOnFailureListener { scanError = context.getString(R.string.android_scanner_unavailable) }
-                }
-                RowDivider()
-                Option(Icons.Outlined.EditNote, stringResource(R.string.saisie_libre), "manualExtra", manual)
-                if (lookingUp) Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.width(20.dp), color = Theme.palette.accent, strokeWidth = 2.dp)
-                    Text(stringResource(R.string.recherche_du_produit), color = Theme.palette.muted)
-                }
-                scanError?.let { Text(it, Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = Theme.palette.tomato) }
+            EvenRow {
+                EntryTile(stringResource(R.string.scanner_un_code_barres), "scan", Theme.palette.action, Modifier.testTag("scanBarcode"), ::scan)
+                EntryTile(stringResource(R.string.saisie_libre), "pen", Theme.palette.fat, Modifier.testTag("manualExtra"), manual)
+            }
+            if (lookingUp) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = Theme.palette.accent, strokeWidth = 2.5.dp)
+                Text(stringResource(R.string.recherche_du_produit), style = Type.sub(FontWeight.SemiBold), color = Theme.palette.ink)
             }
             // Rien encore ajouté : ce que la recherche couvre et ce qui reviendra ici (comme iOS).
-            if (suggestions.isEmpty()) Text(
-                stringResource(R.string.cherche_parmi_plus_de_3_000_aliments), Modifier.padding(horizontal = 4.dp).testTag("quickAddHint"),
-                style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
-            )
-            if (suggestions.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.favoris_et_recents))
-                FormSection {
-                    suggestions.forEachIndexed { index, food ->
-                        if (index > 0) RowDivider()
-                        FoodRow(food.name, food.per100g, food.isFavorite, "quick-${food.name}") {
-                            portion = PortionChoice(food.name, food.per100g, food.lastGrams, food.barcode, food.foodCode, food.isFavorite, food.allergens, food.traces)
+            if (suggestions.isEmpty()) NoteText(stringResource(R.string.cherche_parmi_plus_de_3_000_aliments), Modifier.testTag("quickAddHint"))
+            else {
+                SectionHead(stringResource(R.string.favoris_et_recents))
+                RowCard {
+                    for (food in suggestions) Row(verticalAlignment = Alignment.CenterVertically) {
+                        FoodRow(food.name, food.per100g, Modifier.weight(1f).tap(pressed = 0.98f) { portion = PortionChoice(food) }.testTag("quick-${food.name}"))
+                        FavoriteStar(food.isFavorite, Modifier.offset(x = 10.dp)) {
+                            val changed = food.copy(isFavorite = !food.isFavorite)
+                            suggestions = suggestions.map { if (it.id == food.id) changed else it }
+                            scope.launch { dao.save(changed) }
                         }
                     }
                 }
             }
         } else {
-            SectionHeader(stringResource(R.string.table_ciqual))
-            FormSection {
-                app.shreddish.ui.meal.rememberFoodSearch(query).forEachIndexed { index, food ->
-                    if (index > 0) RowDivider()
-                    FoodRow(food.name, food.per100g, false, "food-${food.code}") { portion = PortionChoice(food.name, food.per100g, 100.0, null, food.code, false) }
+            val foods = app.shreddish.ui.meal.rememberFoodSearch(query)
+            SectionHead(stringResource(R.string.table_ciqual), note = pluralStringResource(R.plurals.resultats, foods.size, foods.size))
+            if (foods.isEmpty()) EmptyPlate(stringResource(R.string.rien_trouve), stringResource(R.string.essaie_un_autre_mot_ou_saisis_le)) { MarketButton(stringResource(R.string.saisie_libre), kind = ButtonKind.Card, onClick = manual) }
+            else {
+                RowCard {
+                    for (food in foods) FoodRow(
+                        food.name, food.per100g, Modifier.tap(pressed = 0.98f) { portion = PortionChoice(food.name, food.per100g, 100.0, null, food.code, false) }.testTag("food-${food.code}"),
+                        highlight = query.trim(), isCompact = true,
+                    )
                 }
+                NoteText(stringResource(R.string.pour_100_g_plus_de_3_000))
             }
         }
     }
     portion?.let { choice ->
-        PortionDialog(choice, allergies, dismiss = { portion = null }) { grams, favorite ->
-            portion = null
-            scope.launch {
-                QuickLog.log(dao, choice.name, choice.per100g, grams, choice.barcode, choice.foodCode, dayId, favorite, allergens = choice.allergens, traces = choice.traces)
-                back()
+        MarketSheet({ portion = null }) {
+            PortionPage(choice, allergies) { grams, favorite ->
+                portion = null
+                scope.launch {
+                    QuickLog.log(dao, choice.name, choice.per100g, grams, choice.barcode, choice.foodCode, dayId, favorite, allergens = choice.allergens, traces = choice.traces)
+                    noted((choice.per100g * (grams / 100)).kcal)
+                    back()
+                }
             }
         }
     }
-}
-
-@Composable
-private fun Option(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Theme.palette.ink)
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
+    failure?.let { kind ->
+        val unknown = kind == ScanFailure.UNKNOWN
+        ConfirmSheet(
+            Glyph.Icon(kind.icon), kind.title?.let { stringResource(it) } ?: stringResource(R.string.scanner_un_code_barres), stringResource(kind.message), { failure = null },
+            confirm = if (kind == ScanFailure.INCOMPLETE) stringResource(R.string.saisir_l_etiquette) else stringResource(R.string.chercher_dans_la_table),
+            cancel = if (unknown) stringResource(R.string.saisie_libre) else stringResource(R.string.annuler), tint = if (kind == ScanFailure.OFFLINE) Theme.palette.fat else Theme.palette.carbs,
+            onCancel = { if (unknown) manual() },
+        ) { if (kind == ScanFailure.INCOMPLETE) manual() else runCatching { search.requestFocus() } }
     }
 }
 
+private fun PortionChoice(food: QuickFoodEntity) =
+    // Produit déjà scanné : allergènes et traces gardés avec l'aliment.
+    PortionChoice(food.name, food.per100g, food.lastGrams, food.barcode, food.foodCode, food.isFavorite, food.allergens, food.traces)
+
+/** Grande entrée colorée : scanner, saisie libre. */
 @Composable
-private fun FoodRow(name: String, per100g: MacroTotals, favorite: Boolean, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(name, color = Theme.palette.ink, style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.p_pour_100_g, Format.kcal(per100g.kcal), Format.grams(per100g.proteinG)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+private fun EntryTile(title: String, icon: String, tint: Tint, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.tap(pressed = 0.96f, onClick = onClick).background(tint.soft, RoundedCornerShape(26.dp)).heightIn(min = 124.dp).padding(16.dp),
+        Arrangement.SpaceBetween,
+    ) {
+        Box(Modifier.padding(bottom = 14.dp).size(44.dp).background(tint.ink, CircleShape), contentAlignment = Alignment.Center) { Ico(icon, 22.dp, tint = tint.soft) }
+        Text(title, style = Type.body(FontWeight.Bold), color = Theme.palette.ink)
+    }
+}
+
+/** Étoile des favoris : pleine et dorée une fois choisie. */
+@Composable
+fun FavoriteStar(isOn: Boolean, modifier: Modifier = Modifier, toggle: () -> Unit) {
+    val view = rememberHapticView()
+    val label = stringResource(R.string.favori)
+    Box(
+        modifier.size(44.dp).semantics { selected = isOn }.tap(label = label) { Haptics.tick(view); toggle() }
+            .feedbackOn(isOn, Theme.palette.carbs.bar) { if (it == true) Feedback.BURST else null },
+        contentAlignment = Alignment.Center,
+    ) { Ico(if (isOn) "starf" else "star", 22.dp, tint = if (isOn) Theme.palette.carbs.bar else Theme.palette.muted) }
+}
+
+/** Aliment : dessin, nom (recherche surlignée), kcal pour 100 g. */
+@Composable
+fun FoodRow(name: String, per100g: MacroTotals, modifier: Modifier = Modifier, highlight: String = "", isCompact: Boolean = false) {
+    val mark = Theme.palette.wheat
+    val title = remember(name, highlight, mark) {
+        buildAnnotatedString {
+            append(name)
+            // Sans accents, même longueur : la position trouvée vaut pour le nom affiché.
+            fun plain(text: String) = text.map { java.text.Normalizer.normalize(it.toString(), java.text.Normalizer.Form.NFD).first().lowercaseChar() }.joinToString("")
+            val at = if (highlight.isEmpty()) -1 else plain(name).indexOf(plain(highlight))
+            if (at >= 0) addStyle(SpanStyle(background = mark), at, at + highlight.length)
         }
-        if (favorite) Icon(Icons.Outlined.Star, null, tint = Theme.palette.wheatInk)
+    }
+    Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 9.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
+        FoodImage(remember(name) { FoodArt.art(name) }, 36.dp)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
+            Text(title, style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
+            if (!isCompact) NoteText(stringResource(R.string.p_pour_100_g, Format.kcal(per100g.kcal), Format.grams(per100g.proteinG)))
+        }
+        if (isCompact) NoteText(Format.kcal(per100g.kcal))
     }
 }
 
 /** Portion en grammes, macros calculées, favori (`PortionView`). */
 @Composable
-private fun PortionDialog(choice: PortionChoice, allergies: List<String>, dismiss: () -> Unit, add: (Double, Boolean) -> Unit) {
-    var grams by rememberSaveable { mutableStateOf(Math.round(choice.grams).toString()) }
+private fun PortionPage(choice: PortionChoice, allergies: List<String>, add: (Double, Boolean) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(Math.round(choice.grams).toString()) }
     var favorite by rememberSaveable { mutableStateOf(choice.isFavorite) }
-    val value = Format.parse(grams) ?: 0.0
-    val macros = choice.per100g * (value / 100)
+    val view = rememberHapticView()
+    val grams = Format.parse(text) ?: 0.0
+    val macros = choice.per100g * (grams / 100)
     val conflict = AllergyGuard.conflict(choice.name, choice.allergens, choice.traces, allergies)
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(choice.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                conflict?.let {
-                    AllergyWarningCard(it)
-                    if (it.isTrace) Text(stringResource(R.string.l_emballage_indique_peut_contenir_des_traces), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+    val reduce = reduceMotion()
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(grams) { if (!reduce) { pop.animateTo(1.1f, tween(90)); pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f)) } }
+    // Raccourcis : portion habituelle ou de l'emballage d'abord.
+    val usual = Math.round(choice.grams).toDouble()
+    val common = listOf(10.0, 30.0, 50.0, 100.0)
+    val presets = (if (usual in common) common else listOf(usual) + common).take(4).sorted()
+    // Pas des boutons : 5 g sous 100 g, puis 10 g.
+    fun nudge(up: Boolean) {
+        val now = Format.parse(text) ?: 0.0
+        val step = if (now - (if (up) 0 else 1) < 100) 5.0 else 10.0
+        val next = if (up) floor((now + step) / step) * step else ceil((now - step) / step) * step
+        text = Math.round(maxOf(0.0, next)).toString()
+        Haptics.tick(view)
+    }
+    SheetPage(choice.name, closeLabel = stringResource(R.string.annuler), footer = {
+        MarketButton(stringResource(R.string.ajouter_au_journal), Modifier.testTag("addPortion"), enabled = grams > 0) { add(grams, favorite) }
+    }) {
+        Box(Modifier.fillMaxWidth().height(170.dp).background(Theme.palette.protein.soft, RoundedCornerShape(26.dp)), contentAlignment = Alignment.Center) {
+            FoodImage(remember(choice.name) { FoodArt.art(choice.name) }, 104.dp, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+        }
+        CapFont(1.35f) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundButton(stringResource(R.string.moins), "minus", side = 58.dp, enabled = grams > 0) { nudge(false) }
+                Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                    val label = stringResource(R.string.quantite)
+                    BasicTextField(
+                        text, { value -> text = value.filter { it.isDigit() || it == ',' || it == '.' }.take(5) },
+                        Modifier.alignByBaseline().width(numberWidth(text.ifEmpty { "0" }, Type.display(64))).semantics { contentDescription = label }.testTag("portionGrams"),
+                        textStyle = Type.display(64).copy(color = Theme.palette.ink, textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(Theme.palette.accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    Text("g", Modifier.alignByBaseline(), style = Type.display(26, FontWeight.Bold), color = Theme.palette.muted)
                 }
-                // Lignes alignées sur le titre du dialogue (sans la marge des lignes de formulaire).
-                DialogRow(stringResource(R.string.quantite)) {
-                    InlineField(grams, { grams = it }, "100", Modifier.width(100.dp).testTag("portionGrams"), number = true, align = TextAlign.End)
-                    Text("g", color = Theme.palette.muted)
-                }
-                DialogRow(stringResource(R.string.calories)) { Text(Format.kcal(macros.kcal), color = Theme.palette.ink, fontWeight = FontWeight.SemiBold) }
-                Text(stringResource(R.string.p_g_l_7a15, Format.kcal(macros.kcal), Format.grams(macros.proteinG), Format.grams(macros.carbsG), Format.grams(macros.fatG)), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                DialogRow(stringResource(R.string.favori), Modifier.clickable { favorite = !favorite }) { app.shreddish.ui.IOSSwitch(favorite, { favorite = it }) }
+                RoundButton(stringResource(R.string.plus), "plus", side = 58.dp) { nudge(true) }
             }
-        },
-        confirmButton = { TextButton(enabled = value > 0, onClick = { add(value, favorite) }, modifier = Modifier.testTag("addPortion")) { Text(stringResource(R.string.ajouter)) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.annuler)) } },
-    )
-}
-
-/** Ligne libellé / valeur d'un dialogue, sans marge latérale. */
-@Composable
-private fun DialogRow(label: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink)
-        trailing()
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Wrap { for (value in presets) Chip(Format.grams(value), value == grams) { text = Math.round(value).toString() } }
+        }
+        MarketCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                    RollingText(Format.kcal(macros.kcal), Type.display(28).copy(color = Theme.palette.ink))
+                    NoteText(stringResource(R.string.p_g_l_8913, Format.grams(macros.proteinG), Format.grams(macros.carbsG), Format.grams(macros.fatG)))
+                }
+                val label = stringResource(R.string.favori)
+                Row(
+                    Modifier.toggleable(favorite, remember { MutableInteractionSource() }, null, role = Role.Switch) { favorite = it }.testTag("portionFavorite"),
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
+                    Text(label, style = Type.sub(FontWeight.SemiBold), color = Theme.palette.ink)
+                    MarketSwitch(favorite)
+                }
+            }
+        }
+        conflict?.let { AllergyWarningCard(it) }
     }
 }
 
 /** Ajout d'un extra libre (`AddExtraView`, FR-018) : kcal vides calculées depuis les macros. */
 @Composable
-fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Unit) {
+fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("") }
     var kcal by rememberSaveable { mutableStateOf("") }
@@ -257,21 +354,28 @@ fun AddExtraScreen(save: (String, String?, MacroTotals) -> Unit, back: () -> Uni
     val f = Format.parse(fat) ?: 0.0
     val macros = MacroTotals(Format.parse(kcal) ?: (4 * p + 4 * c + 9 * f), p, c, f)
     val valid = name.isNotBlank() && macros.kcal > 0 && listOf(kcal, protein, carbs, fat).all { it.isEmpty() || (Format.parse(it) ?: -1.0) >= 0 }
-    PushedScreen(stringResource(R.string.ajouter_un_ecart), back, inline = true, actions = {
-        app.shreddish.ui.ToolbarConfirmButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
+    @Composable fun number(title: String, unit: String, value: String, tag: String, change: (String) -> Unit) = FieldBox(
+        value, change, Modifier.testTag(tag), label = title, placeholder = "0", unit = unit, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), spoken = title,
+    )
+    SheetPage(stringResource(R.string.saisie_libre), closeLabel = stringResource(R.string.annuler), footer = {
+        MarketButton(stringResource(R.string.ajouter), Modifier.testTag("saveExtra"), enabled = valid) { save(name.trim(), quantity.ifEmpty { null }, macros) }
     }) {
-        FormSection {
-            InlineField(name, { name = it }, stringResource(R.string.nom_ex_carre_de_chocolat), Modifier.fillMaxWidth().testTag("extraName"))
-            RowDivider()
-            InlineField(quantity, { quantity = it }, stringResource(R.string.quantite_optionnel), Modifier.fillMaxWidth())
+        FieldBox(name, { name = it }, Modifier.testTag("extraName"), label = stringResource(R.string.nom), placeholder = stringResource(R.string.carre_de_chocolat), spoken = stringResource(R.string.nom))
+        FieldBox(quantity, { quantity = it }, label = stringResource(R.string.quantite_facultatif), placeholder = stringResource(R.string.t_2_carres), spoken = stringResource(R.string.quantite_facultatif))
+        EvenRow {
+            number(stringResource(R.string.calories), "kcal", kcal, "extraKcal") { kcal = it }
+            number(stringResource(R.string.proteines_3171), "g", protein, "extraProtein") { protein = it }
         }
-        FormSection(footer = if (kcal.isEmpty() && macros.kcal > 0) stringResource(R.string.calcule_depuis_les_macros, Format.kcal(macros.kcal)) else null) {
-            for ((label, pair) in listOf(
-                R.string.calories_kcal to (kcal to { v: String -> kcal = v }), R.string.proteines_g to (protein to { v: String -> protein = v }),
-                R.string.glucides_g to (carbs to { v: String -> carbs = v }), R.string.lipides_g to (fat to { v: String -> fat = v }),
-            )) {
-                FormRow(stringResource(label)) { InlineField(pair.first, pair.second, "0", Modifier.width(100.dp), number = true, align = TextAlign.End) }
-                RowDivider()
+        EvenRow {
+            number(stringResource(R.string.glucides_5e60), "g", carbs, "extraCarbs") { carbs = it }
+            number(stringResource(R.string.lipides_ad09), "g", fat, "extraFat") { fat = it }
+        }
+        AnimatedVisibility(kcal.isEmpty() && macros.kcal > 0) {
+            SoftCard(Theme.palette.leaf, Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ico("flame", 22.dp, tint = Theme.palette.leaf.ink)
+                    Text(stringResource(R.string.calcule_depuis_les_macros, Format.kcal(macros.kcal)), style = Type.sub(FontWeight.Medium), color = Theme.palette.leaf.ink)
+                }
             }
         }
     }

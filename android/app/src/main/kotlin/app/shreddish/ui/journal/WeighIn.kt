@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -156,13 +155,6 @@ fun WeighInSheet(entries: List<WeightEntryEntity>, profileKg: Double, today: Loc
         )
         WeightRuler(weight, Modifier.bleed()) { set(it) }
     }
-}
-
-/** Déborde des marges de la feuille (règle bord à bord). */
-private fun Modifier.bleed() = layout { measurable, constraints ->
-    val extra = 20.dp.roundToPx()
-    val item = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
-    layout(constraints.maxWidth, item.height) { item.place(-extra, 0) }
 }
 
 @Composable

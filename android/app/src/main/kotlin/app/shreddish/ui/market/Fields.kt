@@ -1,5 +1,7 @@
 package app.shreddish.ui.market
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,4 +116,12 @@ fun ReorderGrip(index: Int, count: Int, up: String, down: String, rowHeight: Dp 
         },
         contentAlignment = Alignment.Center,
     ) { Ico("grip", 20.dp, tint = Theme.palette.muted, label = stringResource(R.string.android_changer_ordre)) }
+}
+
+/** Largeur d'un nombre géant saisi : le champ le suit au plus près, l'unité reste collée au chiffre. */
+@Composable
+fun numberWidth(text: String, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, density) { with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() + 6.dp } }
 }

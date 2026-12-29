@@ -325,3 +325,10 @@ fun EmptyPlate(title: String, message: String, modifier: Modifier = Modifier, ar
         actions()
     }
 }
+
+/** Déborde des marges de la page ou de la feuille (rangée ou règle bord à bord). */
+fun Modifier.bleed(margin: Dp = 20.dp) = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val item = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+    layout(constraints.maxWidth, item.height) { item.place(-extra, 0) }
+}

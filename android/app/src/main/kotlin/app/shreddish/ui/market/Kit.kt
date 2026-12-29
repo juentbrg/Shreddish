@@ -400,7 +400,7 @@ sealed interface ButtonKind {
 @Composable
 fun MarketButton(
     text: String, modifier: Modifier = Modifier, icon: String? = null, kind: ButtonKind = ButtonKind.Primary, small: Boolean = false, hugging: Boolean = false,
-    enabled: Boolean = true, loading: Boolean = false, detail: String? = null, ink: Color? = null, label: String? = null, onClick: () -> Unit,
+    enabled: Boolean = true, loading: Boolean = false, detail: String? = null, ink: Color? = null, label: String? = null, art: String? = null, onClick: () -> Unit,
 ) {
     val p = Theme.palette
     val (fill, color) = when (kind) {
@@ -422,6 +422,7 @@ fun MarketButton(
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = content, strokeWidth = 2.5.dp)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (detail == null) 9.dp else 10.dp)) {
+            art?.let { FoodImage(it, 34.dp) }
             icon?.let { Ico(it, if (small) 18.dp else 21.dp, tint = content) }
             Column(horizontalAlignment = if (detail == null) Alignment.CenterHorizontally else Alignment.Start) {
                 Text(text, style = if (small) Type.sub(FontWeight.Bold) else Type.body(FontWeight.Bold), color = content, textAlign = if (detail == null) TextAlign.Center else null)
@@ -588,10 +589,10 @@ fun MacroGauge(title: String, value: Double, target: Double?, tint: Tint, modifi
     val spoken = "$title, ${Format.grams(value)}" + (target?.let { " / ${Format.grams(it)}" } ?: "")
     Column(modifier.clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(6.dp)) {
         Layout({
-            Text(title, style = Type.note(FontWeight.SemiBold), color = tint.ink, maxLines = 1)
+            Text(title, style = Type.caption(FontWeight.SemiBold), color = tint.ink, maxLines = 1)
             Row {
-                RollingText(Format.number(value, 0), Type.note(FontWeight.Bold).copy(color = Theme.palette.ink))
-                target?.let { Text("/${Format.number(it, 0)}", style = Type.note(), color = Theme.palette.muted, maxLines = 1, softWrap = false) }
+                RollingText(Format.number(value, 0), Type.caption(FontWeight.Bold).copy(color = Theme.palette.ink))
+                target?.let { Text("/${Format.number(it, 0)}", style = Type.caption(), color = Theme.palette.muted, maxLines = 1, softWrap = false) }
             }
         }, Modifier.fillMaxWidth()) { (name, amount), constraints ->
             val a = amount.measure(Constraints())
@@ -601,6 +602,18 @@ fun MacroGauge(title: String, value: Double, target: Double?, tint: Tint, modifi
             else layout(constraints.maxWidth, n.height + a.height) { n.placeRelative(0, 0); a.placeRelative(0, n.height) }
         }
         if (target != null && target > 0) MarketBar(value / target, fill = tint.bar, height = 6)
+    }
+}
+
+/** Tuile de macro : nom, grammes, cible, filet de couleur ; sans cible, nom et grammes seuls. */
+@Composable
+fun MacroTile(title: String, value: Double, target: Double?, tint: Tint, modifier: Modifier = Modifier, bar: Boolean = target != null) {
+    val spoken = "$title, ${Format.grams(value)}" + (target?.let { " / ${Format.grams(it)}" } ?: "")
+    Column(modifier.clearAndSetSemantics { contentDescription = spoken }.background(tint.soft, RoundedCornerShape(20.dp)).padding(horizontal = 13.dp, vertical = 13.dp), Arrangement.spacedBy(3.dp)) {
+        app.shreddish.ui.FitText(title, Type.note(FontWeight.Bold), color = tint.ink)
+        RollingText(Format.grams(value), Type.display(24).copy(color = Theme.palette.ink))
+        if (target != null) Text("/ ${Format.grams(target)}", style = Type.note(), color = Theme.palette.ink, maxLines = 1, softWrap = false)
+        if (bar && target != null && target > 0) MarketBar(value / target, Modifier.padding(top = 5.dp), fill = tint.bar, track = Theme.palette.card.copy(alpha = 0.7f), height = 6)
     }
 }
 

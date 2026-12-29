@@ -64,7 +64,7 @@ class FormRestorationTest {
 
     @Test
     fun extraKeepsItsName() {
-        show { AddExtraScreen({ _, _, _ -> }, {}) }
+        show { AddExtraScreen { _, _, _ -> } }
         compose.onNodeWithTag("extraName").performTextInput("Chocolat")
         rotate()
         compose.onNodeWithTag("extraName").assertTextContains("Chocolat")

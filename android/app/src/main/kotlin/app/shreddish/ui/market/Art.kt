@@ -88,3 +88,6 @@ fun rememberArts(name: String, ingredients: List<IngredientDTO>, limit: Int = 3)
 
 @Composable
 fun MealEntity.arts(limit: Int = 3): List<String> = rememberArts(name, ingredients, limit)
+
+@Composable
+fun app.shreddish.data.SavedRecipeEntity.arts(limit: Int = 3): List<String> = rememberArts(name, ingredients, limit)

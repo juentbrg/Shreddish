@@ -1,27 +1,23 @@
 package app.shreddish.ui.meal
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.outlined.Autorenew
-import app.shreddish.ui.Feedback
-import app.shreddish.ui.feedbackOn
-import app.shreddish.ui.rememberHapticView
-import app.shreddish.ui.Haptics
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
@@ -53,9 +50,14 @@ import app.shreddish.data.Household
 import app.shreddish.data.MealEntity
 import app.shreddish.data.MemberEntity
 import app.shreddish.data.SavedRecipeEntity
+import app.shreddish.ui.Feedback
 import app.shreddish.ui.Format
+import app.shreddish.ui.Haptics
 import app.shreddish.ui.Segmented
+import app.shreddish.ui.feedbackOn
+import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Type
 import app.shreddish.ui.week.mealTypeLabel
 import kotlinx.coroutines.launch
 
@@ -121,17 +123,16 @@ private fun RiceLeftoverNote(meal: MealEntity, plan: app.shreddish.data.PlanWith
     }
 }
 
-/** Avertissement allergène d'un plat (`AllergyWarning` iOS). */
+/** Avertissement allergène d'un plat ou d'un produit (`AllergyWarning` iOS). */
 @Composable
-fun AllergyWarningCard(conflict: AllergyConflict) {
-    Row(
-        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(14.dp)).padding(12.dp).testTag("allergyWarning"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(Icons.Outlined.WarningAmber, null, tint = Theme.palette.tomato)
-        Column {
-            Text(stringResource(R.string.allergene_possible_9d34, conflict.allergy), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-            Text(stringResource(R.string.trouve_dans_verifie_les_ingredients_et_les, conflict.food), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
+fun AllergyWarningCard(conflict: AllergyConflict) = app.shreddish.ui.market.SoftCard(Theme.palette.action, Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("allergyWarning")) {
+    val ink = Theme.palette.tomatoInk
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        app.shreddish.ui.market.Ico("alert", 22.dp, Modifier.padding(top = 1.dp), tint = ink)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.allergene_possible_9d34, conflict.allergy), style = Type.sub(FontWeight.Bold), color = Theme.palette.ink)
+            Text(stringResource(R.string.trouve_dans_verifie_les_ingredients_et_les, conflict.food), style = Type.note(), color = ink)
+            if (conflict.isTrace) Text(stringResource(R.string.l_emballage_indique_peut_contenir_des_traces), style = Type.note(), color = ink)
         }
     }
 }
