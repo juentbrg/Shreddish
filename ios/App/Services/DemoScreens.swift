@@ -24,6 +24,13 @@ struct DemoScreens: ViewModifier {
                     try? await Task.sleep(for: .milliseconds(700))
                     meal.setStatus(.eaten, at: model.clock.now)
                 }
+                // Écart de tant de kcal (`-uitest-ecart`) : jour fini près de la cible.
+                guard let kcal = DemoData.argument("-uitest-ecart").flatMap(Double.init) else { return }
+                let extra = ExtraEntry(
+                    name: "Biscuits", quantityLabel: nil, macros: .init(kcal: kcal, proteinG: 1, carbsG: 12, fatG: 6), loggedAt: model.clock.now
+                )
+                context.insert(extra)
+                extra.day = day
             }
     }
 

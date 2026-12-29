@@ -39,19 +39,21 @@ struct DayPlate: View {
         )
     }
 
-    /// Jusqu'à aujourd'hui : reste à manger ; jour à venir : prévu.
+    /// Jusqu'à aujourd'hui : reste à manger, ou mangé une fois dans la cible à 50 kcal près ; jour à venir : prévu.
     private var center: some View {
         let target = Double(targets?.targetKcal ?? 0)
         let isAhead = day.day > model.today
         let actual = day.actualTotals.kcal
         let left = target - actual
-        let value = isAhead ? day.plannedTotals.kcal : target > 0 ? abs(left) : actual
-        let label: LocalizedStringKey = isAhead ? "Prévu" : target <= 0 ? "Mangé" : left < 0 ? "Au-dessus" : "Reste"
+        let isOn = !isAhead && Totals.isOnTarget(eatenKcal: actual, targetKcal: target)
+        let value = isAhead ? day.plannedTotals.kcal : target > 0 && !isOn ? abs(left) : actual
+        let label: LocalizedStringKey = isAhead
+            ? "Prévu" : target <= 0 ? "Mangé" : isOn ? "Dans la cible" : left < 0 ? "Au-dessus" : "Reste"
         let unit = side / 300
         return VStack(spacing: 0) {
             Text(label)
                 .font(Theme.display(13.5 * unit, .bold, relativeTo: .footnote))
-                .foregroundStyle(!isAhead && target > 0 && left < 0 ? Theme.tomatoInk : Theme.muted)
+                .foregroundStyle(isOn ? Theme.success : !isAhead && target > 0 && left < 0 ? Theme.tomatoInk : Theme.muted)
             Text(Format.number(value, digits: 0))
                 .font(Theme.display((value >= 1000 ? 38 : 44) * unit, .heavy, relativeTo: .title))
                 .tracking(-1)
