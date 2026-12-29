@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "bocal.svg",
+      "idiom": "universal"
+    }
+  ],
+  "properties": {
+    "preserves-vector-representation": true
+  },
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

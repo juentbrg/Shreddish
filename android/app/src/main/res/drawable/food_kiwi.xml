@@ -1,0 +1,15 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/kiwi.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 33a24 24 0 1 0 48 0a24 24 0 1 0 -48 0z" android:fillColor="#8A5524" />
+    <path android:pathData="M12 33a20 20 0 1 0 40 0a20 20 0 1 0 -40 0z" android:fillColor="#A8CB4A" />
+    <path android:pathData="M52 33a20 20 0 0 1-36 12c17 3 29-8 30-26a20 20 0 0 1 6 14z" android:fillColor="#86AA2C" />
+    <path android:pathData="M25 33a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z" android:fillColor="#F1F5D0" />
+    <path android:pathData="M30.3 21a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M39.3 25a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M42.3 33a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M39.3 42a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M30.3 45a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M21.3 42a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M18.3 33a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+    <path android:pathData="M21.3 25a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z" android:fillColor="#2B2A14" />
+</vector>

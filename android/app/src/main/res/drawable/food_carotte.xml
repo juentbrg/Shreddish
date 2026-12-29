@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/carotte.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M38 15c7 1 11 6 11 12C38 45 22 55 10 57c-2 0-3-2-2-4 3-12 14-28 30-38z" android:fillColor="#EC7A26" />
+    <path android:pathData="M49 27C38 45 22 55 10 57c-2 0-2-1-2-2 13-5 27-15 36-35 3 2 5 4 5 7z" android:fillColor="#C4560F" />
+    <path android:pathData="M29 27l5 4M22 36l6 4M36 21l3 2" android:strokeColor="#C4560F" android:strokeWidth="2.2" android:strokeLineCap="round" />
+    <path android:pathData="M44 20c0-7 2-12 7-14 1 5 0 8-2 11 4-2 8-2 11 1-4 4-9 6-14 5z" android:fillColor="#3B9157" />
+</vector>

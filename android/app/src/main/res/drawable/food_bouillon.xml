@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/bouillon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M12 24l20-9 20 9-20 9z" android:fillColor="#E9C27A" />
+    <path android:pathData="M12 24l20 9v23L12 46z" android:fillColor="#D9A03C" />
+    <path android:pathData="M52 24l-20 9v23l20-10z" android:fillColor="#A97414" />
+    <path android:pathData="M12 32l20 9v8l-20-9z" android:fillColor="#3B9157" />
+    <path android:pathData="M52 32l-20 9v8l20-9z" android:fillColor="#22653A" />
+</vector>

@@ -1,0 +1,1321 @@
+{
+  "about" : "Généré depuis ios/Packages/ShreddishCore/Sources/ShreddishCore/Model/FoodArt.swift (SharedRulesTests). Ne pas modifier à la main.",
+  "aisles" : {
+    "autre" : "plat",
+    "boulangerie" : "pain",
+    "cremerie" : "blanc",
+    "epicerie" : "bocal",
+    "fruits_legumes" : "legumes",
+    "surgeles" : "congelo",
+    "viande_poisson" : "poulet"
+  },
+  "arts" : [
+    {
+      "art" : "riz",
+      "words" : [
+        "riz",
+        "risotto",
+        "vermicelle de riz",
+        "sushi",
+        "maki",
+        "paella"
+      ]
+    },
+    {
+      "art" : "avoine",
+      "words" : [
+        "avoine",
+        "flocon",
+        "porridge",
+        "muesli",
+        "granola",
+        "cereale",
+        "musli"
+      ]
+    },
+    {
+      "art" : "poulet",
+      "words" : [
+        "poulet",
+        "volaille",
+        "pilon",
+        "nugget",
+        "canard",
+        "pintade",
+        "caille",
+        "coq"
+      ]
+    },
+    {
+      "art" : "dinde",
+      "words" : [
+        "dinde",
+        "escalope",
+        "filet de poulet",
+        "blanc de poulet",
+        "blanc de dinde",
+        "aiguillette",
+        "seitan"
+      ]
+    },
+    {
+      "art" : "brocoli",
+      "words" : [
+        "brocoli",
+        "romanesco"
+      ]
+    },
+    {
+      "art" : "oeuf",
+      "words" : [
+        "oeuf au plat",
+        "oeuf poche",
+        "omelette",
+        "oeuf brouille",
+        "oeuf a la coque"
+      ]
+    },
+    {
+      "art" : "oeufs",
+      "words" : [
+        "oeuf",
+        "blanc d oeuf",
+        "jaune d oeuf"
+      ]
+    },
+    {
+      "art" : "tomate",
+      "words" : [
+        "tomate"
+      ]
+    },
+    {
+      "art" : "banane",
+      "words" : [
+        "banane",
+        "banane plantain"
+      ]
+    },
+    {
+      "art" : "patate",
+      "words" : [
+        "pomme de terre",
+        "patate",
+        "patate douce",
+        "puree",
+        "gnocchi",
+        "pomme noisette",
+        "topinambour",
+        "manioc",
+        "igname"
+      ]
+    },
+    {
+      "art" : "carotte",
+      "words" : [
+        "carotte",
+        "panai"
+      ]
+    },
+    {
+      "art" : "blanc",
+      "words" : [
+        "fromage blanc",
+        "yaourt",
+        "yogourt",
+        "petit suisse",
+        "faisselle",
+        "creme",
+        "creme fraiche",
+        "kefir",
+        "ricotta",
+        "cottage",
+        "fromage frai",
+        "mascarpone",
+        "dessert vegetal",
+        "fromage a tartiner"
+      ]
+    },
+    {
+      "art" : "skyr",
+      "words" : [
+        "skyr"
+      ]
+    },
+    {
+      "art" : "amandes",
+      "words" : [
+        "amande",
+        "noisette",
+        "pistache"
+      ]
+    },
+    {
+      "art" : "pain",
+      "words" : [
+        "pain",
+        "baguette",
+        "tartine",
+        "toast",
+        "brioche",
+        "biscotte",
+        "bagel",
+        "sandwich",
+        "croque monsieur",
+        "chapelure",
+        "pain perdu"
+      ]
+    },
+    {
+      "art" : "huile",
+      "words" : [
+        "huile",
+        "huile d olive",
+        "vinaigrette",
+        "mayonnaise"
+      ]
+    },
+    {
+      "art" : "pates",
+      "words" : [
+        "pate",
+        "spaghetti",
+        "macaroni",
+        "tagliatelle",
+        "penne",
+        "nouille",
+        "fusilli",
+        "coquillette",
+        "ravioli",
+        "lasagne",
+        "tortellini",
+        "ramen",
+        "udon",
+        "soba",
+        "vermicelle",
+        "linguine",
+        "farfalle"
+      ]
+    },
+    {
+      "art" : "saumon",
+      "words" : [
+        "saumon",
+        "truite",
+        "saumon fume",
+        "thon frai",
+        "pave de thon"
+      ]
+    },
+    {
+      "art" : "pomme",
+      "words" : [
+        "pomme"
+      ]
+    },
+    {
+      "art" : "oignon",
+      "words" : [
+        "oignon",
+        "echalote"
+      ]
+    },
+    {
+      "art" : "avocat",
+      "words" : [
+        "avocat",
+        "guacamole"
+      ]
+    },
+    {
+      "art" : "epinard",
+      "words" : [
+        "epinard",
+        "blette",
+        "oseille"
+      ]
+    },
+    {
+      "art" : "boeuf",
+      "words" : [
+        "boeuf",
+        "steak",
+        "veau",
+        "agneau",
+        "viande",
+        "bifteck",
+        "rumsteck",
+        "bavette",
+        "entrecote",
+        "boulette",
+        "boeuf hache",
+        "viande hachee",
+        "gigot",
+        "foie",
+        "bolognaise",
+        "cheval",
+        "gibier"
+      ]
+    },
+    {
+      "art" : "lentilles",
+      "words" : [
+        "lentille"
+      ]
+    },
+    {
+      "art" : "citron",
+      "words" : [
+        "citron",
+        "citron vert",
+        "lime",
+        "jus de citron",
+        "yuzu"
+      ]
+    },
+    {
+      "art" : "courgette",
+      "words" : [
+        "courgette"
+      ]
+    },
+    {
+      "art" : "fromage",
+      "words" : [
+        "fromage",
+        "emmental",
+        "comte",
+        "parmesan",
+        "gruyere",
+        "cheddar",
+        "gouda",
+        "chevre",
+        "roquefort",
+        "camembert",
+        "brie",
+        "reblochon",
+        "raclette",
+        "cantal",
+        "halloumi",
+        "maasdam",
+        "leerdammer",
+        "beaufort",
+        "fondue",
+        "bleu",
+        "pecorino",
+        "manchego"
+      ]
+    },
+    {
+      "art" : "semoule",
+      "words" : [
+        "semoule",
+        "boulgour",
+        "quinoa",
+        "couscou",
+        "polenta",
+        "ble",
+        "sarrasin",
+        "millet",
+        "epeautre",
+        "taboule",
+        "orge",
+        "freekeh",
+        "amarante"
+      ]
+    },
+    {
+      "art" : "chocolat",
+      "words" : [
+        "chocolat",
+        "chocolat noir",
+        "chocolat au lait",
+        "pepite de chocolat",
+        "pate a tartiner",
+        "nutella",
+        "barre chocolatee"
+      ]
+    },
+    {
+      "art" : "eau",
+      "words" : [
+        "eau"
+      ]
+    },
+    {
+      "art" : "porc",
+      "words" : [
+        "porc",
+        "cote de porc",
+        "roti de porc",
+        "filet mignon",
+        "lapin",
+        "echine"
+      ]
+    },
+    {
+      "art" : "jambon",
+      "words" : [
+        "jambon",
+        "lardon",
+        "bacon",
+        "rosette",
+        "coppa",
+        "salami",
+        "charcuterie",
+        "pate de campagne",
+        "terrine",
+        "rillette",
+        "mortadelle",
+        "viande des grison",
+        "bresaola",
+        "blanc de dinde tranche"
+      ]
+    },
+    {
+      "art" : "poisson",
+      "words" : [
+        "poisson",
+        "cabillaud",
+        "colin",
+        "lieu",
+        "merlu",
+        "merlan",
+        "dorade",
+        "daurade",
+        "bar",
+        "sole",
+        "hareng",
+        "lotte",
+        "surimi",
+        "eglefin",
+        "hoki",
+        "tilapia",
+        "panga",
+        "raie",
+        "rouget",
+        "fletan",
+        "espadon",
+        "morue"
+      ]
+    },
+    {
+      "art" : "conserve",
+      "words" : [
+        "thon",
+        "sardine",
+        "maquereau",
+        "anchoi",
+        "thon au naturel",
+        "thon a l huile"
+      ]
+    },
+    {
+      "art" : "crevette",
+      "words" : [
+        "crevette",
+        "gamba",
+        "langoustine",
+        "homard",
+        "crabe",
+        "fruit de mer",
+        "moule",
+        "huitre",
+        "calamar",
+        "encornet",
+        "poulpe",
+        "noix de saint jacque",
+        "saint jacque",
+        "coquille saint jacque"
+      ]
+    },
+    {
+      "art" : "lait",
+      "words" : [
+        "lait",
+        "boisson soja",
+        "boisson vegetale",
+        "boisson au soja",
+        "boisson d avoine",
+        "boisson a l avoine",
+        "lait d avoine",
+        "lait d amande",
+        "boisson d amande",
+        "boisson amande",
+        "lait de coco",
+        "creme de coco",
+        "lait de soja",
+        "lait de riz",
+        "boisson de riz",
+        "creme liquide",
+        "lait concentre",
+        "milkshake"
+      ]
+    },
+    {
+      "art" : "beurre",
+      "words" : [
+        "beurre",
+        "margarine",
+        "ghee",
+        "saindou"
+      ]
+    },
+    {
+      "art" : "mozzarella",
+      "words" : [
+        "mozzarella",
+        "burrata"
+      ]
+    },
+    {
+      "art" : "tofu",
+      "words" : [
+        "tofu",
+        "tempeh",
+        "feta",
+        "soja texture",
+        "proteine de soja",
+        "protein de soja"
+      ]
+    },
+    {
+      "art" : "farine",
+      "words" : [
+        "farine",
+        "maizena",
+        "fecule",
+        "levure",
+        "bicarbonate",
+        "farine de poi chiche",
+        "farine d avoine",
+        "farine de riz",
+        "farine de ble",
+        "farine de sarrasin",
+        "gluten",
+        "gluten de ble",
+        "agar agar"
+      ]
+    },
+    {
+      "art" : "sucre",
+      "words" : [
+        "sucre",
+        "edulcorant",
+        "sirop d agave",
+        "stevia",
+        "cassonade",
+        "sucre glace",
+        "sucre vanille"
+      ]
+    },
+    {
+      "art" : "cacao",
+      "words" : [
+        "cacao",
+        "chocolat en poudre",
+        "poudre de cacao"
+      ]
+    },
+    {
+      "art" : "tortilla",
+      "words" : [
+        "tortilla",
+        "wrap",
+        "burrito",
+        "fajita",
+        "taco",
+        "galette de ble",
+        "crepe",
+        "galette de sarrasin",
+        "kebab",
+        "pain pita",
+        "pita",
+        "falafel",
+        "naan"
+      ]
+    },
+    {
+      "art" : "galette",
+      "words" : [
+        "galette de riz",
+        "riz souffle",
+        "galette de mai",
+        "cracker",
+        "craquotte",
+        "pain azyme",
+        "galette"
+      ]
+    },
+    {
+      "art" : "poischiche",
+      "words" : [
+        "poi chiche",
+        "flageolet",
+        "haricot blanc",
+        "lupin",
+        "feve",
+        "haricot coco",
+        "poi casse"
+      ]
+    },
+    {
+      "art" : "haricots",
+      "words" : [
+        "haricot rouge",
+        "haricot noir",
+        "chili",
+        "chili con carne",
+        "haricot"
+      ]
+    },
+    {
+      "art" : "haricotvert",
+      "words" : [
+        "haricot vert",
+        "haricot plat",
+        "haricot beurre"
+      ]
+    },
+    {
+      "art" : "petitpois",
+      "words" : [
+        "petit poi",
+        "edamame",
+        "poi gourmand",
+        "poi mange tout",
+        "poi"
+      ]
+    },
+    {
+      "art" : "choufleur",
+      "words" : [
+        "chou fleur"
+      ]
+    },
+    {
+      "art" : "poivron",
+      "words" : [
+        "poivron",
+        "piment",
+        "jalapeno"
+      ]
+    },
+    {
+      "art" : "ail",
+      "words" : [
+        "ail",
+        "gousse d ail"
+      ]
+    },
+    {
+      "art" : "aubergine",
+      "words" : [
+        "aubergine",
+        "moussaka",
+        "ratatouille"
+      ]
+    },
+    {
+      "art" : "champignon",
+      "words" : [
+        "champignon",
+        "cepe",
+        "girolle",
+        "shiitake",
+        "pleurote",
+        "morille"
+      ]
+    },
+    {
+      "art" : "salade",
+      "words" : [
+        "salade",
+        "laitue",
+        "roquette",
+        "mache",
+        "batavia",
+        "endive",
+        "mesclun",
+        "iceberg",
+        "cresson",
+        "frisee",
+        "jeune pousse"
+      ]
+    },
+    {
+      "art" : "concombre",
+      "words" : [
+        "concombre",
+        "cornichon"
+      ]
+    },
+    {
+      "art" : "poireau",
+      "words" : [
+        "poireau",
+        "fenouil",
+        "celeri",
+        "celeri branche",
+        "ciboule",
+        "oignon nouveau",
+        "cebette",
+        "oignon vert"
+      ]
+    },
+    {
+      "art" : "chou",
+      "words" : [
+        "chou",
+        "chou rouge",
+        "chou blanc",
+        "chou vert",
+        "chou de bruxelle",
+        "chou kale",
+        "kale",
+        "chou chinoi",
+        "pak choi",
+        "choucroute",
+        "artichaut"
+      ]
+    },
+    {
+      "art" : "potiron",
+      "words" : [
+        "potiron",
+        "courge",
+        "butternut",
+        "potimarron",
+        "citrouille",
+        "patisson"
+      ]
+    },
+    {
+      "art" : "mais",
+      "words" : [
+        "mai",
+        "pop corn",
+        "popcorn",
+        "mai dou"
+      ]
+    },
+    {
+      "art" : "asperge",
+      "words" : [
+        "asperge"
+      ]
+    },
+    {
+      "art" : "radis",
+      "words" : [
+        "radi",
+        "betterave",
+        "navet"
+      ]
+    },
+    {
+      "art" : "poire",
+      "words" : [
+        "poire",
+        "figue"
+      ]
+    },
+    {
+      "art" : "orange",
+      "words" : [
+        "orange",
+        "clementine",
+        "mandarine",
+        "pamplemousse",
+        "satsuma"
+      ]
+    },
+    {
+      "art" : "kiwi",
+      "words" : [
+        "kiwi"
+      ]
+    },
+    {
+      "art" : "fraise",
+      "words" : [
+        "fraise",
+        "framboise",
+        "cerise",
+        "fruit rouge",
+        "groseille",
+        "grenade",
+        "litchi"
+      ]
+    },
+    {
+      "art" : "baies",
+      "words" : [
+        "myrtille",
+        "mure",
+        "baie",
+        "cassi",
+        "cranberry",
+        "airelle",
+        "prune",
+        "baie de goji"
+      ]
+    },
+    {
+      "art" : "raisin",
+      "words" : [
+        "raisin",
+        "raisin sec"
+      ]
+    },
+    {
+      "art" : "mangue",
+      "words" : [
+        "mangue",
+        "peche",
+        "abricot",
+        "nectarine",
+        "papaye",
+        "brugnon"
+      ]
+    },
+    {
+      "art" : "ananas",
+      "words" : [
+        "anana"
+      ]
+    },
+    {
+      "art" : "pasteque",
+      "words" : [
+        "pasteque",
+        "melon"
+      ]
+    },
+    {
+      "art" : "dattes",
+      "words" : [
+        "datte",
+        "pruneau",
+        "abricot sec",
+        "figue seche",
+        "fruit sec"
+      ]
+    },
+    {
+      "art" : "noix",
+      "words" : [
+        "noix",
+        "noix de cajou",
+        "cajou",
+        "noix de pecan",
+        "pecan",
+        "cerneau de noix",
+        "noix du bresil",
+        "macadamia",
+        "melange de noix",
+        "oleagineu",
+        "noix de coco",
+        "coco rapee"
+      ]
+    },
+    {
+      "art" : "cacahuete",
+      "words" : [
+        "cacahuete",
+        "arachide"
+      ]
+    },
+    {
+      "art" : "graines",
+      "words" : [
+        "graine",
+        "chia",
+        "lin",
+        "sesame",
+        "graine de courge",
+        "graine de tournesol",
+        "tournesol",
+        "pavot",
+        "graine de lin",
+        "pignon",
+        "chanvre",
+        "psyllium"
+      ]
+    },
+    {
+      "art" : "beurrecac",
+      "words" : [
+        "beurre de cacahuete",
+        "beurre d arachide",
+        "puree d amande",
+        "puree d arachide",
+        "puree de sesame",
+        "tahini",
+        "tahin",
+        "beurre d amande",
+        "puree de cacahuete",
+        "puree de noisette",
+        "pate d arachide",
+        "puree de cajou"
+      ]
+    },
+    {
+      "art" : "confiture",
+      "words" : [
+        "confiture",
+        "gelee",
+        "marmelade"
+      ]
+    },
+    {
+      "art" : "moutarde",
+      "words" : [
+        "moutarde",
+        "curcuma"
+      ]
+    },
+    {
+      "art" : "sauce",
+      "words" : [
+        "sauce",
+        "sauce soja",
+        "tamari",
+        "nuoc mam",
+        "sauce poisson",
+        "pate de curry",
+        "sriracha",
+        "worcestershire",
+        "harissa",
+        "olive",
+        "capre",
+        "tapenade",
+        "miso",
+        "sauce barbecue",
+        "teriyaki"
+      ]
+    },
+    {
+      "art" : "vinaigre",
+      "words" : [
+        "vinaigre",
+        "vinaigre balsamique",
+        "vinaigre de cidre"
+      ]
+    },
+    {
+      "art" : "coulis",
+      "words" : [
+        "couli de tomate",
+        "sauce tomate",
+        "concentre de tomate",
+        "pulpe de tomate",
+        "passata",
+        "ketchup",
+        "tomate concassee",
+        "tomate pelee",
+        "puree de tomate",
+        "tomate en conserve",
+        "concentre tomate",
+        "tomate conserve"
+      ]
+    },
+    {
+      "art" : "epices",
+      "words" : [
+        "epice",
+        "paprika",
+        "curry",
+        "cumin",
+        "cannelle",
+        "gingembre",
+        "muscade",
+        "poivre",
+        "ras el hanout",
+        "piment en poudre",
+        "ail en poudre",
+        "oignon en poudre",
+        "vanille",
+        "cardamome",
+        "garam masala",
+        "safran",
+        "piment d espelette"
+      ]
+    },
+    {
+      "art" : "sel",
+      "words" : [
+        "sel",
+        "fleur de sel",
+        "gro sel"
+      ]
+    },
+    {
+      "art" : "bouillon",
+      "words" : [
+        "bouillon",
+        "cube de bouillon",
+        "fond de veau",
+        "fumet"
+      ]
+    },
+    {
+      "art" : "whey",
+      "words" : [
+        "whey",
+        "proteine",
+        "protein",
+        "poudre proteinee",
+        "caseine",
+        "isolat",
+        "proteine en poudre",
+        "gainer",
+        "shaker"
+      ]
+    },
+    {
+      "art" : "cafe",
+      "words" : [
+        "cafe",
+        "the",
+        "cappuccino",
+        "latte",
+        "infusion",
+        "tisane",
+        "chocolat chaud",
+        "matcha",
+        "expresso",
+        "espresso",
+        "chicoree"
+      ]
+    },
+    {
+      "art" : "herbes",
+      "words" : [
+        "herbe",
+        "basilic",
+        "persil",
+        "coriandre",
+        "thym",
+        "menthe",
+        "ciboulette",
+        "aneth",
+        "origan",
+        "romarin",
+        "laurier",
+        "estragon",
+        "herbe de provence",
+        "pesto",
+        "citronnelle"
+      ]
+    },
+    {
+      "art" : "houmous",
+      "words" : [
+        "houmou",
+        "hummu",
+        "hoummou",
+        "tzatziki",
+        "caviar d aubergine",
+        "tarama"
+      ]
+    },
+    {
+      "art" : "compote",
+      "words" : [
+        "compote",
+        "puree de fruit",
+        "compote de pomme",
+        "compote pomme",
+        "gourde"
+      ]
+    },
+    {
+      "art" : "soupe",
+      "words" : [
+        "soupe",
+        "veloute",
+        "potage",
+        "gaspacho",
+        "soupe miso",
+        "pho"
+      ]
+    },
+    {
+      "art" : "legumes",
+      "words" : [
+        "legume",
+        "macedoine",
+        "julienne",
+        "crudite",
+        "poelee de legume",
+        "melange de legume",
+        "legume surgele",
+        "germe de soja",
+        "algue",
+        "wok de legume"
+      ]
+    },
+    {
+      "art" : "frites",
+      "words" : [
+        "frite",
+        "potatoe",
+        "fish and chip"
+      ]
+    },
+    {
+      "art" : "pizza",
+      "words" : [
+        "pizza",
+        "quiche",
+        "tarte flambee",
+        "flammekueche",
+        "focaccia",
+        "calzone"
+      ]
+    },
+    {
+      "art" : "burger",
+      "words" : [
+        "burger",
+        "hamburger",
+        "cheeseburger",
+        "big mac",
+        "whopper",
+        "fast food"
+      ]
+    },
+    {
+      "art" : "glace",
+      "words" : [
+        "glace",
+        "sorbet",
+        "cornet",
+        "creme glacee",
+        "magnum"
+      ]
+    },
+    {
+      "art" : "biscuit",
+      "words" : [
+        "biscuit",
+        "cookie",
+        "barre",
+        "barre proteinee",
+        "barre de cereale",
+        "speculoo",
+        "sable",
+        "oreo",
+        "madeleine",
+        "financier",
+        "petit beurre",
+        "gouter"
+      ]
+    },
+    {
+      "art" : "gateau",
+      "words" : [
+        "gateau",
+        "tarte",
+        "cake",
+        "patisserie",
+        "muffin",
+        "brownie",
+        "eclair",
+        "buche",
+        "cheesecake",
+        "tiramisu",
+        "fondant",
+        "mousse au chocolat",
+        "gaufre",
+        "pancake",
+        "beignet",
+        "donut",
+        "dessert",
+        "galette des roi",
+        "macaron",
+        "flan",
+        "millefeuille"
+      ]
+    },
+    {
+      "art" : "croissant",
+      "words" : [
+        "croissant",
+        "viennoiserie",
+        "pain au chocolat",
+        "chocolatine",
+        "chausson aux pomme",
+        "pain aux raisin"
+      ]
+    },
+    {
+      "art" : "bonbon",
+      "words" : [
+        "bonbon",
+        "confiserie",
+        "haribo",
+        "guimauve",
+        "chewing gum",
+        "caramel",
+        "nougat",
+        "sucette",
+        "reglisse"
+      ]
+    },
+    {
+      "art" : "chips",
+      "words" : [
+        "chip",
+        "aperitif",
+        "tuc",
+        "curly",
+        "bretzel",
+        "biscuit aperitif",
+        "gateau aperitif",
+        "dorito"
+      ]
+    },
+    {
+      "art" : "vin",
+      "words" : [
+        "vin",
+        "champagne",
+        "rose",
+        "prosecco",
+        "cocktail",
+        "apero",
+        "whisky",
+        "rhum",
+        "vodka",
+        "gin",
+        "pasti",
+        "spritz",
+        "liqueur",
+        "porto",
+        "mojito",
+        "alcool",
+        "digestif",
+        "aperol"
+      ]
+    },
+    {
+      "art" : "biere",
+      "words" : [
+        "biere",
+        "cidre",
+        "pinte",
+        "panache"
+      ]
+    },
+    {
+      "art" : "soda",
+      "words" : [
+        "soda",
+        "coca",
+        "cola",
+        "limonade",
+        "pepsi",
+        "ice tea",
+        "the glace",
+        "boisson energisante",
+        "red bull",
+        "monster",
+        "fanta",
+        "orangina",
+        "sprite",
+        "schweppe"
+      ]
+    },
+    {
+      "art" : "jus",
+      "words" : [
+        "jus",
+        "jus d orange",
+        "jus de pomme",
+        "jus de fruit",
+        "smoothie",
+        "nectar",
+        "sirop",
+        "grenadine",
+        "kombucha"
+      ]
+    },
+    {
+      "art" : "saucisse",
+      "words" : [
+        "saucisse",
+        "merguez",
+        "chorizo",
+        "saucisson",
+        "chipolata",
+        "knacki",
+        "hot dog",
+        "boudin",
+        "andouillette",
+        "chair a saucisse"
+      ]
+    },
+    {
+      "art" : "complement",
+      "words" : [
+        "creatine",
+        "vitamine",
+        "omega 3",
+        "multivitamine",
+        "magnesium",
+        "collagene",
+        "bcaa",
+        "complement",
+        "gelule",
+        "zinc",
+        "fer",
+        "vitamine d",
+        "pre workout",
+        "melatonine",
+        "spiruline",
+        "probiotique",
+        "electrolyte"
+      ]
+    },
+    {
+      "art" : "bocal",
+      "words" : [
+        "miel",
+        "sirop d erable",
+        "pickle",
+        "chutney"
+      ]
+    },
+    {
+      "art" : "plat",
+      "words" : [
+        "restaurant",
+        "resto",
+        "plat",
+        "repa",
+        "plat cuisine"
+      ]
+    }
+  ],
+  "condiments" : [
+    "ail",
+    "beurre",
+    "bouillon",
+    "cafe",
+    "citron",
+    "complement",
+    "eau",
+    "epices",
+    "farine",
+    "herbes",
+    "huile",
+    "moutarde",
+    "sauce",
+    "sel",
+    "sucre",
+    "vinaigre"
+  ],
+  "version" : 1
+}

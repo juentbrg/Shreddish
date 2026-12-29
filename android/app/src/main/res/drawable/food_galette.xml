@@ -1,0 +1,13 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/galette.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M7 36a20 20 0 1 0 40 0a20 20 0 1 0 -40 0z" android:fillColor="#E9D6AC" />
+    <path android:pathData="M47 36a20 20 0 0 1-36 12c16 4 29-7 30-26a20 20 0 0 1 6 14z" android:fillColor="#C9AE74" />
+    <path android:pathData="M22 25a18 18 0 1 0 36 0a18 18 0 1 0 -36 0z" android:fillColor="#FFF6E0" />
+    <path android:pathData="M58 25a18 18 0 0 1-32 11c14 3 25-6 26-24a18 18 0 0 1 6 13z" android:fillColor="#E3D0A4" />
+    <path android:pathData="M31 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+    <path android:pathData="M39 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+    <path android:pathData="M36 25a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+    <path android:pathData="M45 22a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+    <path android:pathData="M30 28a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+    <path android:pathData="M41 33a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#D3BA85" />
+</vector>

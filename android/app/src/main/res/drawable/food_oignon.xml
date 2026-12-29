@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/oignon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32 9c1 8 5 9 12 14 8 6 10 15 6 23-3 6-10 9-18 9s-15-3-18-9c-4-8-2-17 6-23 7-5 11-6 12-14z" android:fillColor="#C98A5A" />
+    <path android:pathData="M50 46c-3 6-10 9-18 9-5 0-9-1-13-3 17-1 26-13 23-30 9 5 12 16 8 24z" android:fillColor="#A0653A" />
+    <path android:pathData="M32 22c-7 6-10 17-6 30M32 22c5 7 7 18 3 31" android:strokeColor="#E7B78F" android:strokeWidth="2.2" android:strokeLineCap="round" />
+    <path android:pathData="M27 55l-2 4M32 56v4M37 55l2 4" android:strokeColor="#8A5A12" android:strokeWidth="2" android:strokeLineCap="round" />
+</vector>

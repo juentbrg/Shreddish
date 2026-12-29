@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/poisson.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M44 32c5-6 10-9 15-10-2 6-2 14 0 20-5-1-10-4-15-10z" android:fillColor="#4A7FC1" />
+    <path android:pathData="M4 32c6-11 16-16 26-16 9 0 14 6 18 16-4 10-9 16-18 16C20 48 10 43 4 32z" android:fillColor="#8FB8EC" />
+    <path android:pathData="M48 32c-4 10-9 16-18 16-9 0-18-4-24-13 15 7 31 4 37-13 2 3 4 6 5 10z" android:fillColor="#4A7FC1" />
+    <path android:pathData="M13 29a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" android:fillColor="#1E2A22" />
+    <path android:pathData="M14 28a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M25 22c3 5 3 13 0 18" android:strokeColor="#DEE8F5" android:strokeWidth="2.6" android:strokeLineCap="round" />
+</vector>

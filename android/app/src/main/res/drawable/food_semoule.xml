@@ -1,0 +1,14 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/semoule.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 27a23 13 0 1 0 46 0a23 13 0 1 0 -46 0z" android:fillColor="#F2D08A" />
+    <path android:pathData="M18.4 25a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M24.4 20a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M31.4 24a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M38.4 19a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M42.4 26a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M33.4 17a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#D6A63F" />
+    <path android:pathData="M29 22l6-2" android:strokeColor="#3B9157" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M5 31h54c0 14-10 25-27 25S5 45 5 31z" android:fillColor="#4A7FC1" />
+    <path android:pathData="M59 31c0 14-10 25-27 25-6 0-11-1-15-4 24 2 34-8 35-21z" android:fillColor="#30609C" />
+    <path android:pathData="M11 36c1 6 4 10 8 12" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.55" />
+</vector>

@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/complement.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 40c-4-8 0-17 8-21L36 9c8-3 16 2 19 9 3 8 0 15-7 19L28 48c-8 4-16 0-20-8z" android:fillColor="#F0B429" />
+    <path android:pathData="M22 16L36 9c8-3 16 2 19 9 3 8 0 15-7 19l-13 7z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M55 18c3 8 0 15-7 19l-13 7-3-5c10-4 18-11 19-27 2 2 3 4 4 6z" android:fillColor="#E6E0D2" />
+    <path android:pathData="M32 39l3 5-7 4c-8 4-16 0-20-8 8 5 16 3 24-1z" android:fillColor="#C78A12" />
+    <path android:pathData="M15 27c2-3 4-4 7-6" android:strokeColor="#FCE58F" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

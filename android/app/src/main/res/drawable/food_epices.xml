@@ -1,0 +1,12 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/epices.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M20 20h24l3 33c0 3-2 5-5 5H22c-3 0-5-2-5-5z" android:fillColor="#E8F1FA" />
+    <path android:pathData="M18 32h28l1 21c0 3-2 5-5 5H22c-3 0-5-2-5-5z" android:fillColor="#D9772F" />
+    <path android:pathData="M46 32l1 21c0 3-2 5-5 5h-8c5-7 6-16 6-26z" android:fillColor="#B0551A" />
+    <path android:pathData="M20 11c0-3 2-5 5-5h14c3 0 5 2 5 5v9H20z" android:fillColor="#66736A" />
+    <path android:pathData="M44 11v9h-7V6h2c3 0 5 2 5 5z" android:fillColor="#4A554E" />
+    <path android:pathData="M24.5 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M30.5 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M27.5 15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M23 26v22" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.5" />
+</vector>

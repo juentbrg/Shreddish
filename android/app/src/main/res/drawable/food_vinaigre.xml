@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/vinaigre.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M26 7h12v11l6 9v26c0 3-2 5-5 5H25c-3 0-5-2-5-5V27l6-9z" android:fillColor="#8E3A5E" />
+    <path android:pathData="M38 18l6 9v26c0 3-2 5-5 5h-7c5-10 6-24 4-40z" android:fillColor="#64213F" />
+    <path android:pathData="M27 5h10a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2z" android:fillColor="#3E2762" />
+    <path android:pathData="M20 32h24v14H20z" android:fillColor="#F3E3C3" />
+    <path android:pathData="M36 32h8v14h-9c1-4 1-9 1-14z" android:fillColor="#D9C393" />
+    <path android:pathData="M24.6 39a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z" android:fillColor="#8E3A5E" />
+</vector>

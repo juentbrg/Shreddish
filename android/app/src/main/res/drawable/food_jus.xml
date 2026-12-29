@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/jus.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M42 4l-6 18" android:strokeColor="#D9532B" android:strokeWidth="3.6" android:strokeLineCap="round" />
+    <path android:pathData="M14 16h36l-4 37c0 3-3 5-6 5H24c-3 0-6-2-6-5z" android:fillColor="#E8F1FA" />
+    <path android:pathData="M15.5 26h33l-3 27c0 3-3 5-6 5H24c-3 0-6-2-6-5z" android:fillColor="#F5A62B" />
+    <path android:pathData="M48.5 26l-3 27c0 3-3 5-6 5H33c5-9 7-20 6-32z" android:fillColor="#D9801A" />
+    <path android:pathData="M22 32l1 14" android:strokeColor="#FFDD9A" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

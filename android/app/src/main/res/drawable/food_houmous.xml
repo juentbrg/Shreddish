@@ -1,0 +1,11 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/houmous.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 29a23 12 0 1 0 46 0a23 12 0 1 0 -46 0z" android:fillColor="#EBD19A" />
+    <path android:pathData="M18 28c4-7 24-8 27-1s-14 9-16 4 8-5 9-2" android:strokeColor="#C9A55C" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M22 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#C8461F" />
+    <path android:pathData="M39 25a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#C8461F" />
+    <path android:pathData="M31 21a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#3B9157" />
+    <path android:pathData="M5 31h54c0 14-10 25-27 25S5 45 5 31z" android:fillColor="#7B5BB0" />
+    <path android:pathData="M59 31c0 14-10 25-27 25-6 0-11-1-15-4 24 2 34-8 35-21z" android:fillColor="#5B3E86" />
+    <path android:pathData="M11 36c1 6 4 10 8 12" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.55" />
+</vector>

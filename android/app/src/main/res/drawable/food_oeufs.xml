@@ -1,0 +1,10 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/oeufs.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 34a13 17 0 1 0 26 0a13 17 0 1 0 -26 0z" android:fillColor="#EBC49A" />
+    <path android:pathData="M35 34c0 9-6 17-13 17-4 0-7-2-9-5 9 2 17-8 15-24 4 2 7 7 7 12z" android:fillColor="#CF9F6F" />
+    <group android:rotation="20" android:pivotX="17" android:pivotY="27">
+        <path android:pathData="M14 27a3 5 0 1 0 6 0a3 5 0 1 0 -6 0z" android:fillColor="#FBE4CC" />
+    </group>
+    <path android:pathData="M29 37a13 16 0 1 0 26 0a13 16 0 1 0 -26 0z" android:fillColor="#FFF7EA" />
+    <path android:pathData="M55 37c0 9-6 16-13 16-4 0-7-2-9-5 10 1 17-7 15-22 4 2 7 6 7 11z" android:fillColor="#E4D5BE" />
+</vector>

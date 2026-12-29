@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/crevette.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M50 15c-13-8-33-3-37 13-3 13 6 25 20 25 6 0 11-3 11-7 0-5-5-5-9-5-6 0-9-4-8-9 1-6 8-8 14-6 6 1 12-5 9-11z" android:fillColor="#F08A63" />
+    <path android:pathData="M50 15c3 6-3 12-9 11-6-2-13 0-14 6-1 5 2 9 8 9 4 0 9 0 9 5 0 4-5 7-11 7-8 0-15-4-18-11 4 3 10 4 13 2-7-7-4-20 8-22 5-1 10-2 14-7z" android:fillColor="#CF6238" />
+    <path android:pathData="M26 15l3 8M15 25l8 4M14 37l8-3M22 48l5-7" android:strokeColor="#FFD3BF" android:strokeWidth="2.4" android:strokeLineCap="round" />
+    <path android:pathData="M44 46l10 6-9 4z" android:fillColor="#D9532B" />
+    <path android:pathData="M42.8 16a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z" android:fillColor="#1E2A22" />
+    <path android:pathData="M50 15c5-1 8-5 9-9" android:strokeColor="#CF6238" android:strokeWidth="2.2" android:strokeLineCap="round" />
+</vector>

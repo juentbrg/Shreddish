@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/salade.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32 57C18 58 5 48 7 36c-3-9 4-18 12-17 3-9 19-12 25-3 9 0 15 10 12 18 3 13-9 24-24 23z" android:fillColor="#6E9F41" />
+    <path android:pathData="M56 34c3 13-9 24-24 23-8 0-15-3-20-8 20 3 36-10 34-33 8 2 13 11 10 18z" android:fillColor="#4E7E28" />
+    <path android:pathData="M20 44c-5-8-1-17 7-18 2-6 13-6 15 1 7 3 7 13 1 18-7 6-18 5-23-1z" android:fillColor="#9CCB69" />
+    <path android:pathData="M32 50V30M32 40l7-6M32 44l-7-7" android:strokeColor="#DDF0BE" android:strokeWidth="2.4" android:strokeLineCap="round" />
+</vector>

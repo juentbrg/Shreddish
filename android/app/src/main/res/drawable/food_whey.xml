@@ -1,0 +1,12 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/whey.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 20h36v32c0 3-3 6-6 6H16c-3 0-6-3-6-6z" android:fillColor="#2E3A33" />
+    <path android:pathData="M46 20v32c0 3-3 6-6 6H30c6-9 9-22 8-38z" android:fillColor="#151D18" />
+    <path android:pathData="M12 10h32a4 4 0 0 1 4 4v3a4 4 0 0 1 -4 4h-32a4 4 0 0 1 -4 -4v-3a4 4 0 0 1 4 -4z" android:fillColor="#C8461F" />
+    <path android:pathData="M38 10h6c2 0 4 2 4 4v3c0 2-2 4-4 4h-6z" android:fillColor="#9A3214" />
+    <path android:pathData="M10 30h36v16H10z" android:fillColor="#F8E3B8" />
+    <path android:pathData="M38 30h8v16H36c2-5 2-10 2-16z" android:fillColor="#EBCB8E" />
+    <path android:pathData="M18 34v8M29 34v8M15 36v4M32 36v4M18 38h11" android:strokeColor="#8A5A12" android:strokeWidth="2.6" android:strokeLineCap="round" />
+    <path android:pathData="M50 44c5 0 9 3 9 7s-4 6-9 6-8-2-8-6 3-7 8-7z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M50 44c5 0 9 3 9 7s-4 6-9 6c3-4 3-9 0-13z" android:fillColor="#E6E0D2" />
+</vector>

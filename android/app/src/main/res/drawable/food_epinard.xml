@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/epinard.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32 58c0-10 0-20-1-30" android:strokeColor="#6E9F41" android:strokeWidth="4" android:strokeLineCap="round" />
+    <path android:pathData="M32 6c12 6 18 18 14 28-2 7-8 11-14 12-6-1-12-5-14-12C14 24 20 12 32 6z" android:fillColor="#3B9157" />
+    <path android:pathData="M32 6c12 6 18 18 14 28-2 7-8 11-14 12z" android:fillColor="#256B3C" />
+    <path android:pathData="M32 42V15M32 26l7-6M32 34l8-6M32 26l-7-6M32 34l-8-6" android:strokeColor="#8FD0A2" android:strokeWidth="2" android:strokeLineCap="round" />
+</vector>

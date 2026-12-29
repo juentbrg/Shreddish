@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/metre.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M7 28a21 21 0 1 0 42 0a21 21 0 1 0 -42 0z" android:fillColor="#E0A021" />
+    <path android:pathData="M49 28a21 21 0 0 1-38 12c17 4 31-6 31-27a21 21 0 0 1 7 15z" android:fillColor="#B47A0E" />
+    <path android:pathData="M19 28a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z" android:fillColor="#FFF6D2" />
+    <path android:pathData="M28 43h32v13H28c-3 0-3-13 0-13z" android:fillColor="#F8D64E" />
+    <path android:pathData="M34 43v6M40 43v4M46 43v6M52 43v4M58 43v6" android:strokeColor="#8A5A12" android:strokeWidth="2" />
+</vector>

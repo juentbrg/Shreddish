@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/radis.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M31 24C20 6 12 10 10 16c5 0 8 2 11 7C14 21 9 23 7 28c8-1 15 0 22 0M33 24C36 5 48 4 51 10c-6 1-9 5-10 10 6-3 12-2 15 3-8 0-15 2-22 4" android:fillColor="#3B9157" />
+    <path android:pathData="M32 24c12 0 18 7 18 15 0 9-9 14-16 17l-2 6-2-6c-7-3-16-8-16-17 0-8 6-15 18-15z" android:fillColor="#C2316A" />
+    <path android:pathData="M50 39c0 9-9 14-16 17l-2 6-2-6c12-6 17-18 14-29 4 3 6 7 6 12z" android:fillColor="#8F1D49" />
+    <path android:pathData="M20 38c0-4 2-7 5-8" android:strokeColor="#F0A0BF" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/haricotvert.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 48C20 46 34 32 38 10c4 0 5 3 4 6C38 38 24 52 10 54c-3 0-4-5-2-6z" android:fillColor="#3B9157" />
+    <path android:pathData="M42 16C38 38 24 52 10 54c-2 0-3-2-3-4 14-2 28-16 33-38 2 0 2 2 2 4z" android:fillColor="#256B3C" />
+    <path android:pathData="M24 56c12-4 24-18 28-36 4 1 5 4 4 7-5 18-16 30-28 34-4 0-6-4-4-5z" android:fillColor="#6E9F41" />
+    <path android:pathData="M56 27c-5 18-16 30-28 34-2 0-4-1-4-3 13-5 25-18 30-35 2 1 2 2 2 4z" android:fillColor="#4E7E28" />
+    <path android:pathData="M38 10l1-5M52 20l3-5" android:strokeColor="#8FBF5C" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,6 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/chou.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 33a24 24 0 1 0 48 0a24 24 0 1 0 -48 0z" android:fillColor="#8FBF5C" />
+    <path android:pathData="M56 33a24 24 0 0 1-43 15c20 5 36-9 36-32a24 24 0 0 1 7 17z" android:fillColor="#6E9F41" />
+    <path android:pathData="M32 54C24 46 22 36 26 24c-7 2-12 8-13 15M32 54c8-8 11-19 7-31 7 3 11 9 12 16M32 54V20" android:strokeColor="#DDF0BE" android:strokeWidth="2.4" android:strokeLineCap="round" />
+</vector>

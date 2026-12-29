@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/riz.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 26a23 14 0 1 0 46 0a23 14 0 1 0 -46 0z" android:fillColor="#FFFDF6" />
+    <path android:pathData="M12 30c4-3 8 1 12-1s6 2 11 0 8 1 17-1l-3 6H15z" android:fillColor="#E9E0CC" />
+    <path android:pathData="M20 21l4 1M29 16l3 3M38 19l-3 2M44 24l-3-1M27 25l4-1" android:strokeColor="#D9CDB3" android:strokeWidth="2.2" android:strokeLineCap="round" />
+    <path android:pathData="M5 31h54c0 14-10 25-27 25S5 45 5 31z" android:fillColor="#C8461F" />
+    <path android:pathData="M59 31c0 14-10 25-27 25-6 0-11-1-15-4 24 2 34-8 35-21z" android:fillColor="#9A3214" />
+    <path android:pathData="M11 36c1 6 4 10 8 12" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.55" />
+</vector>

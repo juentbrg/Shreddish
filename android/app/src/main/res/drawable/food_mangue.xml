@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/mangue.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M12 40c-3-12 6-26 20-29 13-2 22 6 22 18 0 15-10 26-23 27-10 0-17-6-19-16z" android:fillColor="#F5A62B" />
+    <path android:pathData="M54 29c0 15-10 26-23 27-8 0-14-3-17-10 21 6 36-9 32-32 5 3 8 8 8 15z" android:fillColor="#DB4A22" />
+    <path android:pathData="M38 11c2-5 6-7 12-7 0 6-5 10-12 7z" android:fillColor="#3B9157" />
+    <path android:pathData="M18 35c1-7 5-12 11-15" android:strokeColor="#FFDD9A" android:strokeWidth="3.6" android:strokeLineCap="round" />
+</vector>

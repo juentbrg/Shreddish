@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/ananas.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32 22C24 16 18 10 19 4c5 1 8 4 10 8 0-4 1-8 3-11 2 3 3 7 3 11 2-4 5-7 10-8 1 6-5 12-13 18z" android:fillColor="#3B9157" />
+    <path android:pathData="M16 38c0-11 7-17 16-17s16 6 16 17c0 13-7 22-16 22s-16-9-16-22z" android:fillColor="#F0B429" />
+    <path android:pathData="M48 38c0 13-7 22-16 22-4 0-8-2-11-6 13 0 21-13 19-31 5 3 8 8 8 15z" android:fillColor="#C78A12" />
+    <path android:pathData="M20 28l20 28M17 38l14 21M28 22l19 26M44 28L24 56M47 38L33 59M36 22L17 48" android:strokeColor="#A86E08" android:strokeWidth="1.8" android:strokeLineCap="round" />
+</vector>

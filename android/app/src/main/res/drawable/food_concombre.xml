@@ -1,0 +1,12 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/concombre.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 40C6 34 9 27 15 24l24-11 9 17-24 14c-6 3-11 1-14-4z" android:fillColor="#3B9157" />
+    <path android:pathData="M48 30L24 44c-6 3-11 1-14-4l-1-3c4 3 9 2 14 0l23-12z" android:fillColor="#22653A" />
+    <path android:pathData="M29 34a16 16 0 1 0 32 0a16 16 0 1 0 -32 0z" android:fillColor="#3B9157" />
+    <path android:pathData="M32.5 34a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0z" android:fillColor="#DDF0BE" />
+    <path android:pathData="M43.4 28a1.6 3 0 1 0 3.2 0a1.6 3 0 1 0 -3.2 0z" android:fillColor="#A9CF86" />
+    <path android:pathData="M43.4 40a1.6 3 0 1 0 3.2 0a1.6 3 0 1 0 -3.2 0z" android:fillColor="#A9CF86" />
+    <path android:pathData="M36 34a3 1.6 0 1 0 6 0a3 1.6 0 1 0 -6 0z" android:fillColor="#A9CF86" />
+    <path android:pathData="M48 34a3 1.6 0 1 0 6 0a3 1.6 0 1 0 -6 0z" android:fillColor="#A9CF86" />
+    <path android:pathData="M16 30l14-7" android:strokeColor="#8FD0A2" android:strokeWidth="2.2" android:strokeLineCap="round" />
+</vector>

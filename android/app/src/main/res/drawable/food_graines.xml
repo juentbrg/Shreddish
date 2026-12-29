@@ -1,0 +1,26 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/graines.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M6 46c6-12 16-20 26-20s20 8 26 20c1 6-6 9-26 9S5 52 6 46z" android:fillColor="#C9B06A" />
+    <path android:pathData="M58 46c1 6-6 9-26 9-8 0-14 0-18-2 20 0 32-8 32-22 5 4 9 9 12 15z" android:fillColor="#9F8440" />
+    <group android:rotation="-30" android:pivotX="22" android:pivotY="40">
+        <path android:pathData="M18.4 40a3.6 2 0 1 0 7.2 0a3.6 2 0 1 0 -7.2 0z" android:fillColor="#F3E3B4" />
+    </group>
+    <group android:rotation="20" android:pivotX="32" android:pivotY="34">
+        <path android:pathData="M28.4 34a3.6 2 0 1 0 7.2 0a3.6 2 0 1 0 -7.2 0z" android:fillColor="#F3E3B4" />
+    </group>
+    <group android:rotation="-15" android:pivotX="41" android:pivotY="42">
+        <path android:pathData="M37.4 42a3.6 2 0 1 0 7.2 0a3.6 2 0 1 0 -7.2 0z" android:fillColor="#F3E3B4" />
+    </group>
+    <group android:rotation="35" android:pivotX="29" android:pivotY="47">
+        <path android:pathData="M25.4 47a3.6 2 0 1 0 7.2 0a3.6 2 0 1 0 -7.2 0z" android:fillColor="#F3E3B4" />
+    </group>
+    <path android:pathData="M13.4 48a3.6 2 0 1 0 7.2 0a3.6 2 0 1 0 -7.2 0z" android:fillColor="#F3E3B4" />
+    <group android:rotation="40" android:pivotX="27" android:pivotY="40">
+        <path android:pathData="M24 40a3 1.7 0 1 0 6 0a3 1.7 0 1 0 -6 0z" android:fillColor="#5E4A1C" />
+    </group>
+    <group android:rotation="-40" android:pivotX="36" android:pivotY="40">
+        <path android:pathData="M33 40a3 1.7 0 1 0 6 0a3 1.7 0 1 0 -6 0z" android:fillColor="#5E4A1C" />
+    </group>
+    <path android:pathData="M35 49a3 1.7 0 1 0 6 0a3 1.7 0 1 0 -6 0z" android:fillColor="#5E4A1C" />
+    <path android:pathData="M24 16l3-4M34 14l1-6M43 18l4-3" android:strokeColor="#C9B06A" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

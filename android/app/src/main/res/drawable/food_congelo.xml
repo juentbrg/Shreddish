@@ -1,0 +1,5 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/congelo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M20 6h24a14 14 0 0 1 14 14v24a14 14 0 0 1 -14 14h-24a14 14 0 0 1 -14 -14v-24a14 14 0 0 1 14 -14z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M32 14v36M16 23l32 18M48 23L16 41M27 17l5 5 5-5M27 47l5-5 5 5M18 30l1-7-7-1M46 34l-1 7 7 1M46 30l-1-7 7-1M18 34l1 7-7 1" android:strokeColor="#4A7FC1" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/bonbon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M20 26L6 18v28l14-8zM44 26l14-8v28l-14-8z" android:fillColor="#F6BFC9" />
+    <path android:pathData="M58 18v28l-14-8v-6z" android:fillColor="#E391A2" />
+    <path android:pathData="M16 32a16 16 0 1 0 32 0a16 16 0 1 0 -32 0z" android:fillColor="#DB3A5A" />
+    <path android:pathData="M48 32a16 16 0 0 1-29 9c13 3 24-6 23-21a16 16 0 0 1 6 12z" android:fillColor="#A81F3E" />
+    <path android:pathData="M24 22c6 4 9 12 8 25M36 17c4 6 6 13 5 21" android:strokeColor="#FFDCE4" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

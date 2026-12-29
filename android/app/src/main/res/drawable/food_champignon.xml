@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/champignon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M25 32h14l2 18c0 5-4 7-9 7s-9-2-9-7z" android:fillColor="#F3E8D4" />
+    <path android:pathData="M39 32l2 18c0 5-4 7-9 7 3-7 4-15 3-25z" android:fillColor="#D9C8A8" />
+    <path android:pathData="M6 32C6 18 17 8 32 8s26 10 26 24c0 4-6 5-10 5H16c-4 0-10-1-10-5z" android:fillColor="#C99463" />
+    <path android:pathData="M58 32c0 4-6 5-10 5H26c14-3 23-12 24-23 5 4 8 11 8 18z" android:fillColor="#9C6A3B" />
+    <path android:pathData="M14 26c2-6 7-10 13-11" android:strokeColor="#EBC9A6" android:strokeWidth="3.4" android:strokeLineCap="round" />
+</vector>

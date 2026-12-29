@@ -1,0 +1,11 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/baies.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 38a14 14 0 1 0 28 0a14 14 0 1 0 -28 0z" android:fillColor="#4A5FA8" />
+    <path android:pathData="M36 38a14 14 0 0 1-25 8c11 2 19-5 19-19a14 14 0 0 1 6 11z" android:fillColor="#33437F" />
+    <path android:pathData="M28 40a14 14 0 1 0 28 0a14 14 0 1 0 -28 0z" android:fillColor="#5B72C0" />
+    <path android:pathData="M56 40a14 14 0 0 1-25 8c11 2 19-5 19-19a14 14 0 0 1 6 11z" android:fillColor="#3D509A" />
+    <path android:pathData="M20 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0z" android:fillColor="#6D84D0" />
+    <path android:pathData="M46 21a13 13 0 0 1-23 8c10 1 18-5 18-18a13 13 0 0 1 5 10z" android:fillColor="#4A5FA8" />
+    <path android:pathData="M29 17l3 2 3-3 1 4 4 1-4 2" android:strokeColor="#33437F" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M14 33c1-2 2-4 4-5" android:strokeColor="#B9C4EE" android:strokeWidth="2.8" android:strokeLineCap="round" />
+</vector>

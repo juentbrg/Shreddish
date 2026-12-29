@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/poivron.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M12 28c0-9 8-13 14-9 3-2 9-2 12 0 6-4 14 0 14 9 0 12-5 28-12 30-3 1-5-1-8-1s-5 2-8 1c-7-2-12-18-12-30z" android:fillColor="#DB4A22" />
+    <path android:pathData="M52 28c0 12-5 28-12 30-3 1-5-1-8-1s-5 2-8 1c-2-1-4-3-6-6 14 1 26-12 25-34 5 0 9 4 9 10z" android:fillColor="#A93112" />
+    <path android:pathData="M26 19c2-4 10-4 12 0-3 4-9 4-12 0z" android:fillColor="#3B9157" />
+    <path android:pathData="M32 18c0-5 2-9 6-12" android:strokeColor="#22653A" android:strokeWidth="4" android:strokeLineCap="round" />
+    <path android:pathData="M18 30c0-3 1-5 3-6" android:strokeColor="#F79A78" android:strokeWidth="3.6" android:strokeLineCap="round" />
+</vector>

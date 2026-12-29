@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/porc.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 36C6 24 14 13 28 11c14-1 26 6 27 17 1 9-5 13-13 14-7 1-9 10-18 10-8 0-13-7-15-16z" android:fillColor="#F4B6A8" />
+    <path android:pathData="M55 28c1 9-5 13-13 14-7 1-9 10-18 10-5 0-9-3-12-8 9 3 16 0 22-6s17-6 19-18c1 2 2 5 2 8z" android:fillColor="#DE8E7E" />
+    <path android:pathData="M9 36C6 24 14 13 28 11c14-1 26 6 27 17" android:strokeColor="#FFF1E8" android:strokeWidth="5" android:strokeLineCap="round" />
+    <path android:pathData="M20 28c4-4 9-6 14-6M22 37c3-4 7-6 12-7" android:strokeColor="#E79C8C" android:strokeWidth="2.6" android:strokeLineCap="round" />
+</vector>

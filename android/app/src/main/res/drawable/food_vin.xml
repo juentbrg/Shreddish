@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/vin.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M18 6h28c2 16-3 27-14 27S16 22 18 6z" android:fillColor="#E8F1FA" />
+    <path android:pathData="M17.5 15h29c0 11-5 18-14.5 18S17.5 26 17.5 15z" android:fillColor="#8E1F3E" />
+    <path android:pathData="M46.5 15c0 11-5 18-14.5 18-2 0-4 0-5-1 8-3 12-9 13-17z" android:fillColor="#64102A" />
+    <path android:pathData="M32 33v20" android:strokeColor="#B9CADC" android:strokeWidth="4" android:strokeLineCap="round" />
+    <path android:pathData="M20 58c0-3 5-5 12-5s12 2 12 5z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M22 10l1 8" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.7" />
+</vector>

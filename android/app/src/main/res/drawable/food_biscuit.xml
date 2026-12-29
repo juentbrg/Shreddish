@@ -1,0 +1,11 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/biscuit.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M9 33a23 23 0 1 0 46 0a23 23 0 1 0 -46 0z" android:fillColor="#D9A05B" />
+    <path android:pathData="M55 33a23 23 0 0 1-41 14c19 5 35-7 34-30a23 23 0 0 1 7 16z" android:fillColor="#B47A35" />
+    <path android:pathData="M19 25a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M32.6 21a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M38 34a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M24 38a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M33.6 46a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M16.4 37a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" android:fillColor="#5E3410" />
+</vector>

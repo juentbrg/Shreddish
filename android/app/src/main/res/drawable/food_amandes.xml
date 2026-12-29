@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/amandes.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M11 37C8 25 16 14 24 12c6 8 8 20 2 29-4 5-13 3-15-4z" android:fillColor="#C07A3A" />
+    <path android:pathData="M24 12c6 8 8 20 2 29-3 3-7 4-10 2 9-7 11-19 8-31z" android:fillColor="#96571F" />
+    <path android:pathData="M34 47c-5-10 0-21 7-27 9 5 14 15 11 25-3 7-14 9-18 2z" android:fillColor="#D18B49" />
+    <path android:pathData="M41 20c9 5 14 15 11 25-2 4-6 6-10 6 6-9 6-20-1-31z" android:fillColor="#A5642A" />
+    <path android:pathData="M17 25c1-3 2-5 4-7M38 32c0-3 1-5 2-7" android:strokeColor="#EDBB87" android:strokeWidth="2.6" android:strokeLineCap="round" />
+</vector>

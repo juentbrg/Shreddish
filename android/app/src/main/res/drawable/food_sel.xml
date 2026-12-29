@@ -1,0 +1,11 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/sel.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M20 20h24l3 33c0 3-2 5-5 5H22c-3 0-5-2-5-5z" android:fillColor="#E8F1FA" />
+    <path android:pathData="M18 34h28l1 19c0 3-2 5-5 5H22c-3 0-5-2-5-5z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M46 34l1 19c0 3-2 5-5 5h-8c5-7 6-15 6-24z" android:fillColor="#DDD8CB" />
+    <path android:pathData="M20 11c0-3 2-5 5-5h14c3 0 5 2 5 5v9H20z" android:fillColor="#4A7FC1" />
+    <path android:pathData="M44 11v9h-7V6h2c3 0 5 2 5 5z" android:fillColor="#30609C" />
+    <path android:pathData="M24.5 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M30.5 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M27.5 15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z" android:fillColor="#FFFFFF" />
+</vector>
