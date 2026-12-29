@@ -101,6 +101,19 @@ enum Format {
     /// Eau bue (spec 034) : « 1 250 ml ».
     static func ml(_ value: Int) -> String { "\(number(Double(value), digits: 0)) ml" }
 
+    /// Eau en litres : « 1,25 L ».
+    static func liters(_ ml: Int) -> String { "\(number(Double(ml) / 1000, digits: 2)) L" }
+
+    /// Part courte : « ½ », « ¾ ».
+    static func shortFraction(_ value: Double) -> String {
+        switch value {
+        case ..<0.3: "¼"
+        case ..<0.6: "½"
+        case ..<0.9: "¾"
+        default: "1"
+        }
+    }
+
     /// Heure murale depuis des minutes après minuit : « 14:30 ».
     static func clock(minutes: Int) -> String {
         let date = Calendar.current.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: .now) ?? .now

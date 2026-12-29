@@ -58,8 +58,8 @@ struct WeighInRoute: Hashable {}
 @MainActor
 @Observable
 final class AppModel {
-    enum Tab: Hashable {
-        case meals, shopping, recipes, tracking, profile
+    enum Tab: Hashable, CaseIterable {
+        case meals, shopping, recipes, tracking
     }
 
     let clock: any AppClock
@@ -91,7 +91,26 @@ final class AppModel {
     let packagedFoods = OpenFoodFactsClient(transport: URLSessionTransport())
     let isUITest: Bool
 
-    var selectedTab: Tab = .meals
+    var selectedTab: Tab = .meals {
+        didSet { if oldValue != selectedTab { previousTab = oldValue } }
+    }
+    /// Onglet quitté : la pastille de la barre part de lui (spec 035).
+    private(set) var previousTab: Tab = .meals
+    /// Onglet déjà affiché touché de nouveau : retour en haut de la page.
+    private(set) var tabReselected = 0
+    /// Profil demandé depuis la barre latérale (iPad).
+    var profileRequested = 0
+    /// Menu du bouton « + » ouvert, puis saisie choisie.
+    var isAddMenuOpen = false
+    var quickAction: QuickAction?
+    /// Mot bref affiché quelques secondes (« Un verre ajouté, 250 ml »).
+    var toast: String?
+
+    /// Onglet touché dans la barre.
+    func select(_ tab: Tab) {
+        if tab == selectedTab { tabReselected += 1 } else { selectedTab = tab }
+    }
+
     /// Action IA demandée sans consentement : écran d'accord affiché (spec 017).
     var needsAIConsent = false
     /// Écran à ouvrir (toucher d'un rappel), consommé par l'onglet concerné.

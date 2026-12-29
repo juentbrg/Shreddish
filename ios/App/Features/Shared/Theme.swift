@@ -14,7 +14,7 @@ enum Theme {
     static let card = Color(light: 0xFFFFFF, dark: 0x1F2220)
     static let ink = Color(light: 0x1E2A22, dark: 0xEFEEEA)
     static let muted = Color(light: 0x4F5B53, dark: 0xAEB2AE)
-    static let line = Color(light: 0xEFEAE0, dark: 0x2C2F2D)
+    static let line = Color(light: 0xE9E2D4, dark: 0x2C2F2D)
     static let tomato = Color(light: 0xC8461F, dark: 0xF08A63)
     static let tomatoSoft = Color(light: 0xF7DCD2, dark: 0x45281E)
     /// Texte d'alerte sur fond `tomatoSoft` : contraste AA (spec 017, FR-1713).
@@ -96,10 +96,13 @@ enum Theme {
 }
 
 /// Trio de teintes d'une catégorie : fond doux, texte lisible dessus, barre de progression.
-struct MacroPalette {
+struct MacroPalette: Sendable {
     let soft: Color
     let ink: Color
     let bar: Color
+
+    /// Comparée pour animer un changement de teinte.
+    var key: Int { soft.hashValue }
 }
 
 extension Color {

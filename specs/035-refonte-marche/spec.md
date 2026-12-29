@@ -1,0 +1,40 @@
+# Spec 035 : refonte « Marché » (iOS et Android)
+
+Maquettes validées le 2026-12-29 (193 planches, canvas privé). Même direction artistique (papier, tomate, Bricolage Grotesque
+et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de données, règle, requête ou texte légal modifié.
+
+## Décisions
+
+- **FR-3501** Quatre onglets (Repas, Courses, Recettes, Suivi), barre flottante, pastille qui glisse ; onglet déjà ouvert touché : haut de page.
+- **FR-3502** Bouton rond « + » partout : pesée, verre d'eau, écart, planifier, recette.
+- **FR-3503** Profil et réglages derrière l'avatar, en haut à droite de chaque onglet (plus d'onglet Profil).
+- **FR-3504** Repas : assiette du jour, une part par repas (taille selon les kcal, 34° au moins), à faire tourner ; repas servi en bas,
+  « Mangé », « Moitié », « Sauté » dessous. Un glissement vertical défile, un glissement sur les jours change de semaine.
+- **FR-3505** Messages (budget, aliments bannis, cible ajustée, avertissements) en une pastille « Voir » et une feuille « À regarder ».
+- **FR-3506** Aliments illustrés (`shared/illustrations`), choisis par nom d'ingrédient (`shared/rules/illustrations.json`, même règle sur
+  les deux apps) ; dessins décoratifs, jamais lus.
+- **FR-3507** Confirmations : une seule forme de feuille (dessin, question, conséquence, deux boutons).
+- **FR-3508** Mouvements coupés par « Réduire les animations » ; textes agrandis sans coupure ; grande fenêtre : barre latérale, deux colonnes.
+- **FR-3509** iPad et tablettes : barre latérale dès 700 × 620 points.
+
+## Suivi des écrans
+
+État : `x` fait et comparé à la maquette, `~` écrit, à vérifier. Colonnes iOS, Android.
+
+| Écran | iOS | Android |
+|---|---|---|
+| Composants, dessins, barre, « + », feuilles | x | |
+| Repas (jour, à venir, passé, vide, alertes, options, part, eau, écarts) | ~ | |
+| Pesée | x | |
+| Historique, bilan, planifier, régénérer, génération, occupé | | |
+| Ajouter un écart, portion, saisie libre, scanner | | |
+| Fiche repas, mode cuisine, remplacer, modifier, signaler, bannir | | |
+| Batch cooking | | |
+| Courses, ticket, stock, partage, rappels | | |
+| Recettes, fiche, création | | |
+| Suivi, poids, cible, macros, calibration, mensurations | | |
+| Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | | |
+| Arrivée, accord IA, offre, erreur de base | | |
+| Cartes à partager | | |
+| iPad, montre | | |
+| Nuit, grand texte, 5 langues, « Réduire les animations » | | |

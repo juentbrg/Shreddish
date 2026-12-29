@@ -169,7 +169,7 @@ struct ShoppingListView: View {
             // Grande fenêtre : budget, stock et ticket à gauche, rayons à droite.
             SideColumns(spacing: 16) {
                 if activePlans.count > 1 {
-                    WeekNavigator(weeks: activePlans, selected: plan, today: model.today) { selectedPlanID = $0 }
+                    WeekNavigator(weeks: activePlans, selected: plan, today: model.today, palette: Theme.action) { selectedPlanID = $0 }
                 }
                 subtitle(plan, count: items.count)
                 ShoppingBudgetCard(

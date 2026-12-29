@@ -248,27 +248,19 @@ struct SavingTipCard: View {
     var body: some View {
         if hiddenDay != today.key {
             let tips = Self.tips
-            HStack(alignment: .top) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Astuce économie").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.wheatInk)
-                        Text(tips[today.julianDayNumber % tips.count]).font(Theme.text(.subheadline)).foregroundStyle(Theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } icon: {
-                    Image(systemName: "lightbulb.fill").foregroundStyle(Theme.wheatInk)
+            HStack(alignment: .top, spacing: 10) {
+                Ico("bulb", size: 22).foregroundStyle(Theme.budget.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Astuce économie").font(Theme.text(.footnote, .bold)).foregroundStyle(Theme.budget.ink)
+                    Text(tips[today.julianDayNumber % tips.count]).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
                 }
-                Spacer(minLength: 8)
-                // Zone tactile de 44 pt dans le bouton lui-même (un cadre posé autour ne l'agrandit pas).
-                Button { hiddenDay = today.key } label: {
-                    Label("Masquer", systemImage: "xmark")
-                        .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RoundButton("Masquer", icon: "x", kind: .clear, tint: Theme.muted) { hiddenDay = today.key }
+                    .padding(.top, -11)
             }
-            .card()
+            .padding(.horizontal, 4)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("savingTip")
         }
     }

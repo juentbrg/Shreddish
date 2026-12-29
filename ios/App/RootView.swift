@@ -16,6 +16,9 @@ struct RootView: View {
     var body: some View {
         if profile == nil {
             OnboardingView()
+                #if DEBUG
+                .onAppear { DemoData.seed(model: model, in: context) }
+                #endif
         } else {
             tabs
                 .task {
@@ -71,25 +74,47 @@ struct RootView: View {
         }
     }
 
+    /// Fenêtre large et haute (iPad) : barre latérale à la place de la barre du bas (spec 035).
+    @State private var hasSideRail = false
+
     private var tabs: some View {
         @Bindable var model = model
-        return TabView(selection: $model.selectedTab) {
-            Tab("Repas", systemImage: "fork.knife", value: AppModel.Tab.meals) {
-                MealsView()
-            }
-            Tab("Courses", systemImage: "cart", value: AppModel.Tab.shopping) {
-                ShoppingListView()
-            }
-            Tab("Recettes", systemImage: "bookmark", value: AppModel.Tab.recipes) {
-                RecipesView()
-            }
-            Tab("Suivi", systemImage: "chart.line.uptrend.xyaxis", value: AppModel.Tab.tracking) {
-                TrackingView()
-            }
-            Tab("Profil", systemImage: "person.crop.circle", value: AppModel.Tab.profile) {
-                NavigationStack { SettingsView() }
+        return HStack(spacing: 0) {
+            if hasSideRail { MarketSideRail() }
+            // Un onglet garde son défilement et sa navigation ; barre dessinée par chaque page racine.
+            TabView(selection: $model.selectedTab) {
+                Tab(value: AppModel.Tab.meals) { MealsView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppModel.Tab.shopping) { ShoppingListView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppModel.Tab.recipes) { RecipesView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppModel.Tab.tracking) { TrackingView().toolbar(.hidden, for: .tabBar) }
             }
         }
+        .background(Theme.paper.ignoresSafeArea())
+        .environment(\.hasSideRail, hasSideRail)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 && $0.size.height >= 620 } action: { hasSideRail = $0 }
+        .overlay {
+            if model.isAddMenuOpen {
+                AddMenu { run($0) }
+                    .environment(\.hasSideRail, hasSideRail)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let toast = model.toast {
+                ToastView(text: toast)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.25), value: model.toast)
+        .task(id: model.toast) {
+            guard let toast = model.toast else { return }
+            UIAccessibility.post(notification: .announcement, argument: toast)
+            try? await Task.sleep(for: .seconds(2.2))
+            if !Task.isCancelled { model.toast = nil }
+        }
+        .modifier(QuickActionSheets())
+        #if DEBUG
+        .modifier(DemoScreens())
+        #endif
         .overlay {
             Group {
                 if let week = model.liveWeek, model.busyMessage != nil {
@@ -107,17 +132,6 @@ struct RootView: View {
             }
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.1), value: model.busyMessage != nil)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if !model.network.isOnline {
-                Label("Hors ligne : planning, journal et courses restent disponibles", systemImage: "wifi.slash")
-                    .font(Theme.text(.caption, .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .background(Theme.wheat)
-                    .accessibilityIdentifier("offlineBanner")
-            }
-        }
         .sheet(isPresented: $model.needsAIConsent) { AIConsentView() }
         .sheet(isPresented: $model.needsPaywall) { PaywallView() }
         .alert(
@@ -132,6 +146,26 @@ struct RootView: View {
 }
 
 extension RootView {
+    /// Choix du menu « + » : verre d'eau noté tout de suite, planification dans l'onglet Repas, saisies en feuille.
+    private func run(_ action: QuickAction) {
+        switch action {
+        case .water:
+            let glass = model.hydration.settings.glassMl
+            Task {
+                await model.hydration.add(ml: glass, context: context)
+                model.toast = String(localized: "Un verre ajouté, \(Format.ml(glass))")
+            }
+        case .plan:
+            model.selectedTab = .meals
+            model.deepLink = .planNext
+        case .recipe:
+            model.selectedTab = .recipes
+            model.quickAction = .recipe
+        case .weigh, .extra:
+            model.quickAction = action
+        }
+    }
+
     /// Nettoyage complet des données (textes, prix, listes d'anciennes versions) une fois par installation de
     /// l'app : il parcourt tout l'historique. Courses passées validées à chaque lancement (dépend du jour).
     static func cleanUpStoredData(in context: ModelContext, today: LocalDay) {
@@ -191,5 +225,31 @@ struct BusyOverlay: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("busy")
+    }
+}
+
+/// Feuilles ouvertes par le bouton « + » : pesée et écart du jour.
+private struct QuickActionSheets: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: shown(.weigh)) { WeighInSheet() }
+            .sheet(isPresented: shown(.extra)) {
+                if let day = today { QuickAddView(day: day) }
+            }
+    }
+
+    /// Jour d'aujourd'hui : du planning, sinon jour libre, créé s'il manque (écart noté avant tout planning compris).
+    private var today: DayPlan? {
+        let today = model.today
+        PlanStore.ensureFreeDay(today: today, in: context)
+        let plans = (try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []
+        return PlanStore.journalDays(plans, free: PlanStore.freeDays(in: context), today: today).first { $0.day == today }
+    }
+
+    private func shown(_ action: QuickAction) -> Binding<Bool> {
+        Binding(get: { model.quickAction == action }, set: { if !$0, model.quickAction == action { model.quickAction = nil } })
     }
 }
