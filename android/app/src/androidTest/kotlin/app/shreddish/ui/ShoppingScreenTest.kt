@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -131,9 +133,22 @@ class ShoppingScreenTest {
     fun rowsBehindTheBarAreOutOfReach() {
         show()
         for (id in offers) compose.onNodeWithTag("shopping-$id|g").performScrollTo()
+        // Une ligne est bien sous le point touché.
+        val touched = compose.onNodeWithTag("remainingCost").getUnclippedBoundsInRoot().let { (it.top + it.bottom) / 2 }
+        assertTrue(offers.any { id -> compose.onNodeWithTag("shopping-$id|g").getUnclippedBoundsInRoot().let { touched > it.top && touched < it.bottom } })
         compose.onNodeWithTag("remainingCost").performClick()
         compose.waitForIdle()
         assertEquals(listOf(false, false), items.map { it.isChecked })
+    }
+
+    /** Appui long : autres actions de l'aliment, sans cocher. */
+    @Test
+    fun longPressOpensTheOtherActions() {
+        show()
+        compose.onNodeWithTag("shopping-${offers[0]}|g").performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("banItem").assertExists()
+        assertEquals(false, items[0].isChecked)
     }
 
     /** Le panier n'est posé au-dessus de la barre que sur Courses. */

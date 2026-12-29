@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,6 +92,9 @@ val LocalSideRail = staticCompositionLocalOf { false }
 
 /** Ouvre le profil depuis l'en-tête d'un onglet. */
 val LocalOpenProfile = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Menu « + » ouvert : son voile papier couvre la page, barre d'état comprise. */
+val LocalAddMenuOpen = compositionLocalOf { false }
 
 /** Deux colonnes possibles dans cette fenêtre (barre latérale déduite). */
 @Composable
@@ -156,16 +160,17 @@ fun RootPage(
     }
 }
 
-/** Heure en blanc sur la toile du store, puis selon l'apparence une fois l'en-tête passé. */
+/** Heure en blanc sur la toile du store ; selon l'apparence une fois l'en-tête passé ou couvert par le menu « + ». */
 @Composable
 private fun LightStatusIcons(scroll: ScrollState) {
     val window = LocalContext.current.findActivity()?.window ?: return
     val dark = Theme.palette.isDark
     val threshold = with(LocalDensity.current) { 60.dp.toPx() }
     val past by remember(scroll, threshold) { derivedStateOf { scroll.value > threshold } }
-    DisposableEffect(window, past, dark) {
+    val hidden = past || LocalAddMenuOpen.current
+    DisposableEffect(window, hidden, dark) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
-        bars.isAppearanceLightStatusBars = past && !dark
+        bars.isAppearanceLightStatusBars = hidden && !dark
         onDispose { bars.isAppearanceLightStatusBars = !dark }
     }
 }

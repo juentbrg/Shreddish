@@ -371,7 +371,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     // Fenêtre large et haute (tablette) : barre latérale à la place de la barre du bas.
     val rail = maxWidth >= 700.dp && maxHeight >= 620.dp
-    androidx.compose.runtime.CompositionLocalProvider(LocalSideRail provides rail, LocalOpenProfile provides openSettings) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSideRail provides rail, LocalOpenProfile provides openSettings, LocalAddMenuOpen provides adding) {
     Row(Modifier.fillMaxSize()) {
     if (rail) MarketSideRail(tab, ::select, add = { adding = true }, profile = openSettings, Modifier.zIndex(1f))
     Box(Modifier.weight(1f)) {
