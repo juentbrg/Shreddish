@@ -1,6 +1,5 @@
 package app.shreddish.ui.settings
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -20,7 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,7 +87,7 @@ fun RhythmPage(preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit
                     decrease = { save(p.copy(maxPrepMinutes = (p.maxPrepMinutes - 5).coerceAtLeast(5))) }, increase = { save(p.copy(maxPrepMinutes = (p.maxPrepMinutes + 5).coerceAtMost(90))) })
             }
         }
-        MarketCard(Modifier.animateContentSize(), spacing = 12.dp) {
+        MarketCard(spacing = 12.dp, grows = true) {
             Text(stringResource(R.string.heures_des_repas), style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
             SegmentBar(listOf(Segment(false, stringResource(R.string.automatiques), "hours-auto"), Segment(true, stringResource(R.string.manuelles), "hours-manual")), slots != null, Modifier.testTag("dayStructureMode")) { manual ->
                 save(p.withDayStructure(if (manual) DayStructure.suggested(p.mealsPerDay, window) else null))
@@ -101,7 +100,7 @@ fun RhythmPage(preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit
             }
             NoteText(if (slots != null) stringResource(R.string.calee_sur_ton_nombre_de_repas_et) else stringResource(R.string.l_ia_choisit_les_repas_et_leurs))
         }
-        MarketCard(Modifier.animateContentSize(), padding = 0.dp) {
+        MarketCard(padding = 0.dp, grows = true) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
                 SwitchRow(stringResource(R.string.jeune_intermittent), window != null, Modifier.testTag("fastingToggle"), detail = if (window != null)
                     stringResource(R.string.repas_entre_et_de_jeune_s_applique, Format.clock(window.startMinutes), Format.clock(window.endMinutes), Format.duration(window.fastingMinutes))
@@ -112,7 +111,7 @@ fun RhythmPage(preferences: PreferencesEntity, save: (PreferencesEntity) -> Unit
                 }
             }
         }
-        MarketCard(Modifier.animateContentSize(), padding = 0.dp) {
+        MarketCard(padding = 0.dp, grows = true) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
                 SwitchRow(stringResource(R.string.seance_a_heure_fixe), p.trainingTimeMinutes != null, Modifier.testTag("trainingTimeToggle"), detail = stringResource(R.string.pour_placer_la_collation_proteinee)) {
                     save(p.copy(trainingTimeMinutes = if (it) 18 * 60 else null))

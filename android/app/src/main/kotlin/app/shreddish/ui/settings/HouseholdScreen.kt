@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -50,7 +50,7 @@ fun HouseholdScreen(
             MarketButton(stringResource(R.string.ajouter_une_personne), Modifier.testTag("addMember"), icon = "plus") { edit(null) }
             NoteText(stringResource(R.string.quantites_courses_et_budget_s_adaptent_a), align = TextAlign.Center)
         } else {
-            NoteText(pluralStringResource(R.plurals.personnes_99ce, members.size + 1) + ", " + stringResource(R.string.par_repas_5c08, Format.portion(Household.portions(members))), align = TextAlign.Center)
+            NoteText(pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1) + ", " + stringResource(R.string.par_repas_5c08, Format.portion(Household.portions(members))), align = TextAlign.Center)
             NoteText(stringResource(R.string.tes_macros_restent_calculees_pour_ta_portion), align = TextAlign.Center)
         }
     }

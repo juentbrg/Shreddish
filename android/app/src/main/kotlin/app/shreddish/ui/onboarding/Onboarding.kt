@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -36,8 +39,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,7 +87,9 @@ import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.Labels
+import app.shreddish.ui.LocalBottomInset
 import app.shreddish.ui.RollingText
+import app.shreddish.ui.Text
 import app.shreddish.ui.market.*
 import app.shreddish.ui.profile.*
 import app.shreddish.ui.reduceMotion
@@ -130,7 +135,8 @@ fun OnboardingScreen(
     val next = { val index = steps.indexOf(step); if (index + 1 < steps.size) go(steps[index + 1]) else finish() }
     BackHandler(step in steps) { back() }
     val reduce = reduceMotion()
-    AnimatedContent(
+    // Marge du bas des actions : barre de navigation du téléphone.
+    CompositionLocalProvider(LocalBottomInset provides WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) { AnimatedContent(
         step, Modifier.fillMaxSize().background(Theme.palette.paper), label = "step",
         transitionSpec = {
             val way = if (targetState > initialState) 1 else -1
@@ -163,7 +169,7 @@ fun OnboardingScreen(
             }) { AIConsentDetails() }
             Step.TARGET -> TargetReveal(profile, today, compose, tracking)
         }
-    }
+    } }
 }
 
 /** Une question : retour, avancement, titre sur fond de couleur, réponse, action en bas. */
@@ -189,7 +195,7 @@ private fun StepPage(
         FieldEdge(tint)
         Column(Modifier.marketColumn(520.dp).padding(top = 16.dp, bottom = 24.dp + with(LocalDensity.current) { pinned.toDp() }), Arrangement.spacedBy(14.dp), content = content)
     }
-    PinnedAction(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().onSizeChanged { pinned = it.height }, 480.dp, footer)
+    PinnedAction(Modifier.align(Alignment.BottomCenter).onSizeChanged { pinned = it.height }, 480.dp, footer)
 }
 
 // MARK: Accueil
@@ -212,7 +218,7 @@ private fun Welcome(accept: () -> Unit) = Box(Modifier.fillMaxSize().background(
             }
         }
     }
-    PinnedAction(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().onSizeChanged { pinned = it.height }, 480.dp) {
+    PinnedAction(Modifier.align(Alignment.BottomCenter).onSizeChanged { pinned = it.height }, 480.dp) {
         MarketButton(stringResource(R.string.j_ai_compris_continuer), Modifier.testTag("acceptDisclaimer"), onClick = accept)
     }
 }
@@ -423,7 +429,7 @@ private fun TargetReveal(profile: ProfileEntity?, today: LocalDate, compose: () 
             Text(Labels.goal(profile.goal) + ". " + stringResource(R.string.l_app_l_ajuste_avec_tes_pesees), style = Type.sub(), color = p.muted, textAlign = TextAlign.Center)
         }
     }
-    PinnedAction(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().onSizeChanged { pinned = it.height }, 480.dp) {
+    PinnedAction(Modifier.align(Alignment.BottomCenter).onSizeChanged { pinned = it.height }, 480.dp) {
         MarketButton(stringResource(R.string.composer_ma_premiere_semaine), Modifier.testTag("composeFirstWeek"), onClick = compose)
         MarketButton(stringResource(R.string.voir_mon_suivi), Modifier.testTag("seeTracking"), kind = ButtonKind.Calm, onClick = tracking)
     }

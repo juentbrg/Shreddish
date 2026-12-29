@@ -33,8 +33,9 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,8 +67,10 @@ import app.shreddish.ui.LocalBottomInset
 import app.shreddish.ui.LocalSheetClose
 import app.shreddish.ui.LocalSheetContentHeight
 import app.shreddish.ui.LocalSheetDrag
+import app.shreddish.ui.LocalSheetStyle
 import app.shreddish.ui.SheetContainer
 import app.shreddish.ui.SheetDetent
+import app.shreddish.ui.Text
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.theme.Theme
@@ -181,6 +184,12 @@ fun SubPage(
     icon: String? = null, hero: (@Composable () -> Unit)? = null, width: Dp = ReadableWidth, spacing: Dp = 20.dp, scroll: ScrollState = rememberScrollState(), actions: @Composable RowScope.() -> Unit = {},
     closeLabel: String? = null, pinned: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Ouverte en feuille : la poignée prend la couleur de l'en-tête tant qu'il est visible.
+    LocalSheetStyle.current?.let { sheet ->
+        val top by remember(scroll) { derivedStateOf { scroll.value < 20 } }
+        LaunchedEffect(top, tint) { sheet.fill(if (top) tint.soft else null) }
+        DisposableEffect(Unit) { onDispose { sheet.fill(null) } }
+    }
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         var pinnedHeight by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {

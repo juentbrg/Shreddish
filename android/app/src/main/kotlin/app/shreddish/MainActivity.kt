@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -170,6 +170,8 @@ class MainActivity : ComponentActivity() {
             val device = getSharedPreferences("device", MODE_PRIVATE)
             lifecycleScope.launch {
                 app.database.profiles().observe().first { it != null }
+                // Pas par-dessus la cible qui se dévoile.
+                app.model.revealingTarget.first { !it }
                 val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
                 if (granted || device.getBoolean(NOTIFICATIONS_ASKED, false) || !app.model.notificationSettings.value.anyEnabled) return@launch
                 device.edit().putBoolean(NOTIFICATIONS_ASKED, true).apply()
@@ -213,6 +215,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     // Accueil terminé : cible montrée, puis planification ou Suivi, comme iOS.
     var justOnboarded by rememberSaveable { mutableStateOf(false) }
     var revealing by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.SideEffect { model.revealingTarget.value = revealing }
     // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
@@ -244,6 +247,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                     tracking = { justOnboarded = true; revealing = false }, onSave = { draft ->
                 val input = draft.input(today) ?: return@OnboardingScreen
                 revealing = true
+                model.revealingTarget.value = true
                 scope.launch {
                     if (database.preferences().read() == null) database.preferences().save(onboardingPrefs)
                     profiles.save(
@@ -894,11 +898,10 @@ private fun Tabs(
         // Courses de la semaine (tous les repas) et budget de la période.
         val budget by androidx.compose.runtime.produceState<app.shreddish.ui.week.WeekBudget?>(null, plan) { value = model.weekBudget(plan) }
         budget?.let { b ->
-            val cost = b.summary.checkoutEur
             val limit = b.preferences.settings().budget(plan.days.size, b.portions)
-            app.shreddish.ui.share.ShareCardDialog(
+            app.shreddish.ui.share.ShareCardSheet(
                 stringResource(R.string.ma_semaine),
-                app.shreddish.ui.share.WeekCardStyle.entries.map { style -> { app.shreddish.ui.share.WeekShareCard(plan, cost, limit, profile.goal, style) } },
+                app.shreddish.ui.share.WeekCardStyle.entries.map { style -> { app.shreddish.ui.share.WeekShareCard(plan, b.summary, limit, profile.goal, style) } },
                 close = { sharing = null },
             )
         }

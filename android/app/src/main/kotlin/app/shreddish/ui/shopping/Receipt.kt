@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,8 +100,8 @@ private fun ReceiptContent(plan: PlanWithDays, receipt: ReceiptEntity?, estimate
     }
     if (sharing && receipt != null) {
         val verdict = verdict(receipt.amount - estimated)
-        app.shreddish.ui.share.ShareCardDialog(stringResource(R.string.mon_ticket), listOf({
-            app.shreddish.ui.share.ReceiptShareCard(estimated, receipt.amount, budget, verdict, plan.days.sumOf { it.meals.size }, portions)
+        app.shreddish.ui.share.ShareCardSheet(stringResource(R.string.mon_ticket), listOf({
+            app.shreddish.ui.share.ReceiptShareCard(estimated, receipt.amount, budget, verdict, plan.days.sumOf { it.meals.size }, portions, Format.shortRange(plan.days.first().day.day, plan.days.last().day.day))
         }), close = { sharing = false })
     }
 }

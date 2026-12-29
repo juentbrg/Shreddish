@@ -1,21 +1,5 @@
 package app.shreddish.ui
 
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -25,7 +9,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,19 +22,28 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,7 +51,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -77,9 +71,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,9 +87,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shreddish.R
-import app.shreddish.ui.theme.Display
 import app.shreddish.ui.market.cardBackground
+import app.shreddish.ui.theme.Display
 import app.shreddish.ui.theme.Theme
+import kotlinx.coroutines.launch
 
 /**
  * Habillage iOS de l'app : grand titre qui se replie en titre centré au défilement, boutons ronds de barre d'outils,
@@ -361,7 +362,7 @@ fun <T> IOSSegmented(value: T, options: List<T>, text: @Composable (T) -> String
                     // Mesure faite avant le chargement de la police (très grande police) : si le texte déborde encore, il
                     // rétrécit pas à pas jusqu'à 60 %, plutôt que d'être coupé (« Moderat », spec 032 S-23).
                     var fit by remember(labels[i], style) { androidx.compose.runtime.mutableFloatStateOf(1f) }
-                    Text(
+                    androidx.compose.material3.Text(
                         labels[i], style = style.copy(fontSize = style.fontSize * fit),
                         fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Medium, color = Theme.palette.ink,
                         maxLines = if (wraps) 3 else 1, overflow = TextOverflow.Clip,
@@ -637,7 +638,8 @@ fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit,
                 LocalInSheet provides true, LocalSheetClose provides { close() }, LocalSheetStyle provides remember { SheetStyle({ handleFill = it }, { guarded = it }) }, LocalBottomInset provides 0.dp, LocalSheetDrag provides handle,
                 LocalSheetContentHeight provides if (detent != SheetDetent.LARGE) ({ contentPx = it }) else null,
             ) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigation).imePadding()) { content() }
+                // La feuille commence sous la barre d'état.
+                Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.statusBars).padding(bottom = navigation).imePadding()) { content() }
             }
         }
     }

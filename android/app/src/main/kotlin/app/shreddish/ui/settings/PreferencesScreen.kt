@@ -30,7 +30,7 @@ fun PreferencesScreen(preferences: PreferencesEntity, store: ShoppingHabits.Stor
     val prefs = preferences
     SubPage(stringResource(R.string.preferences_repas), back, subtitle = stringResource(R.string.l_ia_les_respecte_a_chaque_generation), tint = p.neutral, spacing = 12.dp) {
         Tile(stringResource(R.string.rythme), listOf(
-            pluralStringResource(R.plurals.repas_f580, prefs.mealsPerDay), stringResource(R.string.min_au_plus, prefs.maxPrepMinutes),
+            pluralStringResource(R.plurals.repas_f580, prefs.mealsPerDay, prefs.mealsPerDay), stringResource(R.string.min_au_plus, prefs.maxPrepMinutes),
             if (prefs.eatingWindow != null) stringResource(R.string.jeune_37a0) else if (prefs.dayStructure == null) stringResource(R.string.heures_automatiques) else stringResource(R.string.heures_choisies),
         ), p.carbs, "oeuf", "avoine", "prefRhythm") { open(PreferencePage.RHYTHM) }
         Tile(stringResource(R.string.gouts), listOf(
@@ -39,17 +39,17 @@ fun PreferencesScreen(preferences: PreferencesEntity, store: ShoppingHabits.Stor
                 Variety.BALANCED -> stringResource(R.string.equilibre)
                 Variety.VARIED -> stringResource(R.string.varie)
                 null -> stringResource(R.string.variete_automatique)
-            }, pluralStringResource(R.plurals.aimes, prefs.likedFoods.size), pluralStringResource(R.plurals.bannis, prefs.excludedFoods.size),
+            }, pluralStringResource(R.plurals.aimes, prefs.likedFoods.size, prefs.likedFoods.size), pluralStringResource(R.plurals.bannis, prefs.excludedFoods.size, prefs.excludedFoods.size),
         ), p.leaf, "avocat", "tomate", "prefTastes") { open(PreferencePage.TASTES) }
         Tile(stringResource(R.string.sante), listOf(
             Diets.all.filter { it.id in prefs.dietIds }.map { Labels.diet(it) }.joinToString(", ").ifEmpty { stringResource(R.string.sans_regime) },
-            pluralStringResource(R.plurals.allergies_f0f5, prefs.allergies.size), pluralStringResource(R.plurals.complements_ee2b, prefs.supplements.size),
+            pluralStringResource(R.plurals.allergies_f0f5, prefs.allergies.size, prefs.allergies.size), pluralStringResource(R.plurals.complements_ee2b, prefs.supplements.size, prefs.supplements.size),
         ), p.action, "epinard", "eau", "prefHealth") { open(PreferencePage.HEALTH) }
         Tile(stringResource(R.string.budget_7aeb), listOf(
             stringResource(R.string.par_semaine_a6e1, Format.money(prefs.weeklyBudget, whole = true)), if (store == ShoppingHabits.Store.SUPERMARKET) stringResource(R.string.hypermarche) else stringResource(R.string.proximite),
         ), p.budget, "ticket", "panier", "prefBudget") { open(PreferencePage.BUDGET) }
         Tile(stringResource(R.string.cuisine), listOfNotNull(
-            if (prefs.batchCooking) stringResource(R.string.batch_cooking_31e9) else null, pluralStringResource(R.plurals.equipements, ownedEquipment(prefs).size),
+            if (prefs.batchCooking) stringResource(R.string.batch_cooking_31e9) else null, pluralStringResource(R.plurals.equipements, ownedEquipment(prefs).size, ownedEquipment(prefs).size),
         ), p.plum, "toque", "casserole", "prefKitchen") { open(PreferencePage.KITCHEN) }
     }
 }

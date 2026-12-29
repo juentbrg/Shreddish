@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.getValue
@@ -52,29 +51,35 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Texte sur plusieurs lignes, coupé entre les mots seulement : réduit juste assez pour que le mot le plus long tienne
- * sur une ligne (« Kalibrierung » dans une tuile, très grande police), jusqu'à `minScale`.
+ * Texte de l'app : un mot plus large que sa ligne (« Kalibrierung » dans une tuile, très grande police) rétrécit au lieu d'être coupé en
+ * deux. Même forme que le `Text` de Material, à importer à sa place.
  */
 @Composable
-fun WordFitText(
-    text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
-    fontWeight: androidx.compose.ui.text.font.FontWeight? = null, minScale: Float = 0.6f,
+fun Text(
+    text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    fontWeight: androidx.compose.ui.text.font.FontWeight? = null, textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+    overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE,
+    minLines: Int = 1, textDecoration: androidx.compose.ui.text.style.TextDecoration? = null, style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
 ) {
-    // Réduction pas à pas tant qu'une ligne se termine au milieu d'un mot (sans sous-composition : les rangées de
-    // tuiles mesurent leur hauteur intrinsèque).
-    var scale by androidx.compose.runtime.remember(text, style) { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    Text(
-        text, modifier, color = color, fontWeight = fontWeight,
-        style = style.copy(fontSize = style.fontSize * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var scale by androidx.compose.runtime.remember(text, style, density) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    androidx.compose.material3.Text(
+        text, modifier, color, fontWeight = fontWeight, textAlign = textAlign, overflow = overflow, maxLines = maxLines, minLines = minLines, textDecoration = textDecoration,
+        style = if (scale == 1f) style else style.copy(fontSize = style.fontSize * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
         onTextLayout = { layout ->
-            val broken = (0 until layout.lineCount - 1).any { line ->
-                val end = layout.getLineEnd(line)
-                end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()
-            }
-            if (broken && scale > minScale) scale = maxOf(minScale, scale - 0.05f)
+            val room = layout.layoutInput.constraints.maxWidth
+            val word = layout.multiParagraph.minIntrinsicWidth
+            if (maxLines > 1 && scale > 0.5f && room > 0 && word > room) scale = maxOf(0.5f, scale * room / word * 0.98f)
         },
     )
 }
+
+/** Texte à styles mêlés. */
+@Composable
+fun Text(
+    text: androidx.compose.ui.text.AnnotatedString, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null, style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
+) = androidx.compose.material3.Text(text, modifier, color, textAlign = textAlign, style = style)
 
 /**
  * Texte sur une ligne qui rétrécit jusqu'à `minScale` plutôt que de couper un mot (`minimumScaleFactor` iOS) :
@@ -94,7 +99,7 @@ fun FitText(
         measurer.measure(text, style.copy(fontWeight = fontWeight ?: style.fontWeight), maxLines = 1, softWrap = false).size.height
     }
     val fullHeight = with(androidx.compose.ui.platform.LocalDensity.current) { full.toDp() }
-    Text(
+    androidx.compose.material3.Text(
         text, modifier.heightIn(min = fullHeight).wrapContentHeight().drawWithContent { if (ready) drawContent() }, color = color, fontWeight = fontWeight, textAlign = textAlign,
         style = style.copy(fontSize = style.fontSize * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
         maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

@@ -40,7 +40,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -191,7 +190,7 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
         modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1, softWrap = false)
+        androidx.compose.material3.Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1, softWrap = false)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {

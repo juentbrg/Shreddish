@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +125,7 @@ private fun ProfileCard(profile: ProfileEntity, open: () -> Unit) = MarketCard(M
 private fun Program(preferences: PreferencesEntity, members: List<MemberEntity>, actions: SettingsActions) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val p = Theme.palette
     val meals = listOfNotNull(
-        pluralStringResource(R.plurals.repas_f580, preferences.mealsPerDay), stringResource(R.string.min_max, preferences.maxPrepMinutes),
+        pluralStringResource(R.plurals.repas_f580, preferences.mealsPerDay, preferences.mealsPerDay), stringResource(R.string.min_max, preferences.maxPrepMinutes),
         if (preferences.batchCooking) stringResource(R.string.batch_cooking_931a) else null, if (preferences.eatingWindow != null) stringResource(R.string.jeune_37a0) else null,
     ).joinToString(" · ")
     ThemeTile(stringResource(R.string.preferences_repas), meals, p.leaf, Modifier.testTag("preferencesSettings"), minHeight = 126.dp, inset = 112.dp, onClick = actions.preferences) {
@@ -139,7 +139,7 @@ private fun Program(preferences: PreferencesEntity, members: List<MemberEntity>,
         ThemeTile(stringResource(R.string.budget_7aeb), stringResource(R.string.par_semaine_a6e1, Format.money(preferences.weeklyBudget, whole = true)), p.action, Modifier.testTag("budgetSettings"), onClick = actions.budget) {
             FoodImage("ticket", 62.dp, Modifier.padding(14.dp).bob(3.dp))
         }
-        ThemeTile(stringResource(R.string.mon_foyer), if (members.isEmpty()) stringResource(R.string.toi_seul) else pluralStringResource(R.plurals.personnes_99ce, members.size + 1), p.plum, Modifier.testTag("householdSettings"), onClick = actions.household) {
+        ThemeTile(stringResource(R.string.mon_foyer), if (members.isEmpty()) stringResource(R.string.toi_seul) else pluralStringResource(R.plurals.personnes_99ce, members.size + 1, members.size + 1), p.plum, Modifier.testTag("householdSettings"), onClick = actions.household) {
             // Jusqu'à trois personnes, puis « + ».
             Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy((-10).dp)) {
                 PersonBadge(stringResource(R.string.toi), 0)
@@ -160,4 +160,4 @@ private fun Program(preferences: PreferencesEntity, members: List<MemberEntity>,
 
 /** « 6 actifs sur 6 », « Aucun rappel ». */
 @Composable
-internal fun remindersSummary(active: Int) = if (active == 0) stringResource(R.string.aucun_rappel) else pluralStringResource(R.plurals.actifs_sur_6, active)
+internal fun remindersSummary(active: Int) = if (active == 0) stringResource(R.string.aucun_rappel) else pluralStringResource(R.plurals.actifs_sur_6, active, active)

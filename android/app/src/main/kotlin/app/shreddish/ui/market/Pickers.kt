@@ -31,7 +31,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
@@ -96,7 +96,7 @@ private fun ValuePill(text: String, label: String, modifier: Modifier, open: () 
     modifier.background(Theme.palette.well, CircleShape).tap(label = label, onClick = open).semantics { stateDescription = text }
         .heightIn(min = 44.dp).padding(horizontal = 14.dp),
     contentAlignment = Alignment.Center,
-) { Text(text, style = Type.body(FontWeight.Bold), color = Theme.palette.ink, maxLines = 1, softWrap = false) }
+) { androidx.compose.material3.Text(text, style = Type.body(FontWeight.Bold), color = Theme.palette.ink, maxLines = 1, softWrap = false) }
 
 /** Heure d'une journée, en minutes depuis minuit : pastille qui ouvre le cadran. */
 @Composable

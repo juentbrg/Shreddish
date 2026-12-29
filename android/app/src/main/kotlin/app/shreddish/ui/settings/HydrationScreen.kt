@@ -2,7 +2,6 @@ package app.shreddish.ui.settings
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +21,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -170,7 +169,7 @@ private fun GoalHero(goal: Int, glassMl: Int) {
         app.shreddish.ui.journal.WaterLevel(0.62, Modifier.matchParentSize())
         Column(Modifier.marketColumn().padding(top = 4.dp, bottom = 62.dp), Arrangement.spacedBy(4.dp)) {
             CapFont(1.4f) { RollingText(Format.liters(goal), Type.display(60).copy(color = Theme.palette.ink), Modifier.testTag("hydrationAutoGoal")) }
-            Text(pluralStringResource(R.plurals.soit_verres_par_jour, glasses), style = Type.sub(FontWeight.SemiBold), color = Theme.palette.ink)
+            Text(pluralStringResource(R.plurals.soit_verres_par_jour, glasses, glasses), style = Type.sub(FontWeight.SemiBold), color = Theme.palette.ink)
         }
     }
 }
@@ -231,7 +230,7 @@ private fun Glasses(selection: Int, choose: (Int) -> Unit) {
 // MARK: Rappels
 
 @Composable
-private fun Reminders(s: HydrationSettings, save: (HydrationSettings) -> Unit) = MarketCard(Modifier.animateContentSize(), spacing = 14.dp) {
+private fun Reminders(s: HydrationSettings, save: (HydrationSettings) -> Unit) = MarketCard(spacing = 14.dp, grows = true) {
     val smart = s.mode == HydrationReminderMode.SMART
     SegmentBar(listOf(Segment(HydrationReminderMode.SMART, stringResource(R.string.intelligents)), Segment(HydrationReminderMode.INTERVAL, stringResource(R.string.intervalle_fixe))), s.mode, Modifier.testTag("hydrationMode")) { save(s.copy(mode = it)) }
     Text(stringResource(if (smart) R.string.seulement_quand_tu_as_au_moins_un_8468 else R.string.a_intervalle_regulier_pendant_la_journee_meme_0e14), style = Type.sub(), color = Theme.palette.muted)

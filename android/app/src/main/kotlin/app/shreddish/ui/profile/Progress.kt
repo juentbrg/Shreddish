@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -57,10 +56,12 @@ import app.shreddish.core.Goal
 import app.shreddish.core.MonthlyReport
 import app.shreddish.data.MeasurementEntity
 import app.shreddish.data.PhotoEntity
+import app.shreddish.data.dayOf
 import app.shreddish.data.key
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.LocalSheetClose
+import app.shreddish.ui.Text
 import app.shreddish.ui.market.*
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.targets.rememberPhoto
@@ -101,10 +102,10 @@ fun BodyProgressScreen(
     if (choosing) ShareProgressSheet(sorted.size > 1, { choosing = false }) { share = it }
     share?.let { choice ->
         val images = remember(choice, sorted) {
-            if (choice == ProgressShare.PHOTOS && sorted.size > 1) listOf(sorted.first(), sorted.last()).map { BitmapFactory.decodeFile(File(photosDir, it.fileName).path) } else listOf(null, null)
+            if (choice == ProgressShare.PHOTOS && sorted.size > 1) listOf(sorted.first(), sorted.last()).map { photo -> BitmapFactory.decodeFile(File(photosDir, photo.fileName).path)?.let { app.shreddish.ui.share.ShareShot(it, dayOf(photo.dayKey)) } } else listOf(null, null)
         }
-        app.shreddish.ui.share.ShareCardDialog(stringResource(R.string.mes_progres), listOf({
-            app.shreddish.ui.share.ProgressShareCard(report, images[0], images[1], choice == ProgressShare.NUMBERS, goal)
+        app.shreddish.ui.share.ShareCardSheet(stringResource(R.string.mes_progres), listOf({
+            app.shreddish.ui.share.ProgressShareCard(report, LocalDate.now(), images[0], images[1], choice == ProgressShare.NUMBERS, goal)
         }), close = { share = null })
     }
     SubPage(stringResource(R.string.mes_progres), back, subtitle = stringResource(R.string.t_30_derniers_jours), art = "metre", spacing = 26.dp, actions = {

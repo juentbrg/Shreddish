@@ -1152,6 +1152,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
     data class DeepLink(val kind: String, val dayKey: Int, val order: Int)
     val deepLink = MutableStateFlow<DeepLink?>(null)
 
+    /** Premier lancement : cible en train d'être montrée, avant l'app. */
+    val revealingTarget = MutableStateFlow(false)
+
     /** Rappels recalculés : plannings, coches et pesées à jour. */
     fun reschedule() { scope.launch { runCatching { reminders.reschedule() } } }
 

@@ -1,5 +1,6 @@
 package app.shreddish.ui.market
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -42,7 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -173,11 +174,11 @@ fun Modifier.cardBackground(corner: Dp = 26.dp, fill: Color = Theme.palette.card
 fun Modifier.floatingBackground(corner: Dp, fill: Color = Theme.palette.card) =
     shadowed(fill, corner, Theme.palette.shadow.copy(alpha = 0.2f), 32.dp, 12.dp)
 
-/** Carte blanche, grand arrondi et ombre douce. */
+/** Carte blanche, grand arrondi et ombre douce. `grows` : hauteur animée, sans couper l'ombre. */
 @Composable
 fun MarketCard(
-    modifier: Modifier = Modifier, padding: Dp = 18.dp, corner: Dp = 26.dp, spacing: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit,
-) = Column(modifier.fillMaxWidth().cardBackground(corner).padding(padding), Arrangement.spacedBy(spacing), content = content)
+    modifier: Modifier = Modifier, padding: Dp = 18.dp, corner: Dp = 26.dp, spacing: Dp = 8.dp, grows: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+) = Column(modifier.fillMaxWidth().cardBackground(corner).then(if (grows) Modifier.animateContentSize() else Modifier).padding(padding), Arrangement.spacedBy(spacing), content = content)
 
 /** Carte de couleur, sans ombre. */
 @Composable
@@ -595,8 +596,9 @@ fun <T> SegmentBar(options: List<Segment<T>>, selection: T, modifier: Modifier =
     BoxWithConstraints(modifier.fillMaxWidth().background(p.well, RoundedCornerShape(24.dp)).padding(4.dp)) {
         val density = LocalDensity.current
         val cell = (constraints.maxWidth - with(density) { 2.dp.roundToPx() } * (options.size - 1)) / options.size
-        val room = cell - with(density) { 12.dp.roundToPx() }
-        val stacked = options.any { measurer.measure(it.text, style, maxLines = 1, softWrap = false).size.width > room }
+        val room = cell - with(density) { 8.dp.roundToPx() }
+        // Un mot un peu trop long rétrécit à peine ; au-delà, une option par ligne.
+        val stacked = options.any { measurer.measure(it.text, style, maxLines = 1, softWrap = false).size.width * 0.9f > room }
         val row = maxOf(44.dp, with(density) { (style.lineHeight.toPx() + 14.dp.toPx()).toDp() })
         val width = if (stacked) maxWidth else with(density) { cell.toDp() }
         if (index >= 0) Box(
@@ -609,7 +611,7 @@ fun <T> SegmentBar(options: List<Segment<T>>, selection: T, modifier: Modifier =
                 val on = option.value == selection
                 Box(
                     size.height(row).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { if (!on) { Haptics.tick(view); onChange(option.value) } }
-                        .then(option.tag?.let { Modifier.testTag(it) } ?: Modifier).padding(horizontal = 6.dp),
+                        .then(option.tag?.let { Modifier.testTag(it) } ?: Modifier).padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) { FitText(option.text, style, color = p.ink, minScale = 0.6f, textAlign = TextAlign.Center) }
             }
@@ -672,7 +674,7 @@ fun MacroGauge(title: String, value: Double, target: Double?, tint: Tint, modifi
             Text(title, style = Type.caption(FontWeight.SemiBold), color = tint.ink, maxLines = 1)
             Row {
                 RollingText(Format.number(value, 0), Type.caption(FontWeight.Bold).copy(color = Theme.palette.ink))
-                target?.let { Text("/${Format.number(it, 0)}", style = Type.caption(), color = Theme.palette.muted, maxLines = 1, softWrap = false) }
+                target?.let { androidx.compose.material3.Text("/${Format.number(it, 0)}", style = Type.caption(), color = Theme.palette.muted, maxLines = 1, softWrap = false) }
             }
         }, Modifier.fillMaxWidth()) { (name, amount), constraints ->
             val a = amount.measure(Constraints())
@@ -692,7 +694,7 @@ fun MacroTile(title: String, value: Double, target: Double?, tint: Tint, modifie
     Column(modifier.clearAndSetSemantics { contentDescription = spoken }.background(tint.soft, RoundedCornerShape(20.dp)).padding(horizontal = 13.dp, vertical = 13.dp), Arrangement.spacedBy(3.dp)) {
         app.shreddish.ui.FitText(title, Type.note(FontWeight.Bold), color = tint.ink)
         RollingText(Format.grams(value), Type.display(24).copy(color = Theme.palette.ink))
-        if (target != null) Text("/ ${Format.grams(target)}", style = Type.note(), color = Theme.palette.ink, maxLines = 1, softWrap = false)
+        if (target != null) androidx.compose.material3.Text("/ ${Format.grams(target)}", style = Type.note(), color = Theme.palette.ink, maxLines = 1, softWrap = false)
         if (bar && target != null && target > 0) MarketBar(value / target, Modifier.padding(top = 5.dp), fill = tint.bar, track = Theme.palette.card.copy(alpha = 0.7f), height = 6)
     }
 }
