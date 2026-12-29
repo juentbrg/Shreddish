@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,7 +105,9 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
     val shown = recipes.filter { filter.matches(it.type) && (query.isEmpty() || TextNormalizer.basic(it.name).contains(query)) }
     val tint = Theme.palette.budget
     val createText = stringResource(R.string.creer_une_recette)
-    RootPage(tint, spacing = 18.dp, width = if (isWide()) 1080.dp else ReadableWidth, header = {
+    val scroll = rememberTabScrollState()
+    val built by rememberBuilt(scroll)
+    RootPage(tint, spacing = 18.dp, width = if (isWide()) 1080.dp else ReadableWidth, scroll = scroll, header = {
         RootTitle(
             stringResource(R.string.recettes), ink = tint.ink,
             subtitle = when {
@@ -127,6 +130,7 @@ fun RecipesScreen(recipes: List<SavedRecipeEntity>, open: (String) -> Unit, crea
             for (item in RecipeFilter.entries) Chip(stringResource(item.label), filter == item, art = item.art) { filter = item }
         }
         if (search.isEmpty() && filter == RecipeFilter.ALL) QueuedCard(recipes.filter { it.isQueued }, open)
+        if (built == 0) return@RootPage
         if (shown.isEmpty()) EmptyPlate(
             if (search.isEmpty()) stringResource(R.string.rien_ici_pour_l_instant) else stringResource(R.string.pas_de_recette, search), if (search.isEmpty()) stringResource(R.string.aucune_recette_pour_ce_moment) else stringResource(R.string.cree_la_ou_efface_la_recherche),
             Modifier.padding(top = 12.dp),

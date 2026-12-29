@@ -1,5 +1,10 @@
 package app.shreddish.ui.journal
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,7 +13,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -113,28 +117,36 @@ fun HydrationCard(day: LocalDate, today: LocalDate, ui: HydrationUi, modifier: M
     }
 }
 
-/** Eau qui monte, surface ondulée ; niveau posé sans mouvement si les animations sont réduites. */
+/**
+ * Eau qui monte, surface ondulée ; niveau posé sans mouvement si les animations sont réduites. Vague tracée une fois, puis seulement
+ * déplacée à chaque image.
+ */
 @Composable
 fun WaterLevel(level: Double, modifier: Modifier = Modifier) {
     val reduce = reduceMotion()
-    val shown by animateFloatAsState(level.coerceIn(0.0, 1.0).toFloat(), if (reduce) snap() else spring(dampingRatio = 0.6f, stiffness = 45f), label = "water")
-    val phase = if (reduce || level <= 0) remember { mutableStateOf(0f) }
+    val shown = animateFloatAsState(level.coerceIn(0.0, 1.0).toFloat(), if (reduce) snap() else spring(dampingRatio = 0.6f, stiffness = 45f), label = "water")
+    val phase = if (reduce || level <= 0 || !LocalPageShown.current) remember { mutableFloatStateOf(0f) }
         else rememberInfiniteTransition(label = "wave").animateFloat(0f, 1f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "wave")
     val color = Theme.palette.wave.copy(alpha = 0.55f)
-    Canvas(modifier) {
-        if (shown <= 0f) return@Canvas
-        val top = size.height * (1 - minOf(shown, 0.96f))
-        val path = Path().apply {
-            moveTo(0f, size.height)
-            var x = 0f
-            while (x <= size.width + 4.dp.toPx()) {
-                lineTo(x, top + 5.dp.toPx() * sin((x / 100.dp.toPx() + phase.value) * 2 * PI.toFloat()))
-                x += 4.dp.toPx()
-            }
-            lineTo(size.width, size.height)
-            close()
-        }
-        drawPath(path, color)
+    Box(modifier.clipToBounds()) {
+        Spacer(
+            Modifier.fillMaxSize().graphicsLayer {
+                translationX = -phase.value * 100.dp.toPx()
+                translationY = size.height * (1 - minOf(shown.value, 0.96f))
+                alpha = if (shown.value <= 0f) 0f else 1f
+            }.drawWithCache {
+                val period = 100.dp.toPx()
+                val step = 4.dp.toPx()
+                val path = Path().apply {
+                    moveTo(0f, size.height)
+                    var x = 0f
+                    while (x <= size.width + period + step) { lineTo(x, 5.dp.toPx() * sin(x / period * 2 * PI.toFloat())); x += step }
+                    lineTo(x, size.height)
+                    close()
+                }
+                onDrawBehind { drawPath(path, color) }
+            },
+        )
     }
 }
 

@@ -29,6 +29,15 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
   ni dépassement.
 - **FR-3512** Macros du jour : même disposition pour les trois, choisie sur la cible atteinte. Riz des restes : une note, en haut de la fiche.
 
+### Fluidité (2026-12-29)
+
+- **FR-3514** Changer d'onglet ne recalcule que la page qui arrive : pages déjà ouvertes gardées prêtes, bas de page construit juste après
+  l'affichage, listes et stock comptés hors de l'animation. Aucune animation retirée.
+- **FR-3515** Barre du bas, vague d'eau et aiguille animées par le moteur d'affichage (iOS) ou au dessin seul (Android), sans recomposer la
+  page. Dessins d'aliments tracés une fois, gardés en image ; ombre posée sur le fond des cartes, jamais sur leur contenu.
+- Mesure iOS : lancer l'app Debug avec `-mesure onglets,menu,defile,repas` (`FrameProbe`). Android : profil de démarrage
+  (`baseline-prof.txt`) dans l'APK ; après une installation par câble, `cmd package compile -m speed-profile -f app.shreddish`.
+
 ## Suivi des écrans
 
 État : `x` fait et comparé à la maquette, `~` écrit, à vérifier. Colonnes iOS, Android.

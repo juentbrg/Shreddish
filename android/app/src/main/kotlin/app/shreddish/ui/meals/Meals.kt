@@ -1,5 +1,6 @@
 package app.shreddish.ui.meals
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -218,6 +219,7 @@ fun MealsScreen(
             }
         }
         val scroll = rememberTabScrollState()
+        val built by rememberBuilt(scroll)
         if (isWide()) SplitMeals(tint.soft, header = { header(); plate(360.dp); DayMacros(day, dayTargets, today, Modifier.padding(top = 14.dp)) }) { card(false); details() }
         else RootPage(tint, overlap = 178.dp, scroll = scroll, header = header) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -225,7 +227,7 @@ fun MealsScreen(
                 card(true)
                 DayMacros(day, dayTargets, today, Modifier.padding(top = 2.dp))
             }
-            details()
+            if (built > 0) details()
         }
     }
 
@@ -272,11 +274,14 @@ fun MealsScreen(
 /** Grande fenêtre : assiette à gauche, repas et suivi à droite (spec 021 FR-2117). */
 @Composable
 private fun SplitMeals(field: androidx.compose.ui.graphics.Color, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val soft by animateColorAsState(field, tween(if (reduceMotion()) 0 else 500), label = "field")
-    val bottom = 28.dp + LocalBottomInset.current
+    val soft = animateColorAsState(field, tween(if (reduceMotion()) 0 else 500), label = "field")
+    val dock = LocalDock.current
+    val inset = LocalBottomInset.current
+    val density = LocalDensity.current
+    val bottom: (Dp) -> PagePadding = { top -> PagePadding(top) { 28.dp + pageInset(dock, inset, density) } }
     Row(Modifier.fillMaxSize().background(Theme.palette.paper)) {
-        Column(Modifier.weight(1f).fillMaxHeight().drawBehind { drawRect(soft, Offset(-RailWidth.toPx(), 0f), Size(size.width + RailWidth.toPx(), size.height)) }.verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom = bottom), Arrangement.spacedBy(16.dp), content = header)
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(top = 24.dp, bottom = bottom), Arrangement.spacedBy(28.dp), content = content)
+        Column(Modifier.weight(1f).fillMaxHeight().drawBehind { drawRect(soft.value, Offset(-RailWidth.toPx(), 0f), Size(size.width + RailWidth.toPx(), size.height)) }.verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom(0.dp)), Arrangement.spacedBy(16.dp), content = header)
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom(24.dp)), Arrangement.spacedBy(28.dp), content = content)
     }
 }
 

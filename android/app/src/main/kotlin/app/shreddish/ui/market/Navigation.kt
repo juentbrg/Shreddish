@@ -5,9 +5,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,26 +40,40 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +83,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import app.shreddish.R
 import app.shreddish.ui.FitText
 import app.shreddish.ui.Haptics
@@ -89,9 +105,13 @@ enum class Tab(val label: Int, val art: String, val tag: String, val tint: (Pale
     TRACKING(R.string.suivi, "balance", "tab-tracking", { it.leaf }),
 }
 
-/** Bas de l'écran : la page Courses y pose son panier, au-dessus de la barre. */
+/** Bas de l'écran : la page Courses y pose son panier, au-dessus de la barre. Hauteurs (px) lues à la mise en page seulement. */
 class DockState {
     var accessory by mutableStateOf<(@Composable () -> Unit)?>(null)
+    /** Panier déplié, même pendant qu'il se déplie : la page ne suit pas l'animation. */
+    var accessoryHeight by mutableIntStateOf(0)
+    /** Barre et marge du bas de l'écran. */
+    var barHeight by mutableIntStateOf(0)
     val flight = BasketFlight()
 }
 
@@ -100,6 +120,38 @@ val LocalDock = staticCompositionLocalOf<DockState?> { null }
 
 /** Place de la barre, avant la mesure. */
 val TabBarInset = 74.dp
+
+/** Faux : page d'un onglet gardée prête mais cachée (animations sans fin arrêtées, heure de la barre d'état rendue). */
+val LocalPageShown = compositionLocalOf { true }
+
+/**
+ * Pages des onglets : une page ouverte reste prête, y revenir ne la reconstruit pas. Cachée, elle n'est ni placée ni lue par TalkBack, et
+ * garde son dernier contenu : rien n'y est recalculé. La page choisie apparaît en fondu sur celle qu'on quitte.
+ */
+@Composable
+fun TabPages(selected: Tab, page: @Composable (Tab) -> Unit) {
+    // Défilement et choix d'un onglet gardés aussi au retour d'un écran ouvert par-dessus.
+    val holder = rememberSaveableStateHolder()
+    val opened = remember { mutableSetOf<Tab>() }.apply { add(selected) }
+    val focus = LocalFocusManager.current
+    val seen = remember { arrayOf(selected) }
+    LaunchedEffect(selected) { if (seen[0] != selected) { seen[0] = selected; focus.clearFocus() } }
+    val transition = updateTransition(selected, label = "tabs")
+    Box(Modifier.fillMaxSize()) {
+        for (tab in Tab.entries) if (tab in opened) key(tab) {
+            val alpha = transition.animateFloat({ tween(180) }, label = "fade") { if (it == tab) 1f else 0f }
+            val drawn by remember { derivedStateOf { alpha.value > 0f } }
+            val isShown = tab == selected
+            val leaves = tab == transition.currentState && !isShown
+            val content = remember { arrayOf(page) }
+            if (isShown) content[0] = page
+            Box(
+                if (isShown || drawn) Modifier.zIndex(if (isShown) 1f else 0f).graphicsLayer { this.alpha = if (leaves) 1f else alpha.value }.fillMaxSize()
+                else Modifier.clearAndSetSemantics { }.layout { _, constraints -> layout(constraints.maxWidth, constraints.maxHeight) { } },
+            ) { CompositionLocalProvider(LocalPageShown provides isShown) { holder.SaveableStateProvider(tab) { content[0](tab) } } }
+        }
+    }
+}
 
 /**
  * Bas d'une page racine (`MarketDock` iOS, FR-3510) : panier des courses, puis barre flottante. Le contenu se fond dans le papier avant
@@ -122,28 +174,28 @@ fun MarketDock(selected: Tab, dock: DockState, select: (Tab) -> Unit, add: () ->
                 drawRect(fade, Offset(0f, -rise), Size(size.width, rise))
                 drawRect(paper)
             }
-        }.pointerInput(Unit) { detectTapGestures { } }.navigationBarsPadding().padding(bottom = 6.dp),
+        }.pointerInput(Unit) { detectTapGestures { } },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Sans coupe : l'ombre du panier déborde.
         AnimatedVisibility(
             accessory != null, enter = if (reduce) EnterTransition.None else expandVertically(tween(260), clip = false) + fadeIn(tween(260)),
             exit = if (reduce) ExitTransition.None else shrinkVertically(tween(200), clip = false) + fadeOut(tween(120)),
-        ) { (accessory ?: last[0])?.invoke() }
-        MarketTabBar(selected, select, add, Modifier.padding(horizontal = 14.dp))
+        ) { Box(Modifier.onSizeChanged { dock.accessoryHeight = it.height }) { (accessory ?: last[0])?.invoke() } }
+        Box(Modifier.onSizeChanged { dock.barHeight = it.height }.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 6.dp)) { MarketTabBar(selected, select, add) }
     }
 }
 
 /** Barre flottante : quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ». */
 @Composable
-private fun MarketTabBar(selected: Tab, select: (Tab) -> Unit, add: () -> Unit, modifier: Modifier) = CapFont(1.3f) {
-    val shown by pillPosition(selected)
-    val soft by pillColor(selected)
-    Row(modifier.testTag("tabBar"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun MarketTabBar(selected: Tab, select: (Tab) -> Unit, add: () -> Unit) = CapFont(1.3f) {
+    val shown = pillPosition(selected)
+    val soft = pillColor(selected)
+    Row(Modifier.testTag("tabBar"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = 440.dp).fillMaxWidth().floatingBackground(33.dp).padding(5.dp)) {
             val cell = maxWidth / Tab.entries.size
             val label = tabLabelSize(cell - 8.dp)
-            Box(Modifier.matchParentSize()) { Box(Modifier.graphicsLayer { translationX = cell.toPx() * shown }.width(cell).fillMaxHeight().background(soft, CircleShape)) }
+            Box(Modifier.matchParentSize()) { Box(Modifier.graphicsLayer { translationX = cell.toPx() * shown.value }.width(cell).fillMaxHeight().pill(soft, 200.dp)) }
             Row { Tab.entries.forEach { TabCell(it, it == selected, Modifier.weight(1f).heightIn(min = 56.dp), 30.dp, 2.dp, label) { select(it) } } }
         }
         AddButton(64.dp, add)
@@ -163,6 +215,9 @@ private fun tabLabelSize(room: Dp): TextUnit {
     }
 }
 
+/** Pastille : couleur lue au dessin, la barre n'est pas recomposée à chaque image. */
+private fun Modifier.pill(color: State<Color>, corner: Dp) = drawBehind { drawRoundRect(color.value, cornerRadius = CornerRadius(minOf(corner.toPx(), size.minDimension / 2))) }
+
 @Composable
 private fun pillPosition(selected: Tab) = animateFloatAsState(selected.ordinal.toFloat(), if (reduceMotion()) tween(0) else spring(dampingRatio = 0.7f, stiffness = 200f), label = "tab")
 
@@ -175,12 +230,12 @@ private fun TabCell(tab: Tab, isOn: Boolean, modifier: Modifier, art: Dp, spacin
     val view = rememberHapticView()
     val interaction = remember { MutableInteractionSource() }
     val color = if (isOn) tab.tint(Theme.palette).ink else Theme.palette.muted
-    val scale by animateFloatAsState(if (isOn) 1.14f else 0.94f, if (reduceMotion()) tween(0) else spring(dampingRatio = 0.45f, stiffness = 380f), label = "art")
+    val scale = animateFloatAsState(if (isOn) 1.14f else 0.94f, if (reduceMotion()) tween(0) else spring(dampingRatio = 0.45f, stiffness = 380f), label = "art")
     Column(
         modifier.springPress(interaction).selectable(isOn, interaction, null, role = Role.Tab) { if (!isOn) Haptics.tick(view); onClick() }.testTag(tab.tag),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
     ) {
-        FoodImage(tab.art, art, Modifier.graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0.5f, 1f) })
+        FoodImage(tab.art, art, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0.5f, 1f) })
         FitText(
             stringResource(tab.label), Type.caption(if (isOn) FontWeight.Bold else FontWeight.SemiBold).copy(fontSize = label), Modifier.padding(horizontal = 3.dp), color = color, minScale = 0.6f,
         )
@@ -200,14 +255,14 @@ val RailWidth = 134.dp
 /** Barre latérale des grandes fenêtres : onglets, « + », profil. */
 @Composable
 fun MarketSideRail(selected: Tab, select: (Tab) -> Unit, add: () -> Unit, profile: () -> Unit, modifier: Modifier = Modifier) = CapFont(1.3f) {
-    val shown by pillPosition(selected)
-    val soft by pillColor(selected)
+    val shown = pillPosition(selected)
+    val soft = pillColor(selected)
     Column(
         modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding().padding(start = 20.dp, end = 14.dp).padding(vertical = 16.dp).width(100.dp).floatingBackground(46.dp).padding(12.dp).testTag("tabBar"),
         verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Box(Modifier.graphicsLayer { translationY = 90.dp.toPx() * shown }.fillMaxWidth().height(80.dp).background(soft, RoundedCornerShape(34.dp)))
+            Box(Modifier.graphicsLayer { translationY = 90.dp.toPx() * shown.value }.fillMaxWidth().height(80.dp).pill(soft, 34.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Tab.entries.forEach { TabCell(it, it == selected, Modifier.fillMaxWidth().height(80.dp), 36.dp, 6.dp, 11.sp) { select(it) } } }
         }
         AddButton(76.dp, add)

@@ -1,5 +1,9 @@
 package app.shreddish.ui.market
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -37,11 +41,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -130,7 +137,17 @@ fun RootPage(
     if (dock != null && stall) SideEffect { dock.accessory = accessory }
     // Barre latérale : l'heure tombe sur le papier, à gauche du store.
     if (stall && !LocalSideRail.current) LightStatusIcons(scroll)
-    val field by animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
+    // Couleur lue au dessin : la page n'est pas recomposée pendant le fondu.
+    val field = animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
+    val inset = LocalBottomInset.current
+    val density = LocalDensity.current
+    // Place du bas (barre, panier, barre de gestes) lue à la mise en page.
+    val padding = remember(dock, inset, density, accessory != null, overlap) {
+        PagePadding(if (overlap > 0.dp) 0.dp else 14.dp) {
+            val basket = if (accessory == null) 0 else dock?.accessoryHeight ?: accessoryHeight
+            24.dp + with(density) { basket.toDp() } + pageInset(dock, inset, density)
+        }
+    }
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             if (stall) {
@@ -138,26 +155,49 @@ fun RootPage(
                 Awning(pitch = 33.dp, height = 28.dp)
                 Column(Modifier.marketColumn(width).padding(top = 4.dp), content = header)
             } else {
-                Column(Modifier.zIndex(if (overhang) 1f else 0f).fillMaxWidth().background(field).statusBarsPadding()) {
+                Column(Modifier.zIndex(if (overhang) 1f else 0f).fillMaxWidth().drawBehind { drawRect(field.value) }.statusBarsPadding()) {
                     Column(Modifier.marketColumn(width), content = header)
                     Spacer(Modifier.height(overlap))
                 }
-                Scallops(field)
+                Scallops({ field.value })
             }
             Column(
                 // Au-dessus de l'en-tête qui déborde : une colonne peut remonter sur le champ (Suivi, grande fenêtre).
                 Modifier.zIndex(if (overhang) 2f else 0f).pulledUp(if (overlap > 0.dp) overlap + 16.dp else 0.dp).marketColumn(width)
-                    .padding(
-                        top = if (overlap > 0.dp) 0.dp else 14.dp,
-                        bottom = 24.dp + LocalBottomInset.current + if (accessory == null || dock != null) 0.dp else with(LocalDensity.current) { accessoryHeight.toDp() },
-                    ),
+                    .padding(padding),
                 Arrangement.spacedBy(spacing), content = content,
             )
         }
         StatusVeil(scroll)
         // Barre du bas : le panier se pose au-dessus d'elle. Grande fenêtre : au bas de la page.
-        if (dock == null) accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomInset.current).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
+        if (dock == null) accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = inset).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
     }
+}
+
+/**
+ * Blocs du bas d'une page à construire : aucun à l'ouverture, puis un de plus à chaque image ; l'onglet répond sans les attendre. Page
+ * rouverte plus bas : tous d'un coup, pour retrouver sa place.
+ */
+@Composable
+fun rememberBuilt(scroll: ScrollState, blocks: Int = 1): State<Int> {
+    val built = remember { mutableIntStateOf(if (scroll.value > 0) Int.MAX_VALUE else 0) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        while (built.intValue < blocks) withFrameNanos { built.intValue++ }
+        built.intValue = Int.MAX_VALUE
+    }
+    return built
+}
+
+/** Place de la barre du bas sous une page d'onglet, mesurée ; estimée avant, et sans barre celle de la page. À lire à la mise en page. */
+fun pageInset(dock: DockState?, inset: Dp, density: Density): Dp = if (dock == null || dock.barHeight == 0) inset else with(density) { dock.barHeight.toDp() }
+
+/** Marges d'une page dont le bas suit une hauteur mesurée, sans recomposer la page. */
+class PagePadding(private val top: Dp, private val bottom: () -> Dp) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
+    override fun calculateTopPadding() = top
+    override fun calculateBottomPadding() = bottom()
 }
 
 /** Heure en blanc sur la toile du store ; selon l'apparence une fois l'en-tête passé ou couvert par le menu « + ». */
@@ -167,7 +207,7 @@ private fun LightStatusIcons(scroll: ScrollState) {
     val dark = Theme.palette.isDark
     val threshold = with(LocalDensity.current) { 60.dp.toPx() }
     val past by remember(scroll, threshold) { derivedStateOf { scroll.value > threshold } }
-    val hidden = past || LocalAddMenuOpen.current
+    val hidden = past || LocalAddMenuOpen.current || !LocalPageShown.current
     DisposableEffect(window, hidden, dark) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.isAppearanceLightStatusBars = hidden && !dark
@@ -288,14 +328,14 @@ fun PinnedAction(modifier: Modifier = Modifier, width: Dp = ReadableWidth, conte
 
 /** Dessin qui respire : flotte de quelques points ; immobile si les animations sont réduites. */
 fun Modifier.bob(distance: Dp = 5.dp): Modifier = composed {
-    if (reduceMotion()) return@composed Modifier
+    if (reduceMotion() || !LocalPageShown.current) return@composed Modifier
     val y by rememberInfiniteTransition(label = "bob").animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
     graphicsLayer { translationY = -y * distance.toPx() }
 }
 
 /** Dessin qui se balance doucement. */
 fun Modifier.sway(): Modifier = composed {
-    if (reduceMotion()) return@composed Modifier
+    if (reduceMotion() || !LocalPageShown.current) return@composed Modifier
     val angle by rememberInfiniteTransition(label = "sway").animateFloat(-3f, 3f, infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
     graphicsLayer { rotationZ = angle }
 }

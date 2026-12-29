@@ -119,7 +119,11 @@ fun CapFont(max: Float, content: @Composable () -> Unit) {
 
 /** Bord festonné d'un store de marché, posé sous un champ de couleur. */
 @Composable
-fun Scallops(color: Color, modifier: Modifier = Modifier, pitch: Dp = 27.dp, height: Dp = 16.dp) {
+fun Scallops(color: Color, modifier: Modifier = Modifier, pitch: Dp = 27.dp, height: Dp = 16.dp) = Scallops({ color }, modifier, pitch, height)
+
+/** Couleur lue au dessin (fondu de la page). */
+@Composable
+fun Scallops(fill: () -> Color, modifier: Modifier = Modifier, pitch: Dp = 27.dp, height: Dp = 16.dp) {
     Canvas(modifier.fillMaxWidth().height(height)) {
         val count = maxOf(1, (size.width / pitch.toPx()).roundToInt())
         val step = size.width / count
@@ -128,6 +132,7 @@ fun Scallops(color: Color, modifier: Modifier = Modifier, pitch: Dp = 27.dp, hei
             for (i in 0 until count) quadraticTo((i + 0.5f) * step, size.height * 2, (i + 1) * step, 0f)
             close()
         }
+        val color = fill()
         // Un pixel sous le champ : jamais de filet de papier entre les deux.
         drawRect(color, Offset(0f, -1f), Size(size.width, 1.5f))
         drawPath(path, color)

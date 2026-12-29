@@ -1,0 +1,4 @@
+# Profil de compilation de l'app (perf Android) : tout le code de l'app et du cœur est compilé d'avance à l'installation, au lieu d'être
+# interprété aux premiers affichages. Compose apporte son propre profil. Sans effet sur un build de debug.
+HSPLapp/shreddish/**->**(**)**
+Lapp/shreddish/**;

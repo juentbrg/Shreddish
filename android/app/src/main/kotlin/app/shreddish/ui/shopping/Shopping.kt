@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
+import app.shreddish.core.Aisle
 import app.shreddish.core.FoodArt
 import app.shreddish.core.MealStatus
 import app.shreddish.core.MeasureUnit
@@ -51,6 +52,7 @@ import app.shreddish.data.ShoppingItemEntity
 import app.shreddish.data.ShoppingStore
 import app.shreddish.data.ShoppingValidationEntity
 import app.shreddish.data.SmartBuyChoiceEntity
+import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.FoodNames
 import app.shreddish.ui.Format
 import app.shreddish.ui.Text
@@ -100,16 +102,15 @@ class ShoppingData(
  */
 @Composable
 fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingData, store: ShoppingStore, busy: Boolean, actions: ShoppingActions) {
-    val active = plans.sortedBy { it.plan.startDayKey }
+    val active = remember(plans) { plans.sortedBy { it.plan.startDayKey } }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     // Par défaut la semaine la plus lointaine : on fait les courses pour la semaine à venir (spec 006).
     val plan = active.firstOrNull { it.plan.id == selectedId } ?: active.lastOrNull()
-    val items = plan?.let { p -> data.items.filter { it.planId == p.plan.id } } ?: emptyList()
+    val items = remember(data.items, plan?.plan?.id) { data.items.filter { it.planId == plan?.plan?.id } }
     var banned by remember { mutableStateOf<Pair<String, List<MealEntity>>?>(null) }
     var shown by remember { mutableStateOf<ShoppingItemEntity?>(null) }
     var reopening by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     // Panier posé au-dessus de la barre du bas. Grande fenêtre : sur la page.
     val dock = LocalDock.current
     val flight = dock?.flight ?: remember { BasketFlight() }
@@ -117,15 +118,17 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     // Astuces du planning affiché (FR-2718), relues à chaque réponse.
     val revision by PlanHackStore.revision.collectAsState()
     val hacks = remember(plan?.plan?.id, revision) { plan?.let { PlanHackStore.uses(it.plan.id) } ?: emptyMap() }
-    val accepted = PlanHacks.accepted(hacks)
+    val accepted = remember(hacks) { PlanHacks.accepted(hacks) }
     val validation = plan?.let { p -> data.validations.firstOrNull { it.planId == p.plan.id } }
     // Lignes à acheter : « Déjà chez toi » (quantité 0) n'a pas à être coché pour valider.
-    val toBuy = items.filter { it.totalQuantity > 0 }
+    val toBuy = remember(items) { items.filter { it.totalQuantity > 0 } }
     val listed = plan != null && items.isNotEmpty()
     val wide = listed && isWide()
+    val scroll = rememberTabScrollState()
+    val built by rememberBuilt(scroll, Aisle.entries.size)
     Box(Modifier.fillMaxSize()) {
         RootPage(
-            Theme.palette.action, spacing = 16.dp, width = if (wide) 1080.dp else ReadableWidth, stall = true,
+            Theme.palette.action, spacing = 16.dp, width = if (wide) 1080.dp else ReadableWidth, stall = true, scroll = scroll,
             accessory = if (plan == null || !listed) null else {
                 {
                     val day = validation?.let { Format.weekdayLong(Instant.ofEpochMilli(it.validatedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()) }
@@ -138,12 +141,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                     Format.shortRange(it.plan.startDay, it.endDay) + " · " + pluralStringResource(R.plurals.articles, items.size, items.size).replace(' ', '\u00A0')
                 }
                 RootTitle(stringResource(R.string.courses), subtitle = subtitle) {
-                    if (plan != null && toBuy.any { !it.isChecked }) {
-                        val text = exportText(plan, items, accepted)
-                        RoundButton(stringResource(R.string.partager_la_liste), "share", Modifier.testTag("shareShoppingList")) {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                        }
-                    }
+                    if (plan != null && toBuy.any { !it.isChecked }) ShareButton(plan, items, accepted)
                 }
             },
         ) {
@@ -162,7 +160,8 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             val logged = plan.days.flatMap { it.meals }.count { it.status != MealStatus.PLANNED }
             LaunchedEffect(plan.plan.id, logged, plan.days.flatMap { it.meals }.map { it.ingredientsJson }.hashCode()) { store.rebuildIfStale(plan) }
             // Coût de la semaine face au budget : tous les repas, mangés compris (spec 019).
-            val summary by produceState(ShoppingListBuilder.summary(items.map { it.line }, accepted = accepted), plan, data.items, data.level, revision) { value = store.fullSummary(plan) }
+            val start = remember(plan.plan.id) { ShoppingListBuilder.summary(items.map { it.line }, accepted = accepted) }
+            val summary by produceState(start, plan, data.items, data.level, revision) { value = store.fullSummary(plan) }
             // Stock montré : repas mangés retirés (FR-2728), relu quand un repas change.
             val carried by produceState(emptyList<app.shreddish.core.StockEntry>(), plan, data.items) { value = store.shownStock(store.stockEntries(plan.plan), plan) }
             // Jours du planning pour l'astuce du pain (spec 033, FR-3308).
@@ -193,7 +192,9 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                 }
             }
             val stalls: @Composable () -> Unit = {
-                for ((aisle, group) in items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex })) key(aisle) {
+                val aisles = remember(items) { items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex }) }
+                // Un rayon de plus par image à l'ouverture.
+                for ((aisle, group) in aisles.entries.take(built)) key(aisle) {
                     AisleStall(aisle, group, hacks, planDays, rice, toggle = { item, frame ->
                         // Courses validées : liste figée, coches comprises (spec 019).
                         if (validation == null) {
@@ -202,7 +203,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                         }
                     }) { shown = it }
                 }
-                if (validation == null && items.any { it.isChecked }) Box(Modifier.fillMaxWidth().tap { actions.uncheckAll(plan) }.heightIn(min = 44.dp).testTag("uncheckAll"), contentAlignment = Alignment.Center) {
+                if (built >= aisles.size && validation == null && items.any { it.isChecked }) Box(Modifier.fillMaxWidth().tap { actions.uncheckAll(plan) }.heightIn(min = 44.dp).testTag("uncheckAll"), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.tout_decocher), style = Type.sub(FontWeight.SemiBold), color = Theme.palette.muted)
                 }
             }
@@ -242,6 +243,16 @@ fun packingText(packing: Packing, quantity: Double, unit: MeasureUnit): String {
     return packing.packs.map { part ->
         stringResource(R.string.texte_10e5, part.count, if (unit == MeasureUnit.PIECE) Format.number(part.size) else quantityText(part.size, unit))
     }.joinToString(" + ")
+}
+
+/** Partage de la liste ; texte refait seulement quand la liste change. */
+@Composable
+private fun ShareButton(plan: PlanWithDays, items: List<ShoppingItemEntity>, accepted: Set<String>) {
+    val context = LocalContext.current
+    val text = exportText(plan, items, accepted)
+    RoundButton(stringResource(R.string.partager_la_liste), "share", Modifier.testTag("shareShoppingList")) {
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    }
 }
 
 /** Texte partagé : titre, puis un bloc par rayon (`ShoppingExport.text`). */

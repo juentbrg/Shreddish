@@ -62,6 +62,7 @@ import app.shreddish.data.ProfileEntity
 import app.shreddish.data.WeightEntryEntity
 import app.shreddish.data.dayOf
 import app.shreddish.data.key
+import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
@@ -125,8 +126,10 @@ fun TrackingScreen(
         else -> Format.shortDate(day)
     }
     val wide = isWide()
+    val scroll = rememberTabScrollState()
+    val built by rememberBuilt(scroll, 2)
     var dialHeight by remember { mutableStateOf(0) }
-    RootPage(Theme.palette.leaf, width = if (wide) 1080.dp else ReadableWidth, overhang = true, header = {
+    RootPage(Theme.palette.leaf, width = if (wide) 1080.dp else ReadableWidth, overhang = true, scroll = scroll, header = {
         RootTitle(stringResource(R.string.suivi))
         val dial: @Composable (Modifier) -> Unit = { ScaleDial(axis.center, shown?.weightKg ?: current, caption, it, axis.step) }
         if (wide) Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(28.dp)) {
@@ -136,7 +139,7 @@ fun TrackingScreen(
     }) {
         val left: @Composable ColumnScope.() -> Unit = {
             WeightBlock(sorted, recent, current, today, profile, targets, actions, pointed) { pointed = it }
-            week?.let { WeekReviewCard(it, today) { actions.weekReview(it.plan.id) } }
+            if (built > 0) week?.let { WeekReviewCard(it, today) { actions.weekReview(it.plan.id) } }
         }
         val right: @Composable ColumnScope.() -> Unit = {
             TargetSection(profile, targets, calibrationMessage, actions)
@@ -146,7 +149,7 @@ fun TrackingScreen(
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(Modifier.weight(1f).padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp), content = left)
             Column(Modifier.weight(1f).pulledUp(with(LocalDensity.current) { dialHeight.toDp() }), Arrangement.spacedBy(28.dp), content = right)
-        } else Column(Modifier.padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp)) { left(); right() }
+        } else Column(Modifier.padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp)) { left(); if (built > 1) right() }
     }
 }
 

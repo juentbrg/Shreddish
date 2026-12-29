@@ -61,7 +61,8 @@ fun rememberTabScrollState(): androidx.compose.foundation.ScrollState {
     val state = rememberScrollState()
     val tick = LocalScrollToTop.current.value
     var seen by remember { androidx.compose.runtime.mutableIntStateOf(tick) }
-    androidx.compose.runtime.LaunchedEffect(tick) { if (tick != seen) { seen = tick; state.animateScrollTo(0) } }
+    val isShown = app.shreddish.ui.market.LocalPageShown.current
+    androidx.compose.runtime.LaunchedEffect(tick) { if (tick != seen) { seen = tick; if (isShown) state.animateScrollTo(0) } }
     return state
 }
 

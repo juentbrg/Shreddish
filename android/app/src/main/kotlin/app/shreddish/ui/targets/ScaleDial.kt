@@ -1,5 +1,7 @@
 package app.shreddish.ui.targets
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -30,7 +32,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -79,14 +80,15 @@ fun ScaleDial(center: Double, value: Double?, caption: String, modifier: Modifie
     var isShown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isShown = true }
     val target = if (value == null || !isShown) -80.0 else ((value - center) / step * 20).coerceIn(-82.0, 82.0)
-    val angle by animateFloatAsState(target.toFloat(), if (reduce) snap() else spring(dampingRatio = 0.55f, stiffness = 80f), label = "needle")
+    val angle = animateFloatAsState(target.toFloat(), if (reduce) snap() else spring(dampingRatio = 0.55f, stiffness = 80f), label = "needle")
     val measurer = rememberTextMeasurer()
     val ink = if (value == null) p.muted else p.leaf.ink
     val style = Type.display(14, FontWeight.Bold).copy(color = ink)
     val spoken = if (value == null) stringResource(R.string.poids_inconnu) else "${stringResource(R.string.poids)}, ${Format.number(value)} kg, $caption"
     Box(modifier.widthIn(max = 460.dp).fillMaxWidth().aspectRatio(402f / 196f).clearAndSetSemantics { contentDescription = spoken; this[SemanticsProperties.TestTag] = "scaleDial" }) {
         // Dessin de référence : 402 × 196 points, centre en bas au milieu.
-        Canvas(Modifier.fillMaxSize()) {
+        // Fond dans son calque, retracé seulement s'il change ; l'aiguille tourne dans le sien.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val scale = size.width / 402
             val origin = Offset(size.width / 2, size.height)
             fun arc(radius: Float) = Offset(origin.x - radius * scale, origin.y - radius * scale) to Size(2 * radius * scale, 2 * radius * scale)
@@ -102,13 +104,17 @@ fun ScaleDial(center: Double, value: Double?, caption: String, modifier: Modifie
                 val at = point(137f)
                 drawText(label, topLeft = Offset(at.x - label.size.width / 2, at.y - label.size.height / 2))
             }
+        }
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.value; transformOrigin = TransformOrigin(0.5f, 1f) }) {
+            val scale = size.width / 402
+            val origin = Offset(size.width / 2, size.height)
             val needle = Path().apply {
                 moveTo(origin.x - 4.5f * scale, origin.y)
                 lineTo(origin.x, origin.y - 152 * scale)
                 lineTo(origin.x + 4.5f * scale, origin.y)
                 close()
             }
-            rotate(angle, origin) { drawPath(needle, p.accent) }
+            drawPath(needle, p.accent)
         }
         val plate = RoundedCornerShape(topStart = 100.dp, topEnd = 100.dp, bottomEnd = 40.dp, bottomStart = 40.dp)
         Column(
