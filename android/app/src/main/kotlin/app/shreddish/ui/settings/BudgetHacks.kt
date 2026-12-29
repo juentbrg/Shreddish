@@ -74,36 +74,6 @@ object HackText {
     private val REFERENCE = MacroTotals(2000.0, 150.0, 200.0, 70.0)
 }
 
-/** Habitudes d'achat (spec 024, FR-2407) : magasin et gamme. */
-@Composable
-fun ShoppingHabitsSection(habits: ShoppingHabits, change: (ShoppingHabits) -> Unit) {
-    // Pas « Tes courses » : déjà le titre de l'étape de l'onboarding qui montre cette section (comme iOS).
-    FormSection(stringResource(R.string.magasin_et_gamme), stringResource(R.string.ajuste_les_prix_estimes_la_proximite_coute)) {
-        PickerRow(stringResource(R.string.magasin), habits.store, ShoppingHabits.Store.entries, {
-            stringResource(if (it == ShoppingHabits.Store.SUPERMARKET) R.string.hyper_ou_supermarche else R.string.proximite_centre_ville)
-        }, Modifier.testTag("shoppingStore")) { change(habits.copy(store = it)) }
-        RowDivider()
-        PickerRow(stringResource(R.string.gamme), habits.range, ShoppingHabits.Range.entries, {
-            stringResource(when (it) {
-                ShoppingHabits.Range.BUDGET -> R.string.premier_prix_marque_du_magasin
-                ShoppingHabits.Range.MIXED -> R.string.un_peu_de_tout
-                ShoppingHabits.Range.BRANDS -> R.string.grandes_marques
-            })
-        }, Modifier.testTag("shoppingRange")) { change(habits.copy(range = it)) }
-    }
-}
-
-/** Astuces d'achat activées ou non (FR-2715) : mêmes réponses que la carte des courses. */
-@Composable
-fun BudgetHacksSection(choices: Map<String, Boolean>, decide: (String, Boolean) -> Unit) {
-    FormSection(stringResource(R.string.astuces_pour_payer_moins), stringResource(R.string.proposees_jamais_imposees_les_repas_n_en)) {
-        BudgetHack.available().forEachIndexed { index, hack ->
-            if (index > 0) RowDivider()
-            ToggleRow(HackText.title(hack), choices[hack.id] == true, Modifier.testTag("hack-${hack.id}"), detail = HackText.detail(hack)) { decide(hack.id, it) }
-        }
-    }
-}
-
 /**
  * Astuces proposées avant de générer quand le budget est serré (FR-2715), à cocher selon ce que l'utilisateur se sent
  * de faire. `offers` : astuce et baisse du minimum estimée à l'ouverture, liste figée.

@@ -172,43 +172,47 @@ fun RootTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = 
 
 /**
  * Sous-page : grand titre sur un champ de couleur, dessin posé sur le bord ; retour toujours visible, titre rappelé dans la barre une
- * fois l'en-tête passé. `pinned` : action du bas, sur un voile de papier.
+ * fois l'en-tête passé. `pinned` : action du bas, sur un voile de papier. `icon` : grand pictogramme à la place du dessin. `hero` :
+ * bandeau pleine largeur sous le titre, à la place du bord dentelé.
  */
 @Composable
 fun SubPage(
     title: String, back: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null, tint: Tint = Theme.palette.budget, art: String? = null,
-    width: Dp = ReadableWidth, spacing: Dp = 20.dp, scroll: ScrollState = rememberScrollState(), actions: @Composable RowScope.() -> Unit = {},
-    pinned: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    icon: String? = null, hero: (@Composable () -> Unit)? = null, width: Dp = ReadableWidth, spacing: Dp = 20.dp, scroll: ScrollState = rememberScrollState(), actions: @Composable RowScope.() -> Unit = {},
+    closeLabel: String? = null, pinned: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         var pinnedHeight by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {
+            val drawn = art != null || icon != null
             Box(Modifier.fillMaxWidth().background(tint.soft)) {
-                Column(Modifier.statusBarsPadding().padding(top = 60.dp).marketColumn(width).padding(end = if (art == null) 0.dp else 108.dp, bottom = if (subtitle == null) 14.dp else 18.dp).heightIn(min = if (art == null) 40.dp else 62.dp), Arrangement.spacedBy(7.dp, Alignment.CenterVertically)) {
+                icon?.let { Box(Modifier.align(Alignment.BottomCenter).marketColumn(width), contentAlignment = Alignment.BottomEnd) { Ico(it, 78.dp, Modifier.offset(x = (-4).dp, y = (-8).dp).sway(), tint = tint.bar) } }
+                Column(Modifier.statusBarsPadding().padding(top = 60.dp).marketColumn(width).padding(end = if (drawn) 108.dp else 0.dp, bottom = if (subtitle == null) 14.dp else 18.dp).heightIn(min = if (drawn) 62.dp else 40.dp), Arrangement.spacedBy(7.dp, Alignment.CenterVertically)) {
                     Text(title, Modifier.semantics { heading() }, style = Type.display(34), color = Theme.palette.ink)
                     subtitle?.let { Text(it, style = Type.sub(), color = tint.ink) }
                 }
             }
+            hero?.invoke()
             Box {
-                FieldEdge(tint)
+                if (hero == null) FieldEdge(tint)
                 // Dessin posé à cheval sur le bord.
                 if (art != null) Box(Modifier.marketColumn(width).pulledUp(76.dp).height(104.dp), contentAlignment = Alignment.BottomEnd) {
                     FoodImage(art, 104.dp, Modifier.offset(x = 6.dp).bob())
                 }
                 Column(
-                    Modifier.padding(top = 16.dp).marketColumn(width).padding(top = if (art == null) 16.dp else 22.dp, bottom = 32.dp + LocalBottomInset.current + with(LocalDensity.current) { pinnedHeight.toDp() }),
+                    Modifier.padding(top = if (hero == null) 16.dp else 0.dp).marketColumn(width).padding(top = if (drawn) 22.dp else 16.dp, bottom = 32.dp + LocalBottomInset.current + with(LocalDensity.current) { pinnedHeight.toDp() }),
                     Arrangement.spacedBy(spacing), content = content,
                 )
             }
         }
-        PageBar(title, back, scroll, tint, actions = actions)
+        PageBar(title, back, scroll, tint, closeLabel = closeLabel, actions = actions)
         pinned?.let { PinnedAction(Modifier.align(Alignment.BottomCenter).onSizeChanged { pinnedHeight = it.height }, width, it) }
     }
 }
 
 /** Barre d'une sous-page : retour rond, titre qui apparaît au défilement, actions rondes. */
 @Composable
-fun BoxScope.PageBar(title: String, back: (() -> Unit)?, scroll: ScrollState, tint: Tint, threshold: Dp = 48.dp, actions: @Composable RowScope.() -> Unit = {}) {
+fun BoxScope.PageBar(title: String, back: (() -> Unit)?, scroll: ScrollState, tint: Tint, threshold: Dp = 48.dp, closeLabel: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val limit = with(LocalDensity.current) { threshold.toPx() }
     val past by remember(scroll, limit) { derivedStateOf { scroll.value > limit } }
     val shown by animateFloatAsState(if (past) 1f else 0f, tween(200), label = "bar")
@@ -221,7 +225,7 @@ fun BoxScope.PageBar(title: String, back: (() -> Unit)?, scroll: ScrollState, ti
                     Modifier.statusBarsPadding().fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (back != null) RoundButton(stringResource(R.string.android_back), "left", Modifier.testTag("back"), onClick = back)
+                    if (back != null) RoundButton(closeLabel ?: stringResource(R.string.android_back), if (closeLabel == null) "left" else "x", Modifier.testTag("back"), onClick = back)
                     Box(Modifier.weight(1f).graphicsLayer { alpha = shown }, contentAlignment = Alignment.Center) {
                         if (past) FitText(title, Type.display(17, FontWeight.Bold), color = Theme.palette.ink, minScale = 0.7f, textAlign = TextAlign.Center)
                     }

@@ -1,101 +1,94 @@
 package app.shreddish
 
-import androidx.navigation.compose.dialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
-import com.google.android.play.core.ktx.launchReview
-import com.google.android.play.core.ktx.requestReview
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import app.shreddish.data.ProfileEntity
-import app.shreddish.data.ShreddishDatabase
-import app.shreddish.data.WeightEntryEntity
-import app.shreddish.data.key
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.res.stringResource
-import android.net.Uri
-import android.content.Intent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.shreddish.data.DeviceSettings
 import app.shreddish.data.PlanStore
 import app.shreddish.data.PreferencesEntity
-import app.shreddish.ui.settings.HouseholdScreen
-import app.shreddish.ui.settings.NotificationsScreen
-import app.shreddish.ui.settings.MemberEditScreen
-import app.shreddish.ui.settings.PreferencesScreen
-import app.shreddish.ui.settings.PrivacyScreen
-import app.shreddish.ui.settings.SettingsActions
-import app.shreddish.ui.settings.SettingsScreen
-import app.shreddish.ui.settings.SupplementScreen
-import app.shreddish.ui.week.AIConsentScreen
-import app.shreddish.ui.week.BusyOverlay
-import app.shreddish.ui.week.WeekActions
-import app.shreddish.ui.week.DayExtras
-import app.shreddish.ui.week.NewWeekScreen
-import app.shreddish.ui.week.RegenerateDayScreen
-import app.shreddish.ui.week.PrepSessionScreen
+import app.shreddish.data.ProfileEntity
+import app.shreddish.data.ShreddishDatabase
+import app.shreddish.data.WeightEntryEntity
+import app.shreddish.data.key
+import app.shreddish.ui.StoreErrorScreen
+import app.shreddish.ui.journal.AddExtraScreen
 import app.shreddish.ui.journal.JournalActions
-import app.shreddish.ui.targets.TrackingActions
+import app.shreddish.ui.journal.QuickAddScreen
+import app.shreddish.ui.journal.WeeklySummaryScreen
+import app.shreddish.ui.market.*
+import app.shreddish.ui.meal.MealActions
+import app.shreddish.ui.meal.MealDetailScreen
+import app.shreddish.ui.meal.MealEditScreen
+import app.shreddish.ui.meals.MealsScreen
+import app.shreddish.ui.onboarding.OnboardingScreen
+import app.shreddish.ui.onboarding.ShoppingStep
 import app.shreddish.ui.profile.*
 import app.shreddish.ui.recipes.BLANK_RECIPE
 import app.shreddish.ui.recipes.RecipesScreen
 import app.shreddish.ui.recipes.SavedRecipeScreen
+import app.shreddish.ui.settings.*
 import app.shreddish.ui.shopping.ShoppingActions
 import app.shreddish.ui.shopping.ShoppingData
 import app.shreddish.ui.shopping.ShoppingScreen
-import app.shreddish.ui.journal.QuickAddScreen
-import app.shreddish.ui.journal.AddExtraScreen
-import app.shreddish.ui.journal.WeeklySummaryScreen
-import app.shreddish.ui.meal.MealActions
-import app.shreddish.ui.meal.MealDetailScreen
-import app.shreddish.ui.meal.MealEditScreen
-import androidx.compose.runtime.LaunchedEffect
-import app.shreddish.ui.week.WeekGenerationScreen
-import app.shreddish.ui.meals.MealsScreen
-import app.shreddish.ui.onboarding.OnboardingScreen
+import app.shreddish.ui.targets.TrackingActions
 import app.shreddish.ui.targets.TrackingScreen
-import app.shreddish.ui.market.*
 import app.shreddish.ui.theme.ShreddishTheme
 import app.shreddish.ui.theme.Theme
-import app.shreddish.ui.StoreErrorScreen
+import app.shreddish.ui.week.BusyOverlay
+import app.shreddish.ui.week.DayExtras
+import app.shreddish.ui.week.NewWeekScreen
+import app.shreddish.ui.week.PrepSessionScreen
+import app.shreddish.ui.week.RegenerateDayScreen
+import app.shreddish.ui.week.WeekActions
+import app.shreddish.ui.week.WeekGenerationScreen
+import com.google.android.play.core.ktx.launchReview
+import com.google.android.play.core.ktx.requestReview
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Autorisation des rappels déjà demandée (une seule fois, comme iOS). */
 /** Fiche d'un repas : « Remplacer ce repas » choisi après un signalement. */
@@ -217,8 +210,9 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
     val profile by profiles.observe().collectAsState(initial = Loading)
     val scope = rememberCoroutineScope()
     val today by model.today.collectAsState()
-    // Accueil terminé : cibles calculées montrées dans Profil, comme iOS.
+    // Accueil terminé : cible montrée, puis planification ou Suivi, comme iOS.
     var justOnboarded by rememberSaveable { mutableStateOf(false) }
+    var revealing by rememberSaveable { mutableStateOf(false) }
     // Identifiants de test lisibles par les outils d'automatisation (UI Automator).
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Theme.palette.paper).semantics { testTagsAsResourceId = true }) {
@@ -226,11 +220,12 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
         // chargement jusqu'à ce que le profil, les plannings et les catalogues soient lus.
         val plansLoaded = model.tabData.allPlans.collectAsState().value != null && model.tabData.activePlans.collectAsState().value != null
         val catalogsReady by model.catalogsReady.collectAsState()
-        when (val current = profile) {
-            Loading -> LaunchLoading()
-            is ProfileEntity -> if (!plansLoaded || !catalogsReady) LaunchLoading()
+        val current = profile
+        when {
+            current == Loading -> LaunchLoading()
+            current is ProfileEntity && !revealing -> if (!plansLoaded || !catalogsReady) LaunchLoading()
                 else AppNavigation(database, model, current, today, if (justOnboarded) Tab.TRACKING else Tab.MEALS)
-            null -> {
+            else -> {
                 // Courses du premier lancement (FR-2721) : préférences enregistrées avec le profil. Budget et tolérance
                 // saisis gardés à la rotation (seuls champs de cette étape).
                 var onboardingPrefs by rememberSaveable(
@@ -243,12 +238,12 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                 val habits by model.prices.habitsFlow.collectAsState()
                 val variety by model.variety.collectAsState()
                 OnboardingScreen(today, shopping = {
-                    app.shreddish.ui.settings.BudgetSection(onboardingPrefs, { onboardingPrefs = it }, level, model::resetPriceCalibration, null)
-                    app.shreddish.ui.settings.ShoppingHabitsSection(habits, model::setHabits)
-                    app.shreddish.ui.settings.VarietySection(variety, null, model::setVariety)
-                }, consentNeeded = !model.consentGranted.collectAsState().value, grantConsent = model::grantConsent) { draft ->
+                    ShoppingStep(onboardingPrefs, { onboardingPrefs = it }, level, habits, model::setHabits, variety, model::setVariety)
+                }, consentNeeded = !model.consentGranted.collectAsState().value, grantConsent = model::grantConsent, profile = current as? ProfileEntity,
+                    compose = { justOnboarded = false; revealing = false; model.deepLink.value = AppModel.DeepLink("PLAN_NEXT", today.key, 0) },
+                    tracking = { justOnboarded = true; revealing = false }, onSave = { draft ->
                 val input = draft.input(today) ?: return@OnboardingScreen
-                justOnboarded = true
+                revealing = true
                 scope.launch {
                     if (database.preferences().read() == null) database.preferences().save(onboardingPrefs)
                     profiles.save(
@@ -261,7 +256,7 @@ private fun Root(database: ShreddishDatabase, model: AppModel) {
                     )
                     profiles.saveWeight(WeightEntryEntity(today.key, input.weightKg, System.currentTimeMillis()))
                 }
-                }
+                })
             }
         }
     }
@@ -274,6 +269,7 @@ private object Route {
     const val WEIGH_IN = "journal/weigh-in"
     const val TARGET_DETAIL = "profile/target"
     const val PREFERENCES = "settings/preferences"
+    const val PREFERENCE_PAGE = "settings/preferences/{page}"
     const val SUPPLEMENT = "settings/supplement/{name}"
     const val HOUSEHOLD = "settings/household"
     const val MEMBER = "settings/member?id={id}"
@@ -419,31 +415,34 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
           }
         }
         composable(Route.SETTINGS) {
-                    val appearance by model.appearance.collectAsState()
-                    SettingsScreen(
-                    profile, prefs, members, appearance, model::setAppearance,
-                    SettingsActions(
-                        notifications = { nav.navigate(Route.NOTIFICATIONS) },
-                        // Refusées dans Android : « Désactivées », même avec des rappels cochés.
-                        notificationsOn = model.notificationSettings.collectAsState().value.anyEnabled &&
-                            app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed },
-                        hydration = { nav.navigate(Route.HYDRATION) }, hydrationOn = model.hydrationSettings.collectAsState().value.enabled,
-                        preferences = { nav.navigate(Route.PREFERENCES) }, household = { nav.navigate(Route.HOUSEHOLD) },
-                        privacy = { nav.navigate(Route.PRIVACY) }, profile = { nav.navigate(Route.PROFILE_EDIT) },
-                        eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
-                        subscription = { nav.navigate(Route.SUBSCRIPTION) },
-                        // Comme iOS : essai en cours, actif, sinon l'offre d'essai.
-                        subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
-                            stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
-                        } ?: stringResource(R.string.essai_gratuit_de_7_jours),
-                        // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
-                        invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
-                        inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
-                            stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-                                .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
-                        } ?: stringResource(R.string.j_ai_un_code_d_invitation),
-                    ),
-                    )
+            val appearance by model.appearance.collectAsState()
+            val hydration by model.hydrationSettings.collectAsState()
+            val water by model.automaticHydrationGoal.collectAsState()
+            val allowed = app.shreddish.ui.settings.rememberNotificationsAllowed { model.reminders.areAllowed }
+            LaunchedEffect(Unit) { model.refreshHydration() }
+            SettingsScreen(
+                profile, prefs, members, appearance, model::setAppearance,
+                SettingsActions(
+                    profile = { nav.navigate(Route.PROFILE_EDIT) }, preferences = { nav.navigate(Route.PREFERENCES) }, budget = { nav.navigate("settings/preferences/${PreferencePage.BUDGET.route}") },
+                    household = { nav.navigate(Route.HOUSEHOLD) }, hydration = { nav.navigate(Route.HYDRATION) },
+                    hydrationGoalMl = if (hydration.enabled) hydration.manualGoalMl ?: water else null, notifications = { nav.navigate(Route.NOTIFICATIONS) },
+                    // Refusées dans Android : « Désactivées », même avec des rappels cochés.
+                    reminders = if (allowed) model.notificationSettings.collectAsState().value.active else 0,
+                    subscription = { nav.navigate(Route.SUBSCRIPTION) },
+                    // Comme iOS : essai en cours, actif, sinon l'offre d'essai.
+                    subscriptionDetail = model.subscriptions.active.collectAsState().value?.let {
+                        stringResource(if (it.isTrial()) R.string.essai_en_cours else R.string.actif)
+                    } ?: stringResource(R.string.essai_gratuit_de_7_jours),
+                    privacy = { nav.navigate(Route.PRIVACY) },
+                    // Codes d'invitation en dev seulement (spec 031, 2026-12-22).
+                    invite = if (BuildConfig.INVITES && model.serverMode) ({ nav.navigate(Route.INVITE) }) else null,
+                    inviteDetail = model.inviteAccessEnd.collectAsState().value?.takeIf { it.isAfter(java.time.Instant.now()) }?.let {
+                        stringResource(R.string.acces_a_l_ia_jusqu_au, java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            .format(it.atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
+                    } ?: stringResource(R.string.j_ai_un_code_d_invitation),
+                    eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) },
+                ), back,
+            )
         }
         composable(Route.MEAL, listOf(navArgument("id") { type = NavType.LongType })) { entry ->
           androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalNavScope provides this) {
@@ -566,11 +565,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         composable(Route.PROFILE_EDIT) {
             Box {
                 ProfileEditScreen(profile, save = { draft ->
-                    draft.input(today)?.let { input ->
-                        model.saveProfile(profile.copy(sexRaw = input.sex.raw, birthDateEpochDay = draft.birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg,
-                            goalRaw = input.goal.raw, dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
-                            trainingMinutes = input.training?.minutesPerSession, trainingIntensityRaw = input.training?.intensity?.raw))
-                    }
+                    draft.applied(profile, today)?.let(model::saveProfile)
                 }, back)
             }
         }
@@ -729,23 +724,28 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             Box { profile.targets(today)?.let { app.shreddish.ui.targets.TargetDetailScreen(profile, it, back) } }
         }
         composable(Route.PREFERENCES) {
-            Box {
-                val level by model.prices.level.collectAsState()
-                val habits by model.prices.habitsFlow.collectAsState()
-                val choices by remember { database.shopping().observeChoices() }.collectAsState(initial = emptyList())
-                val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs, choices, level) { value = model.budgetMinimum(7, prefs, basis = app.shreddish.core.BudgetBasis.EATEN) }
-                PreferencesScreen(
-                    prefs, model::savePreferences, level, model::resetPriceCalibration, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back, minimum,
-                    habits, model::setHabits, choices.associate { it.productId to it.accepted }, model::decideSmartBuy,
-                    model.variety.collectAsState().value, profile?.adaptedVariety(java.time.LocalDate.now()), model::setVariety,
-                    portions = app.shreddish.data.Household.portions(members),
-                )
+            PreferencesScreen(prefs, model.prices.habitsFlow.collectAsState().value.store, model.variety.collectAsState().value, open = { nav.navigate("settings/preferences/${it.route}") }, back)
+        }
+        composable(Route.PREFERENCE_PAGE, listOf(navArgument("page") { type = NavType.StringType })) { entry ->
+            when (PreferencePage.entries.firstOrNull { it.route == entry.arguments?.getString("page") } ?: PreferencePage.RHYTHM) {
+                PreferencePage.RHYTHM -> RhythmPage(prefs, model::savePreferences, back)
+                PreferencePage.TASTES -> TastesPage(prefs, model::savePreferences, model.variety.collectAsState().value, profile.adaptedVariety(LocalDate.now()), model::setVariety, back)
+                PreferencePage.HEALTH -> HealthPreferencesPage(prefs, model::savePreferences, openSupplement = { nav.navigate("settings/supplement/" + Uri.encode(it)) }, back)
+                PreferencePage.KITCHEN -> KitchenPage(prefs, model::savePreferences, back)
+                PreferencePage.BUDGET -> {
+                    val level by model.prices.level.collectAsState()
+                    val choices by remember { database.shopping().observeChoices() }.collectAsState(initial = emptyList())
+                    val minimum by androidx.compose.runtime.produceState<Double?>(null, prefs, choices, level) { value = model.budgetMinimum(7, prefs, basis = app.shreddish.core.BudgetBasis.EATEN) }
+                    BudgetPage(
+                        prefs, model::savePreferences,
+                        BudgetControls(level, model::resetPriceCalibration, model.prices.habitsFlow.collectAsState().value, model::setHabits, choices.associate { it.productId to it.accepted }, model::decideSmartBuy),
+                        minimum, app.shreddish.data.Household.portions(members), back,
+                    )
+                }
             }
         }
-        composable(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType })) { entry ->
-            Box {
-                SupplementScreen(entry.arguments?.getString("name").orEmpty(), prefs, model::savePreferences, back)
-            }
+        dialog(Route.SUPPLEMENT, listOf(navArgument("name") { type = NavType.StringType }), dialogProperties = sheetDialog) { entry ->
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.FIT, dismiss = back) { SupplementSheet(entry.arguments?.getString("name").orEmpty(), prefs, model::savePreferences, back) }
         }
         composable(Route.HOUSEHOLD) {
             Box {
@@ -761,7 +761,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val id = entry.arguments?.getString("id")
             Box(Modifier) {
                 val weights by remember { database.members().observeWeights() }.collectAsState(initial = emptyList())
-                MemberEditScreen(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back,
+                MemberSheet(members.firstOrNull { it.id == id }, profile.targets(today)?.targetKcal ?: 0, model::saveMember, model::deleteMember, back,
                     weights = weights.filter { it.memberId == id })
             }
         }
@@ -790,7 +790,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             val consent by model.consentGranted.collectAsState()
             val context = androidx.compose.ui.platform.LocalContext.current
             Box {
-                PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } })
+                PrivacyScreen(consent, model::setConsent, back, openLegal = { nav.navigate("settings/legal/$it") }, export = { model.exportData { context.startActivity(it) } },
+                    eraseAll = { model.eraseAll(); nav.popBackStack(Route.TABS, false) })
             }
         }
         dialog(Route.PAYWALL, dialogProperties = sheetDialog) {
@@ -859,7 +860,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     LaunchedEffect(state.needsPaywall) {
         if (state.needsPaywall) { model.dismissPaywall(); nav.navigate(Route.PAYWALL) }
     }
-    if (state.needsConsent) AIConsentScreen(accept = model::grantConsent, later = model::dismissConsent)
+    if (state.needsConsent) AIConsentSheet(accept = model::grantConsent, later = model::dismissConsent)
     state.errorMessage?.let { message ->
         ConfirmSheet(
             Glyph.Food("casserole"), stringResource(R.string.generation_impossible), message, model::dismissError,

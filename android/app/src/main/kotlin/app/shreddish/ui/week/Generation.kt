@@ -254,36 +254,3 @@ fun BusyOverlay(message: String, liveMeals: List<String> = emptyList()) {
         }
     }
 }
-
-/** Accord avant le premier envoi à OpenAI (portage de `AIConsentView`, spec 017). */
-@Composable
-fun AIConsentScreen(accept: () -> Unit, later: () -> Unit, back: (() -> Unit)? = null) {
-    Column(
-        Modifier.fillMaxSize().background(Theme.palette.paper).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp).testTag("aiConsent"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Étape de l'accueil : « Retour » vers les courses, comme iOS.
-        back?.let { app.shreddish.ui.CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.testTag("consentBack"), tint = Theme.palette.ink, onClick = it) }
-        Text(stringResource(R.string.tes_donnees_et_l_ia), style = MaterialTheme.typography.headlineSmall, color = Theme.palette.ink, modifier = Modifier.semantics { heading() })
-        Text(stringResource(R.string.pour_composer_tes_menus_et_rediger_les), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
-        SectionHeader(stringResource(R.string.envoye))
-        for (text in listOf(R.string.tes_cibles_calories_proteines_glucides_lipides_et, R.string.tes_preferences_budget_et_plafond_allergies_y, R.string.tes_repas_noms_des_plats_et_des)) {
-            ConsentRow(Icons.Outlined.ArrowCircleUp, stringResource(text))
-        }
-        SectionHeader(stringResource(R.string.jamais_envoye))
-        for (text in listOf(R.string.ton_age_ton_sexe_ta_taille_ton, R.string.ton_journal_tes_pesees_tes_mensurations_tes)) {
-            ConsentRow(Icons.Outlined.Lock, stringResource(text))
-        }
-        PillButton(stringResource(R.string.j_accepte), Modifier.padding(top = 8.dp).testTag("acceptAIConsent"), onClick = accept)
-        TextButton(onClick = later, modifier = Modifier.fillMaxWidth().testTag("declineAIConsent")) { Text(stringResource(R.string.pas_maintenant), color = Theme.palette.ink) }
-        Text(stringResource(R.string.sans_accord_l_app_fonctionne_sauf_la_2795), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-    }
-}
-
-@Composable
-private fun ConsentRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, null, tint = Theme.palette.accent)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Theme.palette.ink)
-    }
-}

@@ -1,16 +1,10 @@
 package app.shreddish.ui.journal
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,17 +19,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -44,22 +37,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
@@ -82,7 +67,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Une pesée se note jusqu'à un an en arrière. */
@@ -191,6 +175,8 @@ private fun MarketScale(text: String, onText: (String) -> Unit, delta: Double, m
     val p = Theme.palette
     val tilt by animateFloatAsState((delta * 3).coerceIn(-6.0, 6.0).toFloat(), if (reduceMotion()) snap() else spring(dampingRatio = 0.35f, stiffness = 90f), label = "tilt")
     val label = stringResource(R.string.poids_kg)
+    // Vidé quand on le touche ; dernier poids remis si rien n'est tapé.
+    var before by remember { mutableStateOf<String?>(null) }
     Box(modifier.size(286.dp, 240.dp), contentAlignment = Alignment.TopCenter) {
         Canvas(Modifier.size(286.dp, 40.dp).graphicsLayer { rotationZ = tilt }) {
             // Plateau : bord clair, creux plus foncé dessous.
@@ -211,9 +197,18 @@ private fun MarketScale(text: String, onText: (String) -> Unit, delta: Double, m
             Column(Modifier.offset(y = 106.dp).width(214.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicTextField(
                     text, { new -> onText(new.filter { it.isDigit() || it == ',' || it == '.' }.take(5)) },
-                    Modifier.fillMaxWidth().semantics { contentDescription = label }.testTag("weightInput"),
+                    Modifier.fillMaxWidth().onFocusChanged {
+                        val kept = before
+                        if (it.isFocused && kept == null) { before = text; onText("") } else if (!it.isFocused && kept != null) { before = null; if (text.isEmpty()) onText(kept) }
+                    }.semantics { contentDescription = label }.testTag("weightInput"),
                     textStyle = Type.display(60).copy(color = p.ink, textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(p.accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            if (text.isEmpty()) Text(before.orEmpty(), style = Type.display(60), color = p.muted.copy(alpha = 0.45f), maxLines = 1)
+                            inner()
+                        }
+                    },
                 )
                 Text("kg", style = Type.body(FontWeight.SemiBold), color = p.muted)
             }
@@ -229,78 +224,7 @@ private fun DrawScope.dome(rect: Rect, top: Float, bottom: Float) = Path().apply
     ))
 }
 
-/** Règle graduée à glisser : 9 dp par 100 g, aiguille au centre, un cran sous le doigt à chaque graduation. */
+/** Règle du poids : une graduation par 100 g. */
 @Composable
-fun WeightRuler(value: Double, modifier: Modifier = Modifier, onChange: (Double) -> Unit) {
-    val p = Theme.palette
-    val view = rememberHapticView()
-    val scope = rememberCoroutineScope()
-    val measurer = rememberTextMeasurer()
-    val style = Type.display(16, FontWeight.Bold).copy(color = p.leaf.ink)
-    val now by rememberUpdatedState(value)
-    val change by rememberUpdatedState(onChange)
-    val shown = remember { Animatable(value.toFloat()) }
-    val reduce = reduceMotion()
-    var dragging by remember { mutableStateOf(false) }
-    LaunchedEffect(value, dragging) { if (!dragging) { if (reduce) shown.snapTo(value.toFloat()) else shown.animateTo(value.toFloat(), spring(dampingRatio = 0.8f, stiffness = 500f)) } }
-    val range = NutritionCalculator.WEIGHT
-    val label = stringResource(R.string.poids)
-    val spoken = "${Format.number(value)} kg"
-    Canvas(
-        modifier.fillMaxWidth().height(110.dp).background(p.leaf.soft)
-            .semantics {
-                contentDescription = label
-                stateDescription = spoken
-                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.start.toFloat()..range.endInclusive.toFloat())
-                setProgress { change(it.toDouble()); true }
-            }
-            .pointerInput(Unit) {
-                val pitch = 9.dp.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { event, _ -> event.consume() } ?: return@awaitEachGesture
-                    dragging = true
-                    val tracker = VelocityTracker()
-                    var at = now
-                    var last = (at * 10).roundToInt()
-                    fun move(to: Double) {
-                        at = to.coerceIn(range.start, range.endInclusive)
-                        val step = (at * 10).roundToInt()
-                        if (step != last) { last = step; Haptics.tick(view); change(step / 10.0) }
-                    }
-                    horizontalDrag(start.id) { event ->
-                        tracker.addPosition(event.uptimeMillis, event.position)
-                        move(at - event.positionChange().x / pitch / 10)
-                        event.consume()
-                        val position = at.toFloat()
-                        scope.launch { shown.snapTo(position) }
-                    }
-                    // Élan : la règle continue un peu, freinée.
-                    val velocity = -tracker.calculateVelocity().x / pitch / 10
-                    if (reduce || abs(velocity) < 0.4f) dragging = false
-                    else scope.launch {
-                        shown.animateDecay(velocity, exponentialDecay(frictionMultiplier = 2.4f)) { move(this.value.toDouble()) }
-                        dragging = false
-                    }
-                }
-            },
-    ) {
-        val pitch = 9.dp.toPx()
-        val center = size.width / 2
-        val position = shown.value * 10
-        val middle = floor(position).toInt()
-        val span = (center / pitch).toInt() + 2
-        for (tenth in middle - span..middle + span) {
-            if (tenth / 10.0 !in range) continue
-            val x = center + (tenth - position) * pitch
-            val kilo = tenth % 10 == 0
-            val height = (if (kilo) 45 else if (tenth % 5 == 0) 31 else 19).dp.toPx()
-            drawRoundRect(p.leaf.ink.copy(alpha = if (kilo) 1f else 0.45f), Offset(x - 1.25.dp.toPx(), 14.dp.toPx()), Size(2.5.dp.toPx(), height), CornerRadius(1.25.dp.toPx()))
-            if (kilo) {
-                val text = measurer.measure("${tenth / 10}", style)
-                drawText(text, topLeft = Offset(x - text.size.width / 2, 66.dp.toPx()))
-            }
-        }
-        drawRoundRect(p.accent, Offset(center - 2.dp.toPx(), 0f), Size(4.dp.toPx(), 65.dp.toPx()), CornerRadius(2.dp.toPx()))
-    }
-}
+fun WeightRuler(value: Double, modifier: Modifier = Modifier, onChange: (Double) -> Unit) =
+    MarketRuler(value, NutritionCalculator.WEIGHT, 0.1, stringResource(R.string.poids), "${Format.number(value)} kg", modifier, onChange = onChange)

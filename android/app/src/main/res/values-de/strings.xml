@@ -41,4 +41,6 @@
     <string name="android_diminuer">Verringern</string>
     <string name="android_augmenter">Erhöhen</string>
     <string name="android_changer_ordre">Reihenfolge ändern</string>
+    <string name="android_stays_on_phone">Bleibt auf deinem Handy, wird nie gesendet.</string>
+    <string name="android_step_hint">Schau auf deine Schrittzahl, wenn du unsicher bist.</string>
 </resources>

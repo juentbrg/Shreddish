@@ -41,4 +41,6 @@
     <string name="android_diminuer">Diminuisci</string>
     <string name="android_augmenter">Aumenta</string>
     <string name="android_changer_ordre">Cambia l\'ordine</string>
+    <string name="android_stays_on_phone">Resta sul tuo telefono, mai inviato.</string>
+    <string name="android_step_hint">Guarda il numero di passi se hai dubbi.</string>
 </resources>

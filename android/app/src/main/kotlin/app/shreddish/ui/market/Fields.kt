@@ -150,6 +150,17 @@ fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, m
         },
     )
 
+/** Nombre à taper sans cadre : vidé quand on le touche, valeur d'avant remise si rien n'est tapé. */
+@Composable
+fun NumberField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier, style: androidx.compose.ui.text.TextStyle, label: String) {
+    var before by remember { mutableStateOf<String?>(null) }
+    PlainField(value, onChange, before?.ifEmpty { null } ?: placeholder, modifier.onFocusChanged {
+        val kept = before
+        if (it.isFocused && kept == null) { before = value; onChange("") }
+        else if (!it.isFocused && kept != null) { before = null; if (value.isEmpty()) onChange(kept) }
+    }, style, number = true, label = label)
+}
+
 /** Curseur : piste épaisse, rond blanc, un cran sous le doigt à chaque pas. La valeur suit le doigt, même si l'enregistrement tarde. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

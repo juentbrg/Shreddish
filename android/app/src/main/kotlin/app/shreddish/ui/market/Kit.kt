@@ -591,7 +591,7 @@ fun <T> SegmentBar(options: List<Segment<T>>, selection: T, modifier: Modifier =
     val index = options.indexOfFirst { it.value == selection }
     val reduce = reduceMotion()
     val shown by animateFloatAsState(index.coerceAtLeast(0).toFloat(), if (reduce) tween(0) else spring(dampingRatio = 0.72f, stiffness = 320f), label = "segment")
-    val thumb = if (p.paper.luminance() < 0.5f) Color(0xFF454A46) else p.card
+    val thumb = if (p.paper.luminance() < 0.5f) Color(0xFF4A514C) else p.card
     BoxWithConstraints(modifier.fillMaxWidth().background(p.well, RoundedCornerShape(24.dp)).padding(4.dp)) {
         val density = LocalDensity.current
         val cell = (constraints.maxWidth - with(density) { 2.dp.roundToPx() } * (options.size - 1)) / options.size
