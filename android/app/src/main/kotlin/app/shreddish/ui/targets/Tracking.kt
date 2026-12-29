@@ -25,6 +25,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -152,11 +153,14 @@ private fun WeightBlock(
     RecalcProposal(entries, profile, targets.targetKcal, actions.recalc)
     if (recent.size > 1) Column(Modifier.fillMaxWidth().cardBackground().clip(RoundedCornerShape(26.dp)).padding(top = 14.dp)) {
         WeightCurve(recent, pointed, Modifier.fillMaxWidth().height(134.dp), point)
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Très grande police : lien sous les dates, jamais entre elles.
+        val stacked = LocalDensity.current.fontScale >= 1.4f
+        Row(Modifier.padding(horizontal = 16.dp).padding(top = if (stacked) 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
             NoteText(Format.shortDate(dayOf(recent.first().dayKey)))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { HistoryLink(actions.weightHistory) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (!stacked) HistoryLink(actions.weightHistory) }
             NoteText(Format.shortDate(dayOf(recent.last().dayKey)))
         }
+        if (stacked) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { HistoryLink(actions.weightHistory) }
     } else MarketCard(padding = 16.dp) {
         SpreadRow(center = true) {
             NoteText(stringResource(R.string.deux_pesees_et_ta_courbe_se_dessine))
@@ -266,7 +270,7 @@ private fun WeekReviewCard(week: PlanWithDays, today: LocalDate, open: () -> Uni
                     val spoken = stringResource(R.string.sur_repas, Format.weekdayLong(day.day.day), eaten, day.meals.size)
                     Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                         DayTally(eaten, day.meals.size, isPast = !day.day.day.isAfter(today))
-                        FitText(Format.weekdayShort(day.day.day), Type.note(), color = Theme.palette.muted, minScale = 0.6f)
+                        CapFont(1.3f) { FitText(Format.weekdayShort(day.day.day), Type.note(), color = Theme.palette.muted, minScale = 0.6f) }
                     }
                 }
             }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -56,7 +55,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
+import app.shreddish.ui.FitText
 import app.shreddish.ui.Haptics
+import app.shreddish.ui.Text
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Type
@@ -87,7 +88,10 @@ fun FieldBox(
         ) {
             icon?.let { Ico(it, 21.dp, tint = p.muted) }
             Box(Modifier.weight(1f).heightIn(min = 54.dp).padding(vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) Text(placeholder, style = style, color = p.muted.copy(alpha = 0.8f), maxLines = if (singleLine) 1 else 3)
+                if (value.isEmpty()) {
+                    if (singleLine) FitText(placeholder, style, color = p.muted.copy(alpha = 0.8f), minScale = 0.6f)
+                    else Text(placeholder, style = style, color = p.muted.copy(alpha = 0.8f), maxLines = 3)
+                }
                 val name = spoken ?: label ?: placeholder
                 BasicTextField(
                     value, onChange, Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = name }.then(modifier),
@@ -144,7 +148,7 @@ fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, m
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
         decorationBox = { inner ->
             Box(contentAlignment = if (style.textAlign == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart) {
-                if (value.isEmpty()) Text(placeholder, style = style.copy(color = Theme.palette.muted.copy(alpha = 0.6f)), maxLines = 1)
+                if (value.isEmpty()) FitText(placeholder, style, color = Theme.palette.muted.copy(alpha = 0.6f), minScale = 0.6f)
                 inner()
             }
         },
