@@ -11,6 +11,9 @@ struct ShoppingBudgetCard: View {
     var portions = 1.0
     /// Courses validées : tampon sur le ticket.
     var isStamped = false
+    /// Au-dessus du plafond : repas à remplacer par des moins chers.
+    var reduce: (() -> Void)?
+    @Environment(AppModel.self) private var model
     @State private var isOpen = false
 
     var body: some View {
@@ -21,6 +24,13 @@ struct ShoppingBudgetCard: View {
                 .accessibilityIdentifier("openCostDetails")
             if let preferences { budget(preferences) }
             FrancePriceNote().padding(.top, 8)
+            if let reduce {
+                Button(action: reduce) { IconText("Réduire le coût", icon: "swap") }
+                    .buttonStyle(.market(.tinted(Theme.action), small: true))
+                    .disabled(model.isBusy)
+                    .padding(.top, 12)
+                    .accessibilityIdentifier("reduceCostShopping")
+            }
             if isOpen { details.transition(.opacity) }
         }
         .foregroundStyle(Theme.ink)
@@ -32,24 +42,28 @@ struct ShoppingBudgetCard: View {
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { caption.fixedSize(); Spacer(minLength: 0); badge }
-                VStack(alignment: .leading, spacing: 6) { caption; badge }
-            }
             HStack {
-                Text(Format.cost(summary.checkoutEur))
-                    .font(Theme.display(44, .heavy, relativeTo: .largeTitle))
-                    .tracking(-1.2)
-                    .rollingNumber(summary.checkoutEur)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .accessibilityIdentifier("weekCost")
+                caption
                 Spacer(minLength: 8)
-                Ico("down", size: 22).rotationEffect(.degrees(isOpen ? 180 : 0)).opacity(isStamped ? 0 : 1)
+                Ico("down", size: 20).foregroundStyle(Theme.muted).rotationEffect(.degrees(isOpen ? 180 : 0)).opacity(isStamped ? 0 : 1)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { cost.fixedSize(); Spacer(minLength: 0); badge.fixedSize() }
+                VStack(alignment: .leading, spacing: 6) { cost; badge }
             }
         }
         .contentShape(Rectangle())
+    }
+
+    private var cost: some View {
+        Text(Format.cost(summary.checkoutEur))
+            .font(Theme.display(40, .heavy, relativeTo: .largeTitle))
+            .tracking(-1.2)
+            .rollingNumber(summary.checkoutEur)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .accessibilityIdentifier("weekCost")
     }
 
     private var caption: some View {

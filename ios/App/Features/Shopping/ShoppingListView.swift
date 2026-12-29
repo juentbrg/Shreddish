@@ -44,6 +44,7 @@ struct ShoppingListView: View {
             } content: {
                 if let plan { list(plan) } else { empty }
             }
+            .environment(\.basketFlight, flight)
             .overlay { FlyingFoods(flight: flight) }
             .sheet(item: $sheet, content: sheetContent)
         }
@@ -91,13 +92,20 @@ struct ShoppingListView: View {
             costs(plan, isValidated: isValidated)
             if logged > 0, !isValidated { loggedNote(logged) }
             if !isValidated {
-                ForEach(smartOffers(items, uses: uses), id: \.original.id) { offer in
+                // Une proposition à la fois ; la suivante après la réponse.
+                ForEach(smartOffers(items, uses: uses).prefix(1), id: \.original.id) { offer in
                     SmartBuyOffer(smartBuy: offer) { decide(offer, accepted: $0, in: plan) }
                         .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.9).combined(with: .opacity)))
                 }
             }
-            // Stock montré : repas mangés retirés (FR-2728).
-            StockButton(plan: plan, count: PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context).count)
+            TilePair {
+                // Stock montré : repas mangés retirés (FR-2728).
+                StockButton(
+                    plan: plan, count: PlanStore.shownStock(PlanStore.stockEntries(for: plan, in: context), for: plan, in: context).count,
+                    isTile: true
+                )
+                ReceiptButton(plan: plan, budget: budget(of: plan)) { sheet = .receipt(plan) }.id(plan.id)
+            }
             ForEach(aisles, id: \.self) { aisle in
                 AisleStall(aisle: aisle, items: grouped[aisle] ?? [], hacks: uses) { item, frame in
                     toggle(item, in: plan, from: frame)
@@ -115,7 +123,6 @@ struct ShoppingListView: View {
                     .buttonStyle(PressableStyle())
                     .sideColumn(.trailing)
             }
-            ReceiptButton(plan: plan, budget: budget(of: plan)) { sheet = .receipt(plan) }.id(plan.id)
         }
         // Repas cochés ou décochés ailleurs (journal, montre) : liste recalculée à l'affichage (spec 019).
         .task(id: "\(plan.id)-\(logged)") {
@@ -124,22 +131,19 @@ struct ShoppingListView: View {
         }
     }
 
-    @ViewBuilder private func costs(_ plan: WeeklyPlan, isValidated: Bool) -> some View {
+    private func costs(_ plan: WeeklyPlan, isValidated: Bool) -> some View {
         let summary = PlanStore.fullShoppingSummary(for: plan, in: context), portions = Household.portions(members)
-        ShoppingBudgetCard(
-            summary: summary, preferences: allPreferences.first, days: plan.days.count, portions: portions, isStamped: isValidated
+        let isOver = !isValidated && plan.endDay >= model.today && allPreferences.first.map {
+            BudgetStatus(
+                cost: summary.checkoutEur, preferences: $0, days: plan.days.count, portions: portions, stock: summary.keptEur
+            ).overCeiling
+        } == true
+        return ShoppingBudgetCard(
+            summary: summary, preferences: allPreferences.first, days: plan.days.count, portions: portions, isStamped: isValidated,
+            reduce: isOver ? {
+                CostReduction.run(plan, profile: profiles.first, preferences: allPreferences.first, model: model, context: context)
+            } : nil
         )
-        if !isValidated, plan.endDay >= model.today, let preferences = allPreferences.first,
-           BudgetStatus(
-               cost: summary.checkoutEur, preferences: preferences, days: plan.days.count, portions: portions, stock: summary.keptEur
-           ).overCeiling {
-            Button {
-                CostReduction.run(plan, profile: profiles.first, preferences: preferences, model: model, context: context)
-            } label: { IconText("Réduire le coût", icon: "swap") }
-                .buttonStyle(.market)
-                .disabled(model.isBusy)
-                .accessibilityIdentifier("reduceCostShopping")
-        }
     }
 
     private func loggedNote(_ count: Int) -> some View {
@@ -166,8 +170,7 @@ struct ShoppingListView: View {
             ),
             validatedOn: validation(of: plan).map {
                 Format.weekdayLong(LocalDay(date: $0.validatedAt, calendar: model.clock.calendar))
-            },
-            flight: flight
+            }
         ) {
             withAnimation(Motion.snappy) { ShoppingValidation.validate(plan, at: model.clock.now, in: context) }
         } reopen: { sheet = .reopen(plan) }
@@ -298,19 +301,52 @@ enum ShoppingSheet: Identifiable {
     }
 }
 
+/// Petite carte des courses : dessin, titre, détail.
+struct ShoppingTile: View {
+    let art: String
+    let title: Text
+    let detail: String
+    var detailColor = Theme.muted
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .top) {
+                FoodImage(art, size: 40)
+                Spacer(minLength: 0)
+                RowChevron()
+            }
+            .padding(.bottom, 4)
+            title.font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+            Text(verbatim: detail).font(Theme.text(.footnote)).foregroundStyle(detailColor)
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .marketShadow()
+        .contentShape(Rectangle())
+    }
+}
+
 /// Accès au stock (FR-2722, FR-2725) : ce qu'on a déjà, déduit de la liste.
 private struct StockButton: View {
     let plan: WeeklyPlan?
     let count: Int
+    var isTile = false
 
     var body: some View {
         NavigationLink {
             StockView(plan: plan)
         } label: {
-            MarketRow(title: Text("Ton stock"), detail: detail) {
-                FoodImage("bocal", size: 46)
-            } trailing: { RowChevron() }
-                .marketCard(padding: 10, radius: 26)
+            if isTile {
+                ShoppingTile(art: "bocal", title: Text("Ton stock"), detail: detail)
+            } else {
+                MarketRow(title: Text("Ton stock"), detail: detail) {
+                    FoodImage("bocal", size: 46)
+                } trailing: { RowChevron() }
+                    .marketCard(padding: 10, radius: 26)
+            }
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("manageStock")
@@ -349,25 +385,38 @@ enum SmartBuyText {
     }
 }
 
-/// Proposition d'achat malin : produit de la recette, équivalent, prix au kg paré, préparation ; réponse gardée.
+/// Proposition d'achat malin : équivalent et prix au kg paré ; dépliée, préparation et réponse, gardée.
 private struct SmartBuyOffer: View {
     let smartBuy: SmartBuy
     let decide: (Bool) -> Void
+    @State private var isOpen = false
 
     var body: some View {
         let level = Prices.shared.level
         let price = Format.money(level.local(smartBuy.perKg)), before = Format.money(level.local(smartBuy.originalPerKg))
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 4) {
-                FoodImage(FoodArt.art(for: smartBuy.original.label), size: 46)
-                Ico("right", size: 18).foregroundStyle(Theme.budget.ink)
-                FoodImage(FoodArt.art(for: smartBuy.product.label), size: 52)
-                Text("Prends plutôt : \(FoodNames.label(smartBuy.product.label))")
-                    .font(Theme.display(19, .bold, relativeTo: .headline))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 8)
+        VStack(alignment: .leading, spacing: 12) {
+            Button { withAnimation(Motion.snappy) { isOpen.toggle() } } label: {
+                MarketRow(
+                    title: Text("Prends plutôt : \(FoodNames.label(smartBuy.product.label))"),
+                    detail: String(localized: "\(price) le kg au lieu de \(before)"), detailColor: Theme.budget.ink, minHeight: 48
+                ) {
+                    FoodImage(FoodArt.art(for: smartBuy.product.label), size: 44)
+                } trailing: {
+                    Ico("down", size: 18).foregroundStyle(Theme.budget.ink).rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
             }
+            .buttonStyle(PressableStyle())
+            .accessibilityHint(isOpen ? "Replie le détail" : "Déroule le détail")
+            .accessibilityIdentifier("openSmartBuy")
+            if isOpen { answer(price: price, before: before).transition(.opacity) }
+        }
+        .softCard(Theme.budget, padding: 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("smartBuyOffer")
+    }
+
+    private func answer(price: String, before: String) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Environ \(price) le kg une fois préparé, au lieu de \(before). \(SmartBuyText.prep(smartBuy))")
                 .font(Theme.text(.subheadline))
                 .foregroundStyle(Theme.budget.ink)
@@ -381,8 +430,7 @@ private struct SmartBuyOffer: View {
                     .accessibilityIdentifier("declineSmartBuy")
             }
         }
-        .softCard(Theme.budget, padding: 16)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("smartBuyOffer")
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
     }
 }

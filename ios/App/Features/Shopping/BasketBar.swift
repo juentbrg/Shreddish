@@ -29,6 +29,39 @@ final class BasketFlight {
     }
 }
 
+extension EnvironmentValues {
+    /// Courses ouvertes : les articles cochés volent vers le panier de l'onglet.
+    @Entry var basketFlight: BasketFlight?
+}
+
+/// Panier de l'onglet Courses : point d'arrivée des articles, sursaute à chacun.
+struct BasketLanding: ViewModifier {
+    let isBasket: Bool
+    @Environment(\.basketFlight) private var flight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if isBasket, let flight {
+            content
+                .keyframeAnimator(initialValue: CGSize(width: 1, height: 1), trigger: flight.landed) { view, scale in
+                    view.scaleEffect(reduceMotion ? CGSize(width: 1, height: 1) : scale, anchor: .bottom)
+                } keyframes: { _ in
+                    KeyframeTrack(\.width) {
+                        CubicKeyframe(1.24, duration: 0.1)
+                        SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+                    }
+                    KeyframeTrack(\.height) {
+                        CubicKeyframe(0.8, duration: 0.1)
+                        SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+                    }
+                }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.basket = $0 }
+        } else {
+            content
+        }
+    }
+}
+
 /// Articles en vol, au-dessus de la page.
 struct FlyingFoods: View {
     let flight: BasketFlight
@@ -85,20 +118,20 @@ private struct FlyingFood: View {
     }
 }
 
-/// Panier posé au-dessus de la barre : articles pris, reste à payer ; tout coché, « Valider les courses » ; validé, la date
+/// Panier posé sur le comptoir, au-dessus des onglets : articles pris, reste à payer ; tout coché, « Valider les courses » ; validé, la date
 /// et « Rouvrir ».
 struct BasketBar: View {
     let progress: ShoppingProgress
     let validatedOn: String?
-    let flight: BasketFlight
     let validate: () -> Void
     let reopen: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.hasSideRail) private var hasSideRail
 
     var body: some View {
         HStack(spacing: 12) {
-            basket
+            // Barre latérale : l'onglet est loin, le panier est posé ici.
+            if hasSideRail { FoodImage("panier", size: 44).modifier(BasketLanding(isBasket: true)) }
             if let validatedOn {
                 validated(validatedOn)
             } else if progress.isFull {
@@ -109,37 +142,19 @@ struct BasketBar: View {
                 advance
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 8)
-        .padding(.vertical, 6)
-        .frame(minHeight: 68)
-        .background(Theme.ink, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .floatingShadow()
+        .padding(.horizontal, hasSideRail ? 18 : 22)
+        .padding(.vertical, hasSideRail ? 12 : 0)
+        .frame(minHeight: 46)
+        .background {
+            if hasSideRail { RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.card).floatingShadow() }
+        }
         .frame(maxWidth: 560)
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(.top, hasSideRail ? 8 : 14)
+        .padding(.bottom, hasSideRail ? 14 : 0)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .animation(Motion.snappy, value: progress.isFull)
         .animation(Motion.snappy, value: validatedOn)
         .sensoryFeedback(.impact(flexibility: .rigid), trigger: validatedOn) { old, new in old == nil && new != nil }
-    }
-
-    private var basket: some View {
-        FoodImage("panier", size: 50)
-            .keyframeAnimator(initialValue: CGSize(width: 1, height: 1), trigger: flight.landed) { content, scale in
-                content.scaleEffect(reduceMotion ? CGSize(width: 1, height: 1) : scale, anchor: .bottom)
-            } keyframes: { _ in
-                KeyframeTrack(\.width) {
-                    CubicKeyframe(1.16, duration: 0.1)
-                    SpringKeyframe(1, duration: 0.35, spring: .bouncy)
-                }
-                KeyframeTrack(\.height) {
-                    CubicKeyframe(0.86, duration: 0.1)
-                    SpringKeyframe(1, duration: 0.35, spring: .bouncy)
-                }
-            }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.basket = $0 }
     }
 
     private var advance: some View {
@@ -147,25 +162,23 @@ struct BasketBar: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("\(progress.checked) sur \(progress.total) au panier")
                     .font(Theme.text(.body, .bold))
-                    .foregroundStyle(Theme.paper)
+                    .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                 if !typeSize.isAccessibilitySize {
                     MarketBar(
-                        value: Double(progress.checked) / Double(max(progress.total, 1)), fill: Color(hex: 0x3B9157),
-                        track: Theme.paper.opacity(0.22), height: 6
+                        value: Double(progress.checked) / Double(max(progress.total, 1)), fill: Theme.leaf.bar, height: 6
                     )
                 }
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text("Reste").font(Theme.text(.footnote)).foregroundStyle(Theme.paper.opacity(0.8))
+                Text("Reste").font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
                 Text(Format.cost(progress.remaining))
                     .font(Theme.display(21, .heavy, relativeTo: .title3))
-                    .foregroundStyle(Theme.paper)
+                    .foregroundStyle(Theme.ink)
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
             .fixedSize()
-            .padding(.trailing, 12)
         }
         .animation(Motion.snappy, value: progress)
         .accessibilityElement(children: .combine)
@@ -175,19 +188,13 @@ struct BasketBar: View {
     private func validated(_ day: String) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Courses validées").font(Theme.text(.body, .bold)).foregroundStyle(Theme.paper)
-                Text(verbatim: day).font(Theme.text(.footnote)).foregroundStyle(Theme.paper.opacity(0.8))
+                Text("Courses validées").font(Theme.text(.body, .bold)).foregroundStyle(Theme.ink)
+                Text(verbatim: day).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             Button("Rouvrir", action: reopen)
-                .font(Theme.text(.subheadline, .bold))
-                .foregroundStyle(Theme.paper)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 46)
-                .background(Theme.paper.opacity(0.18), in: Capsule())
-                .contentShape(Capsule())
-                .buttonStyle(SpringPressStyle())
+                .buttonStyle(.market(.calm, small: true, hugging: true))
                 .accessibilityIdentifier("reopenShopping")
         }
     }

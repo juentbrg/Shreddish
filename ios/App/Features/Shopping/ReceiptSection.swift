@@ -21,12 +21,12 @@ struct ReceiptButton: View {
     var body: some View {
         let comparison = ReceiptComparison.make(receipts.first, plan: plan, budget: budget, context: context)
         Button(action: open) {
-            MarketRow(
-                title: comparison.map { Text("Ticket réel : \(Format.money($0.paidEUR))") } ?? Text("Saisir le ticket réel"),
+            ShoppingTile(
+                art: "ticket",
+                title: comparison.map { Text("Ticket réel : \(Format.money($0.paidEUR))") } ?? Text("Ticket réel"),
                 detail: comparison?.verdict ?? String(localized: "Facultatif, pour ajuster les prix"),
                 detailColor: comparison.map { $0.difference < 0.5 ? Theme.success : Theme.tomatoInk } ?? Theme.muted
-            ) { FoodImage("ticket", size: 44) } trailing: { RowChevron() }
-                .marketCard(padding: 10, radius: 26)
+            )
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("openReceipt")

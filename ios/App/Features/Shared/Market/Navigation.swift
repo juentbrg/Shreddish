@@ -12,12 +12,23 @@ extension AppModel.Tab {
         }
     }
 
-    var icon: String {
+    /// Dessin du marché, le même que sur les pages.
+    var art: String {
         switch self {
-        case .meals: "fork"
-        case .shopping: "basket"
-        case .recipes: "book"
-        case .tracking: "chart"
+        case .meals: "avoine"
+        case .shopping: "panier"
+        case .recipes: "casserole"
+        case .tracking: "balance"
+        }
+    }
+
+    /// Couleur de la page, sous l'onglet choisi.
+    var palette: MacroPalette {
+        switch self {
+        case .meals: Theme.carbs
+        case .shopping: Theme.action
+        case .recipes: Theme.budget
+        case .tracking: Theme.leaf
         }
     }
 
@@ -31,19 +42,34 @@ extension AppModel.Tab {
     }
 }
 
-/// Barre du bas d'une page racine ; absente sur grande fenêtre (barre latérale).
-struct MarketTabBarInset: ViewModifier {
-    let tab: AppModel.Tab
+/// Comptoir du bas d'une page racine : fond plein, rien ne se lit derrière ; panier des courses au-dessus des onglets.
+/// Grande fenêtre : onglets dans la barre latérale, le panier reste seul.
+struct MarketDock: ViewModifier {
+    var accessory: AnyView?
     @Environment(\.hasSideRail) private var hasSideRail
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if !hasSideRail { MarketTabBar().padding(.horizontal, 14).padding(.bottom, 2) }
+            if hasSideRail {
+                accessory
+            } else {
+                VStack(spacing: 0) {
+                    accessory
+                    MarketTabBar().padding(.horizontal, 12).padding(.top, 6)
+                }
+                .frame(maxWidth: .infinity)
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
+                        .fill(Theme.card)
+                        .shadow(color: Color(light: 0x3C2814, dark: 0x000000).opacity(0.12), radius: 16, y: -4)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+            }
         }
     }
 }
 
-/// Barre flottante : quatre onglets, pastille qui glisse, bouton rond « + ».
+/// Quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ».
 struct MarketTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,15 +84,13 @@ struct MarketTabBar: View {
             .background {
                 GeometryReader { proxy in
                     let width = proxy.size.width / CGFloat(AppModel.Tab.allCases.count)
-                    Capsule()
-                        .fill(Theme.accent)
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(current.palette.soft)
                         .frame(width: width)
                         .offset(x: width * CGFloat(AppModel.Tab.allCases.firstIndex(of: current) ?? 0))
                 }
             }
-            .padding(5)
             .frame(maxWidth: 440)
-            .background(Capsule().fill(Theme.card).floatingShadow())
             AddButton()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -88,6 +112,7 @@ struct MarketTabBar: View {
 
 private struct TabButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tab: AppModel.Tab
     let isOn: Bool
     var isVertical = false
@@ -97,16 +122,19 @@ private struct TabButton: View {
             model.select(tab)
         } label: {
             VStack(spacing: isVertical ? 6 : 2) {
-                Ico(tab.icon, size: 22)
+                FoodImage(tab.art, size: isVertical ? 36 : 32)
+                    .modifier(BasketLanding(isBasket: tab == .shopping))
+                    .scaleEffect(isOn ? 1.14 : 0.94, anchor: .bottom)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.5), value: isOn)
                 Text(tab.title)
-                    .font(Theme.text(.caption2, .semibold))
+                    .font(Theme.text(.caption2, isOn ? .bold : .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     // « Mahlzeiten » en grande police : dans l'arrondi de la pastille.
                     .padding(.horizontal, isVertical ? 4 : 6)
             }
-            .foregroundStyle(isOn ? Theme.onAccent : Theme.muted)
-            .frame(maxWidth: .infinity, minHeight: isVertical ? 80 : 54)
+            .foregroundStyle(isOn ? tab.palette.ink : Theme.muted)
+            .frame(maxWidth: .infinity, minHeight: isVertical ? 80 : 58)
             .contentShape(Rectangle())
         }
         .buttonStyle(SpringPressStyle())
@@ -119,14 +147,14 @@ private struct TabButton: View {
 /// Bouton « + » : ouvre pesée, eau, écart, planification, recette.
 private struct AddButton: View {
     @Environment(AppModel.self) private var model
-    var side: CGFloat = 64
+    var side: CGFloat = 60
 
     var body: some View {
         Button { model.isAddMenuOpen = true } label: {
             Ico("plus", size: 26)
-                .foregroundStyle(Theme.paper)
+                .foregroundStyle(Theme.onAccent)
                 .frame(width: side, height: side)
-                .background(Circle().fill(Theme.ink).floatingShadow())
+                .background(Circle().fill(Theme.accent))
                 .contentShape(Circle())
         }
         .buttonStyle(SpringPressStyle())
@@ -151,7 +179,7 @@ struct MarketSideRail: View {
                 GeometryReader { proxy in
                     let height = (proxy.size.height + 10) / CGFloat(AppModel.Tab.allCases.count)
                     RoundedRectangle(cornerRadius: 34, style: .continuous)
-                        .fill(Theme.accent)
+                        .fill(model.selectedTab.palette.soft)
                         .frame(height: height - 10)
                         .offset(y: height * CGFloat(AppModel.Tab.allCases.firstIndex(of: model.selectedTab) ?? 0))
                         .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.3), value: model.selectedTab)

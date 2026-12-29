@@ -123,8 +123,7 @@ struct RootPage<Header: View, Content: View>: View {
             withAnimation(.easeOut(duration: 0.2)) { isPastHeader = past }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .safeAreaInset(edge: .bottom, spacing: 0) { accessory }
-        .modifier(MarketTabBarInset(tab: tab))
+        .modifier(MarketDock(accessory: accessory))
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showProfile) { SettingsView() }
         .onChange(of: model.tabReselected) {

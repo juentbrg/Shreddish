@@ -143,7 +143,7 @@ struct RecipesView: View {
         let next = recipes.filter(\.isQueued)
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHead("Au menu la semaine prochaine", size: 20) { Tag("\(next.count)", palette: Theme.action) }.padding(.horizontal, -4)
+                SectionHead("Au menu la semaine prochaine", size: 18) { Tag("\(next.count)", palette: Theme.action) }.padding(.horizontal, -4)
                 ForEach(next) { recipe in
                     NavigationLink { SavedRecipeView(recipe: recipe) } label: {
                         MarketRow(title: Text(recipe.name), minHeight: 48) {

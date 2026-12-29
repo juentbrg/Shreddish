@@ -335,6 +335,9 @@ extension OnboardingUITests {
         let app = launchReady()
         app.generateFirstWeek()
         app.tab("Courses").tap()
+        let offer = app.buttons["openSmartBuy"]
+        app.reveal(offer)
+        offer.tap()
         let accept = app.buttons["acceptSmartBuy"]
         app.reveal(accept)
         XCTAssertTrue(accept.appears(within: 5))

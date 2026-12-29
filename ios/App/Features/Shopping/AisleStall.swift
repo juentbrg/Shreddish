@@ -34,13 +34,9 @@ struct AisleStall: View {
             VStack(spacing: 0) {
                 ForEach(sorted) { item in
                     ShoppingRow(item: item, hacks: hacks, toggle: { toggle(item, $0) }, showActions: { showActions(item) })
-                    if item.persistentModelID != sorted.last?.persistentModelID {
-                        Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 58)
-                    }
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 14)
+            .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
         .background(Theme.card)
@@ -73,88 +69,91 @@ struct ShoppingRow: View {
         let packing = item.packing
         let notes = notes(packing)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                Button {
-                    if isHeld { isHeld = false } else { toggle(art.frame) }
-                } label: { label(packing, notes: notes) }
-                    .buttonStyle(PressableStyle())
-                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                        isHeld = true
-                        showActions()
-                        Task {
-                            try? await Task.sleep(for: .seconds(1))
-                            isHeld = false
-                        }
-                    })
-                    .accessibilityAddTraits(item.isChecked ? .isSelected : [])
-                    .accessibilityAction(named: "Autres actions", showActions)
-                    .accessibilityIdentifier("shopping-\(item.key)")
-                if notes.contains(where: { $0.detail != nil }) {
-                    Button { withAnimation(Motion.snappy) { isOpen.toggle() } } label: {
-                        Ico("down", size: 18)
-                            .foregroundStyle(Theme.muted)
-                            .rotationEffect(.degrees(isOpen ? 180 : 0))
-                            .frame(width: 40, height: 44)
-                            .contentShape(Rectangle())
+            Button {
+                if isHeld { isHeld = false } else { toggle(art.frame) }
+            } label: { label(packing, notes: notes) }
+                .buttonStyle(PressableStyle())
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                    isHeld = true
+                    showActions()
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        isHeld = false
                     }
-                    .buttonStyle(PressableStyle())
-                    .padding(.trailing, -12)
-                    .accessibilityLabel(isOpen ? "Replier le conseil" : "Lire le conseil")
-                    .accessibilityIdentifier("shoppingTip-\(item.key)")
+                })
+                .accessibilityAddTraits(item.isChecked ? .isSelected : [])
+                .accessibilityAction(named: "Autres actions", showActions)
+                .accessibilityIdentifier("shopping-\(item.key)")
+                .overlay(alignment: .trailing) {
+                    if !notes.isEmpty { tipButton.padding(.trailing, 32) }
                 }
-            }
-            if isOpen {
-                ForEach(notes.compactMap(\.detail), id: \.self) { detail in
-                    Text(verbatim: detail)
-                        .font(Theme.text(.footnote))
-                        .foregroundStyle(Theme.budget.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.budget.soft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .padding(.leading, 58)
-                        .padding(.bottom, 10)
+            if isOpen, !notes.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(notes) { note in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: note.text).font(Theme.text(.footnote, .bold))
+                            if let detail = note.detail { Text(verbatim: detail).font(Theme.text(.footnote)) }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("shoppingTipText")
+                    }
                 }
+                .foregroundStyle(Theme.budget.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.budget.soft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.leading, 56)
+                .padding(.bottom, 8)
                 .transition(.opacity)
-                .accessibilityIdentifier("shoppingTipText")
             }
         }
         .sensoryFeedback(.selection, trigger: item.isChecked)
     }
 
+    /// Reste du paquet, conservation, conseils : dépliés à la demande.
+    private var tipButton: some View {
+        Button { withAnimation(Motion.snappy) { isOpen.toggle() } } label: {
+            Ico("down", size: 18)
+                .foregroundStyle(Theme.muted)
+                .rotationEffect(.degrees(isOpen ? 180 : 0))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(isOpen ? "Replier le conseil" : "Lire le conseil")
+        .accessibilityIdentifier("shoppingTip-\(item.key)")
+    }
+
+    /// Dessin, nom, quantité et prix, rond à cocher : la même ligne que le menu du jour.
     private func label(_ packing: Packing, notes: [ShoppingNote]) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            FoodImage(FoodArt.art(for: item.name), size: 46)
+        HStack(spacing: 12) {
+            FoodImage(FoodArt.art(for: item.name), size: 44)
+                .opacity(item.isChecked ? 0.55 : 1)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { art.frame = $0 }
-                .overlay(alignment: .bottomTrailing) { CheckCircle(isOn: item.isChecked, side: 24).offset(x: 7, y: 5) }
             VStack(alignment: .leading, spacing: 1) {
-                // Ligne 1 : produit et prix ; ligne 2 : paquets et reste, sur toute la largeur.
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(FoodNames.label(item.name))
-                        .font(Theme.text(.body, .semibold))
-                        .strikethrough(item.isChecked)
-                        .foregroundStyle(Theme.ink)
-                    Spacer(minLength: 0)
-                    Text(item.totalQuantity > 0 ? Format.cost(item.costEUR) : String(localized: "Déjà chez toi"))
-                        .font(Theme.text(.subheadline, .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.ink)
-                }
-                if item.totalQuantity > 0 {
-                    Text(Format.packing(packing, quantity: item.totalQuantity, unit: item.unit))
+                Text(FoodNames.label(item.name))
+                    .font(Theme.text(.body, .semibold))
+                    .strikethrough(item.isChecked)
+                    .foregroundStyle(Theme.ink)
+                Group {
+                    Text(verbatim: item.totalQuantity > 0
+                        ? "\(Format.packing(packing, quantity: item.totalQuantity, unit: item.unit)) · \(Format.cost(item.costEUR))"
+                        : String(localized: "Déjà chez toi"))
                         .foregroundStyle(Theme.muted).monospacedDigit()
+                    if let urgent = notes.compactMap(\.urgent).first { Text(verbatim: urgent).foregroundStyle(Theme.tomatoInk) }
                 }
-                ForEach(notes) { note in
-                    Text(verbatim: note.text).foregroundStyle(note.isUrgent ? Theme.tomatoInk : Theme.muted)
-                }
+                .font(Theme.text(.footnote))
             }
-            .font(Theme.text(.footnote))
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, notes.isEmpty ? 0 : 30)
             .opacity(item.isChecked ? 0.55 : 1)
+            CheckCircle(isOn: item.isChecked)
         }
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -181,7 +180,10 @@ struct ShoppingRow: View {
                     : packing.keepsDays <= 1
                     ? String(localized: "Reste \(rest), à finir le lendemain de son ouverture")
                     : String(localized: "Reste \(rest), se garde \(packing.keepsDays) jours"),
-                isUrgent: packing.perishable
+                urgent: !packing.perishable
+                    ? nil
+                    : packing.keepsDays <= 1
+                    ? String(localized: "Reste à finir le lendemain") : String(localized: "Reste à finir sous \(packing.keepsDays) jours")
             ))
         }
         // Pain à la semaine (spec 033, FR-3308).
@@ -226,7 +228,8 @@ struct ShoppingRow: View {
 struct ShoppingNote: Identifiable {
     let text: String
     var detail: String?
-    var isUrgent = false
+    /// Denrée fragile : dit sur la ligne, sans déplier.
+    var urgent: String?
     var id: String { text }
 }
 
