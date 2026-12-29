@@ -20,15 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,7 +36,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.ui.Format
+import app.shreddish.ui.RollingText
+import app.shreddish.ui.Text
 import app.shreddish.ui.market.*
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.theme.Theme
@@ -94,45 +95,53 @@ fun FlyingFoods(flight: BasketFlight) {
     }
 }
 
-/**
- * Panier posé au-dessus de la barre : articles pris, reste à payer ; tout coché, « Valider les courses » ; validé, la date et
- * « Rouvrir » (`BasketBar` iOS).
- */
+/** Point d'arrivée des articles : relu à chaque placement, sursaute à chacun (`BasketLanding` iOS). */
 @Composable
-fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?, flight: BasketFlight, validate: () -> Unit, reopen: () -> Unit) = CapFont(1.6f) {
-    val p = Theme.palette
+fun Modifier.basketLanding(flight: BasketFlight): Modifier {
     val reduce = reduceMotion()
     val jump = remember { Animatable(0f) }
     LaunchedEffect(flight.landed) { if (flight.landed > 0 && !reduce) { jump.animateTo(1f, tween(100)); jump.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 500f)) } }
+    return onGloballyPositioned { flight.basket = it.boundsInWindow() }.graphicsLayer {
+        scaleX = 1 + 0.24f * jump.value; scaleY = 1 - 0.2f * jump.value; transformOrigin = TransformOrigin(0.5f, 1f)
+    }
+}
+
+/**
+ * Panier (`BasketBar` iOS, FR-3511) : articles pris, reste à payer ; tout coché, « Valider les courses » ; validé, la date et
+ * « Rouvrir ». Posé sur le comptoir, au-dessus des onglets ; grande fenêtre (`floating`) : carte flottante avec son dessin.
+ */
+@Composable
+fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?, flight: BasketFlight, floating: Boolean, validate: () -> Unit, reopen: () -> Unit) = CapFont(1.6f) {
+    val p = Theme.palette
+    val large = LocalDensity.current.fontScale >= 1.6f
     Row(
-        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 560.dp).fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp)
-            .floatingBackground(34.dp, p.ink).heightIn(min = 68.dp).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 560.dp).fillMaxWidth().then(
+            if (floating) Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp).floatingBackground(30.dp).padding(horizontal = 18.dp, vertical = 12.dp)
+            else Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp),
+        ).heightIn(min = 46.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
-        FoodImage("panier", 50.dp, Modifier.onGloballyPositioned { flight.basket = it.boundsInWindow() }.graphicsLayer {
-            scaleX = 1 + 0.16f * jump.value; scaleY = 1 - 0.14f * jump.value; transformOrigin = TransformOrigin(0.5f, 1f)
-        })
+        // Barre latérale : l'onglet est loin, le panier est posé ici.
+        if (floating) FoodImage("panier", 44.dp, Modifier.basketLanding(flight))
         val state = if (validatedOn != null) 2 else if (total > 0 && checked == total) 1 else 0
         AnimatedContent(state, Modifier.weight(1f), { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "basket") { shown ->
             when (shown) {
-                2 -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                        Text(stringResource(R.string.courses_validees), style = Type.body(FontWeight.Bold), color = p.paper)
-                        validatedOn?.let { Text(it, style = Type.note(), color = p.paper.copy(alpha = 0.8f)) }
+                2 -> CapFont(1.3f) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(1.dp)) {
+                        Text(stringResource(R.string.courses_validees), style = Type.body(FontWeight.Bold), color = p.ink)
+                        validatedOn?.let { NoteText(it) }
                     }
-                    Box(Modifier.tap(onClick = reopen).background(p.paper.copy(alpha = 0.18f), RoundedCornerShape(50)).heightIn(min = 46.dp).padding(horizontal = 18.dp).testTag("reopenShopping"), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.rouvrir), style = Type.sub(FontWeight.Bold), color = p.paper)
-                    }
-                }
+                    MarketButton(stringResource(R.string.rouvrir), Modifier.testTag("reopenShopping"), kind = ButtonKind.Calm, small = true, hugging = true, onClick = reopen)
+                } }
                 1 -> MarketButton(stringResource(R.string.valider_les_courses), Modifier.testTag("validateShopping"), onClick = validate)
-                else -> Row(Modifier.padding(end = 12.dp).semantics(mergeDescendants = true) {}.testTag("remainingCost"), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                else -> Row(Modifier.semantics(mergeDescendants = true) {}.testTag("remainingCost"), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.sur_au_panier, checked, total), style = Type.body(FontWeight.Bold), color = p.paper)
-                        MarketBar(checked.toDouble() / maxOf(total, 1), fill = Color(0xFF3B9157), track = p.paper.copy(alpha = 0.22f), height = 6)
+                        Text(stringResource(R.string.sur_au_panier, checked, total), style = Type.body(FontWeight.Bold), color = p.ink)
+                        if (!large) MarketBar(checked.toDouble() / maxOf(total, 1), fill = p.leaf.bar, height = 6)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(stringResource(R.string.reste_6813), style = Type.note(), color = p.paper.copy(alpha = 0.8f))
-                        Text(Format.cost(remaining), style = Type.display(21), color = p.paper)
+                        NoteText(stringResource(R.string.reste_6813))
+                        RollingText(Format.cost(remaining), Type.display(21).copy(color = p.ink))
                     }
                 }
             }

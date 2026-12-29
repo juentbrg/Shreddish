@@ -78,7 +78,6 @@ internal fun AisleStall(
 ) {
     val sorted = remember(items) { items.sortedWith(compareBy(java.text.Collator.getInstance()) { it.name }) }
     val color = aisleColor(aisle)
-    val line = Theme.palette.line
     Column(Modifier.fillMaxWidth().cardBackground().clip(RoundedCornerShape(26.dp))) {
         Box(Modifier.fillMaxWidth().height(11.dp).background(color))
         Scallops(color, pitch = 26.dp, height = 10.dp)
@@ -86,18 +85,16 @@ internal fun AisleStall(
             Text(aisleLabel(aisle), Modifier.padding(end = 8.dp).semantics { heading() }, style = Type.display(21, FontWeight.Bold), color = Theme.palette.ink)
             NoteText(stringResource(R.string.sur_bb23, items.count { it.isChecked }, items.size))
         }
-        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) {
-            sorted.forEachIndexed { index, item ->
-                key(item.key) { ShoppingRow(item, hacks, planDays, riceLeftovers[item.key].orEmpty(), { toggle(item, it) }) { showActions(item) } }
-                if (index < sorted.lastIndex) Box(Modifier.padding(start = 58.dp).fillMaxWidth().height(1.dp).background(line))
-            }
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+            for (item in sorted) key(item.key) { ShoppingRow(item, hacks, planDays, riceLeftovers[item.key].orEmpty(), { toggle(item, it) }) { showActions(item) } }
         }
     }
 }
 
-/** Conseil d'une ligne : une phrase courte, le détail à dérouler. */
-private class ShoppingNote(val text: String, val detail: String? = null, val urgent: Boolean = false, val tag: String? = null)
+/** Conseil d'une ligne : une phrase courte, le détail à dérouler. `urgent` : denrée fragile, dit sur la ligne sans déplier. */
+private class ShoppingNote(val text: String, val detail: String? = null, val urgent: String? = null, val tag: String? = null)
 
+/** Dessin, nom, quantité et prix, rond à cocher : la même ligne que le menu du jour. */
 @Composable
 private fun ShoppingRow(
     item: ShoppingItemEntity, hacks: Map<String, PlanHacks.Use>, planDays: List<app.shreddish.core.DayPlanDTO>, rice: List<String>, toggle: (Rect) -> Unit, showActions: () -> Unit,
@@ -111,38 +108,38 @@ private fun ShoppingRow(
     val view = rememberHapticView()
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(if (reduceMotion()) 0 else 200), label = "tip")
     val fade by animateFloatAsState(if (item.isChecked) 0.55f else 1f, label = "fade")
-    Column(Modifier.animateContentSize(tween(if (reduceMotion()) 0 else 220))) {
-        Row(verticalAlignment = Alignment.Top) {
+    // Marge dans la ligne : l'animation de hauteur coupe à son bord, le rond coché déborde un peu.
+    Column(Modifier.animateContentSize(tween(if (reduceMotion()) 0 else 220)).padding(horizontal = 8.dp)) {
+        Box {
             Row(
-                Modifier.weight(1f).tap(pressed = 0.98f, onLongClick = showActions) {
+                Modifier.tap(pressed = 0.98f, onLongClick = showActions) {
                     Haptics.tick(view)
                     toggle(frame[0]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero)
-                }.semantics { selected = item.isChecked }.testTag("shopping-${item.key}").heightIn(min = 60.dp).padding(vertical = 11.dp),
-                Arrangement.spacedBy(12.dp),
+                }.semantics { selected = item.isChecked }.testTag("shopping-${item.key}").fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
-                Box {
-                    FoodImage(remember(item.name) { FoodArt.art(item.name) }, 46.dp, Modifier.onGloballyPositioned { frame[0] = it })
-                    CheckCircle(item.isChecked, 24.dp, Modifier.align(Alignment.BottomEnd).offset(7.dp, 5.dp))
+                FoodImage(remember(item.name) { FoodArt.art(item.name) }, 44.dp, Modifier.onGloballyPositioned { frame[0] = it }.graphicsLayer { alpha = fade })
+                Column(Modifier.weight(1f).padding(end = if (notes.isEmpty()) 0.dp else 30.dp).graphicsLayer { alpha = fade }, Arrangement.spacedBy(1.dp)) {
+                    Text(FoodNames.label(item.name), style = Type.body(FontWeight.SemiBold), color = p.ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)
+                    NoteText(if (item.totalQuantity > 0) "${packingText(packing, item.totalQuantity, item.unit)} · ${Format.cost(item.costEur)}" else stringResource(R.string.deja_chez_toi))
+                    notes.firstNotNullOfOrNull { it.urgent }?.let { NoteText(it, color = p.tomatoInk) }
                 }
-                // Ligne 1 : produit et prix ; ligne 2 : paquets et reste, sur toute la largeur.
-                Column(Modifier.weight(1f).graphicsLayer { alpha = fade }, Arrangement.spacedBy(1.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(FoodNames.label(item.name), Modifier.weight(1f).alignByBaseline(), style = Type.body(FontWeight.SemiBold), color = p.ink, textDecoration = if (item.isChecked) TextDecoration.LineThrough else null)
-                        Text(if (item.totalQuantity > 0) Format.cost(item.costEur) else stringResource(R.string.deja_chez_toi), Modifier.alignByBaseline(), style = Type.sub(FontWeight.SemiBold), color = p.ink)
-                    }
-                    if (item.totalQuantity > 0) NoteText(packingText(packing, item.totalQuantity, item.unit))
-                    for (note in notes) NoteText(note.text, note.tag?.let { Modifier.testTag(it) } ?: Modifier, color = if (note.urgent) p.tomatoInk else p.muted)
-                }
+                CheckCircle(item.isChecked)
             }
-            if (notes.any { it.detail != null }) {
-                val label = if (open) stringResource(R.string.replier_le_conseil) else stringResource(R.string.lire_le_conseil)
-                Box(Modifier.offset(x = 12.dp).size(40.dp, 44.dp).tap(label = label) { open = !open }.testTag("shoppingTip-${item.key}"), contentAlignment = Alignment.Center) {
-                    Ico("down", 18.dp, Modifier.graphicsLayer { rotationZ = turn }, tint = p.muted)
-                }
-            }
+            // Reste du paquet, conservation, conseils : dépliés à la demande.
+            if (notes.isNotEmpty()) Box(
+                Modifier.align(Alignment.CenterEnd).padding(end = 32.dp).size(44.dp).tap(label = if (open) stringResource(R.string.replier_le_conseil) else stringResource(R.string.lire_le_conseil)) { open = !open }
+                    .testTag("shoppingTip-${item.key}"),
+                contentAlignment = Alignment.Center,
+            ) { Ico("down", 18.dp, Modifier.graphicsLayer { rotationZ = turn }, tint = p.muted) }
         }
-        if (open) for (detail in notes.mapNotNull { it.detail }) {
-            NoteText(detail, Modifier.padding(start = 58.dp, bottom = 10.dp).fillMaxWidth().background(p.budget.soft, RoundedCornerShape(16.dp)).padding(12.dp).testTag("shoppingTipText"), color = p.budget.ink)
+        if (open && notes.isNotEmpty()) Column(
+            Modifier.padding(start = 56.dp, bottom = 8.dp).fillMaxWidth().background(p.budget.soft, RoundedCornerShape(16.dp)).padding(12.dp), Arrangement.spacedBy(8.dp),
+        ) {
+            for (note in notes) Column(Modifier.semantics(mergeDescendants = true) {}.testTag(note.tag ?: "shoppingTipText"), Arrangement.spacedBy(1.dp)) {
+                Text(note.text, style = Type.note(FontWeight.Bold), color = p.budget.ink)
+                note.detail?.let { NoteText(it, color = p.budget.ink) }
+            }
         }
     }
 }
@@ -163,7 +160,8 @@ private fun notes(item: ShoppingItemEntity, packing: Packing, hacks: Map<String,
                 !packing.perishable -> stringResource(R.string.reste_pour_la_suite, rest)
                 packing.keepsDays <= 1 -> stringResource(R.string.reste_a_finir_le_lendemain_de_son, rest)
                 else -> pluralStringResource(R.plurals.reste_se_garde_jours, packing.keepsDays, rest, packing.keepsDays)
-            }, urgent = packing.perishable,
+            },
+            urgent = if (!packing.perishable) null else if (packing.keepsDays <= 1) stringResource(R.string.reste_a_finir_le_lendemain) else stringResource(R.string.reste_a_finir_sous_jours, packing.keepsDays),
         )
     }
     // Pain à la semaine (spec 033, FR-3308) : jours du planning lus seulement pour le pain.
@@ -212,23 +210,28 @@ internal fun ItemActionsSheet(
     }
 }
 
-/** Proposition d'achat malin : produit de la recette, équivalent, prix au kg paré, préparation (`SmartBuyOffer`). */
+/** Proposition d'achat malin : équivalent et prix au kg paré ; dépliée, préparation et réponse (`SmartBuyOffer` iOS). */
 @Composable
-internal fun SmartBuyOffer(smartBuy: SmartBuy, level: app.shreddish.core.PriceLevel, decide: (Boolean) -> Unit) = SoftCard(Theme.palette.budget, Modifier.testTag("smartBuyOffer"), 16.dp, spacing = 14.dp) {
+internal fun SmartBuyOffer(smartBuy: SmartBuy, level: app.shreddish.core.PriceLevel, decide: (Boolean) -> Unit) {
     val tint = Theme.palette.budget
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        FoodImage(remember(smartBuy) { FoodArt.art(smartBuy.original.label) }, 46.dp)
-        Ico("right", 18.dp, tint = tint.ink)
-        FoodImage(remember(smartBuy) { FoodArt.art(smartBuy.product.label) }, 52.dp)
-        Text(stringResource(R.string.prends_plutot_8bee, FoodNames.label(smartBuy.product.label)), Modifier.weight(1f).padding(start = 8.dp), style = Type.display(19, FontWeight.Bold), color = Theme.palette.ink)
-    }
-    Text(
-        stringResource(R.string.environ_le_kg_une_fois_prepare_au, Format.money(level.local(smartBuy.perKg)), Format.money(level.local(smartBuy.originalPerKg)), prepText(smartBuy)),
-        style = Type.sub(), color = tint.ink,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MarketButton(stringResource(R.string.oui_je_prends), Modifier.weight(1f).testTag("acceptSmartBuy"), kind = ButtonKind.Tinted(tint), small = true) { decide(true) }
-        MarketButton(stringResource(R.string.non_merci), Modifier.testTag("declineSmartBuy"), kind = ButtonKind.Card, small = true, hugging = true) { decide(false) }
+    var open by rememberSaveable(smartBuy.original.id) { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(if (reduceMotion()) 0 else 200), label = "offer")
+    val price = Format.money(level.local(smartBuy.perKg))
+    val before = Format.money(level.local(smartBuy.originalPerKg))
+    SoftCard(tint, Modifier.testTag("smartBuyOffer").animateContentSize(tween(if (reduceMotion()) 0 else 220)), 12.dp, spacing = 12.dp) {
+        val hint = if (open) stringResource(R.string.replie_le_detail) else stringResource(R.string.deroule_le_detail)
+        MarketRow(
+            stringResource(R.string.prends_plutot_8bee, FoodNames.label(smartBuy.product.label)), Modifier.tap(pressed = 0.98f) { open = !open }.testTag("openSmartBuy"),
+            stringResource(R.string.le_kg_au_lieu_de, price, before), detailColor = tint.ink, minHeight = 48.dp,
+            leading = { FoodImage(remember(smartBuy) { FoodArt.art(smartBuy.product.label) }, 44.dp) },
+        ) { Ico("down", 18.dp, Modifier.graphicsLayer { rotationZ = turn }, tint = tint.ink, label = hint) }
+        if (open) Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp), Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.environ_le_kg_une_fois_prepare_au, price, before, prepText(smartBuy)), style = Type.sub(), color = tint.ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MarketButton(stringResource(R.string.oui_je_prends), Modifier.weight(1f).testTag("acceptSmartBuy"), kind = ButtonKind.Tinted(tint), small = true) { decide(true) }
+                MarketButton(stringResource(R.string.non_merci), Modifier.testTag("declineSmartBuy"), kind = ButtonKind.Card, small = true, hugging = true) { decide(false) }
+            }
+        }
     }
 }
 

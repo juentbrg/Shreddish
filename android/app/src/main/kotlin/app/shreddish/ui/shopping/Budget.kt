@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,10 +31,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
@@ -45,6 +47,7 @@ import app.shreddish.data.PreferencesEntity
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.RollingText
+import app.shreddish.ui.Text
 import app.shreddish.ui.market.*
 import app.shreddish.ui.meal.FrancePriceNote
 import app.shreddish.ui.reduceMotion
@@ -53,34 +56,40 @@ import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Tint
 import app.shreddish.ui.theme.Type
 
-/** Ticket de tête des courses : total estimé, face au budget ; détail à dérouler (`ShoppingBudgetCard`, specs 013, 018, 035). */
+/**
+ * Ticket de tête des courses : total estimé, face au budget ; détail à dérouler (`ShoppingBudgetCard`, specs 013, 018, 035). `reduce` :
+ * au-dessus du plafond, repas à remplacer par des moins chers.
+ */
 @Composable
-internal fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, portions: Double, stamped: Boolean) {
+internal fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity?, days: Int, portions: Double, stamped: Boolean, busy: Boolean = false, reduce: (() -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(false) }
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(if (reduceMotion()) 0 else 350), label = "chevron")
+    val p = Theme.palette
     Box {
         Column(Modifier.receiptPaper().animateContentSize(tween(if (reduceMotion()) 0 else 350))) {
             Column(Modifier.tap(pressed = 0.98f) { open = !open }.testTag("openCostDetails"), Arrangement.spacedBy(2.dp)) {
-                SpreadRow {
-                    Text(stringResource(R.string.estime_en_caisse), Modifier.padding(end = 8.dp), style = Type.sub(), color = Theme.palette.muted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.estime_en_caisse), Modifier.weight(1f).padding(end = 8.dp), style = Type.sub(), color = p.muted)
+                    Ico("down", 20.dp, Modifier.graphicsLayer { rotationZ = turn; alpha = if (stamped) 0f else 1f }, tint = p.muted, label = if (open) stringResource(R.string.replie_le_detail) else stringResource(R.string.deroule_le_detail))
+                }
+                SpreadRow(center = true) {
+                    RollingText(Format.cost(summary.checkoutEur), Type.display(40).copy(color = p.ink), Modifier.padding(end = 8.dp).testTag("weekCost"))
                     preferences?.let { BudgetBadge(summary.checkoutEur, it, days, portions, summary.keptEur) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { RollingText(Format.cost(summary.checkoutEur), Type.display(44).copy(color = Theme.palette.ink), Modifier.testTag("weekCost")) }
-                    Ico("down", 22.dp, Modifier.graphicsLayer { rotationZ = turn; alpha = if (stamped) 0f else 1f }, tint = Theme.palette.ink, label = if (open) stringResource(R.string.replie_le_detail) else stringResource(R.string.deroule_le_detail))
-                }
             }
-            preferences?.let { p ->
-                BudgetBar(summary, p, days, portions)
+            preferences?.let { prefs ->
+                Box(Modifier.padding(top = 6.dp)) { BudgetBar(summary, prefs, days, portions) }
                 // Repères de la barre : trait du budget, trait du plafond. Foyer de plusieurs portions : total du foyer, avec le
                 // nombre de portions (2026-12-15).
-                val total = Format.money(budget(p, days, portions), whole = true)
+                val total = Format.money(budget(prefs, days, portions), whole = true)
+                val ceiling = Format.money(budget(prefs, days, portions) * (1 + prefs.tolerance), whole = true)
                 SpreadRow(Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}.testTag("budgetLegend")) {
-                    NoteText(if (portions > 1) stringResource(R.string.budget_pour, total, Format.portion(portions)) else stringResource(R.string.budget_655f, total), Modifier.padding(end = 12.dp))
-                    NoteText(stringResource(R.string.plafond_c5cb, Format.money(budget(p, days, portions) * (1 + p.tolerance), whole = true)))
+                    Text(strong(if (portions > 1) stringResource(R.string.budget_pour, total, Format.portion(portions)) else stringResource(R.string.budget_655f, total), total), Modifier.padding(end = 12.dp), style = Type.note(), color = p.muted)
+                    Text(strong(stringResource(R.string.plafond_c5cb, ceiling), ceiling), style = Type.note(), color = p.muted)
                 }
             }
             FrancePriceNote(Modifier.padding(top = 8.dp))
+            reduce?.let { MarketButton(stringResource(R.string.reduire_le_cout), Modifier.padding(top = 12.dp).testTag("reduceCostShopping"), icon = "swap", kind = ButtonKind.Tinted(p.action), small = true, enabled = !busy, onClick = it) }
             if (open) Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 DashedLine(Modifier.padding(vertical = 8.dp))
                 CostLine(stringResource(R.string.repas_de_la_semaine), summary.weekCostEur)
@@ -90,8 +99,17 @@ internal fun BudgetCard(summary: ShoppingSummary, preferences: PreferencesEntity
                 NoteText(stringResource(R.string.prix_moyens_en_france_paquets_entiers_coche), Modifier.padding(top = 2.dp))
             }
         }
-        if (stamped) ValidatedStamp(Modifier.align(Alignment.TopEnd).padding(top = 44.dp, end = 4.dp))
+        // Sous « Estimé en caisse », à hauteur du montant, même en grande police.
+        if (stamped) ValidatedStamp(Modifier.align(Alignment.TopEnd).padding(top = 14.dp + with(LocalDensity.current) { Type.sub().lineHeight.toDp() }, end = 4.dp))
     }
+}
+
+/** Montant en gras dans sa phrase. */
+@Composable
+private fun strong(text: String, amount: String) = buildAnnotatedString {
+    append(text)
+    val at = text.indexOf(amount)
+    if (at >= 0) addStyle(SpanStyle(color = Theme.palette.ink, fontWeight = FontWeight.Bold), at, at + amount.length)
 }
 
 @Composable

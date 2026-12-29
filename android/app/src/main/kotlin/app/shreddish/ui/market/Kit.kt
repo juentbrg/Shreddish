@@ -137,8 +137,8 @@ fun Scallops(color: Color, modifier: Modifier = Modifier, pitch: Dp = 27.dp, hei
 /** Bande rayée de store, festons ronds (Courses). */
 @Composable
 fun Awning(modifier: Modifier = Modifier, pitch: Dp = 26.dp, height: Dp = 25.dp) {
-    val card = Theme.palette.card
-    val accent = Theme.palette.accent
+    val cloth = Theme.palette.awning
+    val stripe = Theme.palette.awningStripe
     Canvas(modifier.fillMaxWidth().height(height)) {
         val count = maxOf(2, (size.width / pitch.toPx()).roundToInt()) / 2 * 2 + 1
         val step = size.width / count
@@ -146,7 +146,7 @@ fun Awning(modifier: Modifier = Modifier, pitch: Dp = 26.dp, height: Dp = 25.dp)
             val r = CornerRadius(step / 2)
             drawPath(
                 Path().apply { addRoundRect(RoundRect(i * step, 0f, (i + 1) * step + 0.5f, size.height, bottomLeftCornerRadius = r, bottomRightCornerRadius = r)) },
-                if (i % 2 == 0) card else accent,
+                if (i % 2 == 0) cloth else stripe,
             )
         }
     }
@@ -171,6 +171,19 @@ fun Modifier.cardBackground(corner: Dp = 26.dp, fill: Color = Theme.palette.card
 @Composable
 fun Modifier.floatingBackground(corner: Dp, fill: Color = Theme.palette.card) =
     shadowed(fill, corner, Theme.palette.shadow.copy(alpha = 0.2f), 32.dp, 12.dp)
+
+/** Comptoir du bas : fond de carte aux coins hauts arrondis, ombre vers le haut. */
+@Composable
+fun Modifier.dockBackground(): Modifier {
+    val fill = Theme.palette.card
+    val shadow = Theme.palette.shadow.copy(alpha = 0.12f)
+    return drawWithCache {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb(); setShadowLayer(16.dp.toPx(), 0f, (-4).dp.toPx(), shadow.toArgb()) }
+        val r = 30.dp.toPx()
+        // Bas hors de l'écran : seuls les coins hauts sont arrondis.
+        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height + 2 * r, r, r, paint) } }
+    }
+}
 
 /** Carte blanche, grand arrondi et ombre douce. `grows` : hauteur animée, sans couper l'ombre. */
 @Composable

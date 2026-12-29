@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.core.view.WindowCompat
 import app.shreddish.R
 import app.shreddish.ui.FitText
 import app.shreddish.ui.FullScreenDialogProperties
@@ -71,6 +74,7 @@ import app.shreddish.ui.LocalSheetStyle
 import app.shreddish.ui.SheetContainer
 import app.shreddish.ui.SheetDetent
 import app.shreddish.ui.Text
+import app.shreddish.ui.findActivity
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.theme.Theme
@@ -117,11 +121,15 @@ fun RootPage(
     stall: Boolean = false, overhang: Boolean = false, accessory: (@Composable () -> Unit)? = null, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     var accessoryHeight by remember { mutableIntStateOf(0) }
+    val dock = LocalDock.current
+    // Courses seules : un autre onglet, en fondu au même moment, n'efface pas le panier ; liste vide, il se replie.
+    if (dock != null && stall) SideEffect { dock.accessory = accessory }
+    if (stall) LightStatusIcons(scroll)
     val field by animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             if (stall) {
-                Spacer(Modifier.fillMaxWidth().background(Theme.palette.accent).statusBarsPadding())
+                Spacer(Modifier.fillMaxWidth().background(Theme.palette.awning).statusBarsPadding())
                 Awning(pitch = 33.dp, height = 28.dp)
                 Column(Modifier.marketColumn(width).padding(top = 4.dp), content = header)
             } else {
@@ -136,13 +144,28 @@ fun RootPage(
                 Modifier.zIndex(if (overhang) 2f else 0f).pulledUp(if (overlap > 0.dp) overlap + 16.dp else 0.dp).marketColumn(width)
                     .padding(
                         top = if (overlap > 0.dp) 0.dp else 14.dp,
-                        bottom = 24.dp + LocalBottomInset.current + if (accessory == null) 0.dp else with(LocalDensity.current) { accessoryHeight.toDp() },
+                        bottom = 24.dp + LocalBottomInset.current + if (accessory == null || dock != null) 0.dp else with(LocalDensity.current) { accessoryHeight.toDp() },
                     ),
                 Arrangement.spacedBy(spacing), content = content,
             )
         }
         StatusVeil(scroll)
-        accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomInset.current).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
+        // Barre du bas : le panier se pose sur le comptoir. Grande fenêtre : au bas de la page.
+        if (dock == null) accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomInset.current).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
+    }
+}
+
+/** Heure en blanc sur la toile du store, puis selon l'apparence une fois l'en-tête passé. */
+@Composable
+private fun LightStatusIcons(scroll: ScrollState) {
+    val window = LocalContext.current.findActivity()?.window ?: return
+    val dark = Theme.palette.isDark
+    val threshold = with(LocalDensity.current) { 60.dp.toPx() }
+    val past by remember(scroll, threshold) { derivedStateOf { scroll.value > threshold } }
+    DisposableEffect(window, past, dark) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = past && !dark
+        onDispose { bars.isAppearanceLightStatusBars = !dark }
     }
 }
 

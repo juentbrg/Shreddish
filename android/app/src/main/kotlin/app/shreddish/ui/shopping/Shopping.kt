@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -53,6 +53,7 @@ import app.shreddish.data.ShoppingValidationEntity
 import app.shreddish.data.SmartBuyChoiceEntity
 import app.shreddish.ui.FoodNames
 import app.shreddish.ui.Format
+import app.shreddish.ui.Text
 import app.shreddish.ui.market.*
 import app.shreddish.ui.meal.aisleLabel
 import app.shreddish.ui.meal.quantityText
@@ -109,7 +110,9 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     var reopening by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val flight = remember { BasketFlight() }
+    // Comptoir du bas : le panier de l'onglet reçoit les articles. Grande fenêtre : panier posé sur la page.
+    val dock = LocalDock.current
+    val flight = dock?.flight ?: remember { BasketFlight() }
     val reduce = reduceMotion()
     // Astuces du planning affiché (FR-2718), relues à chaque réponse.
     val revision by PlanHackStore.revision.collectAsState()
@@ -126,7 +129,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             accessory = if (plan == null || !listed) null else {
                 {
                     val day = validation?.let { Format.weekdayLong(Instant.ofEpochMilli(it.validatedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()) }
-                    BasketBar(store.remaining(items), toBuy.count { it.isChecked }, toBuy.size, day, flight, { actions.validate(plan.plan.id) }) { reopening = true }
+                    BasketBar(store.remaining(items), toBuy.count { it.isChecked }, toBuy.size, day, flight, dock == null, { actions.validate(plan.plan.id) }) { reopening = true }
                 }
             },
             header = {
@@ -171,23 +174,23 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
 
             val top: @Composable () -> Unit = {
                 if (active.size > 1) MarketCard(padding = 4.dp, corner = 30.dp) { WeekNavigator(active, plan, today, Theme.palette.neutral, null) { selectedId = it.plan.id } }
-                BudgetCard(summary, data.preferences, plan.days.size, data.portions, validation != null)
                 val over = data.preferences?.let { BudgetState(summary.checkoutEur, it, plan.days.size, data.portions, summary.keptEur).over } == true
-                if (validation == null && over && !plan.endDay.isBefore(today)) {
-                    MarketButton(stringResource(R.string.reduire_le_cout), Modifier.testTag("reduceCostShopping"), icon = "swap", enabled = !busy) { actions.reduceCost(plan.plan.id) }
-                }
+                BudgetCard(
+                    summary, data.preferences, plan.days.size, data.portions, validation != null, busy,
+                    reduce = if (validation == null && over && !plan.endDay.isBefore(today)) ({ actions.reduceCost(plan.plan.id) }) else null,
+                )
                 if (validation == null && logged > 0) Row(Modifier.padding(horizontal = 6.dp).semantics(mergeDescendants = true) {}.testTag("loggedMealsRemoved"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Ico("check", 20.dp, tint = Theme.palette.success)
                     Text(if (logged == 1) stringResource(R.string.t_1_repas_deja_mange_ou_saute_retire) else pluralStringResource(R.plurals.repas_deja_manges_ou_sautes_retires_de, logged, logged), Modifier.weight(1f), style = Type.sub(), color = Theme.palette.ink)
                 }
-                if (validation == null) {
-                    // Achats malins à proposer : produits avec un équivalent moins cher, sans réponse pour ce planning.
-                    val seen = HashSet<String>()
-                    for (offer in toBuy.mapNotNull { item -> item.productId.takeIf { it !in hacks && seen.add(it) }?.let { PriceCatalog.shared.smartBuy(it) } }) {
-                        SmartBuyOffer(offer, data.level) { actions.decide(plan.plan.id, offer.original.id, it) }
-                    }
+                // Achats malins : produits avec un équivalent moins cher, sans réponse pour ce planning. Un à la fois, le suivant après la réponse.
+                if (validation == null) toBuy.firstNotNullOfOrNull { item -> item.productId.takeIf { it !in hacks }?.let { PriceCatalog.shared.smartBuy(it) } }?.let { offer ->
+                    key(offer.original.id) { SmartBuyOffer(offer, data.level) { actions.decide(plan.plan.id, offer.original.id, it) } }
                 }
-                StockButton(carried.size) { actions.openStock(plan.plan.id) }
+                EvenRow(spacing = 12.dp) {
+                    StockTile(carried.size) { actions.openStock(plan.plan.id) }
+                    ReceiptTile(plan, data, data.preferences?.let { budget(it, plan.days.size, data.portions) } ?: 0.0, items, actions)
+                }
             }
             val stalls: @Composable () -> Unit = {
                 for ((aisle, group) in items.groupBy { it.aisle }.toSortedMap(compareBy { it.sortIndex })) key(aisle) {
@@ -203,14 +206,13 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
                     Text(stringResource(R.string.tout_decocher), style = Type.sub(FontWeight.SemiBold), color = Theme.palette.muted)
                 }
             }
-            val receipt: @Composable () -> Unit = { ReceiptRow(plan, data, data.preferences?.let { budget(it, plan.days.size, data.portions) } ?: 0.0, items, actions) }
             // Grande fenêtre : budget, stock et ticket à gauche, rayons à droite.
             if (wide) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) { top(); receipt() }
+                Column(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) { top() }
                 Column(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) { stalls() }
-            } else { top(); stalls(); receipt() }
+            } else { top(); stalls() }
         }
-        FlyingFoods(flight)
+        if (dock == null) FlyingFoods(flight)
     }
     shown?.let { item ->
         ItemActionsSheet(item, hacks, validation != null, actions.upcoming, ban = { food -> scope.launch { banned = food to actions.ban(food) } }, revert = { plan?.let { p -> actions.decide(p.plan.id, it.original.id, false) } }) { shown = null }
@@ -257,11 +259,24 @@ private fun exportText(plan: PlanWithDays, items: List<ShoppingItemEntity>, acce
 /** Accès au stock (FR-2722, FR-2725) : ce qu'on a déjà, déduit de la liste. */
 @Composable
 private fun StockButton(count: Int, open: () -> Unit) = MarketCard(Modifier.tap(pressed = 0.98f, onClick = open).testTag("manageStock"), 10.dp) {
-    MarketRow(
-        stringResource(R.string.ton_stock), detail = when (count) {
-            0 -> stringResource(R.string.ajoute_ce_que_tu_as_deja_il)
-            1 -> stringResource(R.string.t_1_produit_deduit_de_la_liste)
-            else -> pluralStringResource(R.plurals.produits_deduits_de_la_liste, count, count)
-        }, leading = { FoodImage("bocal", 46.dp) },
-    ) { RowChevron() }
+    MarketRow(stringResource(R.string.ton_stock), detail = stockDetail(count), leading = { FoodImage("bocal", 46.dp) }) { RowChevron() }
 }
+
+@Composable
+private fun StockTile(count: Int, open: () -> Unit) = ShoppingTile("bocal", stringResource(R.string.ton_stock), stockDetail(count), Modifier.tap(pressed = 0.97f, onClick = open).testTag("manageStock"))
+
+@Composable
+private fun stockDetail(count: Int) = when (count) {
+    0 -> stringResource(R.string.ajoute_ce_que_tu_as_deja_il)
+    1 -> stringResource(R.string.t_1_produit_deduit_de_la_liste)
+    else -> pluralStringResource(R.plurals.produits_deduits_de_la_liste, count, count)
+}
+
+/** Petite carte des courses : dessin, titre, détail (`ShoppingTile` iOS). */
+@Composable
+internal fun ShoppingTile(art: String, title: String, detail: String, modifier: Modifier, detailColor: Color = Theme.palette.muted) =
+    Column(modifier.cardBackground().padding(14.dp), Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceBetween) { FoodImage(art, 40.dp); RowChevron() }
+        Text(title, style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
+        NoteText(detail, color = detailColor)
+    }

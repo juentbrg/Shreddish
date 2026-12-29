@@ -47,7 +47,7 @@ private fun verdict(difference: Double): String {
 
 /** Ticket réel (spec 017 FR-1718) : montant payé en caisse, comparé au ticket estimé, partageable ; facultatif (`ReceiptButton`). */
 @Composable
-internal fun ReceiptRow(plan: PlanWithDays, data: ShoppingData, budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
+internal fun ReceiptTile(plan: PlanWithDays, data: ShoppingData, budget: Double, items: List<ShoppingItemEntity>, actions: ShoppingActions) {
     val receipt = data.receipts.firstOrNull { it.planId == plan.plan.id }
     var open by rememberSaveable(plan.plan.id) { mutableStateOf(false) }
     // Estimation dans la devise locale, recalée sur les autres tickets seulement (spec 024).
@@ -55,13 +55,11 @@ internal fun ReceiptRow(plan: PlanWithDays, data: ShoppingData, budget: Double, 
         value = actions.comparedLevel(plan.plan.id).local(ShoppingListBuilder.summary(items.map { it.line }).checkoutEur)
     }
     val gap = receipt?.let { it.amount - estimated }
-    MarketCard(Modifier.tap(pressed = 0.98f) { open = true }.testTag("openReceipt"), 10.dp) {
-        MarketRow(
-            receipt?.let { stringResource(R.string.ticket_reel_ba53, Format.money(it.amount)) } ?: stringResource(R.string.saisir_le_ticket_reel), detail = gap?.let { verdict(it) } ?: stringResource(R.string.facultatif_pour_ajuster_les_prix),
-            detailColor = gap?.let { if (it < 0.5) Theme.palette.success else Theme.palette.tomatoInk } ?: Theme.palette.muted,
-            leading = { FoodImage("ticket", 44.dp) },
-        ) { RowChevron() }
-    }
+    ShoppingTile(
+        "ticket", receipt?.let { stringResource(R.string.ticket_reel_ba53, Format.money(it.amount)) } ?: stringResource(R.string.ticket_reel_f5d6),
+        gap?.let { verdict(it) } ?: stringResource(R.string.facultatif_pour_ajuster_les_prix), Modifier.tap(pressed = 0.97f) { open = true }.testTag("openReceipt"),
+        gap?.let { if (it < 0.5) Theme.palette.success else Theme.palette.tomatoInk } ?: Theme.palette.muted,
+    )
     if (open) MarketSheet({ open = false }) { ReceiptContent(plan, receipt, estimated, budget, data.portions) { actions.recordReceipt(plan.plan.id, it) } }
 }
 

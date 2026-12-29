@@ -189,7 +189,7 @@ private fun MarketScale(text: String, onText: (String) -> Unit, delta: Double, m
             drawRoundRect(p.fat.soft, size = Size(size.width, 10.dp.toPx()), cornerRadius = CornerRadius(3.dp.toPx()))
         }
         Canvas(Modifier.offset(y = 43.dp).size(274.dp, 197.dp)) {
-            drawPath(dome(Rect(Offset.Zero, size), 132.dp.toPx(), 34.dp.toPx()), p.accent)
+            drawPath(dome(Rect(Offset.Zero, size), 132.dp.toPx(), 34.dp.toPx()), p.awning)
             val inset = 25.dp.toPx()
             drawPath(dome(Rect(inset, 35.dp.toPx(), size.width - inset, 173.dp.toPx()), 104.dp.toPx(), 24.dp.toPx()), p.card)
         }

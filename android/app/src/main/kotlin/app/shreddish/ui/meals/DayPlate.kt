@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -49,6 +50,7 @@ import app.shreddish.core.NutritionTargets
 import app.shreddish.core.Totals
 import app.shreddish.data.DayWithMeals
 import app.shreddish.data.MealEntity
+import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.LocalSheetClose
@@ -149,19 +151,21 @@ fun DayPlate(day: DayWithMeals, logger: DayLogger, today: LocalDate, targets: Nu
         )
     }
     PlateView(parts, logger.servedOrder(day, today), { logger.serve(it, day) }, modifier, side) {
-        // Jusqu'à aujourd'hui : reste à manger ; jour à venir : prévu.
+        // Jusqu'à aujourd'hui : reste à manger, ou mangé une fois dans la cible à 50 kcal près ; jour à venir : prévu.
         val target = (targets?.targetKcal ?: 0).toDouble()
         val ahead = day.day.day.isAfter(today)
         val actual = day.actualTotals.kcal
         val left = target - actual
-        val value = if (ahead) day.plannedTotals.kcal else if (target > 0) kotlin.math.abs(left) else actual
-        val over = !ahead && target > 0 && left < 0
+        val onTarget = !ahead && app.shreddish.core.Totals.isOnTarget(actual, target)
+        val value = if (ahead) day.plannedTotals.kcal else if (target > 0 && !onTarget) kotlin.math.abs(left) else actual
+        val over = !ahead && !onTarget && target > 0 && left < 0
         val unit = side / 300.dp
         CapFont(1f) {
             Column(Modifier.semantics(mergeDescendants = true) {}.testTag("actualKcal"), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    if (ahead) stringResource(R.string.prevu_8a15) else if (target <= 0) stringResource(R.string.mange_8e1d) else if (over) stringResource(R.string.au_dessus) else stringResource(R.string.reste_6813),
-                    style = Type.display(14, FontWeight.Bold).let { it.copy(fontSize = it.fontSize * unit) }, color = if (over) Theme.palette.tomatoInk else Theme.palette.muted, maxLines = 1,
+                // « Dentro del objetivo » : réduit pour tenir dans le rond.
+                FitText(
+                    if (ahead) stringResource(R.string.prevu_8a15) else if (target <= 0) stringResource(R.string.mange_8e1d) else if (onTarget) stringResource(R.string.dans_la_cible) else if (over) stringResource(R.string.au_dessus) else stringResource(R.string.reste_6813),
+                    Type.display(14, FontWeight.Bold).let { it.copy(fontSize = it.fontSize * unit) }, Modifier.widthIn(max = 98.dp * unit), color = if (onTarget) Theme.palette.success else if (over) Theme.palette.tomatoInk else Theme.palette.muted, minScale = 0.6f,
                 )
                 RollingText(Format.number(value, 0), Type.display(if (value >= 1000) 38 else 44).let { it.copy(fontSize = it.fontSize * unit, lineHeight = it.lineHeight * unit, color = Theme.palette.ink) })
                 Text(if (target > 0) "/ ${Format.kcal(target)}" else "kcal", style = Type.caption(), color = Theme.palette.muted, maxLines = 1)

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +54,7 @@ import app.shreddish.data.ShreddishDatabase
 import app.shreddish.data.WeightEntryEntity
 import app.shreddish.data.key
 import app.shreddish.ui.StoreErrorScreen
+import app.shreddish.ui.Text
 import app.shreddish.ui.journal.AddExtraScreen
 import app.shreddish.ui.journal.JournalActions
 import app.shreddish.ui.journal.QuickAddScreen
@@ -70,6 +71,7 @@ import app.shreddish.ui.recipes.BLANK_RECIPE
 import app.shreddish.ui.recipes.RecipesScreen
 import app.shreddish.ui.recipes.SavedRecipeScreen
 import app.shreddish.ui.settings.*
+import app.shreddish.ui.shopping.FlyingFoods
 import app.shreddish.ui.shopping.ShoppingActions
 import app.shreddish.ui.shopping.ShoppingData
 import app.shreddish.ui.shopping.ShoppingScreen
@@ -907,9 +909,13 @@ private fun Tabs(
         }
     }
     val rail = LocalSideRail.current
-    val bottom = app.shreddish.ui.LocalBottomInset.current + if (rail) 0.dp else TabBarInset
+    val dock = remember { DockState() }
+    // Hauteur du comptoir, panier et barre de gestes compris ; estimée avant la première mesure.
+    var dockHeight by remember { mutableStateOf(0) }
+    val inset = app.shreddish.ui.LocalBottomInset.current
+    val bottom = if (rail) inset else if (dockHeight == 0) inset + TabBarInset else with(androidx.compose.ui.platform.LocalDensity.current) { dockHeight.toDp() }
     Box(Modifier.fillMaxSize().background(Theme.palette.paper)) {
-        androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalBottomInset provides bottom) {
+        androidx.compose.runtime.CompositionLocalProvider(app.shreddish.ui.LocalBottomInset provides bottom, LocalDock provides dock.takeIf { !rail }) {
             // Un onglet quitté garde son défilement et ses choix.
             val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             val online by model.network.isOnline.collectAsState()
@@ -984,7 +990,10 @@ private fun Tabs(
             }
             } }
         }
-        if (!rail) MarketTabBar(tab, select, add, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 6.dp))
+        if (!rail) {
+            MarketDock(tab, dock, select, add, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockHeight = it.height })
+            FlyingFoods(dock.flight)
+        }
     }
 }
 

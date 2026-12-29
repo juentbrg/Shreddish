@@ -41,6 +41,9 @@ data class Palette(
     val plumBar: Color = Color.Unspecified,
     /** Ombre des cartes, avant transparence. */
     val shadow: Color = Color.Black,
+    /** Toile du store et ses rayures : assez sombre la nuit pour que l'heure reste lisible. */
+    val awning: Color = Color.Unspecified, val awningStripe: Color = Color.Unspecified,
+    val isDark: Boolean = false,
 ) {
     /** Réussite, déjeuner. */
     val leaf get() = Tint(successSoft, success, leafBar)
@@ -69,6 +72,7 @@ val LightPalette = Palette(
     c(0xFBE3D9), c(0x8E2E12), c(0xD9532B), c(0xFCEFCF), c(0x7A5205), c(0xE0A021), c(0xDEE8F5), c(0x234C7E), c(0x4A7FC1),
     plumSoft = c(0xEBE3F6), plumInk = c(0x5B3E86), sky = c(0xDCE6F0),
     well = c(0xEDE7DA), wave = c(0x6FA3DC), leafBar = c(0x3B9157), plumBar = c(0x7B5BB0), shadow = c(0x3C2814),
+    awning = c(0xB9471F), awningStripe = c(0xFFFFFF),
 )
 val DarkPalette = Palette(
     c(0x131514), c(0x1F2220), c(0xEFEEEA), c(0xAEB2AE), c(0x2C2F2D), c(0xF08A63), c(0x45281E), c(0xF7B094),
@@ -76,6 +80,7 @@ val DarkPalette = Palette(
     c(0x3A2420), c(0xF7B094), c(0xF08A63), c(0x3A3020), c(0xE9C27A), c(0xE9C27A), c(0x1F2E3D), c(0xA9C9F2), c(0x8FB8EC),
     plumSoft = c(0x2E2540), plumInk = c(0xC4AEEA), sky = c(0x1F2E3D),
     well = c(0x2A2E2B), wave = c(0x38648F), leafBar = c(0x6CC084), plumBar = c(0xC4AEEA),
+    awning = c(0x8F3718), awningStripe = c(0x2A2E2B), isDark = true,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
