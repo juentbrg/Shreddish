@@ -163,7 +163,11 @@ private fun RemoveRecipeSheet(recipe: SavedRecipeEntity, dismiss: () -> Unit, re
 @Composable
 private fun QueuedCard(next: List<SavedRecipeEntity>, open: (String) -> Unit) = AnimatedVisibility(next.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
     MarketCard(spacing = 10.dp) {
-        SectionHead(stringResource(R.string.au_menu_la_semaine_prochaine), size = 18) { Tag("${next.size}", tint = Theme.palette.action) }
+        // Pastille toujours sur la ligne du titre, même replié.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).heightIn(min = 32.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.au_menu_la_semaine_prochaine), Modifier.weight(1f).semantics { heading() }, style = Type.display(18), color = Theme.palette.ink)
+            Tag("${next.size}", tint = Theme.palette.action)
+        }
         for (recipe in next) MarketRow(recipe.name, Modifier.tap(pressed = 0.98f) { open(recipe.id) }, minHeight = 48.dp, leading = {
             Box(Modifier.background(Theme.palette.of(recipe.type).soft, CircleShape)) { PairArt(recipe.arts(2), 44.dp) }
         }) { NoteText(Format.kcal(recipe.kcal)) }

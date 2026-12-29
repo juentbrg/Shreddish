@@ -127,7 +127,7 @@ private fun Program(preferences: PreferencesEntity, members: List<MemberEntity>,
         pluralStringResource(R.plurals.repas_f580, preferences.mealsPerDay, preferences.mealsPerDay), stringResource(R.string.min_max, preferences.maxPrepMinutes),
         if (preferences.batchCooking) stringResource(R.string.batch_cooking_931a) else null, if (preferences.eatingWindow != null) stringResource(R.string.jeune_37a0) else null,
     ).joinToString(" · ")
-    ThemeTile(stringResource(R.string.preferences_repas), meals, p.leaf, Modifier.testTag("preferencesSettings"), minHeight = 126.dp, inset = 112.dp, onClick = actions.preferences) {
+    ThemeTile(stringResource(R.string.preferences_repas), meals, p.leaf, Modifier.testTag("preferencesSettings"), minHeight = 126.dp, inset = 136.dp, onClick = actions.preferences) {
         Box(Modifier.size(118.dp, 116.dp), contentAlignment = Alignment.Center) {
             FoodImage("brocoli", 58.dp, Modifier.offset(6.dp, (-34).dp))
             FoodImage("riz", 66.dp, Modifier.offset((-58).dp, 22.dp))
