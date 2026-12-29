@@ -19,12 +19,14 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 
 ### Écarts aux planches, demandés après essai sur iPhone (2026-12-29)
 
-- **FR-3510** Barre du bas : comptoir à fond plein collé en bas, coins hauts arrondis ; rien ne se lit derrière. Onglets en dessins (bol,
-  panier, casserole, balance), pastille de la couleur de la page sous l'onglet choisi, « + » tomate.
-- **FR-3511** Courses : avancement et reste à payer sur le comptoir, au-dessus des onglets ; articles cochés vers le panier de l'onglet
-  (grande fenêtre : panier posé seul en bas). Ligne : dessin, nom, « quantité · prix », rond à droite, sans filet ; denrée fragile
-  « Reste à finir sous N jours » ; autres conseils au chevron. Un achat malin à la fois, replié. Stock et ticket en deux petites cartes.
-  « Réduire le coût » dans la carte du total.
+- **FR-3510** Barre du bas flottante, comme sur les planches ; onglets en dessins (bol, panier, casserole, balance), pastille de la
+  couleur de la page sous l'onglet choisi, « + » tomate. Derrière la barre et le panier, le contenu se fond dans le papier : rien ne se
+  lit autour. Comptoir plein collé au bas de l'écran essayé puis refusé.
+- **FR-3511** Courses : panier noir au-dessus de la barre, inchangé. Ligne : dessin, nom, « quantité · prix », rond à droite, sans filet ;
+  denrée fragile « Reste à finir sous N jours » ; autres conseils au chevron. Un achat malin à la fois, replié. Stock et ticket en deux
+  petites cartes. « Réduire le coût » dans la carte du total.
+- **FR-3513** Jour à 50 kcal près de la cible, au-dessus ou en dessous : centre de l'assiette « Dans la cible » et kcal mangées ; ni reste
+  ni dépassement.
 - **FR-3512** Macros du jour : même disposition pour les trois, choisie sur la cible atteinte. Riz des restes : une note, en haut de la fiche.
 
 ## Suivi des écrans

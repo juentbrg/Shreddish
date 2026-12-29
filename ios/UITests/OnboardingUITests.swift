@@ -84,11 +84,16 @@ final class OnboardingUITests: XCTestCase {
         let changed = NSPredicate { _, _ in remaining.label != before }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 3), .completed)
         Self.saveScreenshot(app, name: "shopping-remaining")
+        // Comptoir du bas plein : le toucher ne coche pas l'article caché derrière.
+        let counted = remaining.label
+        remaining.tap()
+        XCTAssertFalse(app.any("shoppingTipText").appears(within: 1))
+        XCTAssertEqual(remaining.label, counted)
         // Spec 019 : tout coché → valider les courses, liste figée, rouvrable.
         var guardCount = 0
         while !app.buttons["validateShopping"].exists && guardCount < 40 {
             let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shopping-'")).allElementsBoundByIndex
-                .first { !$0.isSelected && $0.isHittable }
+                .first { !$0.isSelected && $0.isHittable && $0.frame.midY < remaining.frame.minY - 20 }
             if let row { row.tap() } else { app.swipeUp() }
             guardCount += 1
         }

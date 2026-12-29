@@ -42,8 +42,8 @@ extension AppModel.Tab {
     }
 }
 
-/// Comptoir du bas d'une page racine : fond plein, rien ne se lit derrière ; panier des courses au-dessus des onglets.
-/// Grande fenêtre : onglets dans la barre latérale, le panier reste seul.
+/// Bas d'une page racine : panier des courses, puis barre flottante. Le contenu se fond dans le papier avant de les atteindre :
+/// rien ne se lit derrière ni entre eux. Grande fenêtre : onglets dans la barre latérale, le panier reste seul.
 struct MarketDock: ViewModifier {
     var accessory: AnyView?
     @Environment(\.hasSideRail) private var hasSideRail
@@ -55,21 +55,27 @@ struct MarketDock: ViewModifier {
             } else {
                 VStack(spacing: 0) {
                     accessory
-                    MarketTabBar().padding(.horizontal, 12).padding(.top, 6)
+                    MarketTabBar().padding(.horizontal, 14).padding(.bottom, 2)
                 }
                 .frame(maxWidth: .infinity)
-                .background {
-                    UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
-                        .fill(Theme.card)
-                        .shadow(color: Color(light: 0x3C2814, dark: 0x000000).opacity(0.12), radius: 16, y: -4)
-                        .ignoresSafeArea(edges: .bottom)
-                }
+                .background { veil }
             }
         }
     }
+
+    /// Fondu au-dessus, papier plein jusqu'au bas de l'écran.
+    private var veil: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 28)
+                .allowsHitTesting(false)
+            Theme.paper
+        }
+        .padding(.top, -28)
+        .ignoresSafeArea(edges: .bottom)
+    }
 }
 
-/// Quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ».
+/// Barre flottante : quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ».
 struct MarketTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -84,13 +90,15 @@ struct MarketTabBar: View {
             .background {
                 GeometryReader { proxy in
                     let width = proxy.size.width / CGFloat(AppModel.Tab.allCases.count)
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    Capsule()
                         .fill(current.palette.soft)
                         .frame(width: width)
                         .offset(x: width * CGFloat(AppModel.Tab.allCases.firstIndex(of: current) ?? 0))
                 }
             }
+            .padding(5)
             .frame(maxWidth: 440)
+            .background(Capsule().fill(Theme.card).floatingShadow())
             AddButton()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -122,8 +130,7 @@ private struct TabButton: View {
             model.select(tab)
         } label: {
             VStack(spacing: isVertical ? 6 : 2) {
-                FoodImage(tab.art, size: isVertical ? 36 : 32)
-                    .modifier(BasketLanding(isBasket: tab == .shopping))
+                FoodImage(tab.art, size: isVertical ? 36 : 30)
                     .scaleEffect(isOn ? 1.14 : 0.94, anchor: .bottom)
                     .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.5), value: isOn)
                 Text(tab.title)
@@ -134,7 +141,7 @@ private struct TabButton: View {
                     .padding(.horizontal, isVertical ? 4 : 6)
             }
             .foregroundStyle(isOn ? tab.palette.ink : Theme.muted)
-            .frame(maxWidth: .infinity, minHeight: isVertical ? 80 : 58)
+            .frame(maxWidth: .infinity, minHeight: isVertical ? 80 : 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(SpringPressStyle())
@@ -147,14 +154,14 @@ private struct TabButton: View {
 /// Bouton « + » : ouvre pesée, eau, écart, planification, recette.
 private struct AddButton: View {
     @Environment(AppModel.self) private var model
-    var side: CGFloat = 60
+    var side: CGFloat = 64
 
     var body: some View {
         Button { model.isAddMenuOpen = true } label: {
             Ico("plus", size: 26)
                 .foregroundStyle(Theme.onAccent)
                 .frame(width: side, height: side)
-                .background(Circle().fill(Theme.accent))
+                .background(Circle().fill(Theme.accent).floatingShadow())
                 .contentShape(Circle())
         }
         .buttonStyle(SpringPressStyle())

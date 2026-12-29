@@ -44,7 +44,6 @@ struct ShoppingListView: View {
             } content: {
                 if let plan { list(plan) } else { empty }
             }
-            .environment(\.basketFlight, flight)
             .overlay { FlyingFoods(flight: flight) }
             .sheet(item: $sheet, content: sheetContent)
         }
@@ -170,7 +169,8 @@ struct ShoppingListView: View {
             ),
             validatedOn: validation(of: plan).map {
                 Format.weekdayLong(LocalDay(date: $0.validatedAt, calendar: model.clock.calendar))
-            }
+            },
+            flight: flight
         ) {
             withAnimation(Motion.snappy) { ShoppingValidation.validate(plan, at: model.clock.now, in: context) }
         } reopen: { sheet = .reopen(plan) }
