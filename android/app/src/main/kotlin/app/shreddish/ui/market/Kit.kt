@@ -1,7 +1,5 @@
 package app.shreddish.ui.market
 
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -14,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -39,6 +38,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -79,6 +80,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -101,9 +103,9 @@ import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Tint
 import app.shreddish.ui.theme.Type
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 // Composants « marché » (spec 035, portage de `Kit.swift`) : bord festonné, cartes, lignes, boutons, puces, jauges.
 
@@ -221,12 +223,15 @@ fun DashedLine(modifier: Modifier = Modifier) {
     }
 }
 
-/** Deux éléments aux bords d'une ligne, posés sur la même ligne de texte ; l'un sous l'autre si la largeur manque. */
+/** Deux éléments aux bords d'une ligne, posés sur la même ligne de texte (ou centrés) ; l'un sous l'autre si la largeur manque. */
 @Composable
-fun SpreadRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { children, constraints ->
+fun SpreadRow(modifier: Modifier = Modifier, center: Boolean = false, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { children, constraints ->
     val width = constraints.maxWidth
     val placed = children.map { it.measure(Constraints(maxWidth = width)) }
-    if (placed.sumOf { it.width } <= width) {
+    if (placed.sumOf { it.width } <= width && center) {
+        val height = placed.maxOfOrNull { it.height } ?: 0
+        layout(width, height) { placed.forEachIndexed { i, p -> p.placeRelative(if (i == 0) 0 else width - p.width, (height - p.height) / 2) } }
+    } else if (placed.sumOf { it.width } <= width) {
         fun base(p: androidx.compose.ui.layout.Placeable) = p[androidx.compose.ui.layout.FirstBaseline].takeIf { it != androidx.compose.ui.layout.AlignmentLine.Unspecified } ?: p.height
         val line = placed.maxOfOrNull { base(it) } ?: 0
         layout(width, placed.maxOfOrNull { line - base(it) + it.height } ?: 0) {
@@ -260,6 +265,12 @@ fun Modifier.tap(
     springPress(interaction, pressed)
         .combinedClickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
         .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+}
+
+/** Appui long seul (menu d'une ligne) ; annoncé au lecteur d'écran. */
+fun Modifier.longPress(label: String, action: () -> Unit): Modifier = composed {
+    val run by rememberUpdatedState(action)
+    semantics { onLongClick(label) { run(); true } }.pointerInput(Unit) { detectTapGestures(onLongPress = { run() }) }
 }
 
 /** Bouton maintenu : l'action se répète (compteurs, balance). */
@@ -323,6 +334,14 @@ fun SectionHead(title: String, modifier: Modifier = Modifier, size: Int = 24, no
         }
     }
 }
+
+/** Action en texte, à droite d'un titre ou au pied d'une carte ; 44 dp sous le doigt. */
+@Composable
+fun TextAction(text: String, modifier: Modifier = Modifier, icon: String? = null, color: Color = Theme.palette.accent, style: TextStyle = Type.sub(FontWeight.SemiBold), onClick: () -> Unit) =
+    Row(modifier.tap(onClick = onClick).heightIn(min = 44.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+        Text(text, style = style, color = color)
+        icon?.let { Ico(it, 15.dp, tint = color) }
+    }
 
 /** Petite note grise. */
 @Composable

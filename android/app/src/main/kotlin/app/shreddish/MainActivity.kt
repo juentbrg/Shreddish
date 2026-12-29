@@ -11,13 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -35,7 +31,6 @@ import app.shreddish.data.WeightEntryEntity
 import app.shreddish.data.key
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -291,7 +286,7 @@ private object Route {
     const val NOTIFICATIONS = "settings/notifications"
     const val HYDRATION = "settings/hydration"
     const val PROFILE_EDIT = "profile/edit"
-    const val WEIGHT = "profile/weight?entry={entry}"
+    const val WEIGHT = "profile/weight"
     const val PROGRESS = "profile/progress"
     const val MEASUREMENT = "profile/measurement"
     const val MACROS = "profile/macros"
@@ -415,8 +410,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
                 openStock = { nav.navigate("shopping/stock?plan=" + Uri.encode(it ?: "")) },
                 trackingActions = TrackingActions(
                     edit = { nav.navigate(Route.PROFILE_EDIT) }, progress = { nav.navigate(Route.PROGRESS) }, macros = { nav.navigate(Route.MACROS) },
-                    calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.WEIGH_IN) }, weightHistory = { nav.navigate("profile/weight") },
-                    targetDetail = { nav.navigate(Route.TARGET_DETAIL) }, weekReview = { nav.navigate("journal/summary/$it") }, dismissCalibration = model::dismissCalibration,
+                    calibration = { nav.navigate(Route.CALIBRATION) }, weighIn = { nav.navigate(Route.WEIGH_IN) }, weightHistory = { nav.navigate(Route.WEIGHT) },
+                    targetDetail = { nav.navigate(Route.TARGET_DETAIL) }, weekReview = { nav.navigate("journal/summary/$it") }, dismissCalibration = model::dismissCalibration, recalc = model::recalcTargets,
                 ),
                 openRecipe = { id -> if (id == null) nav.navigate("recipe/edit") else nav.navigate("recipe/$id") },
                 journal = JournalActions(model::setStatus, addExtra = { nav.navigate("journal/add/$it") }, deleteExtra = model::deleteExtra, summary = { nav.navigate("journal/summary/$it") },
@@ -583,13 +578,12 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
         dialog(Route.WEIGH_IN, dialogProperties = sheetDialog) {
             val weights by remember { database.profiles().weights() }.collectAsState(initial = null)
             app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.FIT, dismiss = back) {
-                weights?.let { app.shreddish.ui.journal.WeighInSheet(it, profile.weightKg, today, model::saveWeight) }
+                weights?.let { app.shreddish.ui.journal.WeighInSheet(it, profile.weightKg, today, profile.targets(today)?.targetKcal, model::recalcTargets, model::saveWeight) }
             }
         }
-        composable(Route.WEIGHT, listOf(navArgument("entry") { type = NavType.BoolType; defaultValue = false })) { entry ->
-            val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
-            val focus = entry.arguments?.getBoolean("entry") == true
-            Box { WeightScreen(profile, weights, model::saveWeight, model::recalcTargets, model::deleteWeight, back, focusEntry = focus) }
+        composable(Route.WEIGHT) {
+            val weights by remember { database.profiles().weights() }.collectAsState(initial = null)
+            weights?.let { WeightScreen(profile, it, { nav.navigate(Route.WEIGH_IN) }, model::recalcTargets, model::deleteWeight, back) }
         }
         composable(Route.PROGRESS) {
             val weights by remember { database.profiles().weights() }.collectAsState(initial = emptyList())
@@ -604,7 +598,8 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
             }
         }
         dialog(Route.MEASUREMENT, dialogProperties = sheetDialog) {
-            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.LARGE, dismiss = back) { MeasurementScreen(model::saveMeasurement, back) }
+            val past by remember { database.progress().observeMeasurements() }.collectAsState(initial = null)
+            app.shreddish.ui.SheetContainer(app.shreddish.ui.SheetDetent.FIT, dismiss = back) { past?.let { MeasurementScreen(it, model::saveMeasurement, back) } }
         }
         composable(Route.MACROS) { Box { MacroSettingsScreen(profile, model::saveProfile, back) } }
         composable(Route.CALIBRATION) {
@@ -963,6 +958,7 @@ private fun Tabs(
                 Tab.TRACKING -> profile.targets(today)?.let { targets ->
                     val calibration by model.calibrationMessage.collectAsState()
                     val measurements by data.measurements.collectAsState()
+                    val photos by remember { database.progress().observePhotos() }.collectAsState(initial = emptyList())
                     val plans = allPlans
                     val w = weights
                     val m = measurements
@@ -970,12 +966,17 @@ private fun Tabs(
                         // Semaine d'aujourd'hui, sinon la dernière commencée ; aucune avant le premier planning.
                         val week = remember(plans, today) {
                             val (active, past) = plans.partition { it.plan.isCurrent }
-                            PlanStore.weekOf(today, PlanStore.browsableWeeks(active.sortedBy { it.plan.startDayKey }, past))?.takeIf { !it.plan.startDay.isAfter(today) }
+                            val weeks = PlanStore.browsableWeeks(active.sortedBy { it.plan.startDayKey }, past)
+                            // Rien de terminé dans celle-ci : la précédente, plus parlante.
+                            PlanStore.weekOf(today, weeks)?.takeIf { !it.plan.startDay.isAfter(today) }?.let { week ->
+                                if (app.shreddish.ui.journal.WeeklySummary.of(week.days, today).adherenceRate != null) week
+                                else weeks.lastOrNull { it.endDay.isBefore(week.plan.startDay) } ?: week
+                            }
                         }
                         val report = remember(plans, w, m, today) { monthlyReport(today, w, m, plans) }
-                        TrackingScreen(profile, targets, w, week, report, today, calibration, trackingActions)
+                        TrackingScreen(profile, targets, w, week, report, today, calibration, trackingActions, photos, model.photosDir)
                     }
-                } ?: app.shreddish.ui.targets.IncompleteProfileScreen()
+                } ?: app.shreddish.ui.targets.IncompleteProfileScreen(trackingActions.edit)
             }
             } }
         }

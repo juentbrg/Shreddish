@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.shreddish.R
 import app.shreddish.ui.FitText
 import app.shreddish.ui.FullScreenDialogProperties
@@ -105,12 +106,12 @@ fun FieldEdge(tint: Tint, modifier: Modifier = Modifier) = Scallops(tint.soft, m
 /**
  * Page racine d'un onglet : défilement, en-tête de couleur sous la barre d'état, contenu en cartes. `overlap` : le contenu remonte
  * de cette hauteur sur le champ de couleur (assiette, balance). `stall` : store rayé au lieu du champ de couleur (Courses).
- * `accessory` : posé juste au-dessus de la barre du bas (panier).
+ * `accessory` : posé juste au-dessus de la barre du bas (panier). `overhang` : l'en-tête déborde sur le contenu (cadran).
  */
 @Composable
 fun RootPage(
     tint: Tint, modifier: Modifier = Modifier, overlap: Dp = 0.dp, spacing: Dp = 28.dp, width: Dp = ReadableWidth, scroll: ScrollState = rememberTabScrollState(),
-    stall: Boolean = false, accessory: (@Composable () -> Unit)? = null, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit,
+    stall: Boolean = false, overhang: Boolean = false, accessory: (@Composable () -> Unit)? = null, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     var accessoryHeight by remember { mutableIntStateOf(0) }
     val field by animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
@@ -121,7 +122,7 @@ fun RootPage(
                 Awning(pitch = 33.dp, height = 28.dp)
                 Column(Modifier.marketColumn(width).padding(top = 4.dp), content = header)
             } else {
-                Column(Modifier.fillMaxWidth().background(field).statusBarsPadding()) {
+                Column(Modifier.zIndex(if (overhang) 1f else 0f).fillMaxWidth().background(field).statusBarsPadding()) {
                     Column(Modifier.marketColumn(width), content = header)
                     Spacer(Modifier.height(overlap))
                 }
@@ -305,7 +306,14 @@ fun MarketSheet(dismiss: () -> Unit, tall: Boolean = false, content: @Composable
 fun ConfirmSheet(
     glyph: Glyph, title: String, message: String, dismiss: () -> Unit, confirm: String? = null, kind: ButtonKind = ButtonKind.Primary,
     cancel: String? = stringResource(R.string.annuler), tint: Tint = Theme.palette.action, tag: String? = null, messageTag: String? = null, onCancel: () -> Unit = {}, action: () -> Unit = {},
-) = MarketSheet(dismiss) {
+) = MarketSheet(dismiss) { ConfirmPage(glyph, title, message, dismiss, confirm, kind, cancel, tint, tag, messageTag, onCancel, action) }
+
+/** Contenu d'une confirmation, posé dans une feuille déjà ouverte (recalcul après une pesée). */
+@Composable
+fun ConfirmPage(
+    glyph: Glyph, title: String, message: String, dismiss: () -> Unit, confirm: String? = null, kind: ButtonKind = ButtonKind.Primary,
+    cancel: String? = stringResource(R.string.annuler), tint: Tint = Theme.palette.action, tag: String? = null, messageTag: String? = null, onCancel: () -> Unit = {}, action: () -> Unit = {},
+) {
     val close = LocalSheetClose.current ?: dismiss
     val report = LocalSheetContentHeight.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

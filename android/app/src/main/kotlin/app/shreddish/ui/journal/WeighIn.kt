@@ -71,6 +71,8 @@ import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.LocalSheetClose
 import app.shreddish.ui.market.*
+import app.shreddish.ui.profile.recalcMessage
+import app.shreddish.ui.profile.rememberRecalcDismissal
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
@@ -88,9 +90,25 @@ private const val PAST_DAYS = 365L
 
 private fun tenth(value: Double) = ((value.coerceIn(NutritionCalculator.WEIGHT)) * 10).roundToInt() / 10.0
 
-/** Pesée (spec 035) : règle à glisser ou poids tapé, plateau de la balance qui penche, un jour passé possible (FR-016b). */
+/**
+ * Pesée (spec 035) : règle à glisser ou poids tapé, plateau de la balance qui penche, un jour passé possible (FR-016b). `recalc` :
+ * recalcul des cibles proposé si le poids a changé (FR-017), `targetKcal` : cible d'aujourd'hui.
+ */
 @Composable
-fun WeighInSheet(entries: List<WeightEntryEntity>, profileKg: Double, today: LocalDate, save: (Double, LocalDate) -> Unit) {
+fun WeighInSheet(
+    entries: List<WeightEntryEntity>, profileKg: Double, today: LocalDate, targetKcal: Int? = null, recalc: ((Double) -> Unit)? = null, save: (Double, LocalDate) -> Unit,
+) {
+    // Pesée enregistrée qui change le poids du profil : cibles à recalculer.
+    var changed by rememberSaveable { mutableStateOf<Double?>(null) }
+    val profileWas = rememberSaveable { profileKg }
+    changed?.let { weight ->
+        val dismissal = rememberRecalcDismissal()
+        return ConfirmPage(
+            Glyph.Food("balance"), stringResource(R.string.recalculer_avec_kg, Format.number(weight)), recalcMessage(targetKcal, profileWas), {},
+            confirm = stringResource(R.string.recalculer_mes_cibles), cancel = stringResource(R.string.plus_tard), tint = Theme.palette.leaf, tag = "recalcTargets",
+            onCancel = { entries.maxByOrNull { it.dayKey }?.let(dismissal::dismiss) },
+        ) { recalc?.invoke(weight) }
+    }
     val close = LocalSheetClose.current ?: {}
     val scope = rememberCoroutineScope()
     val view = rememberHapticView()
@@ -127,7 +145,9 @@ fun WeighInSheet(entries: List<WeightEntryEntity>, profileKg: Double, today: Loc
                 Haptics.confirm(view)
                 save(parsed, day)
                 saved = true
-                scope.launch { delay(900); close() }
+                // Pesée antérieure à la dernière : poids actuel inchangé, pas de recalcul.
+                val changes = recalc != null && sorted.none { it.dayKey > day.key } && abs(profileKg - parsed) >= 0.1
+                scope.launch { delay(900); if (changes) changed = parsed else close() }
             }
             WeightStep("plus", stringResource(R.string.ajouter_100_g)) { set((parsed ?: weight) + 0.1) }
         }

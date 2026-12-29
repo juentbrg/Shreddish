@@ -1,5 +1,6 @@
 package app.shreddish.ui.market
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -39,6 +46,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -141,3 +149,29 @@ fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, m
             }
         },
     )
+
+/** Curseur : piste épaisse, rond blanc, un cran sous le doigt à chaque pas. La valeur suit le doigt, même si l'enregistrement tarde. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MarketSlider(value: Double, range: ClosedFloatingPointRange<Double>, step: Double, label: String, spoken: (Double) -> String, modifier: Modifier = Modifier, fill: Color = Theme.palette.accent, onChange: (Double) -> Unit) {
+    val p = Theme.palette
+    val view = rememberHapticView()
+    var held by remember { mutableStateOf<Double?>(null) }
+    val shown = held ?: value
+    val state = spoken(shown)
+    Slider(
+        shown.toFloat(), { raw ->
+            val next = (Math.rint(raw / step) * step).coerceIn(range)
+            if (kotlin.math.abs(next - shown) > step / 2) { held = next; Haptics.tick(view); onChange(next) } else if (held == null) held = shown
+        },
+        modifier.semantics { contentDescription = label; stateDescription = state }, valueRange = range.start.toFloat()..range.endInclusive.toFloat(), onValueChangeFinished = { held = null },
+        thumb = { Box(Modifier.size(28.dp).floatingBackground(14.dp, Color.White)) },
+        track = { slider ->
+            val share = (slider.value - slider.valueRange.start) / (slider.valueRange.endInclusive - slider.valueRange.start)
+            Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+                drawRoundRect(p.well, cornerRadius = CornerRadius(size.height / 2))
+                drawRoundRect(fill, size = Size(size.width * share, size.height), cornerRadius = CornerRadius(size.height / 2))
+            }
+        },
+    )
+}
