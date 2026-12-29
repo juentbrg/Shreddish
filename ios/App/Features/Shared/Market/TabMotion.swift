@@ -68,7 +68,9 @@ struct TabPill: UIViewRepresentable {
 
         override func play(from start: AppModel.Tab) {
             UIView.performWithoutAnimation { show(start) }
-            UIView.animate(springDuration: 0.5, bounce: 0.3, options: .allowUserInteraction) { self.show(self.tab) }
+            // Rebond de même ampleur quel que soit le trajet : jamais hors de la barre.
+            let tabs = AppModel.Tab.allCases, steps = abs((tabs.firstIndex(of: tab) ?? 0) - (tabs.firstIndex(of: start) ?? 0))
+            UIView.animate(springDuration: 0.5, bounce: 0.3 / CGFloat(max(1, steps)), options: .allowUserInteraction) { self.show(self.tab) }
         }
 
         override func arrived() { UISelectionFeedbackGenerator(view: self).selectionChanged() }
