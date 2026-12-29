@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -86,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shreddish.R
 import app.shreddish.ui.theme.Display
+import app.shreddish.ui.market.cardBackground
 import app.shreddish.ui.theme.Theme
 
 /**
@@ -110,8 +113,7 @@ fun controlTrack() = if (isDarkPalette()) Color(0xFF3A3D3B) else Color(0xFFE9E7E
 @Composable
 fun CircleButton(icon: ImageVector, label: String?, modifier: Modifier = Modifier, tint: Color = Theme.palette.accent, onClick: () -> Unit) {
     Box(
-        modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape).clickable(onClick = onClick),
+        modifier.size(44.dp).cardBackground(22.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp)) }
 }
@@ -120,8 +122,7 @@ fun CircleButton(icon: ImageVector, label: String?, modifier: Modifier = Modifie
 @Composable
 fun CircleCluster(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.height(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape).padding(horizontal = 4.dp),
+        Modifier.height(44.dp).cardBackground(22.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }
@@ -199,31 +200,37 @@ fun LargeTitleLayout(
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
-    // Dans une feuille : titre en ligne, « Annuler » à la place du retour (`.sheet` iOS).
     val inSheet = LocalInSheet.current
     val sheetClose = LocalSheetClose.current
-    @Suppress("NAME_SHADOWING") val inline = inline || inSheet
+    val report = LocalSheetContentHeight.current
+    if (inSheet) {
+        // Feuille : titre à gauche, actions, fermer à droite (`SheetPage`).
+        Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
+            Row(
+                Modifier.then(LocalSheetDrag.current).onSizeChanged { report?.let { set -> set(it.height) } }.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(title, Modifier.weight(1f), style = app.shreddish.ui.theme.Type.display(26), color = Theme.palette.ink)
+                actions()
+                back?.let { cancel ->
+                    app.shreddish.ui.market.RoundButton(closeLabel ?: stringResource(R.string.annuler), "x", Modifier.testTag("back"), app.shreddish.ui.market.RoundKind.WELL, onClick = sheetClose ?: cancel)
+                }
+            }
+            pinned()
+            content(Modifier)
+        }
+        return
+    }
     val titleHeight = if (title.isBlank() || inline) 0.dp else 52.dp
     state.max = with(density) { titleHeight.toPx() }
     val fraction = if (inline) 1f else state.fraction
-    Column(modifier.fillMaxSize().background(Theme.palette.paper)) {
-        // Feuille sans titre (abonnement) : pas de barre, le contenu commence en haut.
-        // Barre : bouton de gauche, titre centré, actions à droite. Comme les barres iOS, texte plafonné à 1,3× en très
-        // grande police (les boutons garderaient sinon toute la largeur).
+    Column(modifier.fillMaxSize().background(Theme.palette.paper).statusBarsPadding()) {
         val base = LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale.coerceAtMost(1.3f))) {
             ToolbarBar(
-                Modifier.fillMaxWidth().height(if (inSheet && title.isBlank()) 4.dp else 56.dp).padding(horizontal = 16.dp),
-                leading = {
-                    // Feuille (QA 2026-12-14, comme iOS) : « Annuler » (ou « Fermer ») en texte à gauche, jamais de croix.
-                    if (inSheet) back?.takeIf { title.isNotBlank() }?.let { cancel ->
-                        ToolbarTextButton(onClick = sheetClose ?: cancel, modifier = Modifier.testTag("back")) {
-                            Text(closeLabel ?: stringResource(R.string.annuler), style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1)
-                        }
-                    } else back?.let { CircleButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.android_back), Modifier.testTag("back"), tint = Theme.palette.ink, onClick = it) }
-                },
+                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+                leading = { back?.let { app.shreddish.ui.market.RoundButton(stringResource(R.string.android_back), "left", Modifier.testTag("back"), onClick = it) } },
                 title = {
-                    // Titre réduit plutôt que coupé (« Ajouter au stock » entier), comme `sheetTitle` iOS.
                     FitText(
                         title, MaterialTheme.typography.titleMedium.copy(fontFamily = Display, fontSize = 18.sp), Modifier.graphicsLayer { alpha = ((fraction - 0.6f) / 0.4f).coerceIn(0f, 1f) },
                         color = Theme.palette.ink, fontWeight = FontWeight.Bold, minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -257,25 +264,18 @@ fun LargeTitleColumn(
         Column(
             nested.fillMaxSize().verticalScroll(scroll).imePadding()
                 // Feuille ajustée au contenu : hauteur naturelle (marges comprises) remontée à la feuille.
-                .then(LocalSheetContentHeight.current?.let { report -> Modifier.onSizeChanged { report(it.height) } } ?: Modifier)
+                .then(LocalSheetContentHeight.current?.let { report -> Modifier.onSizeChanged { report(it.height + 200) } } ?: Modifier)
                 .padding(horizontal = 20.dp).padding(top = 8.dp, bottom = bottom + LocalBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content,
         )
     }
 }
 
-/** Interrupteur iOS : piste 51 × 31, pastille blanche, couleur de l'app une fois activé. */
+/** Interrupteur seul, hors d'une ligne `SwitchRow`. */
 @Composable
-fun IOSSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val track by animateColorAsState(if (checked) Theme.palette.accent else controlTrack(), label = "track")
-    val x by animateDpAsState(if (checked) 22.dp else 2.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), label = "thumb")
-    Box(
-        modifier.size(51.dp, 31.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.background(track, CircleShape)
-            .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(!checked) },
-    ) {
-        Box(Modifier.offset(x = x, y = 2.dp).size(27.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape))
-    }
-}
+fun IOSSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) = Box(
+    modifier.clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(!checked) },
+) { app.shreddish.ui.market.MarketSwitch(checked, enabled) }
 
 /** Curseur iOS (`Slider`) : piste fine grise, remplie de la couleur de l'app jusqu'à la pastille blanche ronde. */
 @Composable
@@ -390,46 +390,6 @@ private fun StepHalf(symbol: String, enabled: Boolean, modifier: Modifier, onCli
     }
 }
 
-/** Onglet de la barre flottante. */
-class TabItem(val label: String, val icon: ImageVector, val tag: String, val selected: Boolean, val onClick: () -> Unit)
-
-/** Hauteur de la barre d'onglets flottante, marge du bas comprise : marge basse du contenu des onglets. */
-val TabBarHeight = 70.dp
-
-/**
- * Barre d'onglets flottante (iOS 26) : capsule au-dessus du contenu, onglet choisi sur une pastille. Fond opaque
- * (pas de flou sous Android) : le texte qui défile dessous ne se lit jamais au travers des libellés.
- */
-@Composable
-fun FloatingTabBar(items: List<TabItem>, modifier: Modifier = Modifier) {
-    Row(
-        modifier.padding(horizontal = 20.dp).padding(bottom = TabBarHeight - 64.dp).fillMaxWidth().height(64.dp)
-            .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-            .background(Theme.palette.card, CircleShape).border(BorderStroke(0.5.dp, Theme.palette.line), CircleShape).padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEach { item ->
-            val pill by animateFloatAsState(if (item.selected) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tab")
-            Column(
-                Modifier.weight(1f).fillMaxHeight().background(Theme.palette.ink.copy(alpha = 0.07f * pill), CircleShape)
-                    // Onglet annoncé comme tel, sélectionné ou non (lecteur d'écran, spec 032 S-23).
-                    .selectable(
-                        item.selected, interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        role = androidx.compose.ui.semantics.Role.Tab, onClick = item.onClick,
-                    ).testTag(item.tag),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                val color = if (item.selected) Theme.palette.accent else Theme.palette.ink
-                Icon(item.icon, null, tint = color, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.height(2.dp))
-                // Grande police, allemand : libellé réduit sur une ligne plutôt que coupé en plein mot (« Tagebuch »).
-                FitText(item.label, MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), Modifier.padding(horizontal = 2.dp),
-                    color = color, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
-            }
-        }
-    }
-}
-
 /** Bouton pilule (`PillButtonStyle` iOS) : plein ou carte, icône et sous-titre facultatifs, enfoncé au toucher. */
 @Composable
 fun PillButton(
@@ -444,8 +404,9 @@ fun PillButton(
     val content = if (!enabled) Theme.palette.muted else if (prominent) Theme.palette.onAccent else Theme.palette.ink
     val fill = if (!enabled) (if (prominent) Theme.palette.ink.copy(alpha = 0.08f) else Theme.palette.card) else if (prominent) Theme.palette.accent else Theme.palette.card
     Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (pressed) 0.85f else 1f }
-            .background(fill, RoundedCornerShape(50))
+        modifier.fillMaxWidth().heightIn(min = 56.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (pressed) 0.85f else 1f }
+            
+            .then(if (!prominent && enabled) Modifier.cardBackground(28.dp) else Modifier.background(fill, RoundedCornerShape(28.dp)))
             .clickable(enabled = enabled && !loading, interactionSource = interaction, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -467,8 +428,8 @@ fun PillButton(
 fun CompactButton(text: String, modifier: Modifier = Modifier, prominent: Boolean = true, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) {
     val content = if (prominent) Theme.palette.onAccent else Theme.palette.ink
     Row(
-        modifier.heightIn(min = 36.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .background(if (prominent) Theme.palette.accent else Theme.palette.paper, CircleShape)
+        modifier.heightIn(min = 44.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .background(if (prominent) Theme.palette.accent else Theme.palette.well, CircleShape)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -481,8 +442,7 @@ fun CompactButton(text: String, modifier: Modifier = Modifier, prominent: Boolea
 @Composable
 fun ToolbarTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.height(44.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(Theme.palette.card, CircleShape).border(0.5.dp, Theme.palette.line, CircleShape)
+        modifier.height(44.dp).cardBackground(22.dp)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp).graphicsLayer { alpha = if (enabled) 1f else 0.5f },
         verticalAlignment = Alignment.CenterVertically, content = content,
     )
@@ -538,7 +498,7 @@ fun Modifier.pressScaleClick(onClick: () -> Unit): Modifier = this.then(Modifier
 })
 
 /** Hauteur d'une feuille (`presentationDetents` iOS) ; `FIT` : ajustée au contenu, plafonnée comme `LARGE`. */
-enum class SheetDetent(val fraction: Float) { MEDIUM(0.56f), LARGE(0.94f), FIT(0.94f) }
+enum class SheetDetent(val fraction: Float) { LARGE(0.94f), FIT(0.94f) }
 
 /** Hauteur naturelle du contenu d'une feuille `FIT` (px), remontée par la colonne défilante de l'écran. */
 val LocalSheetContentHeight = androidx.compose.runtime.staticCompositionLocalOf<((Int) -> Unit)?> { null }
@@ -589,80 +549,102 @@ fun FullScreenDialogWindow() {
 }
 
 /**
- * Feuille iOS (`.sheet`) : voile sur l'écran d'en dessous, carte papier aux coins arrondis qui monte du bas, poignée ;
- * glisser vers le bas ferme (ou repasse en demi-hauteur), vers le haut agrandit. `dismiss` : après l'animation de sortie.
+ * Feuille (`.sheet` iOS, spec 035) : voile, carte papier aux grands coins qui monte du bas, poignée ; glisser vers le bas ferme, depuis
+ * la poignée, l'en-tête ou un contenu déjà en haut. `dismiss` : après l'animation de sortie, une seule fois.
  */
 @Composable
 fun SheetContainer(detent: SheetDetent = SheetDetent.LARGE, dismiss: () -> Unit, content: @Composable () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val reduce = reduceMotion()
-    var current by remember { androidx.compose.runtime.mutableStateOf(detent) }
+    val done by androidx.compose.runtime.rememberUpdatedState(dismiss)
     FullScreenDialogWindow()
-    // Fenêtre à part : identifiants de test exposés ici aussi (UI Automator).
-    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-    // Feuille ajustée : hauteur du contenu mesurée, plus poignée, barre d'outils et barre de navigation.
+    // Feuille ajustée : hauteur du contenu mesurée (`SheetPage`), plus poignée et barre de navigation.
     var contentPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val navigation = navigationInset()
     // Clavier ouvert : la feuille ajustée grandit d'autant, la saisie et ses résultats restent visibles.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     BoxWithConstraints(Modifier.fillMaxSize().androidx_semantics()) {
-        val full = with(LocalDensity.current) { maxHeight.toPx() }
-        val chrome = with(LocalDensity.current) { (22.dp + 56.dp + navigation).toPx() }
-        val keyboardExtra = (keyboard - with(LocalDensity.current) { navigation.toPx() }).coerceAtLeast(0f)
-        val height = if (current == SheetDetent.FIT) {
-            if (contentPx > 0) minOf(contentPx + chrome + keyboardExtra, full * current.fraction) else full * SheetDetent.MEDIUM.fraction
-        } else full * current.fraction
+        val density = LocalDensity.current
+        val full = with(density) { maxHeight.toPx() }
+        val chrome = with(density) { (SheetHandle + navigation).toPx() }
+        val keyboardExtra = (keyboard - with(density) { navigation.toPx() }).coerceAtLeast(0f)
+        val height = if (detent == SheetDetent.LARGE) full * detent.fraction
+            else if (contentPx > 0) minOf(contentPx + chrome + keyboardExtra, full * SheetDetent.LARGE.fraction) else full * 0.5f
         val offset = remember { androidx.compose.animation.core.Animatable(full) }
         val shown = 1f - (offset.value / full).coerceIn(0f, 1f)
+        var closing by remember { androidx.compose.runtime.mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            if (reduce) offset.snapTo(0f) else offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+            if (reduce) offset.snapTo(0f) else offset.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
         }
-        fun close() = scope.launch {
-            if (!reduce) offset.animateTo(full, androidx.compose.animation.core.tween(260))
-            dismiss()
+        fun close() {
+            if (closing) return
+            closing = true
+            scope.launch {
+                if (!reduce) offset.animateTo(full, androidx.compose.animation.core.tween(240))
+                done()
+            }
+        }
+        fun drag(dy: Float) { if (!closing) scope.launch { offset.snapTo((offset.value + dy).coerceAtLeast(0f)) } }
+        fun settle(velocity: Float) {
+            if (closing) return
+            if (offset.value > height * 0.3f || velocity > 1500f) close() else scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.8f)) }
+        }
+        // Contenu déjà en haut, tiré vers le bas : la feuille suit le doigt.
+        val pull = remember(height) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y >= 0 || offset.value <= 0f) return Offset.Zero
+                    val used = maxOf(available.y, -offset.value)
+                    drag(used)
+                    return Offset(0f, used)
+                }
+
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y <= 0 || source != NestedScrollSource.UserInput) return Offset.Zero
+                    drag(available.y)
+                    return Offset(0f, available.y)
+                }
+
+                override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                    if (offset.value <= 0f) return androidx.compose.ui.unit.Velocity.Zero
+                    settle(available.y)
+                    return available
+                }
+            }
         }
         androidx.activity.compose.BackHandler { close() }
         // Voile : touché, ferme la feuille.
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f * shown))
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.34f * shown))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
         )
-        val sheetHeight by animateDpAsState(with(LocalDensity.current) { height.toDp() }, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "detent")
+        val sheetHeight by animateDpAsState(with(density) { height.toDp() }, if (reduce) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.9f, stiffness = 500f), label = "detent")
+        val shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+        val handle = Modifier.androidxDrag(onDrag = ::drag, onEnd = ::settle)
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 640.dp).height(sheetHeight)
-                .graphicsLayer { translationY = offset.value }
-                .shadow(16.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(Theme.palette.paper, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .clipToBounds()
+                .graphicsLayer { translationY = offset.value }.background(Theme.palette.paper, shape).clip(shape).nestedScroll(pull)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
-            // Poignée : glisser pour agrandir, réduire ou fermer.
-            Box(
-                Modifier.fillMaxWidth().height(22.dp).androidxDrag(
-                    onDrag = { dy -> scope.launch { offset.snapTo((offset.value + dy).coerceAtLeast(0f)) } },
-                    onEnd = { velocity ->
-                        scope.launch {
-                            when {
-                                offset.value > height * 0.3f || velocity > 1500f ->
-                                    if (current == SheetDetent.LARGE && detent == SheetDetent.MEDIUM && offset.value < height * 0.6f) { current = SheetDetent.MEDIUM; offset.animateTo(0f) } else close()
-                                velocity < -1200f && current == SheetDetent.MEDIUM -> { current = SheetDetent.LARGE; offset.animateTo(0f) }
-                                else -> offset.animateTo(0f, spring(dampingRatio = 0.8f))
-                            }
-                        }
-                    },
-                ),
-                contentAlignment = Alignment.Center,
-            ) { if (detent != SheetDetent.LARGE) Box(Modifier.size(36.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape)) }
+            Box(Modifier.fillMaxWidth().height(SheetHandle).then(handle), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.padding(top = 8.dp).size(38.dp, 5.dp).background(Theme.palette.muted.copy(alpha = 0.35f), CircleShape))
+            }
             androidx.compose.runtime.CompositionLocalProvider(
                 // Barre d'onglets sous la fenêtre de la feuille : pas de marge pour elle ici.
-                LocalInSheet provides true, LocalSheetClose provides { close() }, LocalBottomInset provides 0.dp,
-                LocalSheetContentHeight provides if (detent == SheetDetent.FIT) ({ contentPx = it }) else null,
+                LocalInSheet provides true, LocalSheetClose provides { close() }, LocalBottomInset provides 0.dp, LocalSheetDrag provides handle,
+                LocalSheetContentHeight provides if (detent != SheetDetent.LARGE) ({ contentPx = it }) else null,
             ) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = navigation).imePadding()) { content() }
             }
         }
     }
 }
+
+/** Hauteur de la poignée d'une feuille. */
+private val SheetHandle = 20.dp
+
+/** Glisser l'en-tête d'une feuille la déplace comme sa poignée. */
+val LocalSheetDrag = androidx.compose.runtime.staticCompositionLocalOf<Modifier> { Modifier }
 
 /** Fermeture animée de la feuille en cours (bouton « Annuler »). */
 val LocalSheetClose = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }

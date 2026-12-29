@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.TextNormalizer
+import app.shreddish.ui.market.cardBackground
 import app.shreddish.ui.theme.Theme
 
 /** Écran poussé : barre avec retour et titre, contenu défilant sur fond papier (`NavigationStack` iOS). */
@@ -88,7 +89,7 @@ fun PushedScreen(
 @Composable
 fun PageHero(icon: ImageVector, tint: Color, title: String, message: String) {
     Row(
-        Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().cardBackground().padding(18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).background(tint, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
@@ -106,7 +107,7 @@ fun PageHero(icon: ImageVector, tint: Color, title: String, message: String) {
 fun FormSection(header: String? = null, footer: String? = null, footerContent: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column {
         header?.let { SectionHeader(it) }
-        Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(18.dp)).padding(vertical = 4.dp), content = content)
+        Column(Modifier.fillMaxWidth().cardBackground().padding(vertical = 4.dp), content = content)
         if (footer != null || footerContent != null) {
             Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 footer?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted) }
@@ -123,7 +124,7 @@ fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Th
 @Composable
 fun FormRow(label: String, modifier: Modifier = Modifier, detail: String? = null, onClick: (() -> Unit)? = null, leading: ImageVector? = null, trailing: @Composable () -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        modifier.fillMaxWidth().heightIn(min = 60.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -187,7 +188,7 @@ fun <T> PickerRow(label: String, value: T, options: List<T>, text: @Composable (
     var open by remember { mutableStateOf(false) }
     // Libellé et valeur sur une ligne chacun : la valeur longue s'abrège (…), le libellé ne se replie jamais.
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink, maxLines = 1, softWrap = false)

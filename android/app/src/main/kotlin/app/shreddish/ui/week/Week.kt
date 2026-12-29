@@ -119,6 +119,8 @@ class WeekActions(
     val replaceAll: (List<Long>) -> Unit = {},
     /** Ticket de la semaine (tous les repas, mangés compris) et préférences pour le budget. */
     val budget: suspend (PlanWithDays) -> WeekBudget? = { null },
+    /** Onglet Courses, depuis les courses estimées. */
+    val openShopping: () -> Unit = {},
 )
 
 /** Ticket estimé d'un planning face au budget. */
@@ -133,6 +135,7 @@ class DayExtras(
     /** Ajustement auto des cibles (spec 002, US2), vu à l'ouverture et pas seulement dans Profil. */
     val calibrationMessage: String? = null,
     val dismissCalibration: () -> Unit = {},
+    val dismissWarning: () -> Unit = {},
     /** Planning de la dernière action : avertissement et « Réduire le coût » sur lui seul ; null : partout. */
     val warningPlanId: String? = null,
     /** Planning visé par une alerte (budget, allergène, jour hors cible) : affiché à la fin de la génération. */

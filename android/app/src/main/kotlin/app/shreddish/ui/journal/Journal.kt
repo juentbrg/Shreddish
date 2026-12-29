@@ -194,7 +194,7 @@ internal fun JournalHero(day: DayWithMeals, targets: app.shreddish.core.Nutritio
                 val left = target - actual.kcal
                 val over = left < 0
                 Text(
-                    if (over) stringResource(R.string.en_trop, Format.kcal(-left)) else stringResource(R.string.reste, Format.kcal(left)),
+                    if (over) stringResource(R.string.en_trop, Format.kcal(-left)) else stringResource(R.string.reste_e37b, Format.kcal(left)),
                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (over) Theme.palette.tomatoInk else Theme.palette.success,
                     modifier = Modifier.background(if (over) Theme.palette.tomatoSoft else Theme.palette.successSoft, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
                 )

@@ -38,4 +38,7 @@
     <string name="android_health_connect_update">Installiere oder aktualisiere Health Connect, um Wasser aus einer smarten Flasche oder einer anderen App zu zählen.</string>
     <string name="android_health_connect_install">Health Connect installieren</string>
     <string name="android_hydration_goal_footer">Automatisch: 24 ml pro kg deines letzten Gewichts (Getränke, ohne Wasser aus Lebensmitteln), plus dein durchschnittlicher Sport pro Tag. Zwischen 1,6 und 3,2 L. Quellen im Profil.</string>
+    <string name="android_diminuer">Verringern</string>
+    <string name="android_augmenter">Erhöhen</string>
+    <string name="android_changer_ordre">Reihenfolge ändern</string>
 </resources>

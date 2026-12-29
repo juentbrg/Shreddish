@@ -237,6 +237,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
         text
     }
 
+    /** Avertissement de la dernière action lu et refermé. */
+    fun dismissWarning() = _state.update { it.copy(warnings = emptyList(), offlineAction = null) }
     fun dismissError() = _state.update { it.copy(errorMessage = null) }
     fun dismissConsent() {
         awaitingConsent = null
@@ -1114,6 +1116,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
         prefs.edit().putLong("lastAskedAt", now).apply()
         reviewRequests.tryEmit(Unit)
     }
+
+    /** Jour où noter un écart aujourd'hui : celui du planning, sinon le jour libre. */
+    fun todayId(today: LocalDate): Long = PlanStore.journalDays(tabData.allPlans.value.orEmpty(), today)
+        .firstOrNull { it.first.day.dayKey == today.key }?.first?.day?.id ?: app.shreddish.data.FreeExtraEntity.freeDayId(today.key)
 
     fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
         scope.launch {

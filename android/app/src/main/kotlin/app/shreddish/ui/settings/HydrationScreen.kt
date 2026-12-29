@@ -95,7 +95,7 @@ fun HydrationScreen(
             }
             RowDivider()
             if (manual != null) {
-                StepperRow("${stringResource(R.string.objectif)} : ${mlText(manual)}", manual, HydrationGoal.MANUAL_RANGE, step = 250) {
+                StepperRow("${stringResource(R.string.objectif_47d1)} : ${mlText(manual)}", manual, HydrationGoal.MANUAL_RANGE, step = 250) {
                     save(s.copy(manualGoalMl = it))
                 }
             } else {

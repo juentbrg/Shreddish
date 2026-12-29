@@ -108,7 +108,7 @@ fun WeekGenerationScreen(week: LiveWeek, meals: List<LiveMeal>, isReady: Boolean
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     app.shreddish.ui.RollingText(Format.kcal(total), MaterialTheme.typography.displaySmall.copy(color = Theme.palette.ink))
                     week.targetKcal?.let {
-                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.planifiees_sur_jours_cible, week.dayCount, week.dayCount, Format.kcal((it * week.dayCount).toDouble())),
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.planifiees_sur_jours_cible_d768, week.dayCount, week.dayCount, Format.kcal((it * week.dayCount).toDouble())),
                             style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted, textAlign = TextAlign.Center)
                     }
                 }

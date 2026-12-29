@@ -1,26 +1,23 @@
 package app.shreddish.ui.meals
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.NutritionTargets
@@ -43,34 +44,22 @@ import app.shreddish.data.FreeExtraEntity
 import app.shreddish.data.PlanStore
 import app.shreddish.data.PlanWithDays
 import app.shreddish.data.key
-import app.shreddish.ui.CircleButton
 import app.shreddish.ui.Format
-import app.shreddish.ui.LargeTitleLayout
 import app.shreddish.ui.LocalBottomInset
-import app.shreddish.ui.PillButton
-import app.shreddish.ui.cascadeIn
-import app.shreddish.ui.journal.DayExtrasCard
+import app.shreddish.ui.LocalSheetClose
 import app.shreddish.ui.journal.HydrationCard
+import app.shreddish.ui.journal.HydrationSheet
 import app.shreddish.ui.journal.HydrationUi
 import app.shreddish.ui.journal.JournalActions
-import app.shreddish.ui.journal.JournalDayStrip
-import app.shreddish.ui.journal.JournalHero
-import app.shreddish.ui.journal.TrackedMeals
+import app.shreddish.ui.market.*
+import app.shreddish.ui.meal.UndoReplacementCard
+import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberTabScrollState
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Type
 import app.shreddish.ui.week.DayExtras
-import app.shreddish.ui.week.DayHero
-import app.shreddish.ui.week.DayMenu
-import app.shreddish.ui.week.DayNotices
-import app.shreddish.ui.week.EmptyState
-import app.shreddish.ui.week.PlanBanners
-import app.shreddish.ui.week.RegenerateDayButton
 import app.shreddish.ui.week.ReplaceMealSheet
-import app.shreddish.ui.week.WarningBanner
 import app.shreddish.ui.week.WeekActions
-import app.shreddish.ui.week.WeekCard
-import app.shreddish.ui.week.WeekNavigator
-import app.shreddish.ui.week.dayCost
 import java.time.LocalDate
 
 /** Jour choisi dans l'onglet Repas, et avec lui la semaine affichée ; `null` : aujourd'hui. */
@@ -97,17 +86,19 @@ class MealsState(dayKey: Int? = null) {
 @Composable
 fun rememberMealsState(today: LocalDate): MealsState = rememberSaveable(today, saver = MealsState.Saver) { MealsState() }
 
+/** Feuille ouverte de l'onglet : options de la semaine, suppression, alertes, eau, écarts, part mangée. */
+private enum class MealsSheet { OPTIONS, DELETE, ALERTS, WATER, EXTRAS, PART }
+
 /**
- * Onglet Repas (2026-12-27, FR-018f ; `MealsView` iOS) : anciens onglets Semaine et Journal réunis. Barre de semaine, jours
- * de cette semaine, puis le jour choisi : repas à cocher, eau, écarts, remplacement ; 7 jours en arrière au plus, aujourd'hui
- * même sans planning (FR-018c, FR-018e), lecture seule avant. Chiffres de la semaine dessous. `plans` : tous les plannings ;
- * `targets` : cibles d'un jour sans planning.
+ * Onglet Repas (2026-12-27, FR-018f ; refonte spec 035 ; `MealsView` iOS) : jours de la semaine, assiette du jour à faire
+ * tourner, repas à cocher, eau, écarts, chiffres de la semaine. 7 jours en arrière au plus, aujourd'hui même sans planning
+ * (FR-018c, FR-018e), lecture seule avant. `plans` : tous les plannings ; `targets` : cibles d'un jour sans planning.
  */
 @Composable
 fun MealsScreen(
     plans: List<PlanWithDays>, freeExtras: List<FreeExtraEntity>, today: LocalDate, targets: NutritionTargets?, hydration: HydrationUi?,
     hasKey: Boolean, busy: Boolean, warning: String?, actions: WeekActions, journal: JournalActions, state: MealsState = rememberMealsState(today),
-    extras: DayExtras = DayExtras(),
+    extras: DayExtras = DayExtras(), offline: Boolean = false,
     /** Astuce d'économie du jour (spec 027, FR-2716). */
     tip: @Composable () -> Unit = {},
 ) {
@@ -121,7 +112,6 @@ fun MealsScreen(
         ?: days.firstOrNull { !it.first.day.day.isBefore(today) } ?: days.lastOrNull()
     val shown = selected?.let { PlanStore.weekOf(it.first.day.day, weeks) }
     val strip = shown?.let { PlanStore.stripDays(it, weeks, days) } ?: days
-    val hasPlanAhead = active.any { !it.endDay.isBefore(today) }
 
     // Semaine choisie : aujourd'hui si elle le montre (jour libre après la dernière semaine compris).
     fun select(plan: PlanWithDays) {
@@ -143,53 +133,31 @@ fun MealsScreen(
         knownIds = ArrayList(activeIds)
     }
 
-    var menu by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    // Identifiant gardé à la rotation : la feuille ouverte et ses envies restent.
+    val logger = rememberDayLogger(journal)
+    val alerts = rememberMealsAlerts(selected?.second, warning, busy, actions, extras)
+    // Feuille et repas visés gardés à la rotation. Suite d'une feuille : lancée une fois refermée, une seule à la fois.
+    var sheet by rememberSaveable { mutableStateOf<MealsSheet?>(null) }
+    var partId by rememberSaveable { mutableStateOf<Long?>(null) }
     var toReplaceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
+
     // « Planifier la suite » : seulement sous le dernier planning actif, s'il n'est pas terminé.
     val planNext: (() -> Unit)? = shown?.takeIf { hasKey && !busy && it.plan.id == active.lastOrNull()?.plan?.id && !it.endDay.isBefore(today) }
         ?.let { plan -> { actions.plan(plan.endDay.plusDays(1)) } }
+    val served = selected?.first?.let { logger.see(it); logger.servedMeal(it, today) }
+    val tint = served?.let { Theme.palette.of(it.type) } ?: Theme.palette.budget
 
-    LargeTitleLayout(
-        stringResource(R.string.repas_12ab),
-        actions = {
-            // Bilan de la semaine affichée (semaine finie pour un jour passé).
-            val summary = selected?.second ?: shown
-            if (summary != null) CircleButton(Icons.Outlined.BarChart, stringResource(R.string.bilan_de_la_semaine), Modifier.testTag("weeklySummary")) { journal.summary(summary.plan.id) }
-            Box {
-                CircleButton(Icons.Outlined.MoreHoriz, stringResource(R.string.options), Modifier.testTag("weekMenu")) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (active.isNotEmpty()) DropdownMenuItem(
-                        text = { Text(stringResource(R.string.planifier_une_semaine)) }, enabled = !busy && hasKey,
-                        onClick = { menu = false; actions.plan(today) }, modifier = Modifier.testTag("newWeek"),
-                    )
-                    // Partage et suppression : semaine affichée dans la barre.
-                    if (active.isNotEmpty() && shown != null) DropdownMenuItem(
-                        text = { Text(stringResource(R.string.partager)) },
-                        onClick = { menu = false; actions.share(shown) }, modifier = Modifier.testTag("shareWeek"),
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.historique)) },
-                        onClick = { menu = false; actions.history() }, modifier = Modifier.testTag("history"),
-                    )
-                    // Action destructive toujours en dernier.
-                    if (active.isNotEmpty() && shown != null) DropdownMenuItem(
-                        text = { Text(stringResource(R.string.supprimer_1acf), color = Theme.palette.tomatoInk) }, enabled = !busy,
-                        onClick = { menu = false; confirmDelete = true }, modifier = Modifier.testTag("deletePlan"),
-                    )
-                }
-            }
-        },
-        // Sélecteur de semaine épinglé sous le titre.
-        pinned = {
-            if (days.isNotEmpty() && shown != null) WeekNavigator(weeks, shown, today, planNext, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) { id ->
-                weeks.firstOrNull { it.plan.id == id }?.let(::select)
-            }
-        },
-    ) { scroll ->
-        val page = Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp + LocalBottomInset.current)
-        // Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
+    val title: @Composable (LocalDate) -> Unit = { day ->
+        RootTitle(Format.capitalizedFirst(Format.weekdayLong(day)), size = 27) {
+            RoundButton(stringResource(R.string.options), "dots", Modifier.testTag("weekMenu"), RoundKind.CLEAR) { sheet = MealsSheet.OPTIONS }
+        }
+    }
+    if (selected == null) EmptyMeals(title, today, active.isEmpty(), hasKey, busy, offline, alerts, hydration, { sheet = MealsSheet.ALERTS }, { sheet = MealsSheet.WATER }) { actions.plan(today) }
+    else {
+        val (day, plan) = selected
+        val access = DayAccess(logs = days.any { it.first.day.dayKey == day.day.dayKey }, isEditable = plan?.plan?.isCurrent == true && !day.day.day.isBefore(today))
+        val dayTargets = if (plan != null) plan.plan.targets else targets
+        // Balayage horizontal sous le titre : semaine précédente (vers la droite) ou suivante (vers la gauche).
         val index = weeks.indexOfFirst { it.plan.id == shown?.plan?.id }
         val swipe = Modifier.pointerInput(shown?.plan?.id, weeks.size) {
             var dx = 0f
@@ -198,85 +166,153 @@ fun MealsScreen(
                 if (kotlin.math.abs(dx) > 80 * density && index >= 0 && target in weeks.indices) select(weeks[target])
             }) { _, amount -> dx += amount }
         }
-        when {
-            // Jamais de planning : invitation à planifier ; l'eau se suit quand même (spec 034).
-            days.isEmpty() -> Column(scroll.fillMaxSize().verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
-                warning?.let { WarningBanner(it) }
-                if (hydration != null) HydrationCard(today, today, hydration)
-                EmptyState(true, hasKey, busy, Modifier.fillMaxWidth().padding(vertical = 48.dp)) { actions.plan(today) }
+        val header: @Composable ColumnScope.() -> Unit = {
+            Column(Modifier.fillMaxWidth().then(swipe).padding(bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
+                title(day.day.day)
+                if (shown != null) WeekNavigator(weeks, shown, today, tint, planNext, select = ::select)
+                JournalDayStrip(strip.map { it.first }, day.day.dayKey, today) { state.dayKey = it }
+                if (offline) OfflinePill(Modifier.padding(top = 2.dp))
+                AlertPill(alerts) { sheet = MealsSheet.ALERTS }
             }
-            else -> Column(scroll.fillMaxSize().then(swipe).verticalScroll(rememberTabScrollState()).then(page), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                PlanBanners(selected?.second, warning, busy, actions, extras)
-                JournalDayStrip(strip.map { it.first }, selected?.first?.day?.dayKey, today) { state.dayKey = it }
-                if (!hasPlanAhead) PlanPrompt(hasKey, busy) { actions.plan(today) }
-                selected?.let { (day, plan) ->
-                    key(day.day.dayKey) { DayPage(day, plan, today, targets, hydration, busy, actions, journal, extras, logs = days.any { it.first.day.dayKey == day.day.dayKey }) { toReplaceId = it } }
+        }
+        val plate: @Composable (Dp) -> Unit = { side ->
+            Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.Center) { key(day.day.dayKey) { DayPlate(day, logger, today, dayTargets, side = side) } }
+        }
+        val card: @Composable (Boolean) -> Unit = { points ->
+            served?.let { meal ->
+                ServedMealCard(day, meal, logger, access, extras.allergies, isNext = day.day.day == today && meal.status == app.shreddish.core.MealStatus.PLANNED, points = points,
+                    open = actions.openMeal, replace = { toReplaceId = meal.id }) { partId = meal.id; sheet = MealsSheet.PART }
+            }
+            extras.undoable?.takeIf { u -> u.dayId == day.day.id && day.meals.any { it.id == u.replacementId } }?.let { UndoReplacementCard(it.previous.name, actions.undo, actions.dismissUndo) }
+        }
+        val details: @Composable ColumnScope.() -> Unit = {
+            if (active.none { !it.endDay.isBefore(today) }) PlanPrompt(hasKey, busy) { actions.plan(today) }
+            plan?.plan?.prepSessions?.filter { it.dayOffset == day.day.offset }?.forEach { session ->
+                PrepRow(plan, session, day.day.day == today) { actions.openPrep(plan.plan.id, session.index) }
+            }
+            if (day.meals.isNotEmpty()) DayMenu(
+                day, logger, today, access, extras.allergies, Format.cost(day.plannedCostEur * extras.portions), busy, served?.id, actions.openMeal, { toReplaceId = it },
+            ) { actions.regenerateDay(day.day.id) }
+            if (access.logs) {
+                val add = { journal.addExtra(day.day.id) }
+                val open = { sheet = MealsSheet.EXTRAS }
+                // Eau et écarts côte à côte jusqu'à aujourd'hui ; un jour à venir, l'écart prévu seul.
+                if (hydration == null || day.day.day.isAfter(today)) ExtrasCard(day, today, false, add, open)
+                else EvenRow {
+                    HydrationCard(day.day.day, today, hydration) { sheet = MealsSheet.WATER }
+                    ExtrasCard(day, today, true, add, open)
                 }
-                // Sous le jour : chiffres de la semaine, « Planifier la suite », astuce d'économie.
-                if (shown != null) {
-                    WeekCard(shown, shown.plan.targets, actions) { actions.openPrep(shown.plan.id, null) }
+            }
+            // Sous le jour : chiffres de la semaine, « Planifier la suite », astuce d'économie.
+            if (shown != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WeekCard(shown, actions)
                     planNext?.let {
-                        PillButton(
-                            stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = Icons.Outlined.EditCalendar,
-                            subtitle = stringResource(R.string.des_le, Format.weekdayLong(shown.endDay.plusDays(1))), onClick = it,
-                        )
+                        MarketButton(stringResource(R.string.planifier_la_suite), Modifier.testTag("planNextWeek"), icon = "cal", detail = stringResource(R.string.des_le, Format.weekdayLong(shown.endDay.plusDays(1))), onClick = it)
                     }
-                    if (shown.plan.isCurrent) tip()
                 }
+                if (shown.plan.isCurrent) tip()
+            }
+        }
+        val scroll = rememberTabScrollState()
+        if (isWide()) SplitMeals(tint.soft, header = { header(); plate(360.dp); DayMacros(day, dayTargets, today, Modifier.padding(top = 14.dp)) }) { card(false); details() }
+        else RootPage(tint, overlap = 178.dp, scroll = scroll, header = header) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                plate(300.dp)
+                card(true)
+                DayMacros(day, dayTargets, today, Modifier.padding(top = 2.dp))
+            }
+            details()
+        }
+    }
+
+    ReplaceMealSheet(toReplaceId?.let { id -> active.flatMap { it.days }.flatMap { it.meals }.firstOrNull { it.id == id } }, actions) { toReplaceId = null }
+    sheet?.let { open ->
+        val dismiss = { sheet = null; after?.let { next -> after = null; next() }; Unit }
+        if (open == MealsSheet.DELETE) ConfirmSheet(
+            Glyph.Food("panier"), stringResource(R.string.supprimer_ce_planning_dcc8), stringResource(R.string.repas_courses_et_journal_de_ces_jours), dismiss,
+            confirm = stringResource(R.string.supprimer_le_planning), kind = ButtonKind.Danger, tag = "confirmDeletePlan",
+        ) { shown?.let { week -> after = { state.showToday(); actions.delete(week.plan.id) } } }
+        else MarketSheet(dismiss) {
+            val close = LocalSheetClose.current ?: dismiss
+            val then: (() -> Unit) -> Unit = { next -> after = next; close() }
+            val day = selected?.first
+            when (open) {
+                MealsSheet.OPTIONS -> {
+                    // Bilan de la semaine du jour affiché, finie comprise.
+                    val summary = selected?.second ?: shown
+                    WeekOptionsSheet(shown, summary, active.isNotEmpty(), hasKey && !busy, plans.size) { option ->
+                        then {
+                            when (option) {
+                                WeekOption.SUMMARY -> summary?.let { journal.summary(it.plan.id) }
+                                WeekOption.PLAN -> actions.plan(today)
+                                WeekOption.SHARE -> shown?.let(actions.share)
+                                WeekOption.HISTORY -> actions.history()
+                                WeekOption.DELETE -> sheet = MealsSheet.DELETE
+                            }
+                        }
+                    }
+                }
+                MealsSheet.ALERTS -> AlertsSheet(alerts, busy, actions, extras)
+                MealsSheet.WATER -> hydration?.let { HydrationSheet(day?.day?.day ?: today, today, it) }
+                MealsSheet.EXTRAS -> day?.let { ExtrasSheet(it, { extra -> journal.deleteExtra(extra.id) }) { then { journal.addExtra(it.day.id) } } }
+                MealsSheet.PART -> day?.meals?.firstOrNull { it.id == partId }?.let { meal ->
+                    val editable = selected.second?.plan?.isCurrent == true && !day.day.day.isBefore(today)
+                    PartSheet(meal, { status, fraction -> logger.set(day, meal, status, fraction) }, if (editable) ({ then { toReplaceId = meal.id } }) else null)
+                }
+                MealsSheet.DELETE -> Unit
             }
         }
     }
-    ReplaceMealSheet(toReplaceId?.let { id -> active.flatMap { it.days }.flatMap { it.meals }.firstOrNull { it.id == id } }, actions) { toReplaceId = null }
-    if (confirmDelete && shown != null) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.supprimer_ce_planning_dcc8)) },
-            text = { Text(stringResource(R.string.repas_courses_et_journal_de_ces_jours)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; state.showToday(); actions.delete(shown.plan.id) }) {
-                    Text(stringResource(R.string.supprimer_le_planning), color = app.shreddish.ui.destructiveColor())
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.annuler)) } },
-        )
+}
+
+/** Grande fenêtre : assiette à gauche, repas et suivi à droite (spec 021 FR-2117). */
+@Composable
+private fun SplitMeals(field: androidx.compose.ui.graphics.Color, header: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val soft by animateColorAsState(field, tween(if (reduceMotion()) 0 else 500), label = "field")
+    val bottom = 28.dp + LocalBottomInset.current
+    Row(Modifier.fillMaxSize().background(Theme.palette.paper)) {
+        Column(Modifier.weight(1f).fillMaxHeight().background(soft).verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom = bottom), Arrangement.spacedBy(16.dp), content = header)
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(top = 24.dp, bottom = bottom), Arrangement.spacedBy(28.dp), content = content)
     }
 }
 
-/** Un jour : jusqu'à aujourd'hui, mangé face à la cible et repas à cocher ; à venir, ce qui est prévu. Écarts toujours. */
+/** Invitation à planifier, ou service indisponible. */
 @Composable
-private fun DayPage(
-    day: DayWithMeals, plan: PlanWithDays?, today: LocalDate, targets: NutritionTargets?, hydration: HydrationUi?, busy: Boolean,
-    actions: WeekActions, journal: JournalActions, extras: DayExtras, logs: Boolean, replace: (Long) -> Unit,
-) {
-    val date = day.day.day
-    val tracked = logs && !date.isAfter(today)
-    // Planning en cours, jour d'aujourd'hui ou à venir : remplacer, régénérer (jour passé : repas seulement cochés).
-    val editable = plan?.plan?.isCurrent == true && !date.isBefore(today)
-    if (tracked) {
-        Box(Modifier.cascadeIn(0)) { JournalHero(day, if (plan != null) plan.plan.targets else targets, date == today, dayCost(day, extras)) }
-        if (hydration != null) Box(Modifier.cascadeIn(0)) { HydrationCard(date, today, hydration) }
-    } else Box(Modifier.cascadeIn(0)) { DayHero(day, plan?.plan?.targets) }
-    if (plan != null) DayNotices(day, plan, today, actions, extras)
-    // Jour à venir compris : un repas se saute ou se coche à l'avance.
-    if (logs) TrackedMeals(day, today, extras.allergies, journal, actions.openMeal, if (editable) replace else null, dayCost(day, extras))
-    // Semaine trop ancienne pour être cochée : lecture seule.
-    else DayMenu(day, actions, extras, null)
-    if (editable) RegenerateDayButton(day, busy, actions)
-    if (logs) Box(Modifier.cascadeIn(day.meals.size + 1)) { DayExtrasCard(day, journal) }
+private fun planMessage(hasKey: Boolean, noPlan: Boolean) = when {
+    !hasKey -> stringResource(R.string.service_ia_momentanement_indisponible_reessaie_dans_un)
+    noPlan -> stringResource(R.string.t_7_jours_de_repas_simples_cales_sur)
+    else -> stringResource(R.string.plus_aucun_repas_prevu_a_partir_d)
 }
 
 /** Semaine terminée : planifier la suite, au-dessus du jour libre. */
 @Composable
-private fun PlanPrompt(hasKey: Boolean, busy: Boolean, plan: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.ta_semaine_est_terminee), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-            Text(
-                stringResource(if (hasKey) R.string.plus_aucun_repas_prevu_a_partir_d else R.string.service_ia_momentanement_indisponible_reessaie_dans_un),
-                if (hasKey) Modifier else Modifier.testTag("aiUnavailable"), style = MaterialTheme.typography.bodyMedium, color = Theme.palette.muted,
-            )
-        }
-        if (hasKey) PillButton(stringResource(R.string.planifier_une_semaine), Modifier.widthIn(max = 280.dp).testTag("generateWeek"), enabled = !busy, onClick = plan)
+private fun PlanPrompt(hasKey: Boolean, busy: Boolean, plan: () -> Unit) = MarketCard(spacing = 14.dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.ta_semaine_est_terminee), Modifier.semantics { heading() }, style = Type.display(22), color = Theme.palette.ink)
+        Text(planMessage(hasKey, false), if (hasKey) Modifier else Modifier.testTag("aiUnavailable"), style = Type.sub(), color = Theme.palette.muted)
     }
+    if (hasKey) MarketButton(stringResource(R.string.planifier_la_suite), Modifier.testTag("generateWeek"), icon = "cal", enabled = !busy, onClick = plan)
+}
+
+/** Jamais de planning : assiette vide, invitation à planifier ; l'eau se suit quand même (spec 034). */
+@Composable
+private fun EmptyMeals(
+    title: @Composable (LocalDate) -> Unit, today: LocalDate, noPlan: Boolean, hasKey: Boolean, busy: Boolean, offline: Boolean, alerts: List<MealsAlert>, hydration: HydrationUi?,
+    openAlerts: () -> Unit, openWater: () -> Unit, plan: () -> Unit,
+) = RootPage(Theme.palette.budget, spacing = 20.dp, header = {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        title(today)
+        if (offline) OfflinePill()
+        // Action remise à plus tard (hors ligne) : dite aussi sans planning à l'écran.
+        AlertPill(alerts, openAlerts)
+        StillPlate(emptyList(), 270.dp, Modifier.padding(top = 10.dp, bottom = 34.dp).bob())
+    }
+}) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Text(if (noPlan) stringResource(R.string.pas_de_planning) else stringResource(R.string.ta_semaine_est_terminee), Modifier.semantics { heading() }, style = Type.display(34), color = Theme.palette.ink, textAlign = TextAlign.Center)
+        Text(planMessage(hasKey, noPlan), if (hasKey) Modifier else Modifier.testTag("aiUnavailable"), style = Type.body(), color = Theme.palette.muted, textAlign = TextAlign.Center)
+    }
+    if (hasKey) MarketButton(stringResource(R.string.planifier_une_semaine), Modifier.testTag("generateWeek"), icon = "cal", enabled = !busy, onClick = plan)
+    if (hydration != null) HydrationCard(today, today, hydration, open = openWater)
 }

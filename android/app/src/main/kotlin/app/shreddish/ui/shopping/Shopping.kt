@@ -535,7 +535,7 @@ private fun AisleCard(aisle: app.shreddish.core.Aisle, items: List<ShoppingItemE
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(10.dp).background(aisleColor(aisle), CircleShape))
             Text(aisleLabel(aisle), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-            Text(stringResource(R.string.sur, items.count { it.isChecked }, items.size), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
+            Text(stringResource(R.string.sur_bb23, items.count { it.isChecked }, items.size), style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
         }
         sorted.forEachIndexed { index, item ->
             ShoppingRow(item, hacks, planDays, riceLeftovers[item.key].orEmpty(), { toggle(item) }, ban, revert)

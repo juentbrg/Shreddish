@@ -46,12 +46,12 @@ class HydrationUiTest {
                 )
             }
         }
-        fun drunk() = compose.onNodeWithTag("hydrationProgress").onChildren().onFirst()
-        drunk().assertTextEquals(mlText(0))
+        fun drunk() = compose.onNodeWithTag("hydrationDrunk", useUnmergedTree = true).onChildren().onFirst()
+        drunk().assertTextEquals(Format.liters(0))
         compose.onNodeWithTag("hydrationAddGlass").performClick()
-        drunk().assertTextEquals(mlText(250))
+        drunk().assertTextEquals(Format.liters(250))
         compose.onNodeWithTag("hydrationUndo").performClick()
-        drunk().assertTextEquals(mlText(0))
+        drunk().assertTextEquals(Format.liters(0))
         compose.onNodeWithTag("hydrationUndo").assertDoesNotExist()
     }
 

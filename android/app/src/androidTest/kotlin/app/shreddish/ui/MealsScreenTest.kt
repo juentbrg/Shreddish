@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,7 +74,7 @@ class MealsScreenTest {
         assertEquals(listOf(100L to MealStatus.EATEN), statuses)
 
         compose.onNodeWithTag("journal-day-1").performScrollTo().performClick()
-        compose.onNodeWithText("Plat a1").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mealRow-Plat a1").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("nextMeal").assertDoesNotExist()
         // Repas à venir : coché ou sauté à l'avance.
         compose.onNodeWithTag("toggle-Plat a1").performScrollTo().performClick()
@@ -91,14 +90,14 @@ class MealsScreenTest {
         compose.onNodeWithTag("planNextWeek").performScrollTo().performClick()
         assertEquals(1, planned)
         // Semaine précédente, ouverte sur son dernier jour ; trop ancienne pour être cochée : lecture seule.
-        compose.onNodeWithTag("previousWeek").performClick()
+        compose.onNodeWithTag("previousWeek").performScrollTo().performClick()
         assertEquals(today.minusDays(14).key, state.dayKey)
         compose.onNodeWithTag("journal-day-0").assertDoesNotExist()
-        compose.onNodeWithText("Plat z6").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mealRow-Plat z6").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("toggle-Plat z6").assertDoesNotExist()
         compose.onNodeWithTag("addExtra").assertDoesNotExist()
         // Semaine suivante : retour à aujourd'hui.
-        compose.onNodeWithTag("nextWeek").performClick()
+        compose.onNodeWithTag("nextWeek").performScrollTo().performClick()
         compose.onNodeWithTag("nextMeal").performScrollTo().assertIsDisplayed()
     }
 
@@ -122,7 +121,7 @@ class MealsScreenTest {
         compose.runOnIdle { plans = listOf(later) }
         compose.waitForIdle()
         assertEquals(today.plusDays(1).key, state.dayKey)
-        compose.onNodeWithText("Plat b0").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mealRow-Plat b0").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { state.showToday(); plans = listOf(later, week("a", today, 1, current = true, first = 100)) }
         compose.waitForIdle()
         assertEquals(null, state.dayKey)

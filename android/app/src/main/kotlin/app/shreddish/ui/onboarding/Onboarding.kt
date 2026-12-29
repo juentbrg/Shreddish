@@ -348,7 +348,7 @@ fun ActivitySections(
             }) { onTraining(t.copy(intensity = it)) }
         }
     }
-    app.shreddish.ui.FormSection(stringResource(R.string.objectif)) {
+    app.shreddish.ui.FormSection(stringResource(R.string.objectif_47d1)) {
         app.shreddish.ui.Segmented(goal, listOf(Goal.CUT, Goal.BULK, Goal.RECOMP), {
             stringResource(when (it) { Goal.CUT -> R.string.seche; Goal.BULK -> R.string.prise_de_masse; Goal.RECOMP -> R.string.recomposition })
         }) { onGoal(it) }

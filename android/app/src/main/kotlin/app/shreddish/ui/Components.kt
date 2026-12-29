@@ -20,13 +20,15 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.shreddish.ui.market.cardBackground
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Type
 
 /** Carte blanche à coins arrondis (`.card()` iOS). */
 @Composable
-fun Card(modifier: Modifier = Modifier, padding: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+fun Card(modifier: Modifier = Modifier, padding: Int = 18, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(20.dp)).padding(padding.dp),
+        modifier.fillMaxWidth().cardBackground().padding(padding.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
@@ -40,14 +42,12 @@ fun chipColors() = androidx.compose.material3.FilterChipDefaults.filterChipColor
     labelColor = Theme.palette.ink,
 )
 
-/** Titre de section en petites capitales (`ListHeader` iOS). */
+/** Titre de section. */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = Theme.palette.muted,
-        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
+        text, style = Type.display(20, androidx.compose.ui.text.font.FontWeight.Bold), color = Theme.palette.ink,
+        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 10.dp),
     )
 }
 
