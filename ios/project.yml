@@ -40,10 +40,17 @@ targets:
       - path: Watch
       - path: Shared
       - path: App/Resources/Localizable.xcstrings
+      # Dessins et polices de l'iPhone (spec 035).
+      - path: App/Resources/Illustrations.xcassets
+      - path: App/Resources/Fonts/BricolageGrotesque.ttf
+      - path: App/Resources/Fonts/DMSans.ttf
     info:
       path: Watch/Info.plist
       properties:
         CFBundleDisplayName: Shreddish
+        UIAppFonts:
+          - BricolageGrotesque.ttf
+          - DMSans.ttf
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: fr

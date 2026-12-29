@@ -93,7 +93,8 @@ struct ReceiptSheet: View {
         .sheet(isPresented: $isSharing) {
             if let recorded {
                 ShareCardSheet(title: String(localized: "Mon ticket"), card: ReceiptShareCard(
-                    comparison: recorded, meals: plan.days.reduce(0) { $0 + $1.meals.count }, portions: Household.portions(members)
+                    comparison: recorded, meals: plan.days.reduce(0) { $0 + $1.meals.count }, portions: Household.portions(members),
+                    dates: Format.shortRange(plan)
                 ))
             }
         }

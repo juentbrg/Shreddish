@@ -379,7 +379,7 @@ struct MealsView: View {
         case .share:
             if let plan {
                 WeekShareSheet(
-                    plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).checkoutEur,
+                    plan: plan, summary: PlanStore.fullShoppingSummary(for: plan, in: context),
                     budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0,
                     goal: profiles.first?.goal ?? .cut
                 )

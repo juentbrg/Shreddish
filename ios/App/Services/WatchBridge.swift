@@ -44,7 +44,8 @@ final class WatchBridge: NSObject {
             meals: (day?.sortedMeals ?? []).map { meal in
                 WatchDay.Meal(
                     dayKey: today.key, order: meal.order, time: meal.time, typeLabel: meal.type.label, name: meal.name,
-                    kcal: Int(meal.kcal.rounded()), proteinG: Int(meal.proteinG.rounded()), status: meal.statusRaw
+                    kcal: Int(meal.kcal.rounded()), proteinG: Int(meal.proteinG.rounded()), status: meal.statusRaw,
+                    type: meal.type.rawValue, arts: meal.arts()
                 )
             },
             targetKcal: targets?.targetKcal ?? 0, targetProteinG: targets?.proteinG ?? 0,

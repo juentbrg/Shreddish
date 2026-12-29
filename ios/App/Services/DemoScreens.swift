@@ -131,6 +131,7 @@ struct DemoScreens: ViewModifier {
         case "dose": SupplementSheet(name: "Créatine", preferences: Preferences())
         case "allergie": AddItemSheet(title: "Autre allergie", placeholder: "ex. kiwi", suggestions: Suggestions.foods) { _ in }
         case "accord": AIConsentView()
+        case "carte": WeekShareSheet(plan: plan, summary: PlanStore.fullShoppingSummary(for: plan, in: context), budget: 60, goal: .cut)
         case "offre": PaywallView()
         default: Text(verbatim: name)
         }
@@ -178,6 +179,7 @@ struct DemoScreens: ViewModifier {
         case "confidentialite": PrivacySettingsView()
         case "legal": LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
         case "code": InviteCodeView()
+        case "cartes": shareCards
         case "erreurbase": StoreErrorView {}
         default: preferencesPage(name)
         }
@@ -193,6 +195,32 @@ struct DemoScreens: ViewModifier {
             case "budget": BudgetPreferencesPage()
             case "equipement": KitchenPage(preferences: preferences)
             default: Text(verbatim: name)
+            }
+        }
+    }
+
+    /// Les sept cartes de partage, réduites.
+    @ViewBuilder private var shareCards: some View {
+        if let plan = today?.plan {
+            let weights = ((try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []).map { WeightPoint(day: $0.day, weightKg: $0.weightKg) }
+            let report = MonthlyReport.make(today: model.today, weights: weights, measurements: [], meals: [])
+            let shot = UIImage(named: "Food/tomate").map { ShareShot(image: $0, day: model.today) }
+            let summary = PlanStore.fullShoppingSummary(for: plan, in: context)
+            let cards: [AnyView] = WeekShareCard.Style.allCases.map {
+                AnyView(WeekShareCard(plan: plan, summary: summary, budget: 60, goal: .cut, style: $0))
+            } + [
+                AnyView(ProgressShareCard(report: report, goal: .cut, today: model.today)),
+                AnyView(ProgressShareCard(report: report, goal: .bulk, today: model.today, showNumbers: true)),
+                AnyView(ProgressShareCard(report: report, goal: .recomp, today: model.today, before: shot, after: shot)),
+                AnyView(ReceiptShareCard(
+                    comparison: ReceiptComparison(estimatedEUR: 53.06, paidEUR: 51.4, budgetEUR: 60), meals: 28, portions: 1,
+                    dates: Format.shortRange(plan)
+                )),
+            ]
+            LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: 6) {
+                ForEach(0..<cards.count, id: \.self) { index in
+                    cards[index].environment(\.colorScheme, .light).scaleEffect(0.35).frame(width: 126, height: 224)
+                }
             }
         }
     }

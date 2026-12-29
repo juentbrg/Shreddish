@@ -1,44 +1,83 @@
 import ShreddishCore
 import SwiftUI
 
-/// Cartes partageables au format story 9:16 (spec 017, FR-1718), sans donnée sensible par défaut.
+/// Cartes partageables au format story 9:16 (spec 017, FR-1718), sans donnée sensible par défaut. Toujours en clair :
+/// même rendu quel que soit le mode de l'iPhone.
 enum ShareCardSize {
     static let width: CGFloat = 360
     static let height: CGFloat = 640
+    /// Échelle de l'aperçu dans la feuille de partage.
+    static let preview: CGFloat = 0.62
+}
 
-    /// Échelle de l'aperçu : 0,8, réduite pour laisser `reserved` (points de page, bouton) dans une feuille basse (iPad).
-    static func previewScale(in available: CGFloat, reserved: CGFloat) -> CGFloat {
-        available > 0 ? min(0.8, max(0.4, (available - reserved) / height)) : 0.8
+/// Fond de couleur, titre sur deux lignes, contenu centré, signature et dates.
+private struct StoryCard<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let palette: MacroPalette
+    let dates: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: -4) {
+                Text(verbatim: title).foregroundStyle(Theme.ink)
+                Text(verbatim: subtitle).foregroundStyle(palette.ink)
+            }
+            .font(Theme.display(38, .heavy, relativeTo: .largeTitle)).tracking(-1)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            VStack(alignment: .leading, spacing: 16) { content }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: "Shreddish").font(Theme.display(19, .heavy, relativeTo: .headline))
+                Spacer()
+                Text(verbatim: dates).font(Theme.text(.footnote))
+            }
+            .foregroundStyle(palette.ink)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 30)
+        .padding(.bottom, 24)
+        .frame(width: ShareCardSize.width, height: ShareCardSize.height)
+        .background(palette.soft)
+        .dynamicTypeSize(.large)
     }
 }
 
-/// Couleurs fixes des cartes story (même rendu en mode clair ou sombre).
-enum StoryPalette {
-    static let night = Color(uiColor: UIColor(hex: 0x14201A))
-    static let paper = Color(uiColor: UIColor(hex: 0xFFF8F0))
-    static let tomato = Color(uiColor: UIColor(hex: 0xEE6A3C))
-    static let wheat = Color(uiColor: UIColor(hex: 0xF3C76A))
-    static let sage = Color(uiColor: UIColor(hex: 0x8ED1A8))
-    static let sky = Color(uiColor: UIColor(hex: 0x8DB8E8))
-    static let glass = Color.white.opacity(0.08)
+/// Montant ou quantité en gros, libellé dessous.
+private struct StoryFigure: View {
+    let value: String
+    let label: String
+    let color: Color
 
-    /// Nuit vert sapin, halo `glow` en haut, halo vert en bas.
-    static func background(glow: Color = tomato) -> some View {
-        ZStack {
-            night
-            RadialGradient(colors: [glow.opacity(0.55), .clear], center: .topTrailing, startRadius: 10, endRadius: 320)
-            RadialGradient(colors: [sage.opacity(0.28), .clear], center: .bottomLeading, startRadius: 10, endRadius: 360)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: value).font(Theme.display(32, .heavy, relativeTo: .title)).tracking(-0.8).foregroundStyle(Theme.ink)
+            Text(verbatim: label).font(Theme.text(.subheadline, .semibold)).foregroundStyle(color)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+extension Goal {
+    /// Suite de « Ma semaine » ou « 30 jours » : « sèche » en prise de masse était faux.
+    fileprivate var storyLine: String {
+        switch self {
+        case .cut: String(localized: "de sèche")
+        case .bulk: String(localized: "de prise de masse")
+        case .recomp: String(localized: "de recomposition")
         }
     }
 }
 
-/// « Ma semaine » : carte story 9:16 à poster telle quelle (spec 017, FR-1718). Fond sombre aux couleurs de
-/// l'app, gros titre, chiffres clés, plats des 7 jours, courses face au budget. Couleurs fixes : même rendu
-/// en mode clair ou sombre.
+// MARK: Semaine
+
+/// « Ma semaine », à poster telle quelle : menu, macros ou budget.
 struct WeekShareCard: View {
     let plan: WeeklyPlan
-    /// Coût de la semaine, tous les repas (spec 019, FR-1904), en euros France (converti à l'affichage, spec 024).
-    let cost: Double
+    /// Ticket de la semaine, tous les repas (spec 019, FR-1904), en euros France (converti à l'affichage, spec 024).
+    let summary: ShoppingSummary
     /// Budget de la période (spec 021, FR-2101), devise locale.
     let budget: Double
     var goal: Goal = .cut
@@ -50,313 +89,158 @@ struct WeekShareCard: View {
         var id: Self { self }
     }
 
-    private typealias Palette = StoryPalette
-
     var body: some View {
-        let days = plan.sortedDays
-        let meals = days.flatMap(\.meals)
-        let targets = plan.targets
-        VStack(alignment: .leading, spacing: 14) {
-            header(days)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Ma semaine")
-                    .font(Theme.display(40, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Palette.paper)
-                Text(goalLine)
-                    .font(Theme.display(40, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(LinearGradient(colors: [Palette.wheat, Palette.tomato], startPoint: .leading, endPoint: .trailing))
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            switch style {
-            case .menu:
-                HStack(spacing: 8) {
-                    stat("\(meals.count)", String(localized: "repas"))
-                    if let targets {
-                        stat(Format.number(Double(targets.targetKcal), digits: 0), String(localized: "kcal / jour"))
-                        stat("\(targets.proteinG) g", String(localized: "protéines / jour"))
-                    }
-                }
-                VStack(spacing: 5) {
-                    ForEach(days) { day in dayRow(day) }
-                }
-                Spacer(minLength: 0)
-                VStack(spacing: 8) {
-                    footer
-                    signature
-                }
-            case .macros:
-                macrosContent(days, targets: targets)
-                Spacer(minLength: 0)
-                signature
-            case .budget:
-                budgetContent(days, meals: meals)
-                Spacer(minLength: 0)
-                signature
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 22)
-        .frame(width: ShareCardSize.width, height: ShareCardSize.height, alignment: .topLeading)
-        .background(background)
-    }
-
-    private var goalLine: String {
-        switch goal {
-        case .cut: String(localized: "de sèche")
-        case .bulk: String(localized: "de prise de masse")
-        case .recomp: String(localized: "de recomposition")
+        switch style {
+        case .menu: menu
+        case .macros: macros
+        case .budget: budgetCard
         }
     }
 
-    private func header(_ days: [DayPlan]) -> some View {
-        HStack {
-            HStack(spacing: 6) {
-                Image(systemName: "fork.knife")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Palette.night)
-                    .frame(width: 22, height: 22)
-                    .background(Palette.tomato, in: Circle())
-                Text("SHREDDISH")
-                    .font(Theme.text(.caption, .heavy))
-                    .tracking(2)
-                    .foregroundStyle(Palette.paper)
-            }
-            Spacer()
-            if let first = days.first?.day, let last = days.last?.day {
-                Text("\(Format.weekdayShort(first)) \(first.day) → \(Format.weekdayShort(last)) \(last.day)".uppercased())
-                    .font(Theme.text(.caption2, .bold))
-                    .tracking(1)
-                    .foregroundStyle(Palette.paper.opacity(0.7))
-            }
-        }
-    }
+    private var days: [DayPlan] { plan.sortedDays }
+    private var mealCount: Int { plan.days.reduce(0) { $0 + $1.meals.count } }
+    private var dates: String { Format.shortRange(plan) }
 
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(Theme.display(24, .heavy, relativeTo: .title2))
-                .foregroundStyle(Palette.paper)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(Theme.text(.caption2, .semibold))
-                .foregroundStyle(Palette.paper.opacity(0.65))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    /// Jour : pastille (jour, date) et plats principaux (déjeuner, dîner), collations à part.
-    private func dayRow(_ day: DayPlan) -> some View {
-        let mains = day.sortedMeals.filter { $0.type == .lunch || $0.type == .dinner }
-        let names = (mains.isEmpty ? day.sortedMeals : mains).map(\.name)
-        return HStack(spacing: 10) {
+    private var menu: some View {
+        StoryCard(title: String(localized: "Ma semaine"), subtitle: goal.storyLine, palette: Theme.leaf, dates: dates) {
+            Text(verbatim: figures).font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.leaf.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
             VStack(spacing: 0) {
-                Text(Format.weekdayShort(day.day).prefix(3).uppercased())
-                    .font(Theme.text(.caption2, .heavy))
-                    .foregroundStyle(Palette.tomato)
-                Text("\(day.day.day)")
-                    .font(Theme.display(15, .heavy, relativeTo: .headline))
-                    .foregroundStyle(Palette.paper)
-            }
-            .frame(width: 36, height: 36)
-            .background(Palette.glass, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(names.first ?? "")
-                    .font(Theme.text(.footnote, .bold))
-                    .foregroundStyle(Palette.paper)
-                if names.count > 1 {
-                    Text(names.dropFirst().joined(separator: " · "))
-                        .font(Theme.text(.caption2))
-                        .foregroundStyle(Palette.paper.opacity(0.65))
+                ForEach(days) { day in
+                    if day.id != days.first?.id { Rectangle().fill(Theme.line).frame(height: 1) }
+                    dayRow(day)
                 }
             }
-            .lineLimit(1)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .marketShadow()
+        }
+    }
+
+    private var figures: String {
+        var parts = [String(localized: "\(mealCount) repas")]
+        if let targets = plan.targets {
+            parts += [Format.kcal(Double(targets.targetKcal)), String(localized: "\(targets.proteinG) g de protéines")]
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Jour et son plat principal (déjeuner, sinon dîner).
+    private func dayRow(_ day: DayPlan) -> some View {
+        let meals = day.sortedMeals
+        let main = meals.first { $0.type == .lunch } ?? meals.first { $0.type == .dinner } ?? meals.first
+        return HStack(spacing: 12) {
+            Text(verbatim: Format.weekdayShort(day.day).prefix(3).capitalized)
+                .font(Theme.display(16, .heavy, relativeTo: .headline)).foregroundStyle(Theme.leaf.ink)
+                .frame(width: 38, alignment: .leading)
+            FoodImage(main?.arts(1).first ?? "plat", size: 34)
+            Text(verbatim: main?.name ?? "—").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
+                .lineLimit(2).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
         }
+        .frame(minHeight: 47)
     }
 
-    private var footer: some View {
-        let local = Prices.shared.level.local(cost)
-        let inBudget = budget > 0 && local <= budget
-        return HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Format.cost(cost))
-                    .font(Theme.display(22, .heavy, relativeTo: .title2))
-                    .foregroundStyle(Palette.paper)
-                Text("de courses pour la semaine")
-                    .font(Theme.text(.caption2, .semibold))
-                    .foregroundStyle(Palette.paper.opacity(0.65))
-            }
-            Spacer()
-            if inBudget {
-                Label("Dans le budget", systemImage: "checkmark")
-                    .font(Theme.text(.caption, .bold))
-                    .foregroundStyle(Palette.night)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Palette.sage, in: Capsule())
-            }
-        }
-        .padding(14)
-        .background(Palette.glass, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private var signature: some View {
-        Text("Planifié avec Shreddish")
-            .font(Theme.text(.caption2, .semibold))
-            .foregroundStyle(Palette.paper.opacity(0.5))
-            .frame(maxWidth: .infinity, alignment: .center)
-    }
-
-    private var background: some View {
-        Palette.background(glow: style == .macros ? Palette.sky : style == .budget ? Palette.wheat : Palette.tomato)
-    }
-
-    // MARK: Macros
-
-    private func macrosContent(_ days: [DayPlan], targets: NutritionTargets?) -> some View {
+    private var macros: some View {
         let count = max(Double(days.count), 1)
-        let average = days.map(\.plannedTotals).sum()
-        let kcal = average.kcal / count
-        let protein = average.proteinG / count
-        let carbs = average.carbsG / count
-        let fat = average.fatG / count
-        let energy = max(protein * 4 + carbs * 4 + fat * 9, 1)
-        let target = Double(targets?.targetKcal ?? 0)
+        let sum = days.map(\.plannedTotals).sum()
+        let target = Double(plan.targets?.targetKcal ?? 0)
         let onTarget = days.filter { target > 0 && abs($0.plannedTotals.kcal / target - 1) <= Totals.offTargetThreshold }.count
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Format.number(kcal, digits: 0))
-                    .font(Theme.display(64, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Palette.paper)
-                Text("kcal par jour en moyenne")
-                    .font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(Palette.paper.opacity(0.65))
+        let grams = [sum.proteinG / count, sum.carbsG / count, sum.fatG / count]
+        return StoryCard(
+            title: Format.kcal(sum.kcal / count), subtitle: String(localized: "par jour"), palette: Theme.budget, dates: dates
+        ) {
+            MacroDonut(energy: [grams[0] * 4, grams[1] * 4, grams[2] * 9]).frame(maxWidth: .infinity)
+            HStack {
+                macro("Protéines", grams[0], Theme.protein)
+                Spacer()
+                macro("Glucides", grams[1], Theme.carbs)
+                Spacer()
+                macro("Lipides", grams[2], Theme.fat)
             }
-            GeometryReader { proxy in
-                HStack(spacing: 3) {
-                    Capsule().fill(Palette.tomato).frame(width: (proxy.size.width - 6) * protein * 4 / energy)
-                    Capsule().fill(Palette.wheat).frame(width: (proxy.size.width - 6) * carbs * 4 / energy)
-                    Capsule().fill(Palette.sky).frame(width: (proxy.size.width - 6) * fat * 9 / energy)
-                }
-            }
-            .frame(height: 10)
-            HStack(spacing: 8) {
-                macroStat(Format.grams(protein), String(localized: "protéines"), Palette.tomato)
-                macroStat(Format.grams(carbs), String(localized: "glucides"), Palette.wheat)
-                macroStat(Format.grams(fat), String(localized: "lipides"), Palette.sky)
-            }
-            dayBars(days.map { $0.plannedTotals.kcal }, reference: target, labels: days.map(\.day), color: Palette.sky)
+            .padding(.top, 14)
             if target > 0 {
-                pill(String(localized: "\(onTarget) jours sur \(days.count) dans la cible"), color: Palette.sage)
+                Text("\(onTarget) jours sur \(days.count) dans la cible").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
             }
         }
     }
 
-    private func macroStat(_ value: String, _ label: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(value).font(Theme.display(22, .heavy, relativeTo: .title2)).foregroundStyle(Palette.paper)
-            Text(label).font(Theme.text(.caption2, .semibold)).foregroundStyle(Palette.paper.opacity(0.65))
+    private func macro(_ title: LocalizedStringKey, _ grams: Double, _ palette: MacroPalette) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(Theme.text(.footnote, .bold)).foregroundStyle(palette.ink)
+            Text(verbatim: Format.grams(grams)).font(Theme.display(27, .heavy, relativeTo: .title)).foregroundStyle(Theme.ink)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    // MARK: Budget
-
-    private func budgetContent(_ days: [DayPlan], meals: [Meal]) -> some View {
+    private var budgetCard: some View {
         let level = Prices.shared.level
-        let total = level.local(cost)
-        let perMeal = meals.isEmpty ? 0 : total / Double(meals.count)
-        let perDay = days.isEmpty ? 0 : total / Double(days.count)
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Format.money(total, whole: total >= 100))
-                    .font(Theme.display(64, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Palette.paper)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("de courses pour \(meals.count) repas")
-                    .font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(Palette.paper.opacity(0.65))
-            }
-            HStack(spacing: 8) {
-                stat(Format.money(perMeal), String(localized: "par repas"))
-                stat(Format.money(perDay), String(localized: "par jour"))
-            }
-            dayBars(days.map { level.local($0.plannedCostEUR) }, reference: 0, labels: days.map(\.day), color: Palette.wheat)
-            if budget > 0 {
-                VStack(alignment: .leading, spacing: 8) {
-                    GeometryReader { proxy in
-                        let ceiling = max(budget, total) * 1.05
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.glass)
-                            Capsule().fill(total <= budget ? Palette.sage : Palette.tomato)
-                                .frame(width: proxy.size.width * total / ceiling)
-                            Rectangle().fill(Palette.paper).frame(width: 2, height: 18)
-                                .offset(x: proxy.size.width * budget / ceiling - 1)
-                        }
-                    }
-                    .frame(height: 10)
-                    HStack {
-                        Text("Budget \(Format.money(budget, whole: true))")
-                            .font(Theme.text(.caption, .semibold))
-                            .foregroundStyle(Palette.paper.opacity(0.7))
-                        Spacer()
-                        if total <= budget { pill(String(localized: "Dans le budget"), color: Palette.sage) }
-                    }
+        let total = level.local(summary.checkoutEur)
+        return StoryCard(
+            title: Format.money(total, whole: true), subtitle: String(localized: "pour \(mealCount) repas"), palette: Theme.action, dates: dates
+        ) {
+            VStack(spacing: 0) {
+                line("Repas de la semaine", art: "pates", level.local(summary.weekCostEur))
+                DashedLine()
+                line("En réserve", art: "bocal", level.local(min(summary.keptEur, summary.checkoutEur)))
+                DashedLine()
+                HStack {
+                    Text("Total estimé").font(Theme.display(19, .bold, relativeTo: .headline))
+                    Spacer()
+                    Text(verbatim: Format.money(total)).font(Theme.display(28, .heavy, relativeTo: .title))
                 }
+                .foregroundStyle(Theme.ink)
+                .padding(.vertical, 12)
+            }
+            .receiptPaper()
+            HStack(alignment: .top) {
+                StoryFigure(value: Format.money(total / Double(max(mealCount, 1))), label: String(localized: "par repas"), color: Theme.action.ink)
+                Spacer()
+                StoryFigure(value: Format.money(total / Double(max(days.count, 1))), label: String(localized: "par jour"), color: Theme.action.ink)
+            }
+            if budget > 0, total <= budget {
+                Tag(String(localized: "Dans le budget de \(Format.money(budget, whole: true))"), icon: "check", palette: Theme.leaf)
             }
         }
     }
 
-    // MARK: Commun
-
-    /// Une barre par jour, ligne de référence (cible) si fournie.
-    private func dayBars(_ values: [Double], reference: Double, labels: [LocalDay], color: Color) -> some View {
-        let top = max((values + [reference]).max() ?? 1, 1) * 1.1
-        return HStack(alignment: .bottom, spacing: 8) {
-            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                VStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(color.opacity(0.9))
-                        .frame(height: max(6, 96 * value / top))
-                    Text(Format.weekdayShort(labels[index]).prefix(1).uppercased())
-                        .font(Theme.text(.caption2, .heavy))
-                        .foregroundStyle(Palette.paper.opacity(0.6))
-                }
-                .frame(maxWidth: .infinity)
-            }
+    private func line(_ title: LocalizedStringKey, art: String, _ amount: Double) -> some View {
+        HStack(spacing: 12) {
+            FoodImage(art, size: 34)
+            Text(title).font(Theme.text(.subheadline, .semibold))
+            Spacer(minLength: 4)
+            Text(verbatim: Format.money(amount)).font(Theme.display(18, .heavy, relativeTo: .headline))
         }
-        .frame(height: 118, alignment: .bottom)
-        .overlay(alignment: .bottom) {
-            if reference > 0 {
-                Rectangle()
-                    .fill(Palette.paper.opacity(0.5))
-                    .frame(height: 1)
-                    .offset(y: -(20 + 96 * reference / top))
-            }
-        }
-        .padding(12)
-        .background(Palette.glass, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .foregroundStyle(Theme.ink)
+        .frame(minHeight: 50)
     }
+}
 
-    private func pill(_ text: String, color: Color) -> some View {
-        Label(text, systemImage: "checkmark")
-            .font(Theme.text(.caption, .bold))
-            .foregroundStyle(Palette.night)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(color, in: Capsule())
+/// Assiette en anneau : part de chaque macro dans l'énergie, balance au centre.
+private struct MacroDonut: View {
+    let energy: [Double]
+
+    var body: some View {
+        let sum = max(energy.reduce(0, +), 1), colors = [Theme.protein.bar, Theme.carbs.bar, Theme.fat.bar]
+        ZStack {
+            Circle().fill(Theme.card).floatingShadow()
+            ForEach(0..<3, id: \.self) { index in
+                let start = energy[..<index].reduce(0, +) / sum, end = start + energy[index] / sum
+                Circle().trim(from: start + 0.004, to: max(end - 0.004, start + 0.004))
+                    .stroke(colors[index], style: StrokeStyle(lineWidth: 38)).rotationEffect(.degrees(-90)).padding(37)
+            }
+            FoodImage("balance", size: 82)
+        }
+        .frame(width: 262, height: 262)
     }
+}
+
+// MARK: Progrès
+
+/// Photo de progrès et son jour, choisis par l'utilisateur.
+struct ShareShot {
+    let image: UIImage
+    let day: LocalDay
 }
 
 /// Progrès des 30 derniers jours, photos avant / après seulement si l'utilisateur les ajoute.
@@ -364,272 +248,235 @@ struct WeekShareCard: View {
 struct ProgressShareCard: View {
     let report: MonthlyReport
     var goal: Goal?
-    var before: UIImage?
-    var after: UIImage?
+    let today: LocalDay
+    var before: ShareShot?
+    var after: ShareShot?
     var showNumbers = false
 
-    /// Titre selon l'objectif : « sèche » en prise de masse était faux.
-    private var title: LocalizedStringKey {
-        switch goal {
-        case .bulk: "30 jours de prise de masse"
-        case .recomp: "30 jours de recomposition"
-        case .cut, nil: "30 jours de sèche"
+    var body: some View {
+        StoryCard(
+            title: String(localized: "30 jours"), subtitle: (goal ?? .cut).storyLine, palette: Theme.leaf,
+            dates: Format.shortRange(today.adding(days: -29), today)
+        ) {
+            if let before, let after {
+                HStack(spacing: 10) {
+                    photo(before, tilt: -1.5)
+                    photo(after, tilt: 1.5)
+                }
+                curve(height: 66)
+            } else {
+                curve(height: showNumbers ? 150 : 220)
+                if showNumbers { numbers } else if report.curve.count >= 2 {
+                    Text("Courbe de poids, 30 jours").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.leaf.ink)
+                }
+            }
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title)
-                .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.onAccent)
-            if let before, let after {
-                HStack(spacing: 8) {
-                    photo(before, label: "Avant")
-                    photo(after, label: "Maintenant")
-                }
+    private var numbers: some View {
+        HStack(spacing: 12) {
+            if let change = report.weightChange {
+                number("\(Format.signed(change, digits: 1)) kg", "sur la balance")
             }
-            if report.curve.count >= 2 { curve }
-            VStack(alignment: .leading, spacing: 10) {
-                if showNumbers, let change = report.weightChange {
-                    stat("\(Format.signed(change, digits: 1)) kg", "sur la balance")
-                }
-                if showNumbers, let waist = report.waistChange {
-                    stat("\(Format.signed(waist, digits: 1)) cm", "de tour de taille")
-                }
-                if let adherence = report.adherence {
-                    stat("\(Int((adherence * 100).rounded())) %", "des repas suivis")
-                }
+            if let waist = report.waistChange {
+                number("\(Format.signed(waist, digits: 1)) cm", "de tour de taille")
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            Spacer(minLength: 0)
-            ShareWatermark()
         }
-        .padding(22)
-        .frame(width: ShareCardSize.width, height: ShareCardSize.height, alignment: .topLeading)
-        .background(Theme.accent)
+    }
+
+    private func number(_ value: String, _ label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: value).font(Theme.display(28, .heavy, relativeTo: .title)).tracking(-0.7).foregroundStyle(Theme.ink)
+            Text(label).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .marketCard(padding: 16)
     }
 
     /// Courbe du poids sur 30 jours, sans axe ni valeur.
-    private var curve: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Courbe de poids · 30 jours")
-                .font(Theme.text(.caption, .bold))
-                .foregroundStyle(Theme.muted)
+    @ViewBuilder private func curve(height: CGFloat) -> some View {
+        if report.curve.count >= 2 {
             GeometryReader { proxy in
-                let points = report.curve.map {
-                    CGPoint(x: $0.x * proxy.size.width, y: (1 - $0.y) * proxy.size.height)
-                }
-                Path { path in
-                    guard let first = points.first else { return }
-                    path.move(to: first)
-                    for point in points.dropFirst() { path.addLine(to: point) }
-                }
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                let points = report.curve.map { CGPoint(x: $0.x * proxy.size.width, y: (1 - $0.y) * proxy.size.height) }
+                Path { path in path.addLines(points) }
+                    .stroke(Theme.leaf.bar, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                 if let last = points.last {
-                    Circle().fill(Theme.accent).frame(width: 10, height: 10).position(last)
+                    Circle().fill(Theme.card).frame(width: 18, height: 18)
+                        .overlay { Circle().stroke(Theme.accent, lineWidth: 6) }
+                        .position(last)
                 }
             }
-            .frame(height: 110)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Courbe de poids sur 30 jours")
-    }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(value).font(Theme.display(28, .heavy, relativeTo: .title)).foregroundStyle(Theme.ink)
-            Text(LocalizedStringKey(label)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+            .frame(height: height)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .marketCard()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Courbe de poids sur 30 jours")
         }
     }
 
-    private func photo(_ image: UIImage, label: String) -> some View {
-        VStack(spacing: 4) {
-            Image(uiImage: image).resizable().scaledToFill()
-                .frame(width: 150, height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Text(LocalizedStringKey(label)).font(Theme.text(.caption, .bold)).foregroundStyle(Theme.onAccent)
-        }
+    private func photo(_ shot: ShareShot, tilt: Double) -> some View {
+        Color.clear
+            .overlay { Image(uiImage: shot.image).resizable().scaledToFill() }
+            .frame(height: 250)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(alignment: .topLeading) { Tag(Format.shortDate(shot.day), palette: Theme.leaf).padding(10) }
+            .rotationEffect(.degrees(tilt))
     }
 }
 
-/// Ticket de courses réel contre estimé, coût par repas : l'argument budget d'une sèche (FR-1718).
+// MARK: Ticket
+
+/// Ticket de courses réel contre estimé, coût par repas : l'argument budget (FR-1718).
 struct ReceiptShareCard: View {
     let comparison: ReceiptComparison
     /// Repas du planning ; `portions` : personnes du foyer en portions.
     let meals: Int
     let portions: Double
+    let dates: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Mes courses de sèche")
-                .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.onAccent)
-            VStack(alignment: .leading, spacing: 12) {
-                row("Estimé par l'app", Format.money(comparison.estimatedEUR), muted: true)
-                row("Payé en caisse", Format.money(comparison.paidEUR), muted: false)
-                Divider().overlay(Theme.line)
-                Text(comparison.verdict)
-                    .font(Theme.text(.headline, .bold))
-                    .foregroundStyle(comparison.difference <= 0 ? Theme.accent : Theme.tomatoInk)
+        StoryCard(title: String(localized: "Mes courses"), subtitle: String(localized: "de la semaine"), palette: Theme.budget, dates: dates) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Estimé par l'app").foregroundStyle(Theme.muted)
+                    Spacer()
+                    Text(verbatim: Format.money(comparison.estimatedEUR)).fontWeight(.bold).foregroundStyle(Theme.ink)
+                }
+                .font(Theme.text(.subheadline))
+                DashedLine().padding(.vertical, 14)
+                Text("Payé en caisse").font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+                Text(verbatim: Format.money(comparison.paidEUR)).font(Theme.display(54, .heavy, relativeTo: .largeTitle)).tracking(-1.6)
+                    .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(verbatim: comparison.verdict).font(Theme.text(.body, .bold))
+                    .foregroundStyle(comparison.difference <= 0 ? Theme.leaf.ink : Theme.tomatoInk)
+                    .padding(.top, 6)
                 if comparison.budgetEUR > 0 {
                     Text(comparison.withinBudget
                         ? String(localized: "Dans le budget de \(Format.money(comparison.budgetEUR)).")
                         : String(localized: "Budget prévu : \(Format.money(comparison.budgetEUR))."))
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.muted)
+                        .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+                        .padding(.top, 2)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .receiptPaper()
             if meals > 0 {
-                let perMeal = comparison.paidEUR / (Double(meals) * max(portions, 1))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Format.money(perMeal))
-                        .font(Theme.display(56, .heavy, relativeTo: .largeTitle))
-                        .foregroundStyle(Theme.onAccent)
-                    Text("par repas, \(meals) repas planifiés")
-                        .font(Theme.text(.subheadline, .semibold))
-                        .foregroundStyle(Theme.onAccent.opacity(0.9))
+                HStack(spacing: 14) {
+                    FoodImage("panier", size: 76)
+                    StoryFigure(
+                        value: Format.money(comparison.paidEUR / (Double(meals) * max(portions, 1))),
+                        label: String(localized: "par repas, \(meals) repas planifiés"), color: Theme.budget.ink
+                    )
                 }
+                .padding(.top, 8)
             }
-            Spacer(minLength: 0)
-            ShareWatermark()
-        }
-        .padding(22)
-        .frame(width: ShareCardSize.width, height: ShareCardSize.height, alignment: .topLeading)
-        .background(Theme.accent)
-    }
-
-    private func row(_ label: LocalizedStringKey, _ value: String, muted: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
-            Spacer()
-            Text(value)
-                .font(Theme.display(muted ? 22 : 28, .heavy, relativeTo: .title))
-                .foregroundStyle(muted ? Theme.muted : Theme.ink)
         }
     }
 }
 
-private struct ShareWatermark: View {
+// MARK: Feuilles
+
+extension View {
+    /// Aperçu réduit d'une carte, en clair.
+    fileprivate func storyPreview() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .environment(\.colorScheme, .light)
+            .scaleEffect(ShareCardSize.preview)
+            .frame(width: ShareCardSize.width * ShareCardSize.preview, height: ShareCardSize.height * ShareCardSize.preview)
+            .floatingShadow()
+            .accessibilityElement(children: .combine)
+    }
+
+    @MainActor fileprivate func storyImage() -> Image? {
+        let renderer = ImageRenderer(content: environment(\.colorScheme, .light))
+        renderer.scale = 3
+        return renderer.uiImage.map { Image(uiImage: $0) }
+    }
+}
+
+private struct ShareCardButton: View {
+    let title: String
+    let image: Image?
+
     var body: some View {
-        Text("Shreddish")
-            .font(Theme.display(16, .bold, relativeTo: .headline))
-            .foregroundStyle(Theme.onAccent.opacity(0.8))
-            .frame(maxWidth: .infinity, alignment: .trailing)
+        if let image {
+            ShareLink(item: image, preview: SharePreview(title, image: image)) { IconText("Partager", icon: "share") }
+                .buttonStyle(.market)
+                .accessibilityIdentifier("shareCard")
+        }
     }
 }
 
 /// Aperçu d'une carte et partage de son image.
 struct ShareCardSheet<Card: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.displayScale) private var scale
     let title: String
     let card: Card
-    @State private var available: CGFloat = 0
 
     var body: some View {
-        NavigationStack {
-            let preview = ShareCardSize.previewScale(in: available, reserved: 100)
-            VStack(spacing: 16) {
-                card
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .scaleEffect(preview)
-                    .frame(width: ShareCardSize.width * preview, height: ShareCardSize.height * preview)
-                if let image = rendered {
-                    ShareLink(item: image, preview: SharePreview(title, image: image)) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .padding(.horizontal, 20)
-                    .accessibilityIdentifier("shareCard")
-                }
-            }
-            .frame(minHeight: 0, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { available = $0 }
-            .paperBackground()
-            .sheetTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { dismiss() } }
-            }
+        MarketSheet(verbatim: title) {
+            card.storyPreview().frame(maxWidth: .infinity).padding(.vertical, 8)
+        } footer: {
+            ShareCardButton(title: title, image: card.storyImage())
         }
-    }
-
-    @MainActor private var rendered: Image? {
-        let renderer = ImageRenderer(content: card.environment(\.colorScheme, .light))
-        renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 }
 
 /// Partage de la semaine : déclinaisons à faire défiler (menu, macros, budget), partage de celle affichée.
 struct WeekShareSheet: View {
-    @Environment(\.dismiss) private var dismiss
     let plan: WeeklyPlan
-    let cost: Double
+    let summary: ShoppingSummary
     let budget: Double
     let goal: Goal
-    @State private var style: WeekShareCard.Style = .menu
-    @State private var available: CGFloat = 0
+    @State private var style: WeekShareCard.Style? = .menu
 
     var body: some View {
-        NavigationStack {
-            let preview = ShareCardSize.previewScale(in: available, reserved: 130)
-            VStack(spacing: 14) {
-                TabView(selection: $style) {
+        MarketSheet("Ma semaine") {
+            ScrollView(.horizontal) {
+                HStack(spacing: 14) {
                     ForEach(WeekShareCard.Style.allCases) { style in
-                        card(style)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                            .scaleEffect(preview)
-                            .frame(width: ShareCardSize.width * preview, height: ShareCardSize.height * preview)
-                            .tag(style)
+                        card(style).storyPreview()
+                            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
+                                view.scaleEffect(phase.isIdentity ? 1 : 0.88)
+                            }
                     }
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: ShareCardSize.height * preview + 8)
-                HStack(spacing: 8) {
-                    ForEach(WeekShareCard.Style.allCases) { item in
-                        Capsule()
-                            .fill(item == style ? Theme.accent : Theme.line)
-                            .frame(width: item == style ? 22 : 8, height: 8)
-                    }
-                }
-                .animation(.snappy, value: style)
-                .accessibilityHidden(true)
-                if let image = rendered {
-                    ShareLink(item: image, preview: SharePreview(String(localized: "Ma semaine"), image: image)) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .padding(.horizontal, 20)
-                    .accessibilityIdentifier("shareCard")
+                .scrollTargetLayout()
+                .padding(.vertical, 8)
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $style, anchor: .center)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .modifier(CenteredMargins(width: ShareCardSize.width * ShareCardSize.preview))
+            .sensoryFeedback(.selection, trigger: style)
+            HStack(spacing: 8) {
+                ForEach(WeekShareCard.Style.allCases) { item in
+                    Capsule().fill(item == style ? Theme.accent : Theme.muted.opacity(0.4)).frame(width: item == style ? 24 : 8, height: 8)
                 }
             }
-            .frame(minHeight: 0, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { available = $0 }
-            .paperBackground()
-            .sheetTitle("Ma semaine")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCancelButton(title: "Fermer") { dismiss() } }
-            }
+            .frame(maxWidth: .infinity)
+            .animation(.snappy, value: style)
+            .accessibilityHidden(true)
+        } footer: {
+            ShareCardButton(title: String(localized: "Ma semaine"), image: card(style ?? .menu).storyImage())
         }
     }
 
     private func card(_ style: WeekShareCard.Style) -> WeekShareCard {
-        WeekShareCard(plan: plan, cost: cost, budget: budget, goal: goal, style: style)
+        WeekShareCard(plan: plan, summary: summary, budget: budget, goal: goal, style: style)
     }
+}
 
-    @MainActor private var rendered: Image? {
-        let renderer = ImageRenderer(content: card(style).environment(\.colorScheme, .light))
-        renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
+/// Marges d'un carrousel : première et dernière carte centrées, quelle que soit la largeur.
+private struct CenteredMargins: ViewModifier {
+    let width: CGFloat
+    @State private var available: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, max(0, (available - width) / 2), for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
     }
 }

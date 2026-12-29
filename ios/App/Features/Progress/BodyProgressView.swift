@@ -57,14 +57,18 @@ struct BodyProgressView: View {
             }
         }
         .sheet(item: $shared) { choice in
-            ShareCardSheet(title: "Mes progrès", card: ProgressShareCard(
-                report: report, goal: profiles.first?.goal,
-                before: choice == .photos ? photos.first?.imageData.flatMap(UIImage.init(data:)) : nil,
-                after: choice == .photos ? photos.last?.imageData.flatMap(UIImage.init(data:)) : nil,
+            ShareCardSheet(title: String(localized: "Mes progrès"), card: ProgressShareCard(
+                report: report, goal: profiles.first?.goal, today: model.today,
+                before: choice == .photos ? shot(photos.first) : nil, after: choice == .photos ? shot(photos.last) : nil,
                 showNumbers: choice == .numbers
             ))
         }
         .onChange(of: pickedPhoto) { Task { await savePhoto() } }
+    }
+
+    private func shot(_ photo: ProgressPhoto?) -> ShareShot? {
+        guard let photo, let image = photo.imageData.flatMap(UIImage.init(data:)) else { return nil }
+        return ShareShot(image: image, day: LocalDay(key: photo.dayKey))
     }
 
     // MARK: Bilan

@@ -12,6 +12,9 @@ struct WatchDay: Codable, Equatable, Sendable {
         var proteinG: Int
         /// planned, eaten, skipped.
         var status: String
+        /// Moment du repas (`MealType`) et dessins de ses aliments (spec 035) ; absents d'une journée envoyée avant.
+        var type: String?
+        var arts: [String]?
         var id: String { "\(dayKey)-\(order)" }
     }
 

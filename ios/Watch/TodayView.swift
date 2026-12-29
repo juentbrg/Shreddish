@@ -1,87 +1,113 @@
 import SwiftUI
 
-/// Écran principal : kcal et protéines restantes, repas du jour, pesée.
+/// Écran principal : assiette du jour (kcal restantes au centre), repas à cocher, pesée.
 struct TodayView: View {
     @Environment(WatchStore.self) private var store
 
     var body: some View {
         NavigationStack {
-            List {
-                if let day = store.day, store.isToday {
-                    Section {
-                        summary(day)
-                    }
-                    Section("Repas") {
-                        if day.meals.isEmpty {
-                            Text("Pas de planning").foregroundStyle(.secondary)
-                        }
-                        ForEach(day.meals) { meal in
-                            MealRow(meal: meal)
-                        }
-                    }
-                    Section {
-                        NavigationLink {
-                            WeightEntryView(start: day.lastWeightKg ?? 75)
-                        } label: {
-                            Label(day.weighedToday ? "Pesée faite" : "Pesée du jour", systemImage: "scalemass")
-                        }
-                    }
-                } else {
-                    Text("Ouvre Shreddish sur ton iPhone pour envoyer ta journée.")
-                        .foregroundStyle(.secondary)
+            if let day = store.day, store.isToday { today(day) } else { empty }
+        }
+    }
+
+    private func today(_ day: WatchDay) -> some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                summary(day).containerRelativeFrame(.vertical) { height, _ in height * 0.96 }
+                if day.meals.isEmpty {
+                    Text("Pas de planning").font(WatchTheme.text(14)).foregroundStyle(WatchTheme.muted)
                 }
+                ForEach(day.meals) { MealCard(meal: $0) }
+                NavigationLink {
+                    WeightEntryView(start: day.lastWeightKg ?? 75)
+                } label: {
+                    HStack(spacing: 8) {
+                        WatchFood(name: "balance", size: 30)
+                        Text(day.weighedToday ? "Pesée faite" : "Pesée du jour").font(WatchTheme.text(15, .bold)).foregroundStyle(WatchTheme.paper)
+                        Spacer(minLength: 0)
+                        if day.weighedToday { Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(WatchTheme.leaf.ink) }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 48)
+                    .background(WatchTheme.palette("snack").soft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+                .buttonStyle(.plain)
             }
-            .navigationTitle("Shreddish")
+            .padding(.horizontal, 2)
         }
     }
 
     private func summary(_ day: WatchDay) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(max(0, day.targetKcal - day.eatenKcal)) kcal")
-                .font(.title2.bold())
-                .foregroundStyle(.green)
-            Text("restantes · \(max(0, day.targetProteinG - day.eatenProteinG)) g de protéines")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        let kcal = max(0, day.targetKcal - day.eatenKcal), protein = max(0, day.targetProteinG - day.eatenProteinG)
+        return VStack(spacing: 6) {
+            WatchPlate(meals: day.meals, next: day.meals.first { $0.status == "planned" }?.id) {
+                VStack(spacing: -3) {
+                    Text(kcal, format: .number).font(WatchTheme.display(25)).foregroundStyle(WatchTheme.paper)
+                        .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: "kcal").font(WatchTheme.text(11)).foregroundStyle(WatchTheme.muted)
+                }
+            }
+            Text("\(protein) g de protéines").font(WatchTheme.text(14, .semibold)).foregroundStyle(WatchTheme.leaf.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Reste à manger")
+        .accessibilityValue(Text(verbatim: "\(kcal) kcal, \(protein) g"))
+    }
+
+    private var empty: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                WatchPlate { EmptyView() }.frame(width: 92, height: 92)
+                Text("Ouvre Shreddish sur ton iPhone pour envoyer ta journée.").font(WatchTheme.text(14)).foregroundStyle(WatchTheme.paper)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+        }
     }
 }
 
-/// Repas : heure, nom, boutons mangé / sauté.
-private struct MealRow: View {
+/// Repas : dessin, heure, nom, boutons mangé et sauté.
+private struct MealCard: View {
     @Environment(WatchStore.self) private var store
     let meal: WatchDay.Meal
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text([meal.time, meal.typeLabel].compactMap(\.self).joined(separator: " · "))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(meal.name)
-                .font(.headline)
-                .strikethrough(meal.status == "skipped")
-            HStack {
-                button("eaten", symbol: "checkmark.circle", label: "Mangé", tint: .green)
-                button("skipped", symbol: "xmark.circle", label: "Sauté", tint: .gray)
+        let palette = WatchTheme.palette(meal.type)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                WatchFood(name: meal.arts?.first ?? "plat", size: 30)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: meal.time ?? meal.typeLabel).font(WatchTheme.text(12, relativeTo: .caption)).foregroundStyle(palette.ink)
+                    Text(verbatim: meal.name).font(WatchTheme.text(15, .bold)).foregroundStyle(WatchTheme.paper)
+                        .strikethrough(meal.status == "skipped").opacity(meal.status == "skipped" ? 0.6 : 1)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 6) {
+                button("eaten", symbol: "checkmark", label: "Mangé", fill: WatchTheme.check)
+                button("skipped", symbol: "xmark", label: "Sauté", fill: Color(white: 0.42))
             }
         }
-        .padding(.vertical, 2)
+        .padding(10)
+        .background(palette.soft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .sensoryFeedback(.success, trigger: meal.status) { _, new in new == "eaten" }
     }
 
-    private func button(_ status: String, symbol: String, label: LocalizedStringKey, tint: Color) -> some View {
-        let selected = meal.status == status
+    private func button(_ status: String, symbol: String, label: LocalizedStringKey, fill: Color) -> some View {
+        let isOn = meal.status == status
         return Button {
-            store.setStatus(meal, status)
+            withAnimation(.spring(duration: 0.35, bounce: 0.4)) { store.setStatus(meal, status) }
         } label: {
-            Label(label, systemImage: selected ? symbol + ".fill" : symbol)
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .foregroundStyle(selected ? tint : .secondary)
-                .frame(maxWidth: .infinity)
+            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isOn ? fill : .white.opacity(0.14), in: Capsule())
         }
-        .buttonStyle(.bordered)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -96,16 +122,24 @@ private struct WeightEntryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(kg.formatted(.number.precision(.fractionLength(1))) + " kg")
-                .font(.title.bold())
+        VStack(spacing: 2) {
+            WatchFood(name: "balance", size: 44)
+            Text(kg.formatted(.number.precision(.fractionLength(1)))).font(WatchTheme.display(46, relativeTo: .largeTitle))
+                .foregroundStyle(WatchTheme.paper).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .focusable()
-                .digitalCrownRotation($kg, from: 35, through: 250, by: 0.1, sensitivity: .low)
-            Button("Enregistrer") {
+                .digitalCrownRotation($kg, from: 35, through: 250, by: 0.1, sensitivity: .low, isHapticFeedbackEnabled: true)
+                .accessibilityValue(Text(verbatim: "\(kg.formatted(.number.precision(.fractionLength(1)))) kg"))
+            Text(verbatim: "kg").font(WatchTheme.text(13)).foregroundStyle(WatchTheme.muted).accessibilityHidden(true)
+            Button {
                 store.logWeight((kg * 10).rounded() / 10)
                 dismiss()
+            } label: {
+                Text("Enregistrer").font(WatchTheme.text(15, .bold)).foregroundStyle(WatchTheme.onAccent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(WatchTheme.accent, in: Capsule())
             }
-            .tint(Color(red: 0.94, green: 0.54, blue: 0.39))
+            .buttonStyle(.plain)
+            .padding(.top, 8)
         }
         .navigationTitle("Pesée")
     }

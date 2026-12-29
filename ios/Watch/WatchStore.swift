@@ -37,14 +37,16 @@ final class WatchStore: NSObject {
         return WatchDay(
             dayKey: key,
             meals: [
-                .init(dayKey: key, order: 0, time: "12:30", typeLabel: "Déjeuner", name: "Poulet, riz et brocolis", kcal: 640,
-                      proteinG: 48, status: "eaten"),
-                .init(dayKey: key, order: 1, time: "16:30", typeLabel: "Collation", name: "Skyr, banane", kcal: 280,
-                      proteinG: 25, status: "planned"),
-                .init(dayKey: key, order: 2, time: "19:00", typeLabel: "Dîner", name: "Omelette, patate douce", kcal: 610,
-                      proteinG: 42, status: "planned"),
+                .init(dayKey: key, order: 0, time: "08:00", typeLabel: "Petit-déjeuner", name: "Porridge", kcal: 567, proteinG: 43,
+                      status: "eaten", type: "breakfast", arts: ["avoine", "blanc", "banane"]),
+                .init(dayKey: key, order: 1, time: "12:30", typeLabel: "Déjeuner", name: "Poulet, riz et brocolis", kcal: 425, proteinG: 46,
+                      status: "planned", type: "lunch", arts: ["poulet", "riz", "brocoli"]),
+                .init(dayKey: key, order: 2, time: "17:00", typeLabel: "Collation", name: "Skyr et amandes", kcal: 427, proteinG: 32,
+                      status: "planned", type: "snack", arts: ["skyr", "amandes", "pomme"]),
+                .init(dayKey: key, order: 3, time: "20:00", typeLabel: "Dîner", name: "Omelette", kcal: 400, proteinG: 39,
+                      status: "planned", type: "dinner", arts: ["oeuf", "patate", "oignon"]),
             ],
-            targetKcal: 1834, targetProteinG: 160, eatenKcal: 640, eatenProteinG: 48, lastWeightKg: 80.4,
+            targetKcal: 1819, targetProteinG: 160, eatenKcal: 567, eatenProteinG: 43, lastWeightKg: 78.4,
             weighedToday: false, updatedAt: .now
         )
     }
