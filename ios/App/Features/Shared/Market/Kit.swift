@@ -33,7 +33,7 @@ struct Awning: View {
             for index in 0..<count {
                 let rect = CGRect(x: CGFloat(index) * step, y: 0, width: step + 0.5, height: size.height)
                 let shape = UnevenRoundedRectangle(bottomLeadingRadius: step / 2, bottomTrailingRadius: step / 2)
-                context.fill(shape.path(in: rect), with: .color(index.isMultiple(of: 2) ? Theme.card : Theme.accent))
+                context.fill(shape.path(in: rect), with: .color(index.isMultiple(of: 2) ? Theme.awning : Theme.awningStripe))
             }
         }
         .frame(height: height)
@@ -41,7 +41,64 @@ struct Awning: View {
     }
 }
 
+extension Theme {
+    /// Toile du store : assez sombre la nuit pour que l'heure reste lisible.
+    static let awning = Color(light: 0xB9471F, dark: 0x8F3718)
+    static let awningStripe = Color(light: 0xFFFFFF, dark: 0x2A2E2B)
+}
+
+/// Papier d'un ticket de caisse : haut arrondi, bas en dents de scie.
+struct ReceiptPaper: Shape {
+    var radius: CGFloat = 22
+    var tooth: CGFloat = 10
+
+    func path(in rect: CGRect) -> Path {
+        let count = max(4, Int((rect.width / (tooth * 2)).rounded())), step = rect.width / CGFloat(count)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY - tooth))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+        path.addArc(
+            center: CGPoint(x: rect.minX + radius, y: rect.minY + radius), radius: radius,
+            startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
+        path.addArc(
+            center: CGPoint(x: rect.maxX - radius, y: rect.minY + radius), radius: radius,
+            startAngle: .degrees(270), endAngle: .degrees(0), clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - tooth))
+        for index in 0..<count {
+            let x = rect.maxX - CGFloat(index) * step
+            path.addLine(to: CGPoint(x: x - step / 2, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x - step, y: rect.maxY - tooth))
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Trait pointillé d'un ticket.
+struct DashedLine: View {
+    var body: some View {
+        Line().stroke(Theme.line, style: StrokeStyle(lineWidth: 2, dash: [5, 5])).frame(height: 2).accessibilityHidden(true)
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+        }
+    }
+}
+
 extension View {
+    /// Contenu sur papier de ticket.
+    func receiptPaper(padding: CGFloat = 18) -> some View {
+        self.padding(padding)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { ReceiptPaper().fill(Theme.card).marketShadow() }
+    }
+
     /// Ombre des cartes ; à peine visible la nuit.
     func marketShadow() -> some View {
         shadow(color: Color(light: 0x3C2814, dark: 0x000000).opacity(0.08), radius: 13, y: 8)

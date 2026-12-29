@@ -212,17 +212,9 @@ struct AlertsSheet: View {
         withAnimation(Motion.snappy) { revision += 1 }
     }
 
-    /// Repas les plus chers remplacés par moins cher (spec 027), sur proposition après une génération trop chère.
     private func reduceCost() {
-        guard let plan, let profile = profiles.first, let preferences = allPreferences.first else { return }
+        guard let plan else { return }
         dismiss()
-        let generator = model.generator
-        let context = context
-        Task {
-            let message = String(localized: "Courses allégées en préparation…")
-            await model.run(message, recipesIn: context, queued: .reduceCost(planID: plan.id)) { () async throws(AIError) -> [ValidationIssue] in
-                try await generator.reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
-            }
-        }
+        CostReduction.run(plan, profile: profiles.first, preferences: allPreferences.first, model: model, context: context)
     }
 }

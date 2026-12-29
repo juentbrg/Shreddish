@@ -51,6 +51,10 @@ struct RootPage<Header: View, Content: View>: View {
     var overlap: CGFloat = 0
     var columns = false
     var spacing: CGFloat = 28
+    /// Store rayé au lieu du champ de couleur (Courses).
+    var isStall = false
+    /// Posé juste au-dessus de la barre du bas (panier).
+    var accessory: AnyView?
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
@@ -64,11 +68,19 @@ struct RootPage<Header: View, Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                header
-                    .marketColumn(Theme.contentWidth(in: width, columns: columns))
-                    .padding(.bottom, overlap)
-                    .marketField(palette)
-                FieldEdge(palette: palette)
+                if isStall {
+                    Awning(pitch: 33, height: 28)
+                        .background(alignment: .top) { Theme.awning.frame(height: 1400).offset(y: -1400) }
+                    header
+                        .marketColumn(Theme.contentWidth(in: width, columns: columns))
+                        .padding(.top, 4)
+                } else {
+                    header
+                        .marketColumn(Theme.contentWidth(in: width, columns: columns))
+                        .padding(.bottom, overlap)
+                        .marketField(palette)
+                    FieldEdge(palette: palette)
+                }
                 VStack(alignment: .leading, spacing: spacing) { content }
                     .marketColumn(Theme.contentWidth(in: width, columns: columns))
                     .padding(.top, overlap > 0 ? -(overlap + 16) : 14)
@@ -84,6 +96,7 @@ struct RootPage<Header: View, Content: View>: View {
             withAnimation(.easeOut(duration: 0.2)) { isPastHeader = past }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .safeAreaInset(edge: .bottom, spacing: 0) { accessory }
         .modifier(MarketTabBarInset(tab: tab))
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showProfile) { SettingsView() }

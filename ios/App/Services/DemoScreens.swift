@@ -16,6 +16,8 @@ struct DemoScreens: ViewModifier {
             .task {
                 guard ProcessInfo.processInfo.arguments.contains("-uitest-demo") else { return }
                 try? await Task.sleep(for: .milliseconds(900))
+                fillStock()
+                check()
                 await showAll()
                 guard let count = DemoData.argument("-uitest-eat").flatMap(Int.init), let day = today else { return }
                 for meal in day.sortedMeals.prefix(count) {
@@ -23,6 +25,36 @@ struct DemoScreens: ViewModifier {
                     meal.setStatus(.eaten, at: model.clock.now)
                 }
             }
+    }
+
+    /// Étagères garnies (`-uitest-stock`), vidées sinon.
+    private func fillStock() {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-stock") else { return ManualStock.save([]) }
+        // « ~ » : quantité estimée ; « * » : congelé.
+        let foods = [
+            "riz": "~500", "huile": "681", "lentille": "350", "avoine": "180", "pates": "56", "oeuf": "2", "emmental": "80",
+            "brocoli": "~*400", "saumon": "~*250", "epinard": "120",
+        ]
+        ManualStock.save(foods.compactMap { query, amount in
+            let found = PriceCatalog.shared.products.filter { TextNormalizer.basic($0.label).contains(query) }
+            return (found.first { TextNormalizer.basic($0.label).hasPrefix(query) } ?? found.first).map {
+                ManualStockItem(
+                    productId: $0.id, quantity: Double(amount.filter(\.isNumber)) ?? 100, addedDay: model.today.julianDayNumber,
+                    estimated: amount.contains("~"), frozen: amount.contains("*")
+                )
+            }
+        })
+    }
+
+    /// Courses cochées (`-uitest-coches 5`, `99` : toutes), validées avec `-uitest-valide`.
+    private func check() {
+        guard let count = DemoData.argument("-uitest-coches").flatMap(Int.init), let plan = today?.plan else { return }
+        let items = plan.shoppingItems.sorted { ($0.aisle.sortIndex, $0.name) < ($1.aisle.sortIndex, $1.name) }
+        for item in items.prefix(count) { item.isChecked = true }
+        if ProcessInfo.processInfo.arguments.contains("-uitest-valide") {
+            ShoppingValidation.validate(plan, at: model.clock.now, in: context)
+        }
+        try? context.save()
     }
 
     /// Écrans l'un après l'autre (`-uitest-show a,b`) : `demo-ready` écrit une fois l'écran posé, attendu effacé pour passer au suivant.
@@ -56,7 +88,7 @@ struct DemoScreens: ViewModifier {
     }
 
     @ViewBuilder private func sheet(_ name: String) -> some View {
-        if let day = today, let meal = day.sortedMeals.dropFirst().first {
+        if let day = today, let plan = day.plan, let meal = day.sortedMeals.dropFirst().first {
             switch name.dropFirst(6) {
             case "options":
                 WeekOptionsSheet(plan: day.plan, summaryPlan: day.plan, hasPlans: true, canPlan: true, historyCount: 8) { _ in }
@@ -78,8 +110,22 @@ struct DemoScreens: ViewModifier {
             case "saisie": AddExtraView(day: day)
             case "portion": PortionView(choice: PortionChoice(food: FoodSearch.search("chocolat noir")[0])) { _, _ in }
             case "pesee": WeighInSheet()
-            default: Text(verbatim: name)
+            default: shoppingSheet(name, plan: plan)
             }
+        }
+    }
+
+    @ViewBuilder private func shoppingSheet(_ name: String, plan: WeeklyPlan) -> some View {
+        switch name.dropFirst(6) {
+            case "partager": ShareListSheet(plan: plan) {}
+            case "rappels": RemindersDeniedSheet {}
+            case "ticket": ReceiptSheet(plan: plan, budget: 60)
+            case "article":
+                ItemActionsSheet(item: plan.shoppingItems[3], use: [:], isLocked: false, upcoming: { _ in 4 }, ban: { _ in }, revert: { _ in })
+            case "bocal": StockEditSheet(row: nil, start: "riz") { _ in }
+            case "pieces": StockEditSheet(row: nil, start: "oignon") { _ in }
+            case "ajoutstock": StockEditSheet(row: nil) { _ in }
+        default: Text(verbatim: name)
         }
     }
 
@@ -94,6 +140,7 @@ struct DemoScreens: ViewModifier {
             case "occupe": BusyOverlay(message: String(localized: "Recherche d'une alternative…"))
             case "generation": WeekGenerationPreview()
             case "historique": PlanHistoryView()
+            case "stock": StockView(plan: plan)
             case "profil": SettingsView()
             default: Text(verbatim: name)
             }

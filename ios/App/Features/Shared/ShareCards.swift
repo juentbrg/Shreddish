@@ -473,7 +473,7 @@ struct ReceiptShareCard: View {
                 row("Estimé par l'app", Format.money(comparison.estimatedEUR), muted: true)
                 row("Payé en caisse", Format.money(comparison.paidEUR), muted: false)
                 Divider().overlay(Theme.line)
-                Text(ReceiptSection.verdict(comparison))
+                Text(comparison.verdict)
                     .font(Theme.text(.headline, .bold))
                     .foregroundStyle(comparison.difference <= 0 ? Theme.accent : Theme.tomatoInk)
                 if comparison.budgetEUR > 0 {

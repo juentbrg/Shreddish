@@ -107,3 +107,18 @@ enum MealReplacement {
         }
     }
 }
+
+/// « Réduire le coût » : repas les plus chers remplacés par moins cher (spec 027), sur proposition.
+@MainActor
+enum CostReduction {
+    static func run(_ plan: WeeklyPlan, profile: Profile?, preferences: Preferences?, model: AppModel, context: ModelContext) {
+        guard let profile, let preferences else { return }
+        let generator = model.generator
+        Task {
+            let message = String(localized: "Courses allégées en préparation…")
+            await model.run(message, recipesIn: context, queued: .reduceCost(planID: plan.id)) { () async throws(AIError) -> [ValidationIssue] in
+                try await generator.reduceCost(of: plan, profile: profile, preferences: preferences, in: context)
+            }
+        }
+    }
+}

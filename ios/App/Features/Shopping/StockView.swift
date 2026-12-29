@@ -20,53 +20,98 @@ struct StockView: View {
         let rows = rows(incoming)
         // Articles du stock entrant, épuisés par les repas mangés compris : jamais « trop courts ».
         let short = tooShort(excluding: Set(incoming.compactMap(\.manualID)))
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                StockSummaryCard(rows: rows)
-                Button {
-                    adding = true
-                } label: {
-                    Label("Ajouter au stock", systemImage: "plus")
-                }
-                .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("addStock")
-                if rows.isEmpty {
-                    Text("Rien en stock pour l'instant. Ajoute ce que tu as déjà, ou coche tes courses : les restes s'y ajoutent.")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.muted)
-                        .card()
-                }
+        SubPage("Ton stock", subtitle: rows.isEmpty ? nil : String(localized: "\(rows.count) articles déjà chez toi"), spacing: 26) {
+            if rows.isEmpty {
+                empty
+            } else {
+                Text("Déduit de la liste de courses et proposé à l'IA en priorité. « ~ » : quantité estimée.")
+                    .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                addButton
                 ForEach(groups(rows), id: \.aisle) { group in
-                    StockAisleCard(aisle: group.aisle, rows: group.rows, today: today, edit: { editing = $0 }, remove: remove)
-                }
-                if !short.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Ne tient pas jusqu'à la fin du planning", systemImage: "clock.badge.exclamationmark")
-                            .font(Theme.text(.subheadline, .bold))
-                            .foregroundStyle(Theme.tomatoInk)
-                        Text("Pas déduit des courses : à manger avant, ou à congeler.")
-                            .font(Theme.text(.footnote))
-                            .foregroundStyle(Theme.muted)
-                        ForEach(short) { row in
-                            StockRowView(row: row, today: today, edit: nil, remove: { remove(row) })
-                        }
+                    VStack(alignment: .leading, spacing: 20) {
+                        SectionHead(verbatim: group.aisle.label) { NoteText("\(group.rows.count)") }
+                        StockShelves(rows: group.rows, today: today) { editing = $0 }
                     }
-                    .card()
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            if !short.isEmpty { tooShortCard(short) }
         }
-        .id(revision)
-        .paperBackground()
-        .navigationTitle("Ton stock")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !rows.isEmpty {
+                // Euros France : `Format.cost` convertit dans la devise de l'utilisateur.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Text(Format.cost(rows.reduce(0) { $0 + $1.valueEur }))
+                        .font(Theme.display(20, .heavy, relativeTo: .title3))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize()
+                        .accessibilityLabel("Valeur du stock : \(Format.cost(rows.reduce(0) { $0 + $1.valueEur }))")
+                        .accessibilityIdentifier("stockValue")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+        }
         .sheet(isPresented: $adding) {
             StockEditSheet(row: nil) { item in save(item, replacing: nil) }
         }
         .sheet(item: $editing) { row in
-            StockEditSheet(row: row) { item in save(item, replacing: row) }
+            StockEditSheet(row: row, remove: { remove(row) }, save: { item in save(item, replacing: row) })
         }
+    }
+
+    private var addButton: some View {
+        Button { adding = true } label: { IconText("Ajouter au stock", icon: "plus") }
+            .buttonStyle(.market)
+            .accessibilityIdentifier("addStock")
+    }
+
+    private var empty: some View {
+        VStack(spacing: 0) {
+            HStack {
+                ForEach(["riz", "bocal", "huile"], id: \.self) { FoodImage($0, size: 82).frame(maxWidth: .infinity) }
+            }
+            .opacity(0.28)
+            .padding(.bottom, -8)
+            Plank()
+            Text("Étagère vide").font(Theme.display(32, .heavy, relativeTo: .title)).tracking(-0.8).foregroundStyle(Theme.ink)
+                .padding(.top, 46)
+                .accessibilityAddTraits(.isHeader)
+            Text("Ajoute ce que tu as déjà, ou coche tes courses : les restes s'y ajoutent.")
+                .font(Theme.text(.body)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8).padding(.bottom, 24).padding(.horizontal, 12)
+            addButton
+        }
+        .padding(.top, 44)
+    }
+
+    private func tooShortCard(_ rows: [StockRow]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Ne tient pas jusqu'à la fin du planning")
+                .font(Theme.display(21, .bold, relativeTo: .title3)).tracking(-0.4).foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("Pas déduit des courses : à manger avant, ou à congeler.")
+                .font(Theme.text(.subheadline)).foregroundStyle(Theme.action.ink)
+                .padding(.bottom, 4)
+            ForEach(rows) { row in
+                HStack(spacing: 12) {
+                    FoodImage(FoodArt.art(for: row.entry.ingredient.name), size: 40)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: "\(row.name), \(row.quantity)").font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                        Text(StockText.until(row.entry.lastDay, today: today)).font(Theme.text(.footnote)).foregroundStyle(Theme.action.ink)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    RoundButton("Supprimer \(row.name)", icon: "trash", kind: .clear, tint: Theme.action.ink) { remove(row) }
+                        .padding(.trailing, -10)
+                        .accessibilityIdentifier("removeStock")
+                }
+                .frame(minHeight: 54)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .softCard(Theme.action)
     }
 
     private var today: LocalDay { LocalDay(date: model.clock.now, calendar: model.clock.calendar) }
@@ -148,7 +193,7 @@ struct StockView: View {
 
     /// Courses non validées recalculées (coches gardées), page relue.
     private func refresh() {
-        withAnimation(.snappy) {
+        withAnimation(Motion.snappy) {
             PlanStore.rebuildActiveShoppingLists(in: context)
             revision += 1
         }
@@ -167,6 +212,11 @@ struct StockRow: Identifiable {
     /// Version surgelée d'un produit frais, ou viande à la coupe congelée (même ligne que le frais, FR-2726).
     var frozen: Bool { manual?.frozen ?? key.map { ShoppingListBuilder.product(ofKey: $0).frozen } ?? false }
     var unit: MeasureUnit { entry.ingredient.measureUnit ?? .g }
+    @MainActor var name: String {
+        FoodNames.label(ManualStock.shelfName(entry.ingredient.name, aisle: entry.ingredient.aisle))
+    }
+    /// « ~500 g » si la quantité est estimée.
+    @MainActor var quantity: String { (manual?.estimated == true ? "~" : "") + Format.quantity(purchased, unit: unit) }
 
     /// Quantité telle qu'achetée (avant part comestible), comme on la pèse.
     var purchased: Double {
@@ -189,114 +239,92 @@ struct StockRow: Identifiable {
     }
 }
 
-/// Carte de tête : valeur et nombre d'articles déjà chez soi, comme le ticket des courses.
-private struct StockSummaryCard: View {
-    let rows: [StockRow]
-
+/// Planche d'étagère.
+struct Plank: View {
     var body: some View {
-        // Euros France : `Format.cost` convertit dans la devise de l'utilisateur.
-        let value = rows.reduce(0) { $0 + $1.valueEur }
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Ton stock")
-                .font(Theme.text(.footnote, .medium))
-                .foregroundStyle(Theme.muted)
-            Text(Format.cost(value))
-                .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
-                .monospacedDigit()
-                .foregroundStyle(Theme.ink)
-                .accessibilityIdentifier("stockValue")
-            // Pluriel du catalogue : « 0 article » et « 1 article » au singulier en français.
-            Text("\(rows.count) articles déjà chez toi")
-                .font(Theme.text(.caption, .semibold))
-                .foregroundStyle(Theme.ink)
-            Text("Déduit de la liste de courses et proposé à l'IA en priorité. Poids achetés, estimés marqués « ~ ».")
-                .font(Theme.text(.caption))
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            Color(light: 0xB98444, dark: 0x8A6233).frame(height: 13)
+            Color(light: 0x9A6A33, dark: 0x6B4B26).frame(height: 6)
         }
-        .card(padding: 18, radius: 26)
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .marketShadow()
+        .accessibilityHidden(true)
     }
 }
 
-/// Carte d'un rayon : pastille de couleur, nom, articles.
-private struct StockAisleCard: View {
-    let aisle: Aisle
+/// Étagères de cuisine : trois produits par planche, quantité et conservation dessous ; toucher pour corriger.
+private struct StockShelves: View {
     let rows: [StockRow]
     let today: LocalDay
     let edit: (StockRow) -> Void
-    let remove: (StockRow) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var width: CGFloat = 350
+
+    private var perShelf: Int { typeSize.isAccessibilitySize ? 2 : max(3, Int(width / 130)) }
+
+    private var shelves: [(id: String, rows: [StockRow])] {
+        stride(from: 0, to: rows.count, by: perShelf).map { start in
+            let slice = Array(rows[start..<min(start + perShelf, rows.count)])
+            return (slice.map(\.id).joined(), slice)
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Circle().fill(aisle.dotColor).frame(width: 10, height: 10)
-                Text(aisle.label)
-                    .font(Theme.text(.subheadline, .bold))
-                    .foregroundStyle(Theme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text("\(rows.count)").font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-            }
-            .padding(.vertical, 8)
-            ForEach(rows) { row in
-                StockRowView(row: row, today: today, edit: { edit(row) }, remove: { remove(row) })
-                if row.id != rows.last?.id { Divider().overlay(Theme.line) }
+        VStack(spacing: 24) {
+            ForEach(shelves, id: \.id) { shelf in
+                // Deux rangées alignées : dessins posés sur la planche, textes dessous ; un seul bouton par produit.
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(shelf.rows) { row in
+                        Button { edit(row) } label: { StockJar(row: row, today: today) }
+                            .buttonStyle(SpringPressStyle())
+                            .accessibilityIdentifier("stockRow")
+                    }
+                    ForEach(shelf.rows.count..<max(perShelf, shelf.rows.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+                .background(alignment: .top) { Plank().padding(.top, StockJar.artSide - 7) }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
-/// Article : nom, origine, quantité, conservation ; appui pour corriger, menu « … » pour retirer.
-private struct StockRowView: View {
+/// Produit sur l'étagère.
+private struct StockJar: View {
+    static let artSide: CGFloat = 78
     let row: StockRow
     let today: LocalDay
-    /// `nil` : pas de correction (article qui ne tient pas jusqu'au bout).
-    let edit: (() -> Void)?
-    let remove: () -> Void
+
+    /// Jours restants, dits en pastille quand ça presse.
+    private var daysLeft: Int { row.entry.lastDay.days(since: today) }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                edit?()
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(FoodNames.label(ManualStock.shelfName(row.entry.ingredient.name, aisle: row.entry.ingredient.aisle))).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
-                        Text(row.manual == nil ? String(localized: "Reste de tes courses") : String(localized: "Ajouté à la main"))
-                            .font(Theme.text(.caption))
-                            .foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text((row.manual?.estimated == true ? "~" : "") + Format.quantity(row.purchased, unit: row.unit))
-                            .font(Theme.text(.body, .semibold).monospacedDigit())
-                            .foregroundStyle(Theme.ink)
-                        Text(StockText.until(row.entry.lastDay, today: today))
-                            .font(Theme.text(.caption))
-                            .foregroundStyle(row.entry.lastDay < today ? Theme.tomato : Theme.muted)
-                    }
-                }
-                .frame(minHeight: 52)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(edit == nil)
-            .accessibilityIdentifier("stockRow")
-            Menu {
-                if let edit { Button("Modifier", systemImage: "pencil", action: edit) }
-                Button(edit == nil ? "Supprimer" : "Je n'en ai plus", systemImage: "trash", role: .destructive, action: remove)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(Theme.text(.body, .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 36, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Actions")
-            .accessibilityIdentifier("stockRowMenu")
+        VStack(spacing: 3) {
+            FoodImage(FoodArt.art(for: row.entry.ingredient.name), size: Self.artSide)
+                .overlay(alignment: .topTrailing) { badge.offset(x: 12, y: -4) }
+                .padding(.bottom, 24)
+            Text(row.name).font(Theme.text(.subheadline, .semibold)).lineLimit(3)
+            Text(row.quantity).font(Theme.display(18, .heavy, relativeTo: .headline)).monospacedDigit()
+            Text(StockText.shelf(row.entry.lastDay, today: today)).font(Theme.text(.footnote))
+                .foregroundStyle(daysLeft < 0 ? Theme.tomatoInk : Theme.muted)
+        }
+        .foregroundStyle(Theme.ink)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(row.name), \(row.quantity)"))
+        .accessibilityValue(Text(StockText.until(row.entry.lastDay, today: today)))
+        .accessibilityHint("Corriger la quantité")
+    }
+
+    @ViewBuilder private var badge: some View {
+        if row.frozen {
+            Ico("snow", size: 15).foregroundStyle(Theme.fat.ink).frame(width: 26, height: 26).background(Theme.fat.soft, in: Circle())
+        } else if (0...4).contains(daysLeft) {
+            Text("\(daysLeft) j").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.action.ink)
+                .padding(.horizontal, 8).frame(minHeight: 24).background(Theme.action.soft, in: Capsule())
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
 }
@@ -311,270 +339,9 @@ enum StockText {
             ? String(localized: "Se garde encore longtemps")
             : String(localized: "Bon jusqu'au \(Format.shortDate(day))")
     }
-}
 
-/// Ajout ou correction d'un article : produit du catalogue (autocomplétion), quantité exacte ou estimée, en pastilles.
-struct StockEditSheet: View {
-    let row: StockRow?
-    let save: (ManualStockItem) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-    @State private var product: PurchaseProduct?
-    @State private var estimated = true
-    @State private var frozen = false
-    @State private var exact: Double?
-    /// Correction d'un article estimé : quantité préremplie ; gardée telle quelle, l'article reste « ~ ».
-    @State private var prefilled: (exact: Double, estimated: Bool)?
-    @State private var packSize: Double = 0
-    @State private var fill = 1.0
-    @State private var pieces = 1
-    @FocusState private var typing: Bool
-
-    /// Remplissage d'un paquet entamé : plein, ¾, ½, ¼, un fond.
-    static let fills: [Double] = [1, 0.75, 0.5, 0.25, 0.1]
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    productCard
-                    if let product { quantityCard(product) }
-                }
-                .padding(20)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .paperBackground()
-            .sheetTitle(row == nil ? LocalizedStringKey("Ajouter au stock") : LocalizedStringKey("Corriger la quantité"))
-            .navigationBarTitleDisplayMode(.inline)
-            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
-            .presentationDetents([.medium, .large])
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        guard let product, let quantity = quantity(product) else { return }
-                        let kept = prefilled.map { $0.estimated && exact == $0.exact } ?? false
-                        save(ManualStockItem(
-                            productId: product.id, quantity: quantity, addedDay: 0, estimated: estimated || kept,
-                            frozen: frozen && ManualStock.canFreeze(product)
-                        ))
-                        dismiss()
-                    } label: { SheetConfirmLabel(title: "Enregistrer") }
-                    .disabled(product.flatMap(quantity) == nil)
-                    .accessibilityIdentifier("saveStock")
-                }
-            }
-            .onAppear(perform: prefill)
-        }
-    }
-
-    private var productCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Produit en stock").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
-            if let product {
-                HStack {
-                    Text(FoodNames.label(product.label)).font(Theme.display(22, .bold, relativeTo: .title3)).foregroundStyle(Theme.ink)
-                    Spacer()
-                    if row == nil {
-                        Button("Changer") {
-                            self.product = nil
-                            query = ""
-                            typing = true
-                        }
-                        .buttonStyle(CompactButtonStyle(prominent: false))
-                    }
-                }
-            } else {
-                TextField("Riz, lentilles, huile…", text: $query)
-                    .focused($typing)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .padding(12)
-                    .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityIdentifier("stockProductField")
-                ForEach(suggestions, id: \.id) { candidate in
-                    Button { choose(candidate) } label: {
-                        HStack(spacing: 8) {
-                            Circle().fill(candidate.aisle.dotColor).frame(width: 8, height: 8)
-                            Text(FoodNames.label(candidate.label)).font(Theme.text(.body)).foregroundStyle(Theme.ink)
-                            Spacer()
-                        }
-                        .frame(minHeight: 40)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("stockProduct-\(candidate.id)")
-                }
-            }
-        }
-        .card()
-        .onAppear { if row == nil { typing = true } }
-    }
-
-    private func quantityCard(_ product: PurchaseProduct) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if ManualStock.canFreeze(product) {
-                HStack(spacing: 6) {
-                    ChoicePill(title: String(localized: "Frais"), selected: !frozen) { setFrozen(false, product) }
-                    // Viande à la coupe : congelée à la maison, pas achetée surgelée (FR-2726).
-                    ChoicePill(
-                        title: product.weighed ? String(localized: "Congelé") : String(localized: "Surgelé"), selected: frozen
-                    ) { setFrozen(true, product) }
-                        .accessibilityIdentifier("stockFrozen")
-                }
-            }
-            HStack(spacing: 6) {
-                ChoicePill(title: String(localized: "Estimée"), selected: estimated) { estimated = true }
-                ChoicePill(title: String(localized: "Exacte"), selected: !estimated) { estimated = false }
-            }
-            if estimated {
-                if let pieceG = pieceWeight(product) {
-                    Stepper(value: $pieces, in: 1...60) {
-                        Text(pieces == 1 ? String(localized: "1 pièce") : String(localized: "\(pieces) pièces"))
-                            .font(Theme.text(.body, .semibold))
-                    }
-                    if product.unit != .piece {
-                        Text("Environ \(Format.quantity(Double(pieces) * pieceG, unit: product.unit))")
-                            .font(Theme.text(.footnote))
-                            .foregroundStyle(Theme.muted)
-                    }
-                } else {
-                    Text("Paquet").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
-                    HStack(spacing: 6) {
-                        ForEach(packSizes(product), id: \.self) { size in
-                            ChoicePill(title: Format.quantity(size, unit: product.unit), selected: packSize == size) { packSize = size }
-                        }
-                    }
-                    Text("Rempli").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
-                    FillPills(items: Self.fills, selected: fill, title: Self.fillLabel) { fill = $0 }
-                }
-            } else {
-                HStack {
-                    TextField("Quantité", value: $exact, format: .number.precision(.fractionLength(0...1)).locale(Format.locale))
-                        .keyboardType(.decimalPad)
-                        .font(Theme.display(22, .bold, relativeTo: .title3).monospacedDigit())
-                        .accessibilityIdentifier("stockExactQuantity")
-                    Text(unitLabel(product.unit)).foregroundStyle(Theme.muted)
-                }
-                .padding(12)
-                .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            Text("Emballage entamé difficile à peser : une estimation suffit.")
-                .font(Theme.text(.caption))
-                .foregroundStyle(Theme.muted)
-        }
-        .card()
-    }
-
-    private var suggestions: [PurchaseProduct] {
-        let typed = TextNormalizer.basic(query)
-        guard !typed.isEmpty else { return [] }
-        return PriceCatalog.shared.products
-            // Nom français ou nom affiché (traduit) : la recherche marche dans la langue de l'app.
-            .map { ($0, TextNormalizer.basic(FoodNames.label($0.label))) }
-            .filter { $0.1.contains(typed) || TextNormalizer.basic($0.0.label).contains(typed) }
-            .sorted { ($0.1.hasPrefix(typed) ? 0 : 1, $0.1) < ($1.1.hasPrefix(typed) ? 0 : 1, $1.1) }
-            .prefix(6)
-            .map(\.0)
-    }
-
-    private func choose(_ candidate: PurchaseProduct) {
-        product = candidate
-        frozen = false
-        packSize = packSizes(candidate).last ?? 500
-        estimated = true
-        typing = false
-    }
-
-    /// Surgelé : formats des sachets surgelés ; frais : ceux du catalogue.
-    private func setFrozen(_ on: Bool, _ product: PurchaseProduct) {
-        frozen = on
-        if !packSizes(product).contains(packSize) { packSize = packSizes(product).last ?? 500 }
-    }
-
-    private func prefill() {
-        guard let row, let id = row.productId, let found = PriceCatalog.shared.product(id: id) else { return }
-        choose(found)
-        frozen = row.frozen
-        estimated = false
-        exact = row.purchased
-        prefilled = (row.purchased, row.manual?.estimated ?? false)
-    }
-
-    /// Pièce entière : produit à la pièce ou vendu en vrac (FR-2724).
-    private func pieceWeight(_ product: PurchaseProduct) -> Double? {
-        product.unit == .piece ? product.pieceG ?? 1 : product.loose?.pieceG
-    }
-
-    /// Formats du catalogue, sinon formats courants.
-    private func packSizes(_ product: PurchaseProduct) -> [Double] {
-        if frozen, !product.weighed { return ShoppingListBuilder.frozenPacks }
-        return product.packs.isEmpty ? [250, 500, 1000] : product.packs
-    }
-
-    private func quantity(_ product: PurchaseProduct) -> Double? {
-        if !estimated { return exact.flatMap { $0 > 0 ? $0 : nil } }
-        if let pieceG = pieceWeight(product) { return product.unit == .piece ? Double(pieces) : Double(pieces) * pieceG }
-        return packSize > 0 ? (packSize * fill).rounded() : nil
-    }
-
-    private func unitLabel(_ unit: MeasureUnit) -> String {
-        switch unit {
-        case .g: "g"
-        case .ml: "ml"
-        case .piece: String(localized: "pièces")
-        }
-    }
-
-    static func fillLabel(_ fill: Double) -> String {
-        switch fill {
-        case 1: String(localized: "Plein")
-        case 0.75: String(localized: "Aux trois quarts")
-        case 0.5: String(localized: "À moitié")
-        case 0.25: String(localized: "Au quart")
-        default: String(localized: "Un fond")
-        }
-    }
-}
-
-/// Pastille de choix, comme les raccourcis de budget.
-private struct ChoicePill: View {
-    let title: String
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(Theme.text(.subheadline, .semibold))
-                .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 40)
-                .background(selected ? Theme.accent : Theme.paper, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// Pastilles sur deux lignes si elles ne tiennent pas sur une.
-private struct FillPills: View {
-    let items: [Double]
-    let selected: Double
-    let title: (Double) -> String
-    let select: (Double) -> Void
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { ForEach(items, id: \.self, content: pill) }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) { ForEach(Array(items.prefix(3)), id: \.self, content: pill) }
-                HStack(spacing: 6) { ForEach(Array(items.dropFirst(3)), id: \.self, content: pill) }
-            }
-        }
-    }
-
-    private func pill(_ item: Double) -> some View {
-        ChoicePill(title: title(item), selected: selected == item) { select(item) }
+    /// Sous un produit de l'étagère.
+    static func shelf(_ day: LocalDay, today: LocalDay) -> String {
+        day.days(since: today) > longKeepDays ? String(localized: "des mois") : Format.shortDate(day)
     }
 }
