@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,8 +18,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
 import app.shreddish.ui.LocalSheetClose
 import app.shreddish.ui.RollingText
+import app.shreddish.ui.Text
 import app.shreddish.ui.journal.JournalActions
 import app.shreddish.ui.journal.fractionText
 import app.shreddish.ui.market.*
@@ -61,11 +64,11 @@ import app.shreddish.ui.theme.Tint
 import app.shreddish.ui.theme.Type
 import app.shreddish.ui.week.mealTypeLabel
 import app.shreddish.ui.zoom
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Accès au journal d'un jour : à cocher (7 jours en arrière au plus, à venir compris), remplacer ou régénérer (planning en cours). */
 class DayAccess(val logs: Boolean, val isEditable: Boolean)
@@ -202,8 +205,8 @@ fun ServedMealCard(
 
 @Composable
 private fun ServedActions(status: MealStatus, meal: MealEntity, choosePart: () -> Unit, set: (MealStatus, Double?) -> Unit) {
-    // Grande police : « Mangé » sur sa ligne, « Moitié » et « Sauté » dessous, jamais tronqués (« Ausgelassen »).
-    val stacked = LocalDensity.current.fontScale >= 1.15f
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
     val undo: @Composable () -> Unit = {
         MarketButton(stringResource(R.string.annuler), Modifier.testTag("servedUndo"), kind = ButtonKind.Calm, hugging = true) { set(MealStatus.PLANNED, null) }
     }
@@ -212,10 +215,16 @@ private fun ServedActions(status: MealStatus, meal: MealEntity, choosePart: () -
             val half: @Composable (Modifier) -> Unit = { MarketButton(stringResource(R.string.moitie), it.testTag("markHalf"), kind = ButtonKind.Calm, hugging = true) { set(MealStatus.EATEN, 0.5) } }
             val skip: @Composable (Modifier) -> Unit = { MarketButton(stringResource(R.string.saute), it.testTag("markSkipped"), kind = ButtonKind.Calm, hugging = true) { set(MealStatus.SKIPPED, null) } }
             val eaten: @Composable (Modifier) -> Unit = { MarketButton(stringResource(R.string.mange_8e1d), it.testTag("markEaten"), icon = "check") { set(MealStatus.EATEN, null) } }
-            if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                eaten(Modifier)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { half(Modifier.weight(1f)); skip(Modifier.weight(1f)) }
-            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { eaten(Modifier.weight(1f)); half(Modifier); skip(Modifier) }
+            // Trois mots trop larges pour une ligne (grande police, « Ausgelassen ») : « Mangé » sur la sienne, les deux autres dessous.
+            val style = Type.body(FontWeight.Bold)
+            val words = listOf(stringResource(R.string.mange_8e1d), stringResource(R.string.moitie), stringResource(R.string.saute))
+            val needed = with(density) { words.sumOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() } + (58 + 40 + 40 + 16 + 4).dp
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (needed > maxWidth) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    eaten(Modifier)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { half(Modifier.weight(1f)); skip(Modifier.weight(1f)) }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { eaten(Modifier.weight(1f)); half(Modifier); skip(Modifier) }
+            }
         }
         MealStatus.EATEN -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MarketButton(
@@ -239,11 +248,11 @@ fun DayMacros(day: DayWithMeals, targets: NutritionTargets?, today: LocalDate, m
     val ahead = day.day.day.isAfter(today)
     val totals = if (ahead) day.plannedTotals else day.actualTotals
     Column(modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(14.dp)) {
-        EvenRow(spacing = 16.dp) {
-            MacroGauge(stringResource(R.string.proteines_3171), totals.proteinG, targets?.proteinG?.toDouble(), Theme.palette.protein)
-            MacroGauge(stringResource(R.string.glucides_5e60), totals.carbsG, targets?.carbsG?.toDouble(), Theme.palette.carbs)
-            MacroGauge(stringResource(R.string.lipides_ad09), totals.fatG, targets?.fatG?.toDouble(), Theme.palette.fat)
-        }
+        MacroGauges(listOf(
+            GaugeValue(stringResource(R.string.proteines_3171), totals.proteinG, targets?.proteinG?.toDouble(), Theme.palette.protein),
+            GaugeValue(stringResource(R.string.glucides_5e60), totals.carbsG, targets?.carbsG?.toDouble(), Theme.palette.carbs),
+            GaugeValue(stringResource(R.string.lipides_ad09), totals.fatG, targets?.fatG?.toDouble(), Theme.palette.fat),
+        ))
         if (day.meals.isNotEmpty() && targets != null) {
             val planned = day.plannedTotals
             val deviation = Totals.deviation(planned, targets.targetKcal.toDouble())

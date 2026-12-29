@@ -663,25 +663,58 @@ fun MarketRing(
 fun MarketBar(value: Double, modifier: Modifier = Modifier, fill: Color = Theme.palette.leafBar, track: Color = Theme.palette.well, height: Int = 10) =
     FillingBar(value, fill, track, height, modifier)
 
-/** Macro en ligne : nom, mangé sur cible, filet de couleur. */
+/** Très grande taille de texte : colonnes empilées. */
+private const val StackedFont = 1.6f
+
+/** Une macro de `MacroGauges` : mangé, cible facultative. */
+class GaugeValue(val title: String, val value: Double, val target: Double?, val tint: Tint)
+
+/**
+ * Macros en ligne : nom, mangé sur cible, filet de couleur. Même disposition pour toutes : quantités à droite des noms si chacune tient,
+ * sinon toutes dessous. Choix fait cible atteinte (« 196/196 ») : la ligne ne change pas d'allure au fil des repas cochés.
+ */
 @Composable
-fun MacroGauge(title: String, value: Double, target: Double?, tint: Tint, modifier: Modifier = Modifier) {
-    val spoken = "$title, ${Format.grams(value)}" + (target?.let { " / ${Format.grams(it)}" } ?: "")
-    Column(modifier.clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(6.dp)) {
-        Layout({
-            Text(title, style = Type.caption(FontWeight.SemiBold), color = tint.ink, maxLines = 1)
-            Row {
-                RollingText(Format.number(value, 0), Type.caption(FontWeight.Bold).copy(color = Theme.palette.ink))
-                target?.let { androidx.compose.material3.Text("/${Format.number(it, 0)}", style = Type.caption(), color = Theme.palette.muted, maxLines = 1, softWrap = false) }
-            }
-        }, Modifier.fillMaxWidth()) { (name, amount), constraints ->
-            val a = amount.measure(Constraints())
-            val inline = name.maxIntrinsicWidth(Constraints.Infinity) + 4.dp.roundToPx() + a.width <= constraints.maxWidth
-            val n = name.measure(Constraints(maxWidth = constraints.maxWidth))
-            if (inline) layout(constraints.maxWidth, maxOf(n.height, a.height)) { n.placeRelative(0, 0); a.placeRelative(constraints.maxWidth - a.width, 0) }
-            else layout(constraints.maxWidth, n.height + a.height) { n.placeRelative(0, 0); a.placeRelative(0, n.height) }
+fun MacroGauges(gauges: List<GaugeValue>, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val name = Type.caption(FontWeight.SemiBold)
+    val eaten = Type.caption(FontWeight.Bold)
+    val aim = Type.caption()
+    val wide = remember(gauges.map { Triple(it.title, it.value.roundToInt().toString().length, it.target) }, density, name) {
+        fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
+        gauges.maxOf { gauge ->
+            val target = gauge.target?.let { Format.number(it, 0) }
+            val most = maxOf(width(Format.number(gauge.value, 0), eaten), target?.let { width(it, eaten) } ?: 0)
+            width(gauge.title, name) + most + (target?.let { width("/$it", aim) } ?: 0)
         }
-        if (target != null && target > 0) MarketBar(value / target, fill = tint.bar, height = 6)
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gap = 14.dp
+        // 6 dp au moins entre le nom et la quantité.
+        val stacked = density.fontScale >= StackedFont
+        val inline = with(density) { wide.toDp() } + 6.dp <= if (stacked) maxWidth else (maxWidth - gap * (gauges.size - 1)) / gauges.size
+        EvenRow(spacing = gap) { gauges.forEach { MacroGauge(it, inline, name, eaten, aim) } }
+    }
+}
+
+@Composable
+private fun MacroGauge(gauge: GaugeValue, inline: Boolean, name: TextStyle, eaten: TextStyle, aim: TextStyle) {
+    val spoken = "${gauge.title}, ${Format.grams(gauge.value)}" + (gauge.target?.let { " / ${Format.grams(it)}" } ?: "")
+    val amount: @Composable () -> Unit = {
+        Row {
+            RollingText(Format.number(gauge.value, 0), eaten.copy(color = Theme.palette.ink))
+            gauge.target?.let { androidx.compose.material3.Text("/${Format.number(it, 0)}", style = aim, color = Theme.palette.muted, maxLines = 1, softWrap = false) }
+        }
+    }
+    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(6.dp)) {
+        if (inline) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(gauge.title, style = name, color = gauge.tint.ink, maxLines = 1)
+            amount()
+        } else Column {
+            Text(gauge.title, style = name, color = gauge.tint.ink, maxLines = 1)
+            amount()
+        }
+        if (gauge.target != null && gauge.target > 0) MarketBar(gauge.value / gauge.target, fill = gauge.tint.bar, height = 6)
     }
 }
 
@@ -699,7 +732,7 @@ fun MacroTile(title: String, value: Double, target: Double?, tint: Tint, modifie
 
 /** Colonnes égales, de même hauteur ; empilées en très grande taille de texte. */
 @Composable
-fun EvenRow(modifier: Modifier = Modifier, spacing: Dp = 12.dp, stackFrom: Float = 1.6f, content: @Composable () -> Unit) {
+fun EvenRow(modifier: Modifier = Modifier, spacing: Dp = 12.dp, stackFrom: Float = StackedFont, content: @Composable () -> Unit) {
     val stacked = LocalDensity.current.fontScale >= stackFrom
     Layout(content, modifier.fillMaxWidth()) { children, constraints ->
         val gap = spacing.roundToPx()

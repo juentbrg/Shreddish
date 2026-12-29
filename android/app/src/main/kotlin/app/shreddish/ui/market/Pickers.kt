@@ -31,7 +31,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
-import app.shreddish.ui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
@@ -49,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -76,6 +76,7 @@ import app.shreddish.R
 import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
+import app.shreddish.ui.Text
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
@@ -261,7 +262,7 @@ fun MarketRuler(
     // 78,30000000000001 : arrondi au millième.
     fun snapped(step: Int) = Math.rint(step * tick * 1000) / 1000
     Canvas(
-        modifier.fillMaxWidth().height(height).background(tint.soft)
+        modifier.fillMaxWidth().height(height).clipToBounds().background(tint.soft)
             .semantics {
                 contentDescription = label
                 stateDescription = spoken

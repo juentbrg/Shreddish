@@ -90,7 +90,7 @@ val LocalOpenProfile = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Deux colonnes possibles dans cette fenêtre (barre latérale déduite). */
 @Composable
-fun isWide(): Boolean = LocalConfiguration.current.screenWidthDp - (if (LocalSideRail.current) 120 else 0) >= 860
+fun isWide(): Boolean = LocalConfiguration.current.screenWidthDp - (if (LocalSideRail.current) RailWidth.value.toInt() else 0) >= 860
 
 /** Colonne de lecture centrée, marges de 20 dp. */
 fun Modifier.marketColumn(width: Dp = ReadableWidth) = fillMaxWidth().wrapContentWidth().widthIn(max = width).fillMaxWidth().padding(horizontal = 20.dp)
@@ -132,7 +132,8 @@ fun RootPage(
                 Scallops(field)
             }
             Column(
-                Modifier.pulledUp(if (overlap > 0.dp) overlap + 16.dp else 0.dp).marketColumn(width)
+                // Au-dessus de l'en-tête qui déborde : une colonne peut remonter sur le champ (Suivi, grande fenêtre).
+                Modifier.zIndex(if (overhang) 2f else 0f).pulledUp(if (overlap > 0.dp) overlap + 16.dp else 0.dp).marketColumn(width)
                     .padding(
                         top = if (overlap > 0.dp) 0.dp else 14.dp,
                         bottom = 24.dp + LocalBottomInset.current + if (accessory == null) 0.dp else with(LocalDensity.current) { accessoryHeight.toDp() },

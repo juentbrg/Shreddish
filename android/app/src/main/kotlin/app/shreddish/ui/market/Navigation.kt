@@ -107,19 +107,21 @@ private fun AddButton(side: Dp, onClick: () -> Unit) = Box(
     contentAlignment = Alignment.Center,
 ) { CapFont(1f) { Ico("plus", 26.dp, tint = Theme.palette.paper) } }
 
+/** Place prise par la barre latérale, marges comprises. */
+val RailWidth = 134.dp
+
 /** Barre latérale des grandes fenêtres : onglets, « + », profil. */
 @Composable
 fun MarketSideRail(selected: Tab, select: (Tab) -> Unit, add: () -> Unit, profile: () -> Unit, modifier: Modifier = Modifier) = CapFont(1.3f) {
     val shown by animateFloatAsState(selected.ordinal.toFloat(), if (reduceMotion()) tween(0) else spring(dampingRatio = 0.7f, stiffness = 200f), label = "rail")
     Column(
-        modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding().padding(start = 20.dp).padding(vertical = 16.dp).width(100.dp).floatingBackground(46.dp).padding(12.dp).testTag("tabBar"),
+        modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding().padding(start = 20.dp, end = 14.dp).padding(vertical = 16.dp).width(100.dp).floatingBackground(46.dp).padding(12.dp).testTag("tabBar"),
         verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.graphicsLayer { translationY = 90.dp.toPx() * shown }.fillMaxWidth().height(80.dp).background(Theme.palette.accent, RoundedCornerShape(34.dp)))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Tab.entries.forEach { TabCell(it, it == selected, Modifier.fillMaxWidth().height(80.dp), 6.dp) { select(it) } } }
         }
-        Spacer(Modifier.weight(1f))
         AddButton(76.dp, add)
         Box(
             Modifier.tap(label = stringResource(R.string.profil_et_reglages), onClick = profile).testTag("openProfile").size(76.dp, 64.dp).background(Theme.palette.well, RoundedCornerShape(30.dp)),

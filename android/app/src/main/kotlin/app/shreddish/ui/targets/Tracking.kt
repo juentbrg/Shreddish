@@ -10,14 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +26,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +65,7 @@ import app.shreddish.data.key
 import app.shreddish.ui.FitText
 import app.shreddish.ui.Format
 import app.shreddish.ui.Haptics
+import app.shreddish.ui.Text
 import app.shreddish.ui.journal.WeeklySummary
 import app.shreddish.ui.market.*
 import app.shreddish.ui.profile.RecalcProposal
@@ -75,6 +78,9 @@ import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Au-delà, le cadran prendrait tout l'écran d'une tablette. */
+private val DialWidth = 440.dp
+
 /** Écrans ouverts depuis l'onglet Suivi (FR-018g). */
 class TrackingActions(
     val edit: () -> Unit = {}, val progress: () -> Unit = {}, val macros: () -> Unit = {}, val calibration: () -> Unit = {},
@@ -86,7 +92,7 @@ class TrackingActions(
 @Composable
 fun IncompleteProfileScreen(edit: () -> Unit = {}) = RootPage(Theme.palette.neutral, Modifier.testTag("incompleteProfile"), overhang = true, header = {
     RootTitle(stringResource(R.string.suivi))
-    ScaleDial(78.0, null, "", Modifier.padding(top = 8.dp).bleed().align(Alignment.CenterHorizontally))
+    ScaleDial(78.0, null, "", Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).widthIn(max = DialWidth).bleed())
 }) {
     Column(Modifier.fillMaxWidth().padding(top = DialOverhang - 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         Text(stringResource(R.string.profil_incomplet_8a8f), Modifier.semantics { heading() }, style = Type.display(32), color = Theme.palette.ink, textAlign = TextAlign.Center)
@@ -119,9 +125,14 @@ fun TrackingScreen(
         else -> Format.shortDate(day)
     }
     val wide = isWide()
+    var dialHeight by remember { mutableStateOf(0) }
     RootPage(Theme.palette.leaf, width = if (wide) 1080.dp else ReadableWidth, overhang = true, header = {
         RootTitle(stringResource(R.string.suivi))
-        ScaleDial(axis.center, shown?.weightKg ?: current, caption, Modifier.padding(top = 8.dp).bleed().align(Alignment.CenterHorizontally), axis.step)
+        val dial: @Composable (Modifier) -> Unit = { ScaleDial(axis.center, shown?.weightKg ?: current, caption, it, axis.step) }
+        if (wide) Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(28.dp)) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { dial(Modifier.widthIn(max = DialWidth).onSizeChanged { dialHeight = it.height }) }
+            Spacer(Modifier.weight(1f))
+        } else dial(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).widthIn(max = DialWidth).bleed())
     }) {
         val left: @Composable ColumnScope.() -> Unit = {
             WeightBlock(sorted, recent, current, today, profile, targets, actions, pointed) { pointed = it }
@@ -131,10 +142,10 @@ fun TrackingScreen(
             TargetSection(profile, targets, calibrationMessage, actions)
             BodySection(report, photos, photosDir, actions.progress)
         }
-        // Grande fenêtre : poids et bilan à gauche, cible et corps à droite.
-        if (wide) Row(Modifier.padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp)) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(28.dp), content = left)
-            Column(Modifier.weight(1f), Arrangement.spacedBy(28.dp), content = right)
+        // Grande fenêtre : cadran, poids et bilan à gauche ; cible et corps à droite, dès le haut du cadran.
+        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Column(Modifier.weight(1f).padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp), content = left)
+            Column(Modifier.weight(1f).pulledUp(with(LocalDensity.current) { dialHeight.toDp() }), Arrangement.spacedBy(28.dp), content = right)
         } else Column(Modifier.padding(top = DialOverhang - 16.dp), Arrangement.spacedBy(28.dp)) { left(); right() }
     }
 }

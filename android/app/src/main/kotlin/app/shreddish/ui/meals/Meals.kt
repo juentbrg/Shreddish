@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
-import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +28,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -46,6 +49,7 @@ import app.shreddish.data.key
 import app.shreddish.ui.Format
 import app.shreddish.ui.LocalBottomInset
 import app.shreddish.ui.LocalSheetClose
+import app.shreddish.ui.Text
 import app.shreddish.ui.journal.HydrationCard
 import app.shreddish.ui.journal.HydrationSheet
 import app.shreddish.ui.journal.HydrationUi
@@ -271,7 +275,7 @@ private fun SplitMeals(field: androidx.compose.ui.graphics.Color, header: @Compo
     val soft by animateColorAsState(field, tween(if (reduceMotion()) 0 else 500), label = "field")
     val bottom = 28.dp + LocalBottomInset.current
     Row(Modifier.fillMaxSize().background(Theme.palette.paper)) {
-        Column(Modifier.weight(1f).fillMaxHeight().background(soft).verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom = bottom), Arrangement.spacedBy(16.dp), content = header)
+        Column(Modifier.weight(1f).fillMaxHeight().drawBehind { drawRect(soft, Offset(-RailWidth.toPx(), 0f), Size(size.width + RailWidth.toPx(), size.height)) }.verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(bottom = bottom), Arrangement.spacedBy(16.dp), content = header)
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberTabScrollState()).statusBarsPadding().marketColumn(560.dp).padding(top = 24.dp, bottom = bottom), Arrangement.spacedBy(28.dp), content = content)
     }
 }

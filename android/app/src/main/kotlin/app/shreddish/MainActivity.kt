@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -370,7 +371,7 @@ private fun AppNavigation(database: ShreddishDatabase, model: AppModel, profile:
     val rail = maxWidth >= 700.dp && maxHeight >= 620.dp
     androidx.compose.runtime.CompositionLocalProvider(LocalSideRail provides rail, LocalOpenProfile provides openSettings) {
     Row(Modifier.fillMaxSize()) {
-    if (rail) MarketSideRail(tab, ::select, add = { adding = true }, profile = openSettings)
+    if (rail) MarketSideRail(tab, ::select, add = { adding = true }, profile = openSettings, Modifier.zIndex(1f))
     Box(Modifier.weight(1f)) {
     @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
     androidx.compose.animation.SharedTransitionLayout {
