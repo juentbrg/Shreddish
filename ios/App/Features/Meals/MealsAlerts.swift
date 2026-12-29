@@ -94,7 +94,7 @@ struct AlertPill: View {
                     Ico(isInfo(first) ? "info" : "alert", size: 20)
                     Text(first.text)
                         .font(Theme.text(.subheadline, .semibold))
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(alerts.count > 1 ? String(localized: "Voir les \(alerts.count)") : String(localized: "Voir"))

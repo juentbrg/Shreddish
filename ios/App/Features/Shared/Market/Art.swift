@@ -155,6 +155,8 @@ extension Theme {
     /// Creux neutre : contrôles, pistes, boutons calmes.
     static let neutral = MacroPalette(soft: well, ink: ink, bar: muted)
     static let well = Color(light: 0xEDE7DA, dark: 0x2A2E2B)
+    /// Segment choisi : plus clair que le creux, la nuit aussi.
+    static let segment = Color(light: 0xFFFFFF, dark: 0x4A514C)
     /// Vague du verre d'eau.
     static let wave = Color(light: 0x6FA3DC, dark: 0x38648F)
     /// Coche posée : assez foncée pour un trait blanc.

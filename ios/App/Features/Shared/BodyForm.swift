@@ -150,12 +150,12 @@ struct NumberStepper: View {
     var body: some View {
         HStack(spacing: 0) {
             button("minus", -step)
-            HStack(spacing: 3) {
+            HStack(spacing: 5) {
                 TextField(Format.number(placeholder), text: $text)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
                     .fixedSize()
-                    .frame(minWidth: 34)
+                    .frame(minWidth: 30, alignment: .trailing)
                     .accessibilityLabel(Text(label))
                     .modifier(OptionalIdentifier(id: id))
                 Text(verbatim: unit).accessibilityHidden(true)

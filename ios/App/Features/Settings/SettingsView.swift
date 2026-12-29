@@ -80,33 +80,31 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("preferencesSettings")
-            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                GridRow {
-                    NavigationLink { BudgetPreferencesPage() } label: {
-                        ThemeTile(title: "Budget", detail: budgetDetail, palette: Theme.action) {
-                            FoodImage("ticket", size: 62).padding(14).modifier(Bob(distance: 3))
-                        }
+            TilePair {
+                NavigationLink { BudgetPreferencesPage() } label: {
+                    ThemeTile(title: "Budget", detail: budgetDetail, palette: Theme.action) {
+                        FoodImage("ticket", size: 62).padding(14).modifier(Bob(distance: 3))
                     }
-                    .accessibilityIdentifier("budgetSettings")
-                    NavigationLink { HouseholdView() } label: {
-                        ThemeTile(title: "Mon foyer", detail: householdDetail, palette: Theme.plum) { household }
-                    }
-                    .accessibilityIdentifier("householdSettings")
                 }
-                GridRow {
-                    NavigationLink { HydrationSettingsView() } label: {
-                        ThemeTile(title: "Hydratation", detail: hydrationDetail, palette: Theme.fat) {
-                            FoodImage("eau", size: 66).padding(14).modifier(Bob(distance: 3))
-                        }
-                    }
-                    .accessibilityIdentifier("hydrationSettings")
-                    NavigationLink { NotificationSettingsView() } label: {
-                        ThemeTile(title: "Rappels", detail: remindersDetail, palette: Theme.carbs) {
-                            Ico("bell", size: 54).foregroundStyle(Theme.carbs.bar).modifier(Sway()).padding(18)
-                        }
-                    }
-                    .accessibilityIdentifier("notificationSettings")
+                .accessibilityIdentifier("budgetSettings")
+                NavigationLink { HouseholdView() } label: {
+                    ThemeTile(title: "Mon foyer", detail: householdDetail, palette: Theme.plum) { household }
                 }
+                .accessibilityIdentifier("householdSettings")
+            }
+            TilePair {
+                NavigationLink { HydrationSettingsView() } label: {
+                    ThemeTile(title: "Hydratation", detail: hydrationDetail, palette: Theme.fat) {
+                        FoodImage("eau", size: 66).padding(14).modifier(Bob(distance: 3))
+                    }
+                }
+                .accessibilityIdentifier("hydrationSettings")
+                NavigationLink { NotificationSettingsView() } label: {
+                    ThemeTile(title: "Rappels", detail: remindersDetail, palette: Theme.carbs) {
+                        Ico("bell", size: 54).foregroundStyle(Theme.carbs.bar).modifier(Sway()).padding(18)
+                    }
+                }
+                .accessibilityIdentifier("notificationSettings")
             }
         }
         .buttonStyle(SpringPressStyle())

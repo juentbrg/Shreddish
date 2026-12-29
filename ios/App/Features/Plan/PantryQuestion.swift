@@ -50,6 +50,8 @@ struct PantryQuestion: View {
     let suggestions: [IngredientDTO]
     var suggestionsTitle: LocalizedStringKey = "Restes de ta dernière liste"
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Toggle(isOn: $hasPantry.animation(Motion.snappy)) {
@@ -63,7 +65,7 @@ struct PantryQuestion: View {
                 NoteText("Restes, conserves, féculents… L'IA s'en sert en priorité et ils sont déduits des courses.")
                 if rows.contains(where: \.isSuggested) {
                     SectionHead(suggestionsTitle, size: 20)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    LazyVGrid(columns: typeSize.tileColumns(spacing: 10), spacing: 10) {
                         ForEach($rows) { $row in
                             if row.isSuggested { SuggestedPantryTile(row: $row) }
                         }

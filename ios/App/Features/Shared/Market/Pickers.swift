@@ -114,7 +114,13 @@ struct ThemeTile<Drawing: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(Theme.display(22, .bold, relativeTo: .title3)).tracking(-0.4).foregroundStyle(Theme.ink)
+            // Mot long (« Erinnerungen ») : police réduite plutôt qu'un mot coupé.
+            ViewThatFits(in: .horizontal) {
+                Text(title).font(Theme.display(22, .bold, relativeTo: .title3)).lineLimit(1)
+                Text(title).font(Theme.display(18, .bold, relativeTo: .title3)).lineLimit(1)
+                Text(title).font(Theme.display(22, .bold, relativeTo: .title3)).minimumScaleFactor(0.6)
+            }
+            .tracking(-0.4).foregroundStyle(Theme.ink)
             Text(verbatim: detail).font(Theme.text(.subheadline)).foregroundStyle(palette.ink).padding(.trailing, inset)
             Spacer(minLength: 0)
         }
@@ -127,6 +133,24 @@ struct ThemeTile<Drawing: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Deux tuiles côte à côte, de même hauteur ; l'une sous l'autre en très grande police.
+struct TilePair<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout { content }.fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension DynamicTypeSize {
+    /// Colonnes d'une grille à deux tuiles : une seule en très grande police, sinon les mots sont coupés.
+    func tileColumns(spacing: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing), count: isAccessibilitySize ? 1 : 2)
     }
 }
 

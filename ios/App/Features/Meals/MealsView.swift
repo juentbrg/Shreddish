@@ -620,9 +620,10 @@ struct WeekOptionsSheet: View {
     let canPlan: Bool
     let historyCount: Int
     let choose: (Option) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        let columns = typeSize.tileColumns(spacing: 10)
         MarketSheet("Ta semaine", subtitle: plan.map { Format.shortRange($0) }) {
             LazyVGrid(columns: columns, spacing: 10) {
                 if let summaryPlan {

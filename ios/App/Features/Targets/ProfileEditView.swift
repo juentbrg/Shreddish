@@ -66,6 +66,7 @@ struct ProfileEditView: View {
                 dismiss()
             }
             .buttonStyle(.market(.primary, hugging: true))
+            .fixedSize()
             .disabled(!isValid)
             .accessibilityIdentifier("saveProfile")
         }
@@ -73,6 +74,7 @@ struct ProfileEditView: View {
         .padding(8)
         .background(Theme.ink, in: Capsule())
         .floatingShadow()
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// Cibles du profil modifié, réglages personnels et calibration compris, sans rien enregistrer.

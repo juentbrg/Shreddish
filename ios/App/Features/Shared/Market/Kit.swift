@@ -181,7 +181,8 @@ extension SectionHead where Trailing == NoteText {
 struct NoteText: View {
     let text: Text
 
-    init(_ text: String) { self.text = Text(verbatim: text) }
+    /// Texte déjà traduit ; un littéral va à l'autre `init` (clé du catalogue).
+    @_disfavoredOverload init(_ text: String) { self.text = Text(verbatim: text) }
     init(_ key: LocalizedStringKey) { text = Text(key) }
 
     var body: some View {
@@ -497,7 +498,8 @@ struct Tag: View {
     var icon: String?
     var palette: MacroPalette = Theme.budget
 
-    init(_ text: String, icon: String? = nil, palette: MacroPalette = Theme.budget) {
+    /// Texte déjà traduit ; un littéral va à l'autre `init` (clé du catalogue).
+    @_disfavoredOverload init(_ text: String, icon: String? = nil, palette: MacroPalette = Theme.budget) {
         self.text = Text(verbatim: text)
         self.icon = icon
         self.palette = palette
@@ -680,7 +682,7 @@ struct SegmentBar<Value: Hashable>: View {
                     .background {
                         if isOn {
                             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(Theme.card)
+                                .fill(Theme.segment)
                                 .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                                 .matchedGeometryEffect(id: "pill", in: pill)
                         }
