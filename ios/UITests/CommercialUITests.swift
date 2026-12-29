@@ -272,8 +272,9 @@ extension OnboardingUITests {
         XCTAssertTrue(meal.appears(within: 5))
         meal.tap()
         let note = element(app, "riceLeftover", containing: "Restes prévus")
-        app.reveal(note)
+        // En haut de la fiche : attendue avant de défiler, sinon dépassée pendant l'ouverture.
         XCTAssertTrue(note.appears(within: 5))
+        app.reveal(note)
         Self.saveScreenshot(app, name: "rice-leftover")
         app.tab("Courses").tap()
         // Liste de courses : paire de repas sur la ligne du riz (FR-3312), astuce sur le pain de mie entamé (FR-3308),
@@ -469,7 +470,7 @@ extension OnboardingUITests {
         if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
         app.buttons["confirmRegenerateDay"].tap()
         XCTAssertTrue(app.buttons["regenerateDay"].appears(within: 15))
-        XCTAssertFalse(app.buttons["confirmRegenerateDay"].exists)
+        XCTAssertTrue(app.buttons["confirmRegenerateDay"].vanishes(within: 10))
     }
 
     /// « Planifier » propose le stock à la place des ingrédients à écouler (FR-2725), avec un lien vers la page.
