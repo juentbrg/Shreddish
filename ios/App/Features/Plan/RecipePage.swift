@@ -6,9 +6,9 @@ enum RecipeTab: Hashable, CaseIterable {
     case ingredients, steps, nutrition
 }
 
-/// Page recette en onglets (repas et recettes sauvegardées) : en-tête compact, onglets épinglés Ingrédients,
-/// Étapes, Nutrition, une seule chose à l'écran ; « Mode cuisine » en bas tant qu'il y a des étapes. Grande fenêtre (iPad) :
-/// tout à l'écran, ingrédients et nutrition à gauche, étapes à droite, sans onglets.
+/// Page recette (repas et recettes sauvegardées) : assiette qui se remplit des ingrédients sortis, onglets épinglés Ingrédients,
+/// Étapes, Nutrition ; « Mode cuisine » en bas tant qu'il y a des étapes. Grande fenêtre (iPad) : tout à l'écran, ingrédients et
+/// nutrition à gauche, étapes à droite, sans onglets.
 struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: View {
     let type: MealType
     let subtitle: String
@@ -19,7 +19,7 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
     let proteinG: Double
     let carbsG: Double
     let fatG: Double
-    let ingredientCount: Int
+    let foods: [IngredientDTO]
     /// Étapes rédigées ; vides : `pending` à la place.
     let steps: [String]
     @ViewBuilder var top: Top
@@ -32,134 +32,131 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
     @State private var done: Set<Int> = []
     @State private var ready: Set<Int> = []
     @State private var cooking = false
-    @State private var isWide = false
-    @Namespace private var tabIndicator
+    @State private var width: CGFloat = 0
+    @State private var isPastTitle = false
+    @State private var turn = 0.0
+    @State private var served = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isWide: Bool { width >= Theme.wideBreakpoint }
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
+            LazyVStack(alignment: .leading, spacing: 18, pinnedViews: [.sectionHeaders]) {
+                plate
                 header
                 Section {
-                    if isWide {
-                        columns
-                    } else {
-                        content
-                            .id(tab)
-                            .transition(.opacity.combined(with: .offset(y: 8)))
+                    Group {
+                        if isWide {
+                            columns
+                        } else {
+                            content
+                                .id(tab)
+                                .transition(.opacity.combined(with: .offset(y: 8)))
+                        }
+                        bottom.frame(maxWidth: Theme.readableWidth).frame(maxWidth: .infinity)
                     }
-                    bottom
-                        .readableWidth()
+                    .marketColumn(columnWidth)
                 } header: {
                     if !isWide { tabBar }
                 }
             }
             .padding(.bottom, 28)
         }
-        .paperBackground(columns: true)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= Theme.wideBreakpoint } action: { isWide = $0 }
+        .background(Theme.paper.ignoresSafeArea())
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 290 } action: { _, past in
+            withAnimation(.easeOut(duration: 0.2)) { isPastTitle = past }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            if !steps.isEmpty && (isWide || tab != .nutrition) {
-                Button {
-                    cooking = true
-                } label: {
-                    Label(done.isEmpty ? "Mode cuisine" : "Reprendre à l'étape \(min(done.count + 1, steps.count))",
-                        systemImage: "frying.pan.fill")
-                }
-                .buttonStyle(PillButtonStyle())
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-                .readableWidth()
-                .accessibilityIdentifier("cookingMode")
+        .toolbarBackgroundVisibility(isPastTitle ? .automatic : .hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(name).font(Theme.display(17, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                    .lineLimit(1).opacity(isPastTitle ? 1 : 0).accessibilityHidden(true)
             }
         }
+        .modifier(CookingButton(isShown: !steps.isEmpty && (isWide || tab != .nutrition), label: cookingLabel) { cooking = true })
         .sensoryFeedback(.selection, trigger: tab)
         .fullScreenCover(isPresented: $cooking) {
-            CookingModeView(steps: steps, title: name, start: steps.indices.first { !done.contains($0) } ?? 0) { finished in
+            CookingModeView(steps: steps, foods: foods, title: name, start: steps.indices.first { !done.contains($0) } ?? 0) { finished in
                 done.formUnion(finished)
             }
         }
     }
 
+    private var columnWidth: CGFloat { Theme.contentWidth(in: width, columns: isWide) }
+
+    private var cookingLabel: Text {
+        done.isEmpty ? Text("Mode cuisine") : Text("Reprendre à l'étape \(min(done.count + 1, steps.count))")
+    }
+
     // MARK: En-tête
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                MealTile(type: type, size: 44)
-                Text(subtitle)
-                    .font(Theme.text(.footnote, .bold))
-                    .foregroundStyle(type.tileColors.ink)
+    /// Assiette posée sur le bord du champ de couleur ; dès le premier ingrédient sorti, les autres s'effacent.
+    private var plate: some View {
+        let arts = FoodArt.meal(name: name, ingredients: foods, limit: 5)
+        let out = Set(ready.filter(foods.indices.contains).map { FoodArt.art(for: foods[$0].name, aisle: foods[$0].aisle) })
+        return StillPlate(items: StillPlate.arrange(arts, dimmed: out.isEmpty ? [] : Set(arts).subtracting(out)), side: 232, turn: turn)
+            .scaleEffect(served || reduceMotion ? 1 : 0.86)
+            .contentShape(Circle())
+            .onTapGesture {
+                guard !reduceMotion else { return }
+                withAnimation(.spring(duration: 0.9, bounce: 0.25)) { turn += 360 }
             }
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: turn)
+            .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.4)) { served = true } }
+            .motion(.spring(duration: 0.4, bounce: 0.3), value: out)
+            .frame(maxWidth: .infinity)
+            .background(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    type.palette.soft.padding(.top, -1400)
+                    FieldEdge(palette: type.palette)
+                }
+                .padding(.bottom, 34)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(subtitle)
+                .font(Theme.text(.subheadline, .bold))
+                .foregroundStyle(type.palette.ink)
             Text(name)
-                .font(Theme.display(28, .heavy, relativeTo: .largeTitle))
+                .font(Theme.display(32, .heavy, relativeTo: .largeTitle)).tracking(-0.8)
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 14) {
-                Label(Format.shortDuration(minutes), systemImage: "timer")
-                Label(Format.cost(costEur), systemImage: "eurosign")
-                Label(Format.kcal(kcal), systemImage: "flame.fill")
+                .accessibilityAddTraits(.isHeader)
+            WrapLayout(spacing: 16) {
+                fact(Format.shortDuration(minutes), "clock")
+                fact(Format.cost(costEur), "euro")
+                fact(Format.kcal(kcal), "flame")
             }
-            .font(Theme.text(.subheadline, .semibold))
-            .foregroundStyle(Theme.ink)
-            .labelStyle(CompactLabelStyle())
-            top
+            VStack(spacing: 12) { top }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
+        .marketColumn(columnWidth)
+        .padding(.top, 6)
+    }
+
+    private func fact(_ value: String, _ icon: String) -> some View {
+        HStack(spacing: 6) {
+            Ico(icon, size: 19).foregroundStyle(Theme.muted)
+            Text(verbatim: value).font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
+        }
     }
 
     // MARK: Onglets
 
     private var tabBar: some View {
-        HStack(spacing: 4) {
-            tabButton(.ingredients, String(localized: "Ingrédients"), count: ingredientCount)
-            tabButton(.steps, String(localized: "Étapes"), count: steps.isEmpty ? nil : steps.count)
-            tabButton(.nutrition, String(localized: "Nutrition"), count: nil)
-        }
-        .padding(4)
-        .background(Theme.card, in: Capsule())
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(Theme.paper.opacity(0.96))
-    }
-
-    private func tabButton(_ value: RecipeTab, _ title: String, count: Int?) -> some View {
-        let selected = tab == value
-        return Button {
-            withAnimation(Motion.snappy) { tab = value }
-        } label: {
-            // Compteur retiré plutôt que libellé coupé (grande police, allemand).
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) {
-                    Text(title)
-                    if let count {
-                        Text("\(count)")
-                            .font(Theme.text(.caption2, .bold).monospacedDigit())
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(selected ? Theme.onAccent.opacity(0.25) : Theme.line, in: Capsule())
-                    }
-                }
-                Text(title)
-            }
-            .font(Theme.text(.subheadline, .semibold))
-            .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
-            .lineLimit(1)
-            // Très grandes tailles : réduit jusqu'à tenir (« Ingrédients » entier en XXL) plutôt que « Ingrédi… ».
-            .minimumScaleFactor(0.35)
-            // Marges internes : le texte ne touche jamais le bord de la pastille.
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background {
-                // Pastille qui glisse d'un onglet à l'autre.
-                if selected { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "tab", in: tabIndicator) }
-            }
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("recipeTab-\(value)")
+        SegmentBar(options: [
+            .init(.ingredients, "Ingrédients", id: "recipeTab-ingredients"),
+            .init(.steps, "Étapes", id: "recipeTab-steps"),
+            .init(.nutrition, "Nutrition", id: "recipeTab-nutrition"),
+        ], selection: $tab)
+        .marketColumn()
+        .padding(.vertical, 6)
+        .background(Theme.paper.opacity(isPastTitle ? 0.96 : 0))
     }
 
     // MARK: Contenu
@@ -174,25 +171,21 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
 
     /// Ingrédients et étapes côte à côte : rien à changer d'onglet en cuisinant.
     private var columns: some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .top, spacing: 36) {
             VStack(alignment: .leading, spacing: 16) {
-                columnTitle("Ingrédients")
+                SectionHead("Ingrédients")
                 ingredients($ready)
-                columnTitle("Nutrition")
+                SectionHead("Nutrition").padding(.top, 12)
                 nutrition
             }
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 16) {
-                columnTitle("Étapes")
+                SectionHead("Étapes")
                 stepList
             }
             .frame(maxWidth: .infinity)
         }
         .padding(.top, 8)
-    }
-
-    private func columnTitle(_ title: LocalizedStringKey) -> some View {
-        SectionTitle(title: title).padding(.horizontal, 20)
     }
 
     @ViewBuilder private var stepList: some View {
@@ -208,17 +201,29 @@ struct RecipePage<Top: View, Ingredients: View, Pending: View, Bottom: View>: Vi
     }
 }
 
-/// Icône et texte serrés.
-private struct CompactLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            configuration.icon.foregroundStyle(Theme.muted)
-            configuration.title
+/// « Mode cuisine » épinglé en bas de page.
+private struct CookingButton: ViewModifier {
+    let isShown: Bool
+    let label: Text
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.pinnedAction {
+            if isShown {
+                Button(action: action) {
+                    HStack(spacing: 10) {
+                        FoodImage("casserole", size: 32)
+                        label
+                    }
+                }
+                .buttonStyle(.market)
+                .accessibilityIdentifier("cookingMode")
+            }
         }
     }
 }
 
-/// Onglet Nutrition : kcal, répartition des macros, détail par macro, coût.
+/// Onglet Nutrition : kcal de la portion, part de chaque macro en ligne pleine, coût.
 struct RecipeNutrition: View {
     let kcal: Double
     let proteinG: Double
@@ -227,32 +232,62 @@ struct RecipeNutrition: View {
     let costEur: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(Format.number(kcal, digits: 0))
-                        .font(Theme.display(40, .heavy, relativeTo: .largeTitle))
-                        .monospacedDigit()
-                    Text("kcal").font(Theme.text(.headline)).foregroundStyle(Theme.muted)
-                }
-                .foregroundStyle(Theme.ink)
-                MacroSplit(proteinG: proteinG, carbsG: carbsG, fatG: fatG)
+        let shares = Format.percentShares([proteinG * 4, carbsG * 4, fatG * 9])
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Format.number(kcal, digits: 0))
+                    .font(Theme.display(52, .heavy, relativeTo: .largeTitle)).tracking(-1.5)
+                    .foregroundStyle(Theme.ink)
+                Text("kcal, ta portion").font(Theme.text(.body)).foregroundStyle(Theme.muted)
             }
-            .card(padding: 18, radius: 24)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Coût de la portion").font(Theme.text(.subheadline, .semibold))
-                    Spacer()
-                    Text(Format.cost(costEur)).font(Theme.text(.subheadline, .bold).monospacedDigit())
-                }
-                .foregroundStyle(Theme.ink)
-                FrancePriceNote()
+            .padding(.horizontal, 4)
+            .accessibilityElement(children: .combine)
+            MacroShare(title: "Protéines", grams: proteinG, share: shares[0], palette: Theme.protein, delay: 0)
+            MacroShare(title: "Glucides", grams: carbsG, share: shares[1], palette: Theme.carbs, delay: 0.07)
+            MacroShare(title: "Lipides", grams: fatG, share: shares[2], palette: Theme.fat, delay: 0.14)
+            HStack {
+                Text("Coût de la portion").font(Theme.text(.body)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(Format.cost(costEur)).font(Theme.display(20, .heavy, relativeTo: .headline)).foregroundStyle(Theme.ink)
             }
-            .card(padding: 16, radius: 22)
-            Text("Valeurs Ciqual (ANSES), estimations, pas un avis médical.")
-                .font(Theme.text(.caption))
-                .foregroundStyle(Theme.muted)
+            .padding(.horizontal, 4)
+            .padding(.top, 6)
+            .accessibilityElement(children: .combine)
+            FrancePriceNote()
+            NoteText("Valeurs Ciqual (ANSES), estimations, pas un avis médical.").padding(.horizontal, 4)
         }
-        .padding(.horizontal, 20)
+    }
+}
+
+/// Macro : ligne remplie selon sa part des kcal.
+private struct MacroShare: View {
+    let title: LocalizedStringKey
+    let grams: Double
+    let share: Int
+    let palette: MacroPalette
+    let delay: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filled = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title).font(Theme.text(.body, .bold)).foregroundStyle(palette.ink)
+            Spacer(minLength: 8)
+            Text(Format.grams(grams)).font(Theme.display(22, .heavy, relativeTo: .title3)).foregroundStyle(Theme.ink)
+            Text(Format.percent(Double(share) / 100)).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+                .frame(minWidth: 40, alignment: .trailing)
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 60)
+        .background(alignment: .leading) {
+            GeometryReader { box in
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.soft)
+                    .frame(width: filled || reduceMotion ? max(44, box.size.width * Double(share) / 100) : 44)
+            }
+        }
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .marketShadow()
+        .onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.15).delay(delay)) { filled = true } }
+        .accessibilityElement(children: .combine)
     }
 }

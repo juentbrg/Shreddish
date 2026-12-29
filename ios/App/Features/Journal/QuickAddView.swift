@@ -407,7 +407,7 @@ struct PortionView: View {
 }
 
 /// Aliment : dessin, nom (recherche surlignée), kcal pour 100 g.
-private struct FoodRow: View {
+struct FoodRow: View {
     let name: String
     let per100g: MacroTotals
     var highlight = ""

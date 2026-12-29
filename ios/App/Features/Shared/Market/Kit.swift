@@ -825,3 +825,48 @@ struct FieldBox<Field: View>: View {
         }
     }
 }
+
+/// Pictogramme d'un bouton de la barre de navigation, lu par son titre.
+struct BarLabel: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var tint = Theme.ink
+
+    var body: some View {
+        Label { Text(title) } icon: { Ico(icon, size: 21).foregroundStyle(tint) }
+            .labelStyle(.iconOnly)
+    }
+}
+
+/// Poignée à glisser pour changer l'ordre ; « Monter » et « Descendre » pour VoiceOver.
+struct ReorderGrip: View {
+    let index: Int
+    let count: Int
+    /// Hauteur moyenne d'une ligne.
+    var rowHeight: CGFloat = 58
+    let move: (_ from: Int, _ to: Int) -> Void
+    @State private var origin: Int?
+
+    var body: some View {
+        Ico("grip", size: 20).foregroundStyle(Theme.muted)
+            .frame(width: 36, height: 44)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 4, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let from = origin ?? index
+                        origin = from
+                        let target = min(max(from + Int((drag.translation.height / rowHeight).rounded()), 0), count - 1)
+                        if target != index { withAnimation(Motion.snappy) { move(index, target) } }
+                    }
+                    .onEnded { _ in origin = nil }
+            )
+            .sensoryFeedback(.selection, trigger: index)
+            .accessibilityElement()
+            .accessibilityLabel("Changer l'ordre")
+            .accessibilityAdjustableAction { direction in
+                let target = direction == .increment ? index - 1 : index + 1
+                if (0..<count).contains(target) { move(index, target) }
+            }
+    }
+}

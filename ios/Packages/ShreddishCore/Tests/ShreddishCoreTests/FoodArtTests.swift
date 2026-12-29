@@ -51,6 +51,8 @@ struct FoodArtTests {
         let foods = [line("Huile d'olive", 10, "ml"), line("Riz basmati", 70), line("Filet de poulet", 180), line("Brocoli", 250), line("Tomate", 60)]
         #expect(FoodArt.meal(name: "Poulet, riz", ingredients: foods) == ["dinde", "riz", "brocoli"])
         #expect(FoodArt.meal(name: "Assiette complète", ingredients: foods) == ["brocoli", "dinde", "riz"])
+        #expect(FoodArt.cited(in: "Cuis le riz, puis ajoute le poulet.", ingredients: foods) == ["riz", "dinde"])
+        #expect(FoodArt.cited(in: "Sers chaud.", ingredients: foods).isEmpty)
         #expect(FoodArt.meal(name: "Pizza du vendredi", ingredients: []) == ["pizza"])
         #expect(FoodArt.meal(name: "Café", ingredients: [line("Café", 10)]) == ["cafe"])
     }

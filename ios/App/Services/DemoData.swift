@@ -120,11 +120,13 @@ enum DemoData {
         for offset in -6 ... -1 { context.insert(WaterEntry(day: today.adding(days: offset), ml: offset == -4 ? 2000 : 2750, at: now)) }
         for _ in 0..<2 { context.insert(WaterEntry(day: today, ml: 250, at: now)) }
         for (index, dish) in ([lunches[0], dinners[1], breakfasts[0], lunches[1], snacks[0], dinners[0]]).enumerated() {
-            context.insert(SavedRecipe(meal: MealDTO(
+            let recipe = SavedRecipe(meal: MealDTO(
                 type: dish.type, name: dish.name, ingredients: dish.foods, steps: dish.steps, prepMinutes: dish.minutes,
                 costEur: dish.foods.reduce(0) { $0 + $1.costEur }, kcal: dish.macros.kcal, proteinG: dish.macros.proteinG,
                 carbsG: dish.macros.carbsG, fatG: dish.macros.fatG, prepSessionRef: nil
-            ), savedAt: now.addingTimeInterval(Double(-index) * 3600)))
+            ), savedAt: now.addingTimeInterval(Double(-index) * 3600))
+            recipe.isQueued = index < 2
+            context.insert(recipe)
         }
         for (name, label, kcal) in [("Chocolat noir 70 %", "20 g", 114.0), ("Pomme", "1 pièce", 92)] where argument("-uitest-show") == "sheet-ecarts" {
             let extra = ExtraEntry(name: name, quantityLabel: label, macros: .init(kcal: kcal, proteinG: 1, carbsG: 12, fatG: 6), loggedAt: now)

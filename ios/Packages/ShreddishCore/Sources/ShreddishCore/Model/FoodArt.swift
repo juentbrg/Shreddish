@@ -202,6 +202,18 @@ public enum FoodArt {
         return result.isEmpty ? [match(name) ?? "plat"] : result
     }
 
+    /// Dessins des ingrédients cités dans une phrase (étape de recette), dans l'ordre où ils viennent.
+    public static func cited(in text: String, ingredients: [IngredientDTO], limit: Int = 2) -> [String] {
+        let words = normalized(text).split(separator: " ")
+        let found = ingredients
+            .map { (rank: position(of: $0.name, in: words), art: art(for: $0.name, aisle: $0.aisle)) }
+            .filter { $0.rank < .max }
+            .sorted { $0.rank < $1.rank }
+        var result: [String] = []
+        for (_, art) in found where result.count < limit && !result.contains(art) { result.append(art) }
+        return result
+    }
+
     /// Rang du premier mot de l'ingrédient (3 lettres au moins) cité dans le titre ; `Int.max` : pas cité.
     private static func position(of ingredient: String, in title: [Substring]) -> Int {
         let words: [Substring] = normalized(ingredient).split(separator: " ").filter { $0.count >= 3 }

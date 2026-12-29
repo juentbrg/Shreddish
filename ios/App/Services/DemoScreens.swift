@@ -72,6 +72,9 @@ struct DemoScreens: ViewModifier {
             case "eau": HydrationSheet(day: day.day)
             case "ecarts": ExtrasSheet(day: day) {}
             case "ecart": QuickAddView(day: day)
+            case "modifier": MealEditView(meal: meal.dto) { _ in }
+            case "signaler": ReportMealSheet(meal: meal.dto) {}
+            case "remplacer": ReplaceMealSheet(mealName: meal.name, type: meal.type, preferences: nil) { _ in } pick: { _ in }
             case "saisie": AddExtraView(day: day)
             case "portion": PortionView(choice: PortionChoice(food: FoodSearch.search("chocolat noir")[0])) { _, _ in }
             case "pesee": WeighInSheet()
@@ -84,6 +87,8 @@ struct DemoScreens: ViewModifier {
         if let day = today, let meal = day.sortedMeals.dropFirst().first, let plan = day.plan {
             switch name.dropFirst(5) {
             case "fiche": MealDetailView(meal: meal)
+            case "cuisine": CookingModeView(steps: meal.steps, foods: meal.ingredients, title: meal.name, start: 1) { _ in }
+            case "recette": SavedRecipeView(recipe: ((try? context.fetch(FetchDescriptor<SavedRecipe>())) ?? [])[0])
             case "batch": PrepSessionView(plan: plan)
             case "bilan": WeeklySummaryView(plan: past ?? plan)
             case "occupe": BusyOverlay(message: String(localized: "Recherche d'une alternative…"))

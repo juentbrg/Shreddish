@@ -164,3 +164,8 @@ extension Theme {
 extension Color {
     init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
 }
+
+extension MealType {
+    /// Libellé court pour un choix sur une ligne.
+    var shortLabel: String { self == .breakfast ? String(localized: "Petit-déj") : label }
+}

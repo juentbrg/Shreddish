@@ -67,7 +67,7 @@ struct MealDetailView: View {
         RecipePage(
             type: meal.type, subtitle: [meal.type.label, meal.time].compactMap(\.self).joined(separator: " · "),
             name: meal.name, minutes: meal.prepMinutes, costEur: meal.costEUR, kcal: meal.kcal, proteinG: meal.proteinG,
-            carbsG: meal.carbsG, fatG: meal.fatG, ingredientCount: meal.ingredients.count,
+            carbsG: meal.carbsG, fatG: meal.fatG, foods: meal.ingredients,
             steps: meal.needsRecipe ? [] : meal.steps
         ) {
             // Fiche ouverte après « Autre idée » : l'ancien repas peut être remis d'ici, comme depuis la semaine.
@@ -82,9 +82,6 @@ struct MealDetailView: View {
             }
             if let conflict = AllergyGuard.conflict(in: meal.dto, preferences: allPreferences.first) {
                 AllergyWarning(conflict: conflict)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             prepSessionLink
             riceLeftoverNote
@@ -93,58 +90,85 @@ struct MealDetailView: View {
         } pending: {
             pendingRecipe
         } bottom: {
-            // Même règle que « Remplacer ce repas » : planning en cours, jour d'aujourd'hui ou à venir.
-            if meal.day?.plan?.isCurrent == true, let day = meal.day?.day, day >= model.today {
-                Button {
-                    confirmReplace = true
-                } label: {
-                    Label("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .accessibilityIdentifier("replaceMeal")
-                .buttonStyle(PillButtonStyle(prominent: false))
-                .disabled(model.isBusy)
-                .sheet(isPresented: $confirmReplace, onDismiss: closeAfterReplaceSheet) {
-                    ReplaceMealSheet(
-                        mealName: meal.name, type: meal.type, preferences: allPreferences.first,
-                        replace: { cravings in afterClose = .idea(cravings) },
-                        pick: { recipe in afterClose = .recipe(recipe) }
-                    )
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-            }
-            if model.canReportMeals {
-                Button("Signaler ce repas", systemImage: "flag") { reporting = true }
-                    .font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("reportMeal")
-                    .sheet(isPresented: $reporting) { ReportMealSheet(meal: meal.dto) }
-            }
+            actions
         }
         .onDisappear(perform: runAfterClose)
         .sheet(isPresented: $editing) {
             MealEditView(meal: meal.dto) { dto in try? PlanStore.updateMeal(meal, with: dto, in: context) }
         }
+        .sheet(isPresented: $reporting) {
+            ReportMealSheet(meal: meal.dto, replace: canReplace ? { confirmReplace = true } : nil)
+        }
+        .sheet(isPresented: $confirmReplace, onDismiss: closeAfterReplaceSheet) {
+            ReplaceMealSheet(
+                mealName: meal.name, type: meal.type, preferences: allPreferences.first,
+                replace: { cravings in afterClose = .idea(cravings) },
+                pick: { recipe in afterClose = .recipe(recipe) }
+            )
+        }
+        .sheet(isPresented: Binding(get: { banned != nil }, set: { if !$0 { banned = nil } })) { bannedSheet }
         .toolbar {
             if meal.day?.plan?.isCurrent == true {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Modifier", systemImage: "pencil") { editing = true }
+                    Button { editing = true } label: { BarLabel(title: "Modifier", icon: "pen") }
                         .disabled(meal.needsRecipe)
                         .accessibilityIdentifier("editMeal")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 let isSaved = savedRecipes.contains { RecipeBook.key($0.name) == RecipeBook.key(meal.name) }
-                Button(isSaved ? String(localized: "Retirer des recettes") : String(localized: "Sauvegarder la recette"),
-                    systemImage: isSaved ? "bookmark.fill" : "bookmark") {
-                    RecipeBook.toggle(meal.dto, at: model.clock.now, in: context)
+                Button { RecipeBook.toggle(meal.dto, at: model.clock.now, in: context) } label: {
+                    BarLabel(
+                        title: isSaved ? "Retirer des recettes" : "Sauvegarder la recette", icon: isSaved ? "bookf" : "book", tint: Theme.accent
+                    )
+                    .phaseAnimator([1.0, 1.35, 1.0], trigger: isSaved) { view, scale in view.scaleEffect(scale) } animation: { _ in Motion.snappy }
                 }
                 .disabled(meal.needsRecipe)
-                .symbolEffect(.bounce, value: isSaved)
                 .sensoryFeedback(.success, trigger: isSaved) { _, saved in saved }
                 .accessibilityIdentifier("saveRecipe")
             }
+        }
+    }
+
+    /// Même règle partout : planning en cours, jour d'aujourd'hui ou à venir.
+    private var canReplace: Bool {
+        guard meal.day?.plan?.isCurrent == true, let day = meal.day?.day else { return false }
+        return day >= model.today
+    }
+
+    @ViewBuilder private var actions: some View {
+        HStack(spacing: 10) {
+            if canReplace {
+                Button { confirmReplace = true } label: { IconText("Remplacer ce repas", icon: "swap") }
+                    .buttonStyle(.market(.card))
+                    .disabled(model.isBusy)
+                    .accessibilityIdentifier("replaceMeal")
+                if model.canReportMeals {
+                    RoundButton("Signaler ce repas", icon: "flag", side: 56) { reporting = true }.accessibilityIdentifier("reportMeal")
+                }
+            } else if model.canReportMeals {
+                Button { reporting = true } label: { IconText("Signaler ce repas", icon: "flag") }
+                    .buttonStyle(.market(.card))
+                    .accessibilityIdentifier("reportMeal")
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    /// Aliment tout juste banni : repas à venir qui en contiennent, à remplacer d'un coup.
+    private var bannedSheet: some View {
+        let count = bannedMeals.count
+        let note = count == 0 ? Text(verbatim: "") : Text(verbatim: "\n") + Text("\(count) repas à venir en contiennent.")
+        return ConfirmSheet(
+            glyph: .food(FoodArt.art(for: banned ?? "")), title: Text("« \(banned ?? "") » banni"),
+            message: Text("Plus jamais proposé dans tes plannings. Tu le retrouves dans Préférences repas.") + note,
+            confirm: count == 0 ? "OK" : "\(MealReplacement.label(count: count))", cancel: count == 0 ? nil : "Plus tard"
+        ) {
+            guard count > 0, !model.isBusy else { return }
+            MealReplacement.runAll(
+                meals: bannedMeals, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
+            )
+            if bannedMeals.contains(where: { $0.persistentModelID == meal.persistentModelID }) { dismiss() }
         }
     }
 
@@ -155,20 +179,10 @@ struct MealDetailView: View {
             NavigationLink {
                 PrepSessionView(plan: plan, session: ref)
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "frying.pan.fill")
-                        .foregroundStyle(Theme.onAccent)
-                        .frame(width: 32, height: 32)
-                        .background(Theme.wheatInk, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Text("Préparé pendant « \(session.title) »")
-                        .font(Theme.text(.footnote, .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.muted)
-                }
-                .padding(10)
-                .background(Theme.wheat, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                MarketRow(title: Text("Préparé pendant « \(session.title) »").font(Theme.text(.subheadline, .semibold)), minHeight: 44) {
+                    FoodImage("casserole", size: 36)
+                } trailing: { RowChevron() }
+                .softCard(Theme.leaf, padding: 12)
             }
             .buttonStyle(PressableStyle())
             .accessibilityIdentifier("openPrepSession")
@@ -179,13 +193,15 @@ struct MealDetailView: View {
     /// cooking cuit le jour même (FR-3313).
     @ViewBuilder private var riceLeftoverNote: some View {
         if let text = riceLeftoverText {
-            Label(text, systemImage: "takeoutbag.and.cup.and.straw")
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.ink)
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .accessibilityIdentifier("riceLeftover")
+            HStack(alignment: .top, spacing: 12) {
+                FoodImage("riz", size: 38)
+                Text(text).font(Theme.text(.subheadline)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .softCard(Theme.fat, padding: 14)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("riceLeftover")
         }
     }
 
@@ -195,123 +211,55 @@ struct MealDetailView: View {
 
     @ViewBuilder private func ingredients(_ ready: Binding<Set<Int>>) -> some View {
         let portions = Household.portions(members)
-        if !members.isEmpty {
-            FittingPicker(title: "Quantités", selection: $forHousehold) {
-                Text("Ma portion").tag(false)
-                Text("Foyer · \(Format.portion(portions))").tag(true)
+        VStack(alignment: .leading, spacing: 14) {
+            if !members.isEmpty {
+                SegmentBar(options: [
+                    .init(false, "Ma portion"), .init(true, "Foyer · \(Format.portion(portions))"),
+                ], selection: $forHousehold)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Quantités")
+                .accessibilityIdentifier("householdQuantities")
             }
-            .padding(.horizontal, 20)
-            .accessibilityIdentifier("householdQuantities")
-        }
-        IngredientGrid(
-            ingredients: forHousehold ? Household.scaled(meal.ingredients, portions: portions) : meal.ingredients,
-            owned: owned, ready: ready
-        ) { food in
-            guard let preferences = allPreferences.first else { return }
-            preferences.ban(food)
-            try? context.save()
-            bannedMeals = PlanStore.upcomingMeals(containing: food, from: model.today, in: context)
-            banned = food
-        }
-        .alert(
-            String(localized: "« \(banned ?? "") » banni"),
-            isPresented: Binding(get: { banned != nil }, set: { if !$0 { banned = nil } })
-        ) {
-            if !bannedMeals.isEmpty {
-                Button(MealReplacement.label(count: bannedMeals.count)) {
-                    MealReplacement.runAll(
-                        meals: bannedMeals, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
-                    )
-                    if bannedMeals.contains(where: { $0.persistentModelID == meal.persistentModelID }) { dismiss() }
-                }
-                .disabled(model.isBusy)
-                Button("Plus tard", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
+            IngredientGrid(
+                ingredients: forHousehold ? Household.scaled(meal.ingredients, portions: portions) : meal.ingredients,
+                owned: owned, ready: ready
+            ) { food in
+                guard let preferences = allPreferences.first else { return }
+                preferences.ban(food)
+                try? context.save()
+                bannedMeals = PlanStore.upcomingMeals(containing: food, from: model.today, in: context)
+                banned = food
             }
-        } message: {
-            Text("Plus jamais proposé dans tes plannings. Tu le retrouves dans Préférences repas.")
+            riceLeftoverNote
         }
     }
 
     /// Recette pas encore rédigée : demandée en priorité (spec 010).
     private var pendingRecipe: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                if model.recipes.isPreparing(meal) { ProgressView() }
-                Text(model.recipes.isPreparing(meal)
-                    ? String(localized: "Recette en préparation…")
-                    : String(localized: "Recette indisponible pour l'instant."))
-                    .font(Theme.text(.body))
-                    .foregroundStyle(Theme.muted)
-                if !model.recipes.isPreparing(meal) {
-                    Spacer()
-                    Button("Réessayer") { model.recipes.prioritize(meal, in: context) }
-                        .font(Theme.text(.subheadline, .semibold))
-                }
+        let isPreparing = model.recipes.isPreparing(meal)
+        return VStack(spacing: 8) {
+            if isPreparing {
+                FoodImage("toque", size: 92).modifier(Sway())
+                Text("Recette en préparation…").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                NoteText("Elle s'écrit en arrière-plan.")
+            } else {
+                FoodImage("casserole", size: 92)
+                Text("Recette indisponible pour l'instant.").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                Button { model.recipes.prioritize(meal, in: context) } label: { IconText("Réessayer", icon: "refresh") }
+                    .buttonStyle(.market(.calm))
+                    .padding(.top, 8)
             }
-            .card()
-            .accessibilityIdentifier("pendingRecipe")
         }
-        .padding(.horizontal, 20)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .marketCard(padding: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pendingRecipe")
         .task { model.recipes.prioritize(meal, in: context) }
     }
 }
 
-/// Répartition des kcal entre protéines, glucides et lipides : barre segmentée et grammes.
-struct MacroSplit: View {
-    let proteinG: Double
-    let carbsG: Double
-    let fatG: Double
-
-    private struct Part {
-        let name: String
-        let grams: Double
-        let kcal: Double
-        let palette: MacroPalette
-    }
-
-    var body: some View {
-        let parts = [
-            Part(name: String(localized: "Protéines"), grams: proteinG, kcal: proteinG * 4, palette: Theme.protein),
-            Part(name: String(localized: "Glucides"), grams: carbsG, kcal: carbsG * 4, palette: Theme.carbs),
-            Part(name: String(localized: "Lipides"), grams: fatG, kcal: fatG * 9, palette: Theme.fat),
-        ]
-        let total = max(parts.reduce(0) { $0 + $1.kcal }, 1)
-        let shares = Format.percentShares(parts.map(\.kcal))
-        VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { proxy in
-                HStack(spacing: 3) {
-                    ForEach(parts.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(parts[index].palette.bar)
-                            .frame(width: max(6, (proxy.size.width - 6) * parts[index].kcal / total))
-                    }
-                }
-            }
-            .frame(height: 8)
-            HStack(spacing: 6) {
-                ForEach(parts.indices, id: \.self) { index in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(Format.grams(parts[index].grams))
-                            .font(Theme.text(.subheadline, .bold).monospacedDigit())
-                            .foregroundStyle(parts[index].palette.ink)
-                        Text("\(parts[index].name) · \(Format.percent(Double(shares[index]) / 100))")
-                            .font(Theme.text(.caption2, .semibold))
-                            .foregroundStyle(Theme.muted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Protéines \(Format.grams(proteinG)) · Glucides \(Format.grams(carbsG)) · Lipides \(Format.grams(fatG))"))
-    }
-}
-
-/// Ingrédients d'un repas : liste à cocher pour la mise en place (pastille du rayon, quantité, prix).
+/// Ingrédients d'un repas : tuiles à cocher pour la mise en place (dessin, quantité, nom, prix).
 struct IngredientGrid: View {
     let ingredients: [IngredientDTO]
     let owned: [String]
@@ -321,34 +269,21 @@ struct IngredientGrid: View {
     var onBan: ((String) -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(spacing: 0) {
-                ForEach(Array(ingredients.enumerated()), id: \.offset) { index, ingredient in
-                    row(index, ingredient)
-                    if index < ingredients.count - 1 {
-                        Divider().overlay(Theme.line).padding(.leading, 44)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ready.isEmpty ? "Touche ce que tu as sorti." : "\(ready.count) sur \(ingredients.count) sortis")
+                .font(Theme.text(.subheadline, .bold))
+                .foregroundStyle(ready.isEmpty ? Theme.muted : Theme.ink)
+                .contentTransition(.numericText())
+                .padding(.horizontal, 4)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)], spacing: 10) {
+                ForEach(Array(ingredients.enumerated()), id: \.offset) { index, ingredient in tile(index, ingredient) }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 4)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            if !ready.isEmpty {
-                Text("\(ready.count) sur \(ingredients.count) sortis")
-                    .font(Theme.text(.caption, .bold))
-                    .foregroundStyle(Theme.success)
-            }
-            if onBan != nil {
-                Text("Touche un ingrédient une fois sorti. Appui long pour ne plus jamais le voir dans tes plannings.")
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.muted)
-            }
+            if onBan != nil { NoteText("Appui long sur un ingrédient pour ne plus jamais le voir dans tes plannings.").padding(.horizontal, 4) }
         }
-        .padding(.horizontal, 20)
         .sensoryFeedback(.selection, trigger: ready)
     }
 
-    private func row(_ index: Int, _ ingredient: IngredientDTO) -> some View {
+    private func tile(_ index: Int, _ ingredient: IngredientDTO) -> some View {
         let isOwned = AIOutputValidator.isOwnedSupplement(ingredient.name, owned: owned)
         let isReady = ready.contains(index)
         let quantity = WholeProduce.pieces(of: ingredient).map(Format.pieces)
@@ -358,37 +293,27 @@ struct IngredientGrid: View {
                 if isReady { ready.remove(index) } else { ready.insert(index) }
             }
         } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().strokeBorder(isReady ? Theme.success : Theme.line, lineWidth: 2)
-                    if isReady {
-                        Circle().fill(Theme.success)
-                        Image(systemName: "checkmark").font(Theme.text(.caption2, .heavy)).foregroundStyle(.white)
-                    } else {
-                        Circle().fill(AisleClassifier.corrected(name: ingredient.name, aisle: ingredient.aisle).dotColor)
-                            .frame(width: 8, height: 8)
-                    }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .top) {
+                    FoodImage(FoodArt.art(for: ingredient.name, aisle: ingredient.aisle), size: 50)
+                    Spacer(minLength: 0)
+                    CheckCircle(isOn: isReady)
                 }
-                .frame(width: 26, height: 26)
-                Text(ingredient.name)
-                    .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(isReady ? Theme.muted : Theme.ink)
-                    .strikethrough(isReady)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(quantity)
-                        .font(Theme.text(.subheadline, .bold).monospacedDigit())
-                        .foregroundStyle(isReady ? Theme.muted : Theme.ink)
-                    Text(isOwned ? String(localized: "possédé") : Format.cost(ingredient.costEur))
-                        .font(Theme.text(.caption2).monospacedDigit())
-                        .foregroundStyle(isOwned ? Theme.success : Theme.muted)
-                }
+                .padding(.bottom, 6)
+                Text(quantity).font(Theme.display(22, .heavy, relativeTo: .title3)).foregroundStyle(Theme.ink)
+                Text(ingredient.name).font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(isOwned ? String(localized: "possédé") : Format.cost(ingredient.costEur))
+                    .font(Theme.text(.footnote)).foregroundStyle(isOwned ? Theme.leaf.ink : Theme.muted)
+                Spacer(minLength: 0)
             }
-            .frame(minHeight: 52)
-            .contentShape(Rectangle())
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
+            .background(isReady ? Theme.leaf.soft : Theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .marketShadow()
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpringPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isReady ? .isSelected : [])
         .contextMenu {
@@ -396,7 +321,9 @@ struct IngredientGrid: View {
                 Button("Ne plus jamais proposer", systemImage: "nosign", role: .destructive) { onBan(ingredient.name) }
             }
         }
-        .accessibilityAction(named: "Ne plus jamais proposer") { onBan?(ingredient.name) }
+        .accessibilityActions {
+            if let onBan { Button("Ne plus jamais proposer") { onBan(ingredient.name) } }
+        }
     }
 }
 
@@ -407,7 +334,11 @@ struct RecipeSteps: View {
 
     var body: some View {
         let current = steps.indices.first { !done.contains($0) }
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(done.isEmpty ? "Touche une étape une fois faite." : "\(done.count) sur \(steps.count) faites")
+                .font(Theme.text(.subheadline, .bold))
+                .foregroundStyle(done.isEmpty ? Theme.muted : Theme.ink)
+                .padding(.horizontal, 4)
             VStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     TimelineStep(
@@ -420,141 +351,9 @@ struct RecipeSteps: View {
                     }
                 }
             }
-            .card(padding: 16, radius: 24)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("recipeSteps")
-            Text(done.isEmpty ? "Touche une étape une fois faite." : "\(done.count) sur \(steps.count) faites")
-                .font(Theme.text(.caption, done.isEmpty ? .regular : .bold))
-                .foregroundStyle(done.isEmpty ? Theme.muted : Theme.success)
         }
-        .padding(.horizontal, 20)
         .sensoryFeedback(.success, trigger: done.count == steps.count && !steps.isEmpty) { _, finished in finished }
-    }
-}
-
-/// Mode cuisine : une étape à la fois en grand, au doigt ou aux boutons ; écran gardé allumé.
-struct CookingModeView: View {
-    let steps: [String]
-    let title: String
-    let start: Int
-    /// Étapes passées, cochées dans la frise au retour.
-    let onClose: (Set<Int>) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var scrolledStep: Int?
-    @State private var step = 0
-
-    var body: some View {
-        let count = steps.count
-        let index = min(step, max(count - 1, 0))
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Étape \(index + 1) sur \(count)")
-                        .font(Theme.text(.footnote, .bold))
-                        .foregroundStyle(Theme.accent)
-                    if !title.isEmpty {
-                        Text(title)
-                            .font(Theme.display(20, .heavy, relativeTo: .title3))
-                            .foregroundStyle(Theme.ink)
-                            .lineLimit(2)
-                    }
-                }
-                Spacer()
-                Button("Fermer", systemImage: "xmark") { close(upTo: index) }
-                    .labelStyle(.iconOnly)
-                    .font(Theme.text(.headline, .bold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.card, in: Circle())
-                    .accessibilityIdentifier("closeCookingMode")
-            }
-            HStack(spacing: 6) {
-                ForEach(steps.indices, id: \.self) { dot in
-                    Capsule()
-                        .fill(dot <= index ? Theme.accent : Theme.line)
-                        .frame(height: 5)
-                }
-            }
-            .accessibilityHidden(true)
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(steps.indices, id: \.self) { position in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 14) {
-                                Text("\(position + 1)")
-                                    .font(Theme.display(72, .heavy, relativeTo: .largeTitle))
-                                    .foregroundStyle(Theme.accent.opacity(0.25))
-                                    .accessibilityHidden(true)
-                                Text(steps[position])
-                                    .font(Theme.display(26, .semibold, relativeTo: .title))
-                                    .foregroundStyle(Theme.ink)
-                                    .lineSpacing(6)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                            .padding(22)
-                        }
-                        .scrollIndicators(.hidden)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
-                        .id(position)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $scrolledStep)
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .padding(.horizontal, -20)
-            .onChange(of: scrolledStep) { _, new in step = new ?? 0 }
-            .accessibilityIdentifier("currentStep")
-            HStack(spacing: 10) {
-                Button("Précédente") { go(to: index - 1) }
-                    .buttonStyle(PillButtonStyle(prominent: false))
-                    .disabled(index == 0)
-                Button(index == count - 1 ? String(localized: "Terminé") : String(localized: "Étape suivante")) {
-                    if index == count - 1 { close(upTo: count) } else { go(to: index + 1) }
-                }
-                .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("nextStep")
-            }
-        }
-        .padding(20)
-        // iPad : étape en grand dans une colonne centrée, pas sur toute la largeur.
-        .readableWidth(760)
-        .paperBackground()
-        .motion(value: step)
-        .onAppear {
-            step = start
-            scrolledStep = start
-            UIApplication.shared.isIdleTimerDisabled = true
-        }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-    }
-
-    private func go(to target: Int) {
-        guard steps.indices.contains(target) else { return }
-        withAnimation(Motion.snappy) { scrolledStep = target }
-    }
-
-    /// Étapes avant `upTo` comptées comme faites.
-    private func close(upTo: Int) {
-        onClose(Set(0..<min(upTo, steps.count)))
-        dismiss()
-    }
-}
-
-/// Pastilles sur plusieurs lignes si besoin.
-struct FlowPills: View {
-    let items: [String]
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { pills }
-            VStack(alignment: .leading, spacing: 8) { pills }
-        }
-    }
-
-    @ViewBuilder private var pills: some View {
-        ForEach(items, id: \.self) { InfoPill(text: $0) }
     }
 }
