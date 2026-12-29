@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,53 +96,48 @@ fun FlyingFoods(flight: BasketFlight) {
     }
 }
 
-/** Point d'arrivée des articles : relu à chaque placement, sursaute à chacun (`BasketLanding` iOS). */
-@Composable
-fun Modifier.basketLanding(flight: BasketFlight): Modifier {
-    val reduce = reduceMotion()
-    val jump = remember { Animatable(0f) }
-    LaunchedEffect(flight.landed) { if (flight.landed > 0 && !reduce) { jump.animateTo(1f, tween(100)); jump.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 500f)) } }
-    return onGloballyPositioned { flight.basket = it.boundsInWindow() }.graphicsLayer {
-        scaleX = 1 + 0.24f * jump.value; scaleY = 1 - 0.2f * jump.value; transformOrigin = TransformOrigin(0.5f, 1f)
-    }
-}
-
 /**
- * Panier (`BasketBar` iOS, FR-3511) : articles pris, reste à payer ; tout coché, « Valider les courses » ; validé, la date et
- * « Rouvrir ». Posé sur le comptoir, au-dessus des onglets ; grande fenêtre (`floating`) : carte flottante avec son dessin.
+ * Panier posé au-dessus de la barre (`BasketBar` iOS, FR-3511) : articles pris, reste à payer ; tout coché, « Valider les courses » ;
+ * validé, la date et « Rouvrir ». Le panier reçoit les articles cochés et sursaute à chacun.
  */
 @Composable
-fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?, flight: BasketFlight, floating: Boolean, validate: () -> Unit, reopen: () -> Unit) = CapFont(1.6f) {
+fun BasketBar(remaining: Double, checked: Int, total: Int, validatedOn: String?, flight: BasketFlight, validate: () -> Unit, reopen: () -> Unit) = CapFont(1.6f) {
     val p = Theme.palette
+    val reduce = reduceMotion()
     val large = LocalDensity.current.fontScale >= 1.6f
+    val jump = remember { Animatable(0f) }
+    // Déjà arrivés avant l'ouverture de la page : pas de sursaut au retour sur l'onglet.
+    val before = remember { flight.landed }
+    LaunchedEffect(flight.landed) { if (flight.landed > before && !reduce) { jump.animateTo(1f, tween(100)); jump.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 500f)) } }
     Row(
-        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 560.dp).fillMaxWidth().then(
-            if (floating) Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp).floatingBackground(30.dp).padding(horizontal = 18.dp, vertical = 12.dp)
-            else Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp),
-        ).heightIn(min = 46.dp),
+        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+            .floatingBackground(34.dp, p.ink).heightIn(min = 68.dp).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
-        // Barre latérale : l'onglet est loin, le panier est posé ici.
-        if (floating) FoodImage("panier", 44.dp, Modifier.basketLanding(flight))
+        FoodImage("panier", 50.dp, Modifier.onGloballyPositioned { flight.basket = it.boundsInWindow() }.graphicsLayer {
+            scaleX = 1 + 0.16f * jump.value; scaleY = 1 - 0.14f * jump.value; transformOrigin = TransformOrigin(0.5f, 1f)
+        })
         val state = if (validatedOn != null) 2 else if (total > 0 && checked == total) 1 else 0
         AnimatedContent(state, Modifier.weight(1f), { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "basket") { shown ->
             when (shown) {
                 2 -> CapFont(1.3f) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(1.dp)) {
-                        Text(stringResource(R.string.courses_validees), style = Type.body(FontWeight.Bold), color = p.ink)
-                        validatedOn?.let { NoteText(it) }
+                        Text(stringResource(R.string.courses_validees), style = Type.body(FontWeight.Bold), color = p.paper)
+                        validatedOn?.let { NoteText(it, color = p.paper.copy(alpha = 0.8f)) }
                     }
-                    MarketButton(stringResource(R.string.rouvrir), Modifier.testTag("reopenShopping"), kind = ButtonKind.Calm, small = true, hugging = true, onClick = reopen)
+                    Box(Modifier.tap(onClick = reopen).background(p.paper.copy(alpha = 0.18f), CircleShape).heightIn(min = 46.dp).padding(horizontal = 18.dp).testTag("reopenShopping"), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.rouvrir), style = Type.sub(FontWeight.Bold), color = p.paper)
+                    }
                 } }
                 1 -> MarketButton(stringResource(R.string.valider_les_courses), Modifier.testTag("validateShopping"), onClick = validate)
-                else -> Row(Modifier.semantics(mergeDescendants = true) {}.testTag("remainingCost"), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                else -> Row(Modifier.padding(end = 12.dp).semantics(mergeDescendants = true) {}.testTag("remainingCost"), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.sur_au_panier, checked, total), style = Type.body(FontWeight.Bold), color = p.ink)
-                        if (!large) MarketBar(checked.toDouble() / maxOf(total, 1), fill = p.leaf.bar, height = 6)
+                        Text(stringResource(R.string.sur_au_panier, checked, total), style = Type.body(FontWeight.Bold), color = p.paper)
+                        if (!large) MarketBar(checked.toDouble() / maxOf(total, 1), fill = Color(0xFF3B9157), track = p.paper.copy(alpha = 0.22f), height = 6)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        NoteText(stringResource(R.string.reste_6813))
-                        RollingText(Format.cost(remaining), Type.display(21).copy(color = p.ink))
+                        NoteText(stringResource(R.string.reste_6813), color = p.paper.copy(alpha = 0.8f))
+                        RollingText(Format.cost(remaining), Type.display(21).copy(color = p.paper))
                     }
                 }
             }

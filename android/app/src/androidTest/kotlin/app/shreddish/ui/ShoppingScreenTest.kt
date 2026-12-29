@@ -55,7 +55,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 
-/** Onglet Courses (spec 035, FR-3510 à FR-3512) : panier sur le comptoir, achat malin replié, validation puis réouverture. */
+/** Onglet Courses (spec 035, FR-3510 à FR-3512) : panier au-dessus de la barre, achat malin replié, validation puis réouverture. */
 @RunWith(AndroidJUnit4::class)
 class ShoppingScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -99,7 +99,7 @@ class ShoppingScreenTest {
         }
     }
 
-    /** Sans viser l'écran : `performScrollTo` peut laisser la ligne sous le comptoir. */
+    /** Sans viser l'écran : `performScrollTo` peut laisser la ligne sous la barre. */
     private fun tapRow(id: String) = compose.onNodeWithTag("shopping-$id|g").performSemanticsAction(SemanticsActions.OnClick)
 
     @Test
@@ -126,7 +126,17 @@ class ShoppingScreenTest {
         assertEquals(true, items[0].isChecked)
     }
 
-    /** Le panier n'est posé sur le comptoir que sur Courses. */
+    /** Rien derrière la barre ne se coche : `performScrollTo` pose la ligne dessous. */
+    @Test
+    fun rowsBehindTheBarAreOutOfReach() {
+        show()
+        for (id in offers) compose.onNodeWithTag("shopping-$id|g").performScrollTo()
+        compose.onNodeWithTag("remainingCost").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(false, false), items.map { it.isChecked })
+    }
+
+    /** Le panier n'est posé au-dessus de la barre que sur Courses. */
     @Test
     fun basketLeavesWithTheTab() {
         show()

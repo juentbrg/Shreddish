@@ -124,7 +124,8 @@ fun RootPage(
     val dock = LocalDock.current
     // Courses seules : un autre onglet, en fondu au même moment, n'efface pas le panier ; liste vide, il se replie.
     if (dock != null && stall) SideEffect { dock.accessory = accessory }
-    if (stall) LightStatusIcons(scroll)
+    // Barre latérale : l'heure tombe sur le papier, à gauche du store.
+    if (stall && !LocalSideRail.current) LightStatusIcons(scroll)
     val field by animateColorAsState(tint.soft, tween(if (reduceMotion()) 0 else 500), label = "field")
     Box(modifier.fillMaxSize().background(Theme.palette.paper)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -150,7 +151,7 @@ fun RootPage(
             )
         }
         StatusVeil(scroll)
-        // Barre du bas : le panier se pose sur le comptoir. Grande fenêtre : au bas de la page.
+        // Barre du bas : le panier se pose au-dessus d'elle. Grande fenêtre : au bas de la page.
         if (dock == null) accessory?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomInset.current).onSizeChanged { size -> accessoryHeight = size.height }) { it() } }
     }
 }
@@ -188,7 +189,7 @@ fun RootTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = 
     CapFont(1.6f) {
         Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                FitText(title, Type.display(size), Modifier.semantics { heading() }.testTag("rootTitle"), color = Theme.palette.ink, minScale = 0.6f)
+                FitText(title, Type.display(size), Modifier.semantics { heading() }.testTag("rootTitle"), color = Theme.palette.ink, minScale = 0.45f)
                 subtitle?.let { Text(it, style = Type.note(), color = ink) }
             }
             actions()

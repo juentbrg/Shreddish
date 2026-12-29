@@ -910,7 +910,7 @@ private fun Tabs(
     }
     val rail = LocalSideRail.current
     val dock = remember { DockState() }
-    // Hauteur du comptoir, panier et barre de gestes compris ; estimée avant la première mesure.
+    // Hauteur du panier, de la barre et de la barre de gestes ; estimée avant la première mesure.
     var dockHeight by remember { mutableStateOf(0) }
     val inset = app.shreddish.ui.LocalBottomInset.current
     val bottom = if (rail) inset else if (dockHeight == 0) inset + TabBarInset else with(androidx.compose.ui.platform.LocalDensity.current) { dockHeight.toDp() }

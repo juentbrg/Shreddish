@@ -165,7 +165,7 @@ fun DayPlate(day: DayWithMeals, logger: DayLogger, today: LocalDate, targets: Nu
                 // « Dentro del objetivo » : réduit pour tenir dans le rond.
                 FitText(
                     if (ahead) stringResource(R.string.prevu_8a15) else if (target <= 0) stringResource(R.string.mange_8e1d) else if (onTarget) stringResource(R.string.dans_la_cible) else if (over) stringResource(R.string.au_dessus) else stringResource(R.string.reste_6813),
-                    Type.display(14, FontWeight.Bold).let { it.copy(fontSize = it.fontSize * unit) }, Modifier.widthIn(max = 98.dp * unit), color = if (onTarget) Theme.palette.success else if (over) Theme.palette.tomatoInk else Theme.palette.muted, minScale = 0.6f,
+                    Type.display(14, FontWeight.Bold).let { it.copy(fontSize = it.fontSize * unit) }, Modifier.widthIn(max = 84.dp * unit), color = if (onTarget) Theme.palette.success else if (over) Theme.palette.tomatoInk else Theme.palette.muted, minScale = 0.6f,
                 )
                 RollingText(Format.number(value, 0), Type.display(if (value >= 1000) 38 else 44).let { it.copy(fontSize = it.fontSize * unit, lineHeight = it.lineHeight * unit, color = Theme.palette.ink) })
                 Text(if (target > 0) "/ ${Format.kcal(target)}" else "kcal", style = Type.caption(), color = Theme.palette.muted, maxLines = 1)

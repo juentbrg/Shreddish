@@ -172,19 +172,6 @@ fun Modifier.cardBackground(corner: Dp = 26.dp, fill: Color = Theme.palette.card
 fun Modifier.floatingBackground(corner: Dp, fill: Color = Theme.palette.card) =
     shadowed(fill, corner, Theme.palette.shadow.copy(alpha = 0.2f), 32.dp, 12.dp)
 
-/** Comptoir du bas : fond de carte aux coins hauts arrondis, ombre vers le haut. */
-@Composable
-fun Modifier.dockBackground(): Modifier {
-    val fill = Theme.palette.card
-    val shadow = Theme.palette.shadow.copy(alpha = 0.12f)
-    return drawWithCache {
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb(); setShadowLayer(16.dp.toPx(), 0f, (-4).dp.toPx(), shadow.toArgb()) }
-        val r = 30.dp.toPx()
-        // Bas hors de l'écran : seuls les coins hauts sont arrondis.
-        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height + 2 * r, r, r, paint) } }
-    }
-}
-
 /** Carte blanche, grand arrondi et ombre douce. `grows` : hauteur animée, sans couper l'ombre. */
 @Composable
 fun MarketCard(

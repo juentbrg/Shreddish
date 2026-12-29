@@ -110,7 +110,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
     var reopening by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // Comptoir du bas : le panier de l'onglet reçoit les articles. Grande fenêtre : panier posé sur la page.
+    // Panier posé au-dessus de la barre du bas. Grande fenêtre : sur la page.
     val dock = LocalDock.current
     val flight = dock?.flight ?: remember { BasketFlight() }
     val reduce = reduceMotion()
@@ -129,7 +129,7 @@ fun ShoppingScreen(plans: List<PlanWithDays>, today: LocalDate, data: ShoppingDa
             accessory = if (plan == null || !listed) null else {
                 {
                     val day = validation?.let { Format.weekdayLong(Instant.ofEpochMilli(it.validatedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()) }
-                    BasketBar(store.remaining(items), toBuy.count { it.isChecked }, toBuy.size, day, flight, dock == null, { actions.validate(plan.plan.id) }) { reopening = true }
+                    BasketBar(store.remaining(items), toBuy.count { it.isChecked }, toBuy.size, day, flight, { actions.validate(plan.plan.id) }) { reopening = true }
                 }
             },
             header = {

@@ -47,6 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,7 +75,6 @@ import app.shreddish.ui.Text
 import app.shreddish.ui.reduceMotion
 import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.shopping.BasketFlight
-import app.shreddish.ui.shopping.basketLanding
 import app.shreddish.ui.theme.Palette
 import app.shreddish.ui.theme.Theme
 import app.shreddish.ui.theme.Tint
@@ -86,7 +89,7 @@ enum class Tab(val label: Int, val art: String, val tag: String, val tint: (Pale
     TRACKING(R.string.suivi, "balance", "tab-tracking", { it.leaf }),
 }
 
-/** Comptoir du bas : la page Courses y pose son panier, au-dessus des onglets. */
+/** Bas de l'écran : la page Courses y pose son panier, au-dessus de la barre. */
 class DockState {
     var accessory by mutableStateOf<(@Composable () -> Unit)?>(null)
     val flight = BasketFlight()
@@ -95,10 +98,13 @@ class DockState {
 /** Nul : grande fenêtre (barre latérale) ou page seule ; le panier est alors posé sur la page. */
 val LocalDock = staticCompositionLocalOf<DockState?> { null }
 
-/** Place des onglets, avant la mesure du comptoir. */
-val TabBarInset = 72.dp
+/** Place de la barre, avant la mesure. */
+val TabBarInset = 74.dp
 
-/** Comptoir du bas (`MarketDock` iOS, FR-3510) : fond plein jusqu'au bord de l'écran, panier des courses puis onglets. */
+/**
+ * Bas d'une page racine (`MarketDock` iOS, FR-3510) : panier des courses, puis barre flottante. Le contenu se fond dans le papier avant
+ * de les atteindre : rien ne se lit derrière ni entre eux.
+ */
 @Composable
 fun MarketDock(selected: Tab, dock: DockState, select: (Tab) -> Unit, add: () -> Unit, modifier: Modifier = Modifier) {
     val accessory = dock.accessory.takeIf { selected == Tab.SHOPPING }
@@ -106,31 +112,41 @@ fun MarketDock(selected: Tab, dock: DockState, select: (Tab) -> Unit, add: () ->
     val last = remember { arrayOf<(@Composable () -> Unit)?>(null) }
     if (accessory != null) last[0] = accessory
     val reduce = reduceMotion()
+    val paper = Theme.palette.paper
     Column(
-        // Les touchers du comptoir ne passent pas à la page.
-        modifier.fillMaxWidth().dockBackground().pointerInput(Unit) { detectTapGestures { } }.navigationBarsPadding().padding(bottom = 6.dp),
+        // Papier plein du haut du panier (ou de la barre) au bas de l'écran, où les touchers ne passent pas à la page ; fondu au-dessus.
+        modifier.fillMaxWidth().drawWithCache {
+            val rise = 28.dp.toPx()
+            val fade = Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), -rise, 0f)
+            onDrawBehind {
+                drawRect(fade, Offset(0f, -rise), Size(size.width, rise))
+                drawRect(paper)
+            }
+        }.pointerInput(Unit) { detectTapGestures { } }.navigationBarsPadding().padding(bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Sans coupe : l'ombre du panier déborde.
         AnimatedVisibility(
-            accessory != null, enter = if (reduce) EnterTransition.None else expandVertically(tween(260)) + fadeIn(tween(260)), exit = if (reduce) ExitTransition.None else shrinkVertically(tween(200)) + fadeOut(tween(120)),
+            accessory != null, enter = if (reduce) EnterTransition.None else expandVertically(tween(260), clip = false) + fadeIn(tween(260)),
+            exit = if (reduce) ExitTransition.None else shrinkVertically(tween(200), clip = false) + fadeOut(tween(120)),
         ) { (accessory ?: last[0])?.invoke() }
-        MarketTabBar(selected, dock.flight.takeIf { accessory != null }, select, add, Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
+        MarketTabBar(selected, select, add, Modifier.padding(horizontal = 14.dp))
     }
 }
 
-/** Quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ». */
+/** Barre flottante : quatre onglets dessinés, pastille de la couleur de la page qui glisse, bouton rond « + ». */
 @Composable
-private fun MarketTabBar(selected: Tab, flight: BasketFlight?, select: (Tab) -> Unit, add: () -> Unit, modifier: Modifier) = CapFont(1.3f) {
+private fun MarketTabBar(selected: Tab, select: (Tab) -> Unit, add: () -> Unit, modifier: Modifier) = CapFont(1.3f) {
     val shown by pillPosition(selected)
     val soft by pillColor(selected)
     Row(modifier.testTag("tabBar"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = 440.dp).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = 440.dp).fillMaxWidth().floatingBackground(33.dp).padding(5.dp)) {
             val cell = maxWidth / Tab.entries.size
             val label = tabLabelSize(cell - 8.dp)
-            Box(Modifier.matchParentSize()) { Box(Modifier.graphicsLayer { translationX = cell.toPx() * shown }.width(cell).fillMaxHeight().background(soft, RoundedCornerShape(24.dp))) }
-            Row { Tab.entries.forEach { TabCell(it, it == selected, flight, Modifier.weight(1f).heightIn(min = 60.dp), 32.dp, 2.dp, label) { select(it) } } }
+            Box(Modifier.matchParentSize()) { Box(Modifier.graphicsLayer { translationX = cell.toPx() * shown }.width(cell).fillMaxHeight().background(soft, CircleShape)) }
+            Row { Tab.entries.forEach { TabCell(it, it == selected, Modifier.weight(1f).heightIn(min = 56.dp), 30.dp, 2.dp, label) { select(it) } } }
         }
-        AddButton(60.dp, add)
+        AddButton(64.dp, add)
     }
 }
 
@@ -153,9 +169,9 @@ private fun pillPosition(selected: Tab) = animateFloatAsState(selected.ordinal.t
 @Composable
 private fun pillColor(selected: Tab) = animateColorAsState(selected.tint(Theme.palette).soft, tween(if (reduceMotion()) 0 else 300), label = "pill")
 
-/** Onglet : dessin qui grandit avec rebond quand il est choisi, libellé. Courses ouvertes : le panier reçoit les articles cochés. */
+/** Onglet : dessin qui grandit avec rebond quand il est choisi, libellé. */
 @Composable
-private fun TabCell(tab: Tab, isOn: Boolean, flight: BasketFlight?, modifier: Modifier, art: Dp, spacing: Dp, label: TextUnit, onClick: () -> Unit) {
+private fun TabCell(tab: Tab, isOn: Boolean, modifier: Modifier, art: Dp, spacing: Dp, label: TextUnit, onClick: () -> Unit) {
     val view = rememberHapticView()
     val interaction = remember { MutableInteractionSource() }
     val color = if (isOn) tab.tint(Theme.palette).ink else Theme.palette.muted
@@ -164,11 +180,7 @@ private fun TabCell(tab: Tab, isOn: Boolean, flight: BasketFlight?, modifier: Mo
         modifier.springPress(interaction).selectable(isOn, interaction, null, role = Role.Tab) { if (!isOn) Haptics.tick(view); onClick() }.testTag(tab.tag),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
     ) {
-        FoodImage(
-            tab.art, art,
-            Modifier.then(if (tab == Tab.SHOPPING && flight != null) Modifier.basketLanding(flight) else Modifier)
-                .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0.5f, 1f) },
-        )
+        FoodImage(tab.art, art, Modifier.graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0.5f, 1f) })
         FitText(
             stringResource(tab.label), Type.caption(if (isOn) FontWeight.Bold else FontWeight.SemiBold).copy(fontSize = label), Modifier.padding(horizontal = 3.dp), color = color, minScale = 0.6f,
         )
@@ -178,7 +190,7 @@ private fun TabCell(tab: Tab, isOn: Boolean, flight: BasketFlight?, modifier: Mo
 /** Bouton « + » : ouvre pesée, eau, écart, planification, recette. */
 @Composable
 private fun AddButton(side: Dp, onClick: () -> Unit) = Box(
-    Modifier.tap(label = stringResource(R.string.ajouter_87c5), onClick = onClick).testTag("addMenu").size(side).background(Theme.palette.accent, CircleShape),
+    Modifier.tap(label = stringResource(R.string.ajouter_87c5), onClick = onClick).testTag("addMenu").size(side).floatingBackground(side / 2, Theme.palette.accent),
     contentAlignment = Alignment.Center,
 ) { CapFont(1f) { Ico("plus", 26.dp, tint = Theme.palette.onAccent) } }
 
@@ -196,7 +208,7 @@ fun MarketSideRail(selected: Tab, select: (Tab) -> Unit, add: () -> Unit, profil
     ) {
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.graphicsLayer { translationY = 90.dp.toPx() * shown }.fillMaxWidth().height(80.dp).background(soft, RoundedCornerShape(34.dp)))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Tab.entries.forEach { TabCell(it, it == selected, null, Modifier.fillMaxWidth().height(80.dp), 36.dp, 6.dp, 11.sp) { select(it) } } }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Tab.entries.forEach { TabCell(it, it == selected, Modifier.fillMaxWidth().height(80.dp), 36.dp, 6.dp, 11.sp) { select(it) } } }
         }
         AddButton(76.dp, add)
         Box(
@@ -231,7 +243,7 @@ fun AddMenu(actions: List<QuickAction>, dismiss: () -> Unit, run: (QuickAction) 
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = veil }.background(Theme.palette.paper).clickable(remember { MutableInteractionSource() }, null) { closing = true })
         Column(
             Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true).navigationBarsPadding().statusBarsPadding()
-                .padding(start = if (rail) 32.dp else 14.dp, end = 10.dp, bottom = if (rail) 96.dp else 4.dp),
+                .padding(start = if (rail) 32.dp else 14.dp, end = 14.dp, bottom = if (rail) 96.dp else 7.dp),
             horizontalAlignment = if (rail) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             actions.forEachIndexed { index, action ->
