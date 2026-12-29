@@ -63,9 +63,17 @@ extension XCUIApplication {
 
     /// Ferme le clavier puis fait défiler jusqu'à l'élément (page plus longue que l'écran).
     func reveal(_ element: XCUIElement) {
-        // Clavier déjà en train de se fermer : le bouton peut disparaître entre les deux lectures.
-        if keyboards.firstMatch.exists, buttons["keyboardDone"].exists, buttons["keyboardDone"].isHittable { buttons["keyboardDone"].tap() }
+        // Clavier déjà en train de se fermer : le bouton disparaît seul.
+        let done = buttons["keyboardDone"].firstMatch
+        if done.exists, !done.vanishes(within: 0.7) { done.tap() }
         for _ in 0..<10 where !(element.exists && element.isHittable) { swipeUp() }
+        // Derrière la barre d'onglets : dit touchable, mais la barre prendrait le toucher.
+        let bar = any("tabBar")
+        if bar.exists, element.exists, bar.frame.intersects(element.frame) {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(
+                forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            )
+        }
     }
 
     /// Même chose vers le haut de la page.

@@ -36,7 +36,7 @@ struct ProfileEditView: View {
                 section("Au quotidien, hors sport") { DailyActivityPicker(level: binding.dailyActivity) }
                 section("Entraînement") { TrainingCard(training: binding.training, weightKg: Format.parse(current.weight)) }
             }
-            .keyboardDoneButton()
+            .scrollDismissesKeyboard(.interactively)
             .pinnedAction { saveBar(profile, draft: current) }
         }
     }

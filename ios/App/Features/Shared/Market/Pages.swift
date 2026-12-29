@@ -22,7 +22,7 @@ extension View {
     /// Action épinglée en bas d'une page, sur un voile de papier.
     func pinnedAction(@ViewBuilder _ action: () -> some View) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) { action() }
+            ActionRow { action() }
                 .marketColumn()
                 .padding(.top, 14)
                 .padding(.bottom, 10)
@@ -31,6 +31,31 @@ extension View {
                         .ignoresSafeArea()
                 }
         }
+    }
+}
+
+/// Actions du bas ; clavier sorti : « OK » à côté, seule sortie d'un pavé numérique (le bouton du système les recouvrirait,
+/// et manque dans les feuilles).
+struct ActionRow<Actions: View>: View {
+    @ViewBuilder let actions: Actions
+    @State private var isTyping = false
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            VStack(spacing: 8) { actions }.frame(maxWidth: .infinity)
+            if isTyping {
+                Button("OK") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .buttonStyle(.market(.ink, hugging: true))
+                    .accessibilityIdentifier("keyboardDone")
+                    .transition(.opacity)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in show(true) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in show(false) }
+    }
+
+    private func show(_ typing: Bool) {
+        withAnimation(.easeOut(duration: 0.2)) { isTyping = typing }
     }
 }
 
@@ -346,17 +371,6 @@ struct MarketSheet<Content: View, Footer: View>: View {
     @State private var footerHeight: CGFloat = 0
 
     var body: some View {
-        // Dans une feuille, « OK » au-dessus du clavier (seule sortie d'un pavé numérique) n'existe qu'avec une pile de navigation.
-        NavigationStack {
-            page.keyboardDoneButton().toolbar(.hidden, for: .navigationBar)
-        }
-        .presentationDetents(isTall ? [.large] : [.height(contentHeight + chromeHeight + footerHeight)])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(36)
-        .presentationBackground(Theme.paper)
-    }
-
-    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) { content }
                 .marketColumn()
@@ -365,17 +379,22 @@ struct MarketSheet<Content: View, Footer: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
             header.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) { footer }
+            ActionRow { footer }
                 .marketColumn()
                 .padding(.bottom, footerHeight > 0 ? 12 : 0)
                 .background(Theme.paper.ignoresSafeArea())
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .background(Theme.paper.ignoresSafeArea())
+        .presentationDetents(isTall ? [.large] : [.height(contentHeight + chromeHeight + footerHeight)])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(36)
+        .presentationBackground(Theme.paper)
     }
 
     private var header: some View {

@@ -195,7 +195,6 @@ private struct StepPage<Content: View, Footer: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .pinnedAction { VStack(spacing: 8) { footer }.frame(maxWidth: 480) }
-        .keyboardDoneButton()
     }
 }
 

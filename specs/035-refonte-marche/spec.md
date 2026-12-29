@@ -24,17 +24,17 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 | Écran | iOS | Android |
 |---|---|---|
 | Composants, dessins, barre, « + », feuilles | x | |
-| Repas (jour, à venir, passé, vide, alertes, options, part, eau, écarts) | ~ | |
+| Repas (jour, à venir, passé, vide, alertes, options, part, eau, écarts) | x | |
 | Pesée | x | |
-| Historique, bilan, planifier, régénérer, génération, occupé | | |
-| Ajouter un écart, portion, saisie libre, scanner | | |
-| Fiche repas, mode cuisine, remplacer, modifier, signaler, bannir | | |
-| Batch cooking | | |
-| Courses, ticket, stock, partage, rappels | | |
-| Recettes, fiche, création | | |
-| Suivi, poids, cible, macros, calibration, mensurations | | |
-| Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | | |
-| Arrivée, accord IA, offre, erreur de base | | |
-| Cartes à partager | | |
-| iPad, montre | | |
-| Nuit, grand texte, 5 langues, « Réduire les animations » | | |
+| Historique, bilan, planifier, régénérer, génération, occupé | x | |
+| Ajouter un écart, portion, saisie libre, scanner | x | |
+| Fiche repas, mode cuisine, remplacer, modifier, signaler, bannir | x | |
+| Batch cooking | x | |
+| Courses, ticket, stock, partage, rappels | x | |
+| Recettes, fiche, création | x | |
+| Suivi, poids, cible, macros, calibration, mensurations | x | |
+| Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | x | |
+| Arrivée, accord IA, offre, erreur de base | x | |
+| Cartes à partager | x | |
+| iPad, montre | ~ | |
+| Nuit, grand texte, 5 langues, « Réduire les animations » | x | |

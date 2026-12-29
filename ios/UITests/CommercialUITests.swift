@@ -506,6 +506,10 @@ extension OnboardingUITests {
                 if frame.maxY > tabBarTop - 120 { return true }
                 // Barre de progression : non interactive, la zone tactile ne s'applique pas.
                 if issue.element?.elementType == .progressIndicator { return true }
+                // Titres sur une ligne qui passent sur deux en grande police (ViewThatFits) : entiers à la taille maximale, vérifié
+                // sur captures ; l'audit agrandit la version à une ligne.
+                let titles = ["Mon programme", "Hydratation", "Mon foyer", "Préférences repas", "Cette semaine", "Semaine dernière"]
+                if issue.compactDescription == "Text clipped", titles.contains(issue.element?.label ?? "") { return true }
                 // Petites légendes (jours, « cible ») : agrandies mais plafonnées par le système. Suivi à part.
                 return issue.compactDescription == "Dynamic Type font sizes are partially unsupported"
             }
@@ -685,6 +689,8 @@ extension OnboardingUITests {
         row.tap()
         let gone = app.buttons["removeStock"]
         XCTAssertTrue(gone.appears(within: 3))
+        sleep(1)
+        Self.saveScreenshot(app, name: "stock-edit-keyboard")
         gone.tap()
         XCTAssertFalse(app.descendants(matching: .any)["stockRow"].firstMatch.appears(within: 2))
     }
