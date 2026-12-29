@@ -48,9 +48,10 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 | Profil, modifier, préférences, foyer, eau, notifications, Santé, abonnement, confidentialité, code | x | ~ |
 | Arrivée, accord IA, offre, erreur de base | x | ~ |
 | Cartes à partager | x | ~ |
-| iPad, montre | x | x |
+| iPad, tablette, montre | x | ~ |
 | Nuit, grand texte, 5 langues, « Réduire les animations » | x | x |
 
 Reste à voir sur Android (`~`) : messages de calibration et de cible ajustée ; échec du scanner ; bannir jusqu'au bout ; stock vide ou à
 corriger ; hydratation coupée, rappels refusés, foyer d'une personne, membre calculé ; prix réels, essai et résiliation (produits Play) ;
-cartes avec photos.
+cartes avec photos ; tablette : Courses sur 2 colonnes au lieu de 3, couleur d'en-tête à droite de la barre latérale (sauf Repas), liste
+cochée ou validée pas vue.
