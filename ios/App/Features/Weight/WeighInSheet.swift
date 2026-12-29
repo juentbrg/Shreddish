@@ -2,7 +2,8 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Pesée (spec 035) : règle à glisser ou poids tapé, plateau de la balance qui penche, un jour passé possible (FR-016b).
+/// Pesée (spec 035) : règle à glisser ou poids tapé, plateau de la balance qui penche, un jour passé possible (FR-016b), puis
+/// recalcul des cibles proposé si le poids a changé (FR-017).
 struct WeighInSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -12,157 +13,195 @@ struct WeighInSheet: View {
     @Query private var profiles: [Profile]
     @State private var weight = 70.0
     @State private var input = ""
-    /// Jour passé choisi ; nil : aujourd'hui.
-    @State private var pastDay: LocalDay?
+    @State private var day: LocalDay?
     @State private var isPickingDay = false
     @State private var saved = 0
+    /// Pesée enregistrée qui change le poids du profil : cibles à recalculer.
+    @State private var recalc: Double?
     @FocusState private var isTyping: Bool
 
-    private var day: LocalDay { pastDay ?? model.today }
+    private var chosen: LocalDay { day ?? model.today }
+    private var isPast: Bool { chosen < model.today }
     private var parsed: Double? {
         guard let value = Format.parse(input), NutritionCalculator.weightRange.contains(value) else { return nil }
         return value
     }
 
     var body: some View {
-        MarketSheet("Pesée", closeLabel: "Annuler", spacing: 14) {
-            Button { withAnimation(Motion.snappy) { isPickingDay.toggle() } } label: {
-                ChipLabel(
-                    text: Text(pastDay.map { Format.weekdayLong($0).capitalizedFirst } ?? String(localized: "Aujourd'hui")), isOn: false,
-                    icon: "cal"
-                )
+        Group {
+            if let recalc, let profile = profiles.first {
+                RecalcSheet(weight: recalc, profile: profile)
+            } else if isPickingDay {
+                daySheet
+            } else {
+                scaleSheet
             }
-            .buttonStyle(SpringPressStyle())
-            .frame(maxWidth: .infinity)
-            .accessibilityHint("Choisir le jour de la pesée")
-            .accessibilityIdentifier("weightDay")
-            if isPickingDay { WeighInDatePicker(pastDay: $pastDay).marketCard(padding: 12) }
-            scale
-            WeightRuler(value: $weight, range: NutritionCalculator.weightRange) { isTyping = false }
-                .frame(height: 96)
-            note
-        } footer: {
-            Button(action: save) {
-                if saved > 0 { IconText("Pesée notée", icon: "check") } else { Text("Enregistrer") }
-            }
-            .buttonStyle(.market(saved > 0 ? .tinted(Theme.leaf) : .primary))
-            .disabled(parsed == nil)
-            .accessibilityIdentifier("saveWeight")
         }
-        .keyboardDoneButton()
         .sensoryFeedback(.success, trigger: saved)
         .onAppear {
             weight = entries.last?.weightKg ?? profiles.first?.weightKg ?? 70
             input = Format.number(weight)
         }
-        .onChange(of: weight) { _, new in if !isTyping { input = Format.number(new) } }
-        .onChange(of: input) { if isTyping, let parsed { weight = parsed } }
-        .onChange(of: pastDay) {
-            if let known = entries.first(where: { $0.dayKey == day.key }) { weight = known.weightKg }
-            withAnimation(Motion.snappy) { isPickingDay = false }
-        }
     }
 
-    private var previous: WeightEntry? { entries.last { $0.dayKey < day.key } }
+    // MARK: Balance
 
-    /// Balance : poids tapable, écart à la pesée précédente, − et +.
+    private var scaleSheet: some View {
+        MarketSheet("Pesée", closeLabel: "Annuler", spacing: 14) {
+            HStack(spacing: 12) {
+                Button { withAnimation(Motion.snappy) { isPickingDay = true } } label: {
+                    HStack(spacing: 8) {
+                        Ico("cal", size: 19)
+                        Text(isPast ? Format.day(chosen, calendar: model.clock.calendar) : String(localized: "Aujourd'hui"))
+                    }
+                    .font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 18).frame(minHeight: 46)
+                    .background(Theme.well, in: Capsule())
+                }
+                .buttonStyle(SpringPressStyle())
+                .accessibilityHint("Choisir le jour de la pesée")
+                .accessibilityIdentifier("weightDay")
+                Spacer(minLength: 0)
+                NoteText("Le matin, à jeun").multilineTextAlignment(.trailing)
+            }
+            scale
+            comparison
+            WeightRuler(value: $weight, range: NutritionCalculator.weightRange) { isTyping = false }
+                .frame(height: 100)
+                .padding(.horizontal, -20)
+        } footer: {
+            HStack(spacing: 10) {
+                step("minus", "Retirer 100 g", -0.1)
+                Button(action: save) {
+                    if saved > 0 { IconText("Pesée notée", icon: "check") } else { Text("Enregistrer") }
+                }
+                .buttonStyle(.market(saved > 0 ? .tinted(Theme.leaf) : .primary))
+                .disabled(parsed == nil)
+                .accessibilityIdentifier("saveWeight")
+                step("plus", "Ajouter 100 g", 0.1)
+            }
+        }
+        .keyboardDoneButton()
+        .onChange(of: weight) { _, new in if !isTyping { input = Format.number(new) } }
+        .onChange(of: input) { if isTyping, let parsed { weight = parsed } }
+    }
+
+    private var previous: WeightEntry? { entries.last { $0.dayKey < chosen.key } }
+
+    /// Plateau de verre et corps rouge ; le plateau penche avec l'écart, le poids se tape dans la fenêtre.
     private var scale: some View {
         let delta = previous.map { weight - $0.weightKg } ?? 0
         return VStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.well)
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
-                .frame(width: 210, height: 14)
-                .rotationEffect(.degrees(reduceMotion ? 0 : max(-6, min(6, delta * 3))))
-                .animation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.5), value: weight)
-            Rectangle().fill(Theme.tomatoInk).frame(width: 26, height: 14)
-            HStack(spacing: 8) {
-                step("minus", "Retirer 100 g", -0.1)
-                VStack(spacing: 0) {
-                    TextField("70", text: $input)
-                        .font(Theme.display(60, .heavy, relativeTo: .largeTitle))
-                        .tracking(-2)
-                        .multilineTextAlignment(.center)
-                        .keyboardType(.decimalPad)
-                        .focused($isTyping)
-                        .minimumScaleFactor(0.5)
-                        .foregroundStyle(Theme.onAccent)
-                        .accessibilityLabel("Poids (kg)")
-                        .accessibilityIdentifier("weightInput")
-                    Text(verbatim: previous == nil || abs(delta) < 0.05 ? "kg" : String(localized: "kg, \(Format.signed(delta, digits: 1)) depuis la dernière"))
-                        .font(Theme.text(.footnote, .semibold))
-                        .foregroundStyle(Theme.onAccent.opacity(0.9))
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                step("plus", "Ajouter 100 g", 0.1)
+            VStack(spacing: 0) {
+                Color(light: 0xDCE6F4, dark: 0x3B4F68).frame(height: 10)
+                UnevenRoundedRectangle(bottomLeadingRadius: 60, bottomTrailingRadius: 60, style: .continuous)
+                    .fill(Color(light: 0xB9CBE4, dark: 0x2C3E55)).frame(height: 28).padding(.horizontal, 6)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 20)
-            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .frame(width: 262)
+            .rotationEffect(.degrees(reduceMotion ? 0 : max(-5, min(5, delta * 3))))
+            .animation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.5), value: weight)
+            VStack(spacing: -4) {
+                TextField("70", text: $input)
+                    .font(Theme.display(58, .heavy, relativeTo: .largeTitle)).tracking(-2)
+                    .multilineTextAlignment(.center)
+                    .keyboardType(.decimalPad)
+                    .focused($isTyping)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityLabel("Poids (kg)")
+                    .accessibilityIdentifier("weightInput")
+                Text(verbatim: "kg").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.bottom, 10)
+            .frame(width: 216, height: 132, alignment: .bottom)
+            .background(Theme.card, in: window(96, 28))
+            .padding(.top, 32)
+            .padding(.bottom, 22)
+            .frame(width: 264)
+            .background(Theme.awning, in: window(110, 34))
         }
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .contentShape(Rectangle())
+        .onTapGesture { isTyping = true }
     }
 
+    private func window(_ top: CGFloat, _ bottom: CGFloat) -> UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous
+        )
+    }
+
+    private var comparison: some View {
+        Group {
+            if let known, isPast {
+                Text("Déjà \(Format.number(known.weightKg)) kg ce jour-là : remplacé à l'enregistrement.")
+            } else if let previous {
+                let delta = weight - previous.weightKg, date = Format.shortDate(previous.day)
+                Text(abs(delta) < 0.05
+                    ? String(localized: "Comme le \(date)") : String(localized: "\(Format.signed(delta, digits: 1)) kg depuis le \(date)"))
+                    .contentTransition(.numericText())
+            } else {
+                Text("Une pesée par jour, le matin à jeun.")
+            }
+        }
+        .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var known: WeightEntry? { entries.first { $0.dayKey == chosen.key } }
+
     private func step(_ icon: String, _ label: LocalizedStringKey, _ delta: Double) -> some View {
-        Button {
+        RoundButton(label, icon: icon, kind: .well, side: 56) {
             isTyping = false
             let range = NutritionCalculator.weightRange
             weight = min(max(((weight + delta) * 10).rounded() / 10, range.lowerBound), range.upperBound)
-        } label: {
-            Ico(icon, size: 24).foregroundStyle(Theme.ink).frame(width: 60, height: 60).background(Theme.card, in: Circle())
         }
-        .buttonStyle(SpringPressStyle())
         .buttonRepeatBehavior(.enabled)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityLabel(label)
     }
 
-    private var note: some View {
-        Group {
-            if let known = entries.first(where: { $0.dayKey == day.key }), pastDay != nil {
-                NoteText("Déjà \(Format.number(known.weightKg)) kg ce jour-là : remplacé à l'enregistrement.")
-            } else if let last = entries.last {
-                NoteText("Dernière pesée : \(Format.number(last.weightKg)) kg, \(Format.weekdayLong(last.day)). Une par jour, le matin à jeun.")
-            } else {
-                NoteText("Une pesée par jour, le matin à jeun.")
+    // MARK: Jour
+
+    private var daySheet: some View {
+        MarketSheet(
+            "Quel jour ?", subtitle: String(localized: "Jusqu'à un an en arrière."),
+            closeLabel: "Annuler", close: { withAnimation(Motion.snappy) { isPickingDay = false } }
+        ) {
+            MonthCalendar(
+                selection: Binding(get: { chosen }, set: { day = $0 }), marked: Set(entries.map(\.dayKey)),
+                range: model.today.adding(days: -WeightEntry.pastDays)...model.today
+            )
+            if let known {
+                NoticeCard(palette: Theme.leaf, icon: "info", message: String(localized: """
+                    Déjà \(Format.number(known.weightKg)) kg ce jour-là : remplacé à l'enregistrement.
+                    """))
             }
+        } footer: {
+            Button {
+                if let known { weight = known.weightKg }
+                input = Format.number(weight)
+                withAnimation(Motion.snappy) { isPickingDay = false }
+            } label: {
+                Text(isPast ? "Peser le \(Format.weekdayLong(chosen))" : "Peser aujourd'hui")
+            }
+            .buttonStyle(.market)
+            .accessibilityIdentifier("confirmWeightDay")
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
     }
 
     private func save() {
         guard let parsed, saved == 0 else { return }
         isTyping = false
-        WeightEntry.log(parsed, on: day, at: model.clock.now, in: context)
+        // Pesée antérieure à la dernière : poids actuel inchangé, pas de recalcul.
+        let isLatest = WeightEntry.log(parsed, on: chosen, at: model.clock.now, in: context)
         try? context.save()
         withAnimation(Motion.snappy) { saved += 1 }
+        let changes = isLatest && profiles.first.map { abs($0.weightKg - parsed) >= 0.1 } == true
         Task {
-            try? await Task.sleep(for: .milliseconds(900))
-            dismiss()
+            try? await Task.sleep(for: .milliseconds(800))
+            if changes { withAnimation(Motion.snappy) { recalc = parsed } } else { dismiss() }
         }
-    }
-}
-
-/// Date de la pesée : aujourd'hui, ou un jour des 12 derniers mois.
-struct WeighInDatePicker: View {
-    @Environment(AppModel.self) private var model
-    @Binding var pastDay: LocalDay?
-
-    var body: some View {
-        let calendar = model.clock.calendar
-        let today = model.today
-        DatePicker("Date", selection: Binding(
-            get: { (pastDay ?? today).startDate(calendar: calendar) },
-            set: {
-                let day = LocalDay(date: $0, calendar: calendar)
-                pastDay = day < today ? day : nil
-            }
-        ), in: today.adding(days: -WeightEntry.pastDays).startDate(calendar: calendar)...model.clock.now, displayedComponents: .date)
-            .datePickerStyle(.graphical)
-            .tint(Theme.accent)
-            .environment(\.locale, Format.locale)
-            .accessibilityIdentifier("weightDate")
     }
 }
 
@@ -198,7 +237,6 @@ struct WeightRuler: View {
             context.fill(Path(roundedRect: CGRect(x: center - 2, y: 6, width: 4, height: 50), cornerRadius: 2), with: .color(Theme.accent))
         }
         .background(Theme.leaf.soft)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 4)

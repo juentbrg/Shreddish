@@ -51,9 +51,6 @@ struct PrepRoute: Hashable {
     let planStartKey: Int
 }
 
-/// Pesée dans « Modifier mon profil », pour la pile de navigation.
-struct WeighInRoute: Hashable {}
-
 /// État partagé de l'app : horloge, services, génération en cours.
 @MainActor
 @Observable

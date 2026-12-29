@@ -111,6 +111,7 @@ struct MealDetailView: View {
             if meal.day?.plan?.isCurrent == true {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { editing = true } label: { BarLabel(title: "Modifier", icon: "pen") }
+                        .tint(Theme.ink)
                         .disabled(meal.needsRecipe)
                         .accessibilityIdentifier("editMeal")
                 }

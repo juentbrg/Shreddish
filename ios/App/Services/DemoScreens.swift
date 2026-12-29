@@ -124,7 +124,8 @@ struct DemoScreens: ViewModifier {
                 ItemActionsSheet(item: plan.shoppingItems[3], use: [:], isLocked: false, upcoming: { _ in 4 }, ban: { _ in }, revert: { _ in })
             case "bocal": StockEditSheet(row: nil, start: "riz") { _ in }
             case "pieces": StockEditSheet(row: nil, start: "oignon") { _ in }
-            case "ajoutstock": StockEditSheet(row: nil) { _ in }
+            case "mesures": MeasurementSheet(last: [])
+        case "ajoutstock": StockEditSheet(row: nil) { _ in }
         default: Text(verbatim: name)
         }
     }
@@ -142,8 +143,19 @@ struct DemoScreens: ViewModifier {
             case "historique": PlanHistoryView()
             case "stock": StockView(plan: plan)
             case "profil": SettingsView()
-            default: Text(verbatim: name)
+            default: trackingPage(name)
             }
+        }
+    }
+
+    @ViewBuilder private func trackingPage(_ name: String) -> some View {
+        switch name.dropFirst(5) {
+        case "pesees": WeightView()
+        case "cible": TargetDetailView()
+        case "macros": MacroSettingsView()
+        case "calibration": CalibrationView()
+        case "progres": BodyProgressView()
+        default: Text(verbatim: name)
         }
     }
 }

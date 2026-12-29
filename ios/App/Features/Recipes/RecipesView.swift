@@ -350,6 +350,7 @@ struct SavedRecipeView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { editing = true } label: { BarLabel(title: "Modifier", icon: "pen") }
+                    .tint(Theme.ink)
                     .accessibilityIdentifier("editRecipe")
             }
         }

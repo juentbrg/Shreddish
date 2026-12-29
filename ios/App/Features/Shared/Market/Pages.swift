@@ -79,6 +79,8 @@ struct RootPage<Header: View, Content: View>: View {
                         .marketColumn(Theme.contentWidth(in: width, columns: columns))
                         .padding(.bottom, overlap)
                         .marketField(palette)
+                        // Plateau de la balance posé sur le bord (Suivi).
+                        .zIndex(overlap == 0 ? 1 : 0)
                     FieldEdge(palette: palette)
                 }
                 VStack(alignment: .leading, spacing: spacing) { content }

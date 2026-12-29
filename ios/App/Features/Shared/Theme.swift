@@ -541,6 +541,7 @@ struct FrancePriceNote: View {
 /// « Réduire les animations » (spec 017, FR-1713) : déplacements supprimés, fondus gardés.
 @MainActor
 enum Motion {
+    static var isReduced: Bool { UIAccessibility.isReduceMotionEnabled }
     /// Pour `withAnimation` : `nil` (changement immédiat) si l'utilisateur réduit les animations.
     static var snappy: Animation? { UIAccessibility.isReduceMotionEnabled ? nil : .snappy }
     /// Apparition par le bas, simple fondu si les animations sont réduites.
