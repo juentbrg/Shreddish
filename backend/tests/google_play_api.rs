@@ -133,6 +133,10 @@ async fn reads_maps_and_acknowledges_a_subscription() {
     assert!(sub.renewal.auto_renew && !sub.renewal.billing_retry);
     assert!(sub.needs_acknowledgement);
 
+    // « # » transmis tel quel : Google reçoit le jeton entier, inconnu, et non « token-1 ».
+    play.subscription("token-1#autre", now).await.unwrap();
+    assert_eq!(calls.lock().unwrap().reads.pop().as_deref(), Some("token-1#autre"));
+
     // Jeton d'accès réutilisé ; délai de grâce : accès gardé, nouvel essai de paiement.
     let grace = play.subscription("grace", now).await.unwrap();
     assert!(grace.renewal.billing_retry);

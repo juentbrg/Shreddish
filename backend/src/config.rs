@@ -52,7 +52,8 @@ impl Default for TicketPolicy {
             // Semaine : ≈ 6,4 appels en moyenne (jours régénérés, remplacements de variété, foodMatch), 6× de marge.
             calls: Limits {
                 week: 40,
-                meal: 4,
+                // « Réduire le coût » : 3 tours de 6 repas proposés et d'un rapprochement d'aliments (spec 027).
+                meal: 24,
                 day: 10,
                 recipe: 1,
             },

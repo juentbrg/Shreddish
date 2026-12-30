@@ -23,7 +23,8 @@ d'accueil lisible par les moteurs, sans JavaScript.
   `SITE_CONTACT_EMAIL`), jamais dans le dépôt ; absentes : signalées « à compléter » sur la page et alerte au
   démarrage.
   Médiateur de la consommation (2026-12-10) : `SITE_MEDIATOR_NAME`, `SITE_MEDIATOR_URL`, affiché dans les
-  conditions et les mentions légales, même règle ; les apps renvoient aux mentions légales du site.
+  conditions et les mentions légales. Aucun choisi : section et mention masquées, jamais « à compléter » (décision du
+  2026-12-30, médiateur pris au premier client) ; les apps renvoient aux conditions du site pour les recours.
 - FR-2905 Boutons App Store et Google Play : liens `SITE_APP_STORE_URL` et `SITE_PLAY_STORE_URL`, sinon « Bientôt sur
   l'App Store » et « Bientôt sur Google Play ». Textes valables sur iPhone et Android (téléphone, App Store ou Google Play).
 - FR-2906 Accueil animé (2026-12-06) : écrans de l'app (Journal, Profil, Semaine, Liste) recréés en HTML et CSS
@@ -71,3 +72,10 @@ réelles (données de démo des tests UI pas présentables : noms « J1 », aler
 - Conservation des transactions (25 mois après la fin) : purge quotidienne (spec 028 FR-2815) ; journaux du
   proxy (Caddy) sans adresse IP.
 - Politique de l'app (`LegalTexts`) alignée sur le site (serveur, abonnement, adresse IP, réclamation CNIL).
+
+## Correctifs du 2026-12-30 (revue avant soumission)
+- Android annoncé disponible (question, données structurées, `llms.txt`, bandeau, tarifs) seulement avec une fiche Google Play
+  configurée ; sinon « La version Android suivra ».
+- Adresse inconnue : page « Cette page n'existe pas » (404, non indexée) dans un navigateur ; JSON pour `/v1` et `/admin`.
+- Questions : plus de mention des mineurs, l'app est réservée aux adultes (conditions).
+- Confidentialité : sauvegardes du serveur gardées 14 jours environ, protection exigée des sous-traitants.

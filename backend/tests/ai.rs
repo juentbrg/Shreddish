@@ -223,6 +223,11 @@ async fn forwards_only_allowed_fields_with_server_key() {
     assert_eq!(sent["reasoning"], json!({ "effort": "low" }));
     assert_eq!(sent["text"]["format"]["strict"], true);
     assert_eq!(sent["text"]["format"]["name"], "WeekPlanResponse");
+    // Schéma du serveur, jamais celui de la requête.
+    assert_eq!(
+        sent["text"]["format"]["schema"]["required"],
+        json!(["infeasible", "prep_sessions", "days"])
+    );
     let instructions = sent["instructions"].as_str().unwrap();
     assert!(
         instructions.starts_with("Tu es un assistant de planification de repas"),
@@ -388,7 +393,7 @@ async fn missing_server_key_disables_ai() {
 
 #[tokio::test]
 async fn concurrent_calls_never_exceed_ticket() {
-    // SC-2302 : 20 appels simultanés sur un ticket `meal` à 4 appels.
+    // SC-2302 : 40 appels simultanés sur un ticket `meal` à 24 appels.
     let (app, db) = setup().await;
     let (id, token) = subscribed(&app).await;
     let ticket: Uuid = ticket_for(&app, &token, "meal").await["id"]
@@ -397,7 +402,7 @@ async fn concurrent_calls_never_exceed_ticket() {
         .parse()
         .unwrap();
     let now = Utc::now();
-    let results = join_all((0..20).map(|_| {
+    let results = join_all((0..40).map(|_| {
         let db = db.clone();
         tokio::spawn(async move { ticket::take_call(&db, ticket, id, now).await })
     }))
@@ -407,7 +412,7 @@ async fn concurrent_calls_never_exceed_ticket() {
         .iter()
         .filter(|r| matches!(r, Ok(Err(AppError::TicketExhausted))))
         .count();
-    assert_eq!((taken, refused), (4, 16));
+    assert_eq!((taken, refused), (24, 16));
 }
 
 #[tokio::test]

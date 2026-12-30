@@ -263,3 +263,17 @@ async fn activation_attempts_are_rate_limited_per_install() {
         StatusCode::BAD_REQUEST
     );
 }
+
+/// Second code plus court que l'accès en cours : jamais raccourci.
+#[tokio::test]
+async fn a_shorter_code_never_shortens_the_access() {
+    let (app, db) = common::setup().await;
+    let (_, token) = common::register(&app).await;
+    let long = new_code(&db, 90).await;
+    let (_, first) = redeem(&app, &token, &long).await;
+    let short = new_code(&db, 7).await;
+    let (status, _) = redeem(&app, &token, &short).await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, quota) = common::call(&app, Method::GET, "/v1/quota", Some(&token), None).await;
+    assert_eq!(quota["expires_at"], first["expires_at"]);
+}

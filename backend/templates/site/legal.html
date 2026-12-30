@@ -28,9 +28,11 @@
       <p><span class="todo">hébergeur à compléter</span></p>
       {%- endmatch %}
 
-      {#- À faire relire par un juriste avant publication (spec 029). #}
+      {#- Section masquée tant qu'aucun médiateur n'est choisi (spec 029). #}
+      {%- if page.site.mediator_name.is_some() %}
       <h2>Médiation de la consommation</h2>
       <p>En cas de litige non résolu après une réclamation écrite auprès de nous, tu peux recourir gratuitement au médiateur de la consommation (articles L612-1 et suivants du Code de la consommation) : {% include "site/mediator.html" %}.</p>
+      {%- endif %}
 
       <h2>Propriété intellectuelle</h2>
       <p>Le nom Shreddish, le logo, l'application et les contenus de ce site sont protégés. Toute reproduction sans autorisation est interdite.</p>

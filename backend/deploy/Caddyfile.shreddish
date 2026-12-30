@@ -39,11 +39,16 @@ shreddish.julien-server.top {
 	handle @cloudflare {
 		reverse_proxy shreddish-api:8080 {
 			header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+			# Redémarrage de l'API : connexion refusée retentée au lieu d'une erreur 502.
+			lb_try_duration 40s
+			lb_try_interval 500ms
 		}
 	}
 	handle {
 		reverse_proxy shreddish-api:8080 {
 			header_up X-Real-IP {remote_host}
+			lb_try_duration 40s
+			lb_try_interval 500ms
 		}
 	}
 }

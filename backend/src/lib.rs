@@ -34,7 +34,6 @@ use tracing::Level;
 
 use crate::config::{Limits, OpenAiConfig, TicketPolicy};
 use crate::entitlement::Verifier;
-use crate::error::AppError;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -113,7 +112,7 @@ pub fn router(state: AppState) -> Router {
         .merge(routes::appstore::router())
         .merge(routes::googleplay::router())
         .merge(site::router(state.clone()))
-        .fallback(|| async { AppError::NotFound })
+        .fallback(site::not_found)
         .layer(axum::middleware::from_fn_with_state(state.clone(), security::rate_limit))
         .with_state(state)
         .layer(PropagateRequestIdLayer::new(REQUEST_ID))

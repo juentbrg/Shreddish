@@ -17,6 +17,18 @@ const INPUT_KEYS: &str = include_str!("../prompts/input_keys.json");
 /// Envies admises (`Craving` de l'app, spec 014 FR-1411) : liste fermée, jamais de texte libre.
 const CRAVINGS: &str = include_str!("../prompts/cravings.json");
 
+/// Schémas de réponse de l'app (`ResponseSchemas`) : le serveur impose les siens, celui de la requête est ignoré. Un schéma libre
+/// ferait répondre l'IA à n'importe quoi.
+const SCHEMAS: &str = include_str!("../prompts/schemas.json");
+
+/// Schéma imposé pour ce nom ; `None` : schéma inconnu.
+pub fn schema(name: &str) -> Option<&'static Value> {
+    static VALUES: OnceLock<HashMap<String, Value>> = OnceLock::new();
+    VALUES
+        .get_or_init(|| serde_json::from_str(SCHEMAS).expect("prompts/schemas.json illisible"))
+        .get(name)
+}
+
 fn cravings() -> &'static HashSet<String> {
     static VALUES: OnceLock<HashSet<String>> = OnceLock::new();
     VALUES.get_or_init(|| serde_json::from_str(CRAVINGS).expect("prompts/cravings.json illisible"))

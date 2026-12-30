@@ -36,7 +36,22 @@ const HOME_TITLE: &str = "Menus de la semaine selon tes macros, 7 jours gratuits
 const HOME_DESCRIPTION: &str = "Planning de repas calé sur tes calories et tes macros, recettes et liste de courses \
     chiffrée, pour tout le foyer. Essai gratuit de 7 jours.";
 
-/// Questions de l'accueil, affichées et reprises telles quelles dans les données structurées.
+/// Question sur Android : réponse selon la fiche Google Play, voir `faq`.
+const ANDROID_QUESTION: &str = "Shreddish fonctionne-t-il sur Android ?";
+
+/// Questions de l'accueil, affichées et reprises telles quelles dans les données structurées. Android annoncé disponible seulement
+/// avec sa fiche Google Play.
+fn faq(site: &SiteConfig) -> Vec<(&'static str, &'static str)> {
+    let mut faq = FAQ.to_vec();
+    if site.play_store_url.is_none()
+        && let Some(entry) = faq.iter_mut().find(|(question, _)| *question == ANDROID_QUESTION)
+    {
+        entry.1 = "Pas encore : Shreddish arrive d'abord sur iPhone et iPad. L'Apple Watch affiche aussi tes calories et \
+                   protéines restantes et les repas du jour. La version Android suivra.";
+    }
+    faq
+}
+
 const FAQ: [(&str, &str); 8] = [
     (
         "Comment fonctionne l'essai gratuit de 7 jours ?",
@@ -59,15 +74,15 @@ const FAQ: [(&str, &str); 8] = [
          Jeor. Tes pesées affinent ensuite ta dépense réelle quand le corps ne suit pas la théorie.",
     ),
     (
-        "Shreddish fonctionne-t-il sur Android ?",
+        ANDROID_QUESTION,
         "Oui, sur iPhone et sur Android, avec les mêmes formules. Avec l'iPhone, l'Apple Watch affiche aussi tes \
          calories et protéines restantes et les repas du jour.",
     ),
     (
         "Shreddish remplace-t-il un nutritionniste ?",
         "Non. Shreddish calcule des cibles avec des formules reconnues et compose des menus qui les respectent. Ce \
-         sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante, \
-         mineur, ou si ta santé dépend de ton alimentation.",
+         sont des estimations, pas un avis médical. Demande l'avis de ton médecin si tu es enceinte, allaitante \
+         ou si ta santé dépend de ton alimentation.",
     ),
     (
         "Faut-il créer un compte ?",
@@ -145,7 +160,7 @@ impl<'a> Page<'a> {
 #[template(path = "site/home.html")]
 struct Home<'a> {
     page: Page<'a>,
-    faq: &'static [(&'static str, &'static str)],
+    faq: Vec<(&'static str, &'static str)>,
     /// Données structurées (schema.org) en JSON, `</` échappé pour rester dans la balise script.
     json_ld: String,
 }
@@ -181,6 +196,36 @@ struct SharedList<'a> {
     page: Page<'a>,
 }
 
+/// Adresse inconnue : page lisible pour un visiteur, JSON pour l'API et le back-office.
+#[derive(Template)]
+#[template(path = "site/not_found.html")]
+struct Missing<'a> {
+    page: Page<'a>,
+}
+
+pub async fn not_found(State(state): State<AppState>, request: Request) -> Response {
+    let path = request.uri().path();
+    let wants_page = request
+        .headers()
+        .get(axum::http::header::ACCEPT)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.contains("text/html"));
+    if !wants_page || path.starts_with("/v1") || path.starts_with("/admin") {
+        return AppError::NotFound.into_response();
+    }
+    let mut response = render(&Missing {
+        page: Page::new(
+            &state.site,
+            "/",
+            "Page introuvable · Shreddish",
+            "Cette adresse n'existe pas ou n'existe plus.",
+        ),
+    });
+    *response.status_mut() = StatusCode::NOT_FOUND;
+    protect(response.headers_mut());
+    response
+}
+
 fn render(template: &impl Template) -> Response {
     match template.render() {
         Ok(html) => Html(html).into_response(),
@@ -191,7 +236,7 @@ fn render(template: &impl Template) -> Response {
 async fn home(State(state): State<AppState>) -> Response {
     render(&Home {
         page: Page::new(&state.site, "/", HOME_TITLE, HOME_DESCRIPTION),
-        faq: &FAQ,
+        faq: faq(&state.site),
         json_ld: home_json_ld(&state.site),
     })
 }
@@ -201,6 +246,7 @@ async fn home(State(state): State<AppState>) -> Response {
 fn home_json_ld(site: &SiteConfig) -> String {
     let url = &site.url;
     let image = format!("{url}/static/og.png");
+    let android = site.play_store_url.is_some();
     let stores: Vec<&str> = [site.app_store_url.as_deref(), site.play_store_url.as_deref()]
         .into_iter()
         .flatten()
@@ -231,7 +277,8 @@ fn home_json_ld(site: &SiteConfig) -> String {
     let mut app = json!({
         "@type": "MobileApplication", "@id": format!("{url}/#app"), "name": "Shreddish", "url": format!("{url}/"),
         "description": HOME_DESCRIPTION,
-        "operatingSystem": "iOS, Android", "availableOnDevice": "iPhone, Apple Watch, Android",
+        "operatingSystem": if android { "iOS, Android" } else { "iOS" },
+        "availableOnDevice": if android { "iPhone, iPad, Apple Watch, Android" } else { "iPhone, iPad, Apple Watch" },
         "applicationCategory": "HealthApplication", "applicationSubCategory": "Planification de repas",
         "inLanguage": ["fr", "en", "es", "de", "it"], "image": image, "screenshot": image,
         "publisher": {"@id": format!("{url}/#editeur")},
@@ -258,7 +305,7 @@ fn home_json_ld(site: &SiteConfig) -> String {
         app["sameAs"] = json!(stores);
         app["installUrl"] = json!(stores[0]);
     }
-    let questions: Vec<Value> = FAQ
+    let questions: Vec<Value> = faq(site)
         .iter()
         .map(|(question, answer)| {
             json!({"@type": "Question", "name": question,
@@ -286,14 +333,19 @@ fn home_json_ld(site: &SiteConfig) -> String {
 /// Résumé en texte pour les moteurs et assistants IA (`/llms.txt`) : faits de l'accueil, liens des pages.
 async fn llms(State(state): State<AppState>) -> Response {
     let url = &state.site.url;
+    let (devices, stores) = if state.site.play_store_url.is_some() {
+        ("iPhone, iPad, Apple Watch et Android", "l'App Store ou Google Play")
+    } else {
+        ("iPhone, iPad et Apple Watch", "l'App Store")
+    };
     let body = format!(
         "# Shreddish\n\n> {HOME_DESCRIPTION}\n\n\
-         - Application iPhone, Apple Watch et Android, en français, anglais, espagnol, allemand et italien.\n\
+         - Application {devices}, en français, anglais, espagnol, allemand et italien.\n\
          - Calcule calories et macros (Mifflin-St Jeor, calibré sur les pesées), compose les menus de la semaine \
          selon l'objectif (sèche, maintien, prise de masse), rédige les recettes, chiffre la liste de courses en \
          paquets entiers.\n\
          - Tarifs : essai gratuit de 7 jours, puis 7,99 € par mois ou 49,99 € par an, pour tout le foyer, \
-         résiliable à tout moment via l'App Store ou Google Play.\n\
+         résiliable à tout moment via {stores}.\n\
          - Aucun compte, aucune publicité, aucun traceur ; données gardées sur le téléphone.\n\
          - Estimations nutritionnelles, pas un avis médical.\n\n\
          ## Pages\n\n\
@@ -464,7 +516,11 @@ async fn asset(Path(file): Path<String>) -> Response {
 /// court (contenu statique, mentions modifiables par configuration).
 async fn headers(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
-    let headers = response.headers_mut();
+    protect(response.headers_mut());
+    response
+}
+
+fn protect(headers: &mut HeaderMap) {
     let set = |headers: &mut HeaderMap, name: HeaderName, value: &'static str| {
         headers.insert(name, HeaderValue::from_static(value));
     };
@@ -490,7 +546,6 @@ async fn headers(request: Request, next: Next) -> Response {
     if !headers.contains_key(CACHE_CONTROL) {
         set(headers, CACHE_CONTROL, "public, max-age=300");
     }
-    response
 }
 
 #[cfg(test)]

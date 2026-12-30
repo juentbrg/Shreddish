@@ -314,8 +314,8 @@ enum LegalTexts {
 
     Responsabilité et droit applicable : nous faisons notre possible pour que le service soit disponible et \
     fiable, sans pouvoir le garantir en permanence. Ces conditions sont soumises au droit français. En cas de \
-    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au \
-    médiateur de la consommation indiqué dans les mentions légales du site de Shreddish, ou saisir les tribunaux \
-    compétents.
+    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux saisir les tribunaux \
+    compétents ou, gratuitement, le médiateur de la consommation lorsque les mentions légales du site de Shreddish en \
+    indiquent un.
     """)
 }

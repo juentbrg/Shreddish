@@ -207,6 +207,23 @@ impl GooglePlayVerifier {
     }
 }
 
+impl GooglePlayVerifier {
+    /// Adresse d'un achat, chaque partie codée : « # » ou « ? » dans un jeton feraient valider un même achat sous
+    /// plusieurs clés.
+    fn address(&self, parts: &[&str]) -> Result<reqwest::Url, AppError> {
+        let base = format!(
+            "{}/androidpublisher/v3/applications/{}/purchases",
+            self.api_base, self.package
+        );
+        let mut url = reqwest::Url::parse(&base)
+            .map_err(|error| AppError::Internal(format!("adresse Google Play : {error}")))?;
+        url.path_segments_mut()
+            .map_err(|()| AppError::Internal("adresse Google Play".into()))?
+            .extend(parts);
+        Ok(url)
+    }
+}
+
 #[async_trait]
 impl PlayVerifier for GooglePlayVerifier {
     async fn subscription(
@@ -215,10 +232,7 @@ impl PlayVerifier for GooglePlayVerifier {
         now: DateTime<Utc>,
     ) -> Result<PlaySubscription, AppError> {
         let access = self.access_token().await?;
-        let url = format!(
-            "{}/androidpublisher/v3/applications/{}/purchases/subscriptionsv2/tokens/{}",
-            self.api_base, self.package, purchase_token
-        );
+        let url = self.address(&["subscriptionsv2", "tokens", purchase_token])?;
         let response = self
             .http
             .get(url)
@@ -248,10 +262,8 @@ impl PlayVerifier for GooglePlayVerifier {
 
     async fn acknowledge(&self, product_id: &str, purchase_token: &str) -> Result<(), AppError> {
         let access = self.access_token().await?;
-        let url = format!(
-            "{}/androidpublisher/v3/applications/{}/purchases/subscriptions/{}/tokens/{}:acknowledge",
-            self.api_base, self.package, product_id, purchase_token
-        );
+        let action = format!("{purchase_token}:acknowledge");
+        let url = self.address(&["subscriptions", product_id, "tokens", &action])?;
         let response = self
             .http
             .post(url)

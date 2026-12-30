@@ -287,6 +287,29 @@ async fn api_and_back_office_are_rate_limited() {
     );
 }
 
+/// Jetons inventés, un par requête : arrêtés par la limite de l'adresse.
+#[tokio::test]
+async fn invented_tokens_do_not_escape_the_address_limit() {
+    let mut limits = common::relaxed_limits();
+    limits.app_address = Rate::per_minute(3);
+    let (app, _) = common::setup_limits(limits, None).await;
+    let client = ip();
+    let quota = |n: usize| {
+        Request::get("/v1/quota")
+            .header("x-real-ip", &client)
+            .header("authorization", format!("Bearer jeton-invente-{n}"))
+            .body(Body::empty())
+            .unwrap()
+    };
+    for n in 0..3 {
+        assert_eq!(send(&app, quota(n)).await.status, StatusCode::UNAUTHORIZED);
+    }
+    assert_eq!(
+        send(&app, quota(3)).await.status,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
 #[tokio::test]
 async fn global_login_limit_stops_distributed_attempts() {
     let mut limits = common::relaxed_limits();

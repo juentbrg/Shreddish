@@ -62,6 +62,8 @@ pub struct RateLimits {
     pub notifications: Rate,
     /// Requêtes de l'app authentifiées, par installation.
     pub app: Rate,
+    /// Requêtes de l'app, par adresse : sinon des jetons inventés, un par requête, échapperaient à toute limite.
+    pub app_address: Rate,
     /// Requêtes anonymes du reste de l'API, par adresse.
     pub api: Rate,
     /// Essais d'activation d'un code d'invitation, par installation (spec 031 FR-3107).
@@ -90,6 +92,8 @@ impl Default for RateLimits {
             notifications: Rate::per_minute(120),
             // Un humain dans l'app ne dépasse jamais quelques requêtes par minute : 20× de marge.
             app: Rate::per_minute(300),
+            // Très large, comme `installs` : adresse partagée d'un opérateur mobile.
+            app_address: Rate::per_minute(6000),
             api: Rate::per_minute(600),
             invites: Rate::per_hour(10),
             // Pic normal : semaine générée puis ses 28 à 35 recettes, 4 en parallèle (≈ 30 s, spec 010) : ≈ 50
@@ -125,6 +129,10 @@ impl RateLimits {
                 defaults.notifications.max,
             )?),
             app: Rate::per_minute(read("RATE_APP_PER_MINUTE", defaults.app.max)?),
+            app_address: Rate::per_minute(read(
+                "RATE_APP_ADDRESS_PER_MINUTE",
+                defaults.app_address.max,
+            )?),
             api: Rate::per_minute(read("RATE_API_PER_MINUTE", defaults.api.max)?),
             login_global: Rate {
                 max: read("RATE_LOGIN_GLOBAL_PER_15MIN", defaults.login_global.max)?,
@@ -313,6 +321,19 @@ pub async fn rate_limit(
     {
         if let Err(retry) = state.limiter.check(&format!("app:{install}"), limits.app) {
             tracing::warn!(rule = "app", "limite de débit atteinte");
+            return too_many(retry);
+        }
+        let ip = client_ip(
+            state.trust_proxy,
+            request.headers(),
+            connect.map(|Extension(ConnectInfo(addr))| addr),
+        );
+        if (!state.trust_proxy || request.headers().contains_key("x-real-ip"))
+            && let Err(retry) = state
+                .limiter
+                .check(&format!("app-address:{}", bucket(ip)), limits.app_address)
+        {
+            tracing::warn!(rule = "app-address", "limite de débit atteinte");
             return too_many(retry);
         }
         if path == "/v1/invites/redeem"

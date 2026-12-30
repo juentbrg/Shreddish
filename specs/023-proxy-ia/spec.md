@@ -17,7 +17,7 @@ utilisateur, mais une action fait plusieurs appels OpenAI. Décompte au 2026-11-
 ### US1 (P1) : une action ouvre un ticket d'appels
 Consommer une unité de quota (spec 022 FR-2206) renvoie aussi un ticket : droit à un nombre borné d'appels IA
 pour cette action, pendant une durée courte.
-- Étant donné une semaine consommée, alors ticket `week` valable 15 min pour 150 appels au plus.
+- Étant donné une semaine consommée, alors ticket `week` valable 15 min pour 40 appels au plus.
 - Étant donné un ticket épuisé, expiré, ou d'une autre installation, alors refus.
 
 ### US2 (P1) : l'app appelle l'IA sans clé
@@ -35,7 +35,8 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
 ## Exigences
 - FR-2301 : consommation (spec 022 FR-2206) : crée dans la même transaction un ticket lié à l'installation et
   au type d'action ; renvoie son identifiant, son expiration et son plafond d'appels.
-- FR-2302 : plafond d'appels par type, en configuration : `week` 150, `day` 15, `meal` 8, `recipe` 1.
+- FR-2302 : plafond d'appels par type, en configuration : `week` 40, `day` 10, `meal` 24 (« Réduire le coût »,
+  spec 027 : 3 tours de 6 repas proposés et d'un rapprochement d'aliments), `recipe` 1.
   Durée de vie : 15 min. Remplacer K repas = K unités `meal`, K tickets.
 - FR-2303 : schémas de réponse admis par type de ticket : `week` : `WeekPlanResponse`, `DayPlanResponse`,
   `FoodMatchResponse` ; `day` : `DayPlanResponse`, `FoodMatchResponse` ; `meal` : `MealReplacementResponse`,
@@ -63,8 +64,8 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
     l'écran ; le détail va aux journaux de l'appareil.
 - FR-2309 : ni requête ni réponse d'OpenAI dans les traces ; statut et durée seulement.
 - FR-2311 : consignes système imposées par le serveur selon le schéma (planning, recette, choix Ciqual) ;
-  celles envoyées par l'app sont ignorées. Copies des consignes de l'app (`backend/prompts/`), gardées en phase
-  par un test de l'app.
+  celles envoyées par l'app sont ignorées. Schéma de réponse imposé de la même façon (`schemas.json`). Copies
+  des consignes et des schémas de l'app (`backend/prompts/`), gardées en phase par un test de l'app.
 - FR-2312 : entrée contrôlée avant tout appel : JSON de contexte de 32 Ko au plus, tâche conforme au schéma
   (`week`, `day`, `replace_meal`, `recipe`, `food_match`), seules les clés que l'app envoie pour cette tâche
   (liste copiée de l'app, `backend/prompts/input_keys.json`), aucun texte de plus de 1 000 caractères, `cravings`
@@ -85,7 +86,7 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
 
 ## Critères de succès
 - SC-2301 : aucune requête vers OpenAI sans ticket valide d'une installation abonnée.
-- SC-2302 : 20 appels simultanés sur un ticket à 8 appels : exactement 8 transmis.
+- SC-2302 : 40 appels simultanés sur un ticket à 24 appels : exactement 24 transmis.
 - SC-2303 : premier fragment du flux reçu par l'app au plus 100 ms après sa réception par le serveur.
 - SC-2304 : tests sans appel facturé : OpenAI simulé.
 
@@ -100,7 +101,11 @@ avec sa clé et renvoie la réponse telle quelle, en flux si demandé.
   quasi nulle pour un abus ; App Attest (lot suivant) fermera l'accès aux apps modifiées.
 - Motif de refus de l'IA recopié dans l'entrée (spec 008) : plus de 1 000 caractères = requête refusée. L'app
   devra le tronquer en passant par le serveur.
-- Schéma de sortie fourni par l'app, seul son nom est contrôlé.
+- Schéma de sortie : celui du serveur depuis le 2026-12-30 (FR-2311), celui de la requête est ignoré.
+- Une installation ouvre au plus 32 appels simultanés ; une place d'OpenAI est rendue au plus tard après
+  `OPENAI_TIMEOUT_SECONDS`, même si le client ne lit plus.
+- Flux coupé par le client (2026-12-30) : coût estimé sur le texte reçu plus une réflexion entière du modèle,
+  jamais plus que la sortie admise ; l'habillage des événements ne compte pas.
 
 ## À surveiller
 - Capacité (2026-12-04) : compte OpenAI à 2 000 000 TPM et 5 000 RPM sur `gpt-6-luna`. OpenAI compte

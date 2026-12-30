@@ -11,7 +11,7 @@
       <div class="wrap hero-in">
         <div class="hero-text">
           <a class="trial-tag rise" href="#essai">{% call icons::icon("sparkles") %}<b>7 jours gratuits</b><span>Accès complet, sans engagement</span></a>
-          <p class="eyebrow rise">Planning de repas pour iPhone, Apple Watch et Android</p>
+          <p class="eyebrow rise">Planning de repas pour iPhone{% if page.site.play_store_url.is_some() %}, Apple Watch et Android{% else %}, iPad et Apple Watch{% endif %}</p>
           <h1 class="words"><span>Ta</span> <span>semaine</span> <span>de</span> <span>repas,</span> <em><span>calée</span> <span>sur</span> <span>tes</span> <span>macros.</span></em></h1>
           <p class="lead rise r2">Shreddish compose tes menus de la semaine selon tes calories et tes macros, en sèche, maintien ou prise de masse, rédige les recettes et prépare la liste de courses chiffrée, en paquets entiers. Il ne te reste qu'à cuisiner.</p>
           <div class="hero-actions rise r3">
@@ -170,7 +170,7 @@
           </ul>
         </article>
       </div>
-      <p class="muted small center">Prix TTC en France. Paiement et résiliation via l'App Store ou Google Play.</p>
+      <p class="muted small center">Prix TTC en France. Paiement et résiliation via l'App Store{% if page.site.play_store_url.is_some() %} ou Google Play{% endif %}.</p>
     </section>
 
     <section class="faq wrap" aria-labelledby="questions">

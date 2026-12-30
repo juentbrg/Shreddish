@@ -24,7 +24,7 @@ use crate::error::{ApiJson, AppError};
 use crate::{AiClient, AppState, prompts, security, ticket};
 use sea_orm::DatabaseConnection;
 
-/// Corps admis (FR-2305) : tout autre champ (modèle, conservation, consignes de l'app…) est ignoré.
+/// Corps admis (FR-2305) : tout autre champ (modèle, conservation, consignes et schéma de l'app…) est ignoré.
 #[derive(Deserialize)]
 struct ProxyRequest {
     input: String,
@@ -43,7 +43,6 @@ struct Format {
     #[serde(rename = "type")]
     kind: String,
     name: String,
-    schema: Value,
 }
 
 const TICKET_HEADER: &str = "x-shreddish-ticket";
@@ -90,10 +89,17 @@ async fn responses(
             "Format de sortie json_schema exigé.".into(),
         ));
     }
+    // Compté avant tout appel : un seul abonné n'occupe jamais toutes les places d'OpenAI.
+    let Some(active) = state.ai_guard.enter(install.id) else {
+        tracing::warn!(rule = "ai-active", "trop d'appels simultanés");
+        return Ok(security::too_many(Duration::from_secs(5)));
+    };
     let schema = request.text.format.name.as_str();
     let kind = ticket::kind_of(&state.db, ticket_id, install.id).await?;
     let instructions = prompts::instructions(schema)
         .filter(|_| ticket::allows(kind, schema))
+        .ok_or_else(|| AppError::InvalidRequest("Schéma non admis pour ce ticket.".into()))?;
+    let answer_schema = prompts::schema(schema)
         .ok_or_else(|| AppError::InvalidRequest("Schéma non admis pour ce ticket.".into()))?;
     prompts::check_input(schema, &request.input)?;
     match state
@@ -118,13 +124,13 @@ async fn responses(
         install_id: install.id,
         input_bytes: instructions.len()
             + request.input.len()
-            + request.text.format.schema.to_string().len(),
+            + answer_schema.to_string().len(),
         max_output: ai.config.max_output_tokens.max(0) as usize * 3,
         usage: StreamUsage::default(),
         armed: true,
     };
 
-    let body = upstream_body(&ai.config, instructions, &request);
+    let body = upstream_body(&ai.config, instructions, answer_schema, &request);
     let failed = |error: AppError| async {
         // Appel en échec : rendu au ticket (US3). Échec de la restitution : journalisé seulement.
         if let Err(give_back) = ticket::give_back(&state.db, ticket_id).await {
@@ -147,9 +153,16 @@ async fn responses(
     }
     if request.stream {
         // Flux transmis au fil de l'eau ; client parti : flux abandonné, connexion OpenAI fermée (FR-2307).
-        // Place gardée jusqu'à la fin du flux. Tokens lus dans l'événement final, enregistrés à la fin du flux.
+        // Place d'OpenAI gardée jusqu'à la fin du flux, au plus tard après le délai d'OpenAI : un client qui ne lit plus ne la
+        // bloque pas. Tokens lus dans l'événement final, enregistrés à la fin du flux.
+        let (done, finished) = tokio::sync::oneshot::channel::<()>();
+        let longest = ai.config.timeout;
+        tokio::spawn(async move {
+            let _held = permit;
+            let _ = tokio::time::timeout(longest, finished).await;
+        });
         let body = Body::from_stream(response.bytes_stream().map(move |chunk| {
-            let _held = &permit;
+            let _open = (&done, &active);
             if let Ok(bytes) = &chunk {
                 tap.usage.feed(bytes);
             }
@@ -170,6 +183,7 @@ async fn responses(
     };
     drop(permit);
     tap.usage.bytes = bytes.len();
+    tap.usage.text = bytes.len();
     tap.usage.tokens = serde_json::from_slice::<Value>(&bytes)
         .ok()
         .and_then(|root| root.get("usage").and_then(Tokens::from_usage));
@@ -192,14 +206,18 @@ struct SpendTap {
     armed: bool,
 }
 
+/// Réflexion du modèle, facturée mais absente du flux : environ 1 000 tokens, par excès.
+const REASONING_BYTES: usize = 3_000;
+
 impl SpendTap {
     fn tokens(&self) -> Tokens {
         self.usage.tokens.unwrap_or_else(|| {
             tracing::warn!("usage absent de la réponse OpenAI : tokens estimés");
+            // Texte reçu plus une réflexion entière du modèle, jamais plus que la sortie admise.
             let output = if self.usage.bytes == 0 {
                 self.max_output
             } else {
-                self.usage.bytes
+                (self.usage.text + REASONING_BYTES).min(self.max_output)
             };
             Tokens::estimate(self.input_bytes, output)
         })
@@ -317,7 +335,12 @@ fn go_duration(text: &str) -> Option<Duration> {
 }
 
 /// Requête OpenAI construite par le serveur (FR-2305, FR-2306), consignes du serveur (FR-2311).
-fn upstream_body(config: &OpenAiConfig, instructions: &str, request: &ProxyRequest) -> Value {
+fn upstream_body(
+    config: &OpenAiConfig,
+    instructions: &str,
+    schema: &Value,
+    request: &ProxyRequest,
+) -> Value {
     let mut body = json!({
         "model": config.model,
         "instructions": instructions,
@@ -328,7 +351,7 @@ fn upstream_body(config: &OpenAiConfig, instructions: &str, request: &ProxyReque
             "type": "json_schema",
             "name": request.text.format.name,
             "strict": true,
-            "schema": request.text.format.schema,
+            "schema": schema,
         } },
     });
     if config.model.starts_with("gpt-5") || config.model.starts_with("gpt-6") {

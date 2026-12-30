@@ -421,5 +421,7 @@ async fn client_cutting_a_stream_is_still_charged() {
     let first = body.frame().await.unwrap().unwrap();
     assert!(first.is_data());
     drop(body);
-    assert!(wait_output(&db, id).await.is_some_and(|tokens| tokens > 0));
+    // Texte reçu (2 octets) et réflexion comptée par excès, pas l'habillage des événements.
+    let tokens = wait_output(&db, id).await.unwrap();
+    assert!((1_000..1_100).contains(&tokens), "{tokens}");
 }
