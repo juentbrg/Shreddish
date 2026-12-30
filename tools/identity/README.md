@@ -1,6 +1,6 @@
 # Identité « radis » (spec 040)
 
-Icônes (iPhone, iPhone sombre et teintée, Apple Watch), écran de lancement, nom dessiné et icônes du site, depuis les tracés de
+Icônes (iPhone, iPhone sombre et teintée, Apple Watch, Android, notifications Android, Google Play), écran de lancement, nom dessiné et icônes du site, depuis les tracés de
 `ios/Shared/RadishArt.swift`. À rejouer après toute retouche du dessin, depuis la racine du dépôt :
 
 ```sh

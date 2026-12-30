@@ -132,8 +132,7 @@ divergence de comportement tolérée sur les règles métier : elles sont partag
 - Demande de note : Play In-App Review, mêmes conditions (5 jours suivis, 4 mois entre deux demandes).
 - Partage : image générée de la carte, feuille de partage Android.
 - Icône : adaptative (`mipmap-anydpi-v26`, avant, fond en dégradé, monochrome pour les icônes à thème),
-  tirée de l'icône iOS par `tools/icon/draw_android.py` (2026-12-11) ; icône Play 512 px dans `android/store/`.
-  `tools/icon/draw_icon.py` trace encore l'ancienne icône verte.
+  tracée avec l'icône iOS par `tools/identity` (spec 040, 2026-12-30) ; icône Play 512 px dans `android/store/`.
 - Clé OpenAI de développement : fournie au build comme sur iOS (spec 009), jusqu'au branchement du serveur.
   Mis à jour le 2026-12-11 : serveur branché le 2026-12-04 (spec 031) ; release refusée sans `backend.url`, clé
   jamais embarquée en release.
