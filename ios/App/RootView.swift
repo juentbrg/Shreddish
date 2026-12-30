@@ -138,6 +138,8 @@ struct RootView: View {
                 }
             }
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.1), value: model.busyMessage != nil)
+            // Fini : l'écran qui s'efface ne prend plus les touchers, un onglet touché aussitôt répond.
+            .allowsHitTesting(model.busyMessage != nil)
         }
         .sheet(isPresented: $model.needsAIConsent) { AIConsentView() }
         .sheet(isPresented: $model.needsPaywall) { PaywallView() }
