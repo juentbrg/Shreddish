@@ -35,6 +35,15 @@ struct TodayView: View {
             }
             .padding(.horizontal, 2)
         }
+        .defaultScrollAnchor(start)
+    }
+
+    /// Captures de la fiche App Store (`-demo -demo-repas`) : page ouverte sur les repas. Debug seulement.
+    private var start: UnitPoint? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demo-repas") { return UnitPoint(x: 0.5, y: 0.52) }
+        #endif
+        return nil
     }
 
     private func summary(_ day: WatchDay) -> some View {
@@ -112,7 +121,7 @@ private struct MealCard: View {
 }
 
 /// Pesée à la Digital Crown, au dixième de kilo.
-private struct WeightEntryView: View {
+struct WeightEntryView: View {
     @Environment(WatchStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var kg: Double
