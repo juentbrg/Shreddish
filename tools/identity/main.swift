@@ -10,11 +10,12 @@ func rgb(_ hex: Int) -> CGColor {
 }
 
 struct Tint {
-    var skin = 0xE23F4F, skinShade = 0xB92A3E, flesh = 0xFFF8F0, fleshShade = 0xF0DFD0, leaf = 0x3B9157, leafDeep = 0x1D5536, shine = 0xF3B2B9
+    var skin = 0xE23F4F, skinShade = 0xB92A3E, flesh = 0xFFF8F0, fleshShade = 0xF0DFD0, leaf = 0x3B9157, leafDeep = 0x1D5536, shine = 0xF3B2B9, face = 0x1E2A22
 }
 
-/// Formes du radis tranché, déjà coupées : couleur et tracé.
-func radish(_ tint: Tint, cuts: [CGFloat] = [-66, 92], gap: CGFloat = 30, shift: CGFloat = 46) -> [(Int, CGPath)] {
+/// Formes du radis tranché, déjà coupées : couleur et tracé. Tranche du milieu plus haute que dans l'app et visage plus grand,
+/// lisible en petit.
+func radish(_ tint: Tint, cuts: [CGFloat] = [-104, 128], gap: CGFloat = 28, shift: CGFloat = 46) -> [(Int, CGPath)] {
     var shapes = [(tint.leafDeep, RadishArt.sideLeaves.cgPath), (tint.leaf, RadishArt.middleLeaf.cgPath)]
     let shine = RadishArt.shine.cgPath.copy(strokingWithWidth: RadishArt.shineWidth, lineCap: .round, lineJoin: .round, miterLimit: 10)
     for index in 0...cuts.count {
@@ -24,19 +25,41 @@ func radish(_ tint: Tint, cuts: [CGFloat] = [-66, 92], gap: CGFloat = 30, shift:
         for (color, path) in [
             (tint.flesh, flesh), (tint.fleshShade, flesh.intersection(RadishArt.fleshShade.cgPath)),
             (tint.skin, slice.intersection(RadishArt.skin.cgPath)), (tint.skinShade, slice.intersection(RadishArt.skinShade.cgPath)),
-            (tint.shine, slice.intersection(shine)),
+            (tint.shine, index == 0 ? slice.intersection(shine) : CGMutablePath()),
         ] where !path.isEmpty {
             var move = CGAffineTransform(translationX: slide.width, y: slide.height)
             shapes.append((color, path.copy(using: &move)!))
         }
     }
+    // Visage sur la tranche du milieu.
+    let slide = RadishArt.slide(1, by: shift)
+    var move = CGAffineTransform(translationX: slide.width, y: slide.height)
+    for side in [-1.0, 1] {
+        let eye = RadishArt.eye(side, x: 88, y: -22, radius: 35)
+        shapes += [(tint.face, CGPath(ellipseIn: eye.ball, transform: &move)), (0xFFFFFF, CGPath(ellipseIn: eye.glint, transform: &move))]
+    }
+    var grow = move.translatedBy(x: 0, y: -10).scaledBy(x: 1.25, y: 1.25)
+    let smile = RadishArt.smile.cgPath.copy(strokingWithWidth: RadishArt.smileWidth, lineCap: .round, lineJoin: .round, miterLimit: 10)
+    shapes.append((tint.face, smile.copy(using: &grow)!))
     return shapes
 }
 
+/// Inclinaison du radis sur les images.
+let tilt: CGFloat = 14
+
 // MARK: Images
 
+/// Place du radis dans un carré de 1024.
+struct Framing {
+    /// Icône : radis grand, bout de la racine coupé par le bord.
+    static let icon = Framing(scale: 1.16, center: CGPoint(x: 494, y: 632))
+    /// Radis entier : écran de lancement, cadran rond de la montre.
+    static let whole = Framing(scale: 0.98, center: CGPoint(x: 506, y: 542)), watch = Framing(scale: 0.86, center: CGPoint(x: 508, y: 540))
+    let scale: CGFloat, center: CGPoint
+}
+
 /// PNG carré, sans canal alpha si `background` est donné (exigé pour l'icône de l'App Store).
-func png(_ path: String, side: Int, background: Int?, scale: CGFloat = 1, center: CGPoint = CGPoint(x: 476, y: 560), tint: Tint = Tint()) {
+func png(_ path: String, side: Int, background: Int?, framing: Framing = .icon, tint: Tint = Tint()) {
     let info = background == nil ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
     let context = CGContext(
         data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue
@@ -48,9 +71,9 @@ func png(_ path: String, side: Int, background: Int?, scale: CGFloat = 1, center
         context.setFillColor(rgb(background))
         context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
     }
-    context.translateBy(x: center.x, y: center.y)
-    context.rotate(by: 24 * .pi / 180)
-    context.scaleBy(x: scale, y: scale)
+    context.translateBy(x: framing.center.x, y: framing.center.y)
+    context.rotate(by: tilt * .pi / 180)
+    context.scaleBy(x: framing.scale, y: framing.scale)
     for (color, shape) in radish(tint) {
         context.addPath(shape)
         context.setFillColor(rgb(color))
@@ -134,14 +157,13 @@ let icon = "ios/App/Resources/Assets.xcassets/AppIcon.appiconset/"
 png(icon + "AppIcon.png", side: 1024, background: gold)
 png(icon + "AppIcon-dark.png", side: 1024, background: nil, tint: night)
 png(icon + "AppIcon-tinted.png", side: 1024, background: 0x000000, tint: grey)
-// Cadran rond de la montre : radis plus petit, racine entière.
-png("ios/Watch/Assets.xcassets/AppIcon.appiconset/AppIcon.png", side: 1024, background: gold, scale: 0.84, center: CGPoint(x: 484, y: 544))
+png("ios/Watch/Assets.xcassets/AppIcon.appiconset/AppIcon.png", side: 1024, background: gold, framing: .watch)
 png("backend/static/icon-192.png", side: 192, background: gold)
 png("backend/static/icon-32.png", side: 32, background: gold)
 for scale in [2, 3] {
     let launch = "ios/App/Resources/Assets.xcassets/LaunchRadish.imageset/radis"
-    png(launch + "@\(scale)x.png", side: 240 * scale, background: nil)
-    png(launch + "-nuit@\(scale)x.png", side: 240 * scale, background: nil, tint: night)
+    png(launch + "@\(scale)x.png", side: 240 * scale, background: nil, framing: .whole)
+    png(launch + "-nuit@\(scale)x.png", side: 240 * scale, background: nil, framing: .whole, tint: night)
 }
 let name = "ios/App/Resources/Assets.xcassets/Wordmark.imageset/"
 for folder in [name + "nom", "backend/static/nom"] {

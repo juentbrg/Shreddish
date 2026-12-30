@@ -14,6 +14,8 @@ et la jauge du jour.
 - FR-4001 Un seul dessin, tracé dans `ios/Shared/RadishArt.swift` : app, widgets, montre, icônes et site en sortent
   (`tools/identity`). Aucune copie retouchée à la main.
 - FR-4002 Icônes : iPhone (claire, sombre, teintée), Apple Watch, site. PNG sans transparence pour la claire et la teintée.
+  Radis souriant : tranche du milieu plus haute et visage plus grand que dans l'app, lisible en petit. Racine coupée par le bord
+  sur l'icône ; radis entier sur la montre et au lancement.
 - FR-4003 Couleur de marque : rose radis. Rose vif `E23F4F` pour les dessins et bordures seulement ; boutons, liens et textes en rose
   plus foncé (`CB2C41`, `FF8A94` la nuit), contraste 4,5 au moins, vérifié par `ThemeContrastTests`. Protéines et collation passent
   à l'orange, pour rester distinctes. Vert toujours réservé au réussi. Champ doré derrière la mascotte.
