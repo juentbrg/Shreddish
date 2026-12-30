@@ -8,8 +8,10 @@ enum ModelContainerFactory {
         try ShreddishStore.makeContainer(inMemory: inMemory)
     }
 
-    /// Emplacement du store sur disque (celui de `ModelConfiguration` par défaut).
-    static var storeURL: URL { ModelConfiguration(isStoredInMemoryOnly: false, cloudKitDatabase: .none).url }
+    /// Emplacement du store sur disque, propre à l'app (celui de `ShreddishStore.makeContainer`).
+    static var storeURL: URL {
+        ModelConfiguration(isStoredInMemoryOnly: false, groupContainer: .none, cloudKitDatabase: .none).url
+    }
 
     /// Fichiers du store présents : base, journal SQLite (-wal, -shm), données externes (photos de progrès).
     static func storeFiles() -> [URL] {

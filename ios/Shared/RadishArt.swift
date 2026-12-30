@@ -23,6 +23,17 @@ enum RadishArt {
     static let shine = Path(svg: "M-160 -40C-164 -110 -132 -156 -84 -172")
     static let shineWidth: CGFloat = 32
 
+    /// Visage content de la mascotte, sur la tranche du milieu : yeux de part et d'autre de l'axe, sourire au trait de 20.
+    static let eyes = (x: CGFloat(70), y: CGFloat(-20), radius: CGFloat(21))
+    static let smile = Path(svg: "M-44 34C-30 92 30 92 44 34")
+    static let smileWidth: CGFloat = 20
+
+    /// Œil et son reflet, à gauche (`side` -1) ou à droite (1).
+    static func eye(_ side: CGFloat, x: CGFloat = eyes.x, y: CGFloat = eyes.y, radius: CGFloat = eyes.radius) -> (ball: CGRect, glint: CGRect) {
+        let ball = CGRect(x: side * x - radius, y: y - radius, width: 2 * radius, height: 2 * radius)
+        return (ball, CGRect(x: side * x + radius * 0.05, y: y - radius * 0.7, width: radius * 0.7, height: radius * 0.7))
+    }
+
     /// Fanes : feuille du milieu, puis les deux de côté.
     static let middleLeaf = Path(svg: "M0 20C-26 -40 -74 -90 -70 -168C-66 -232 -30 -268 0 -292C30 -268 66 -232 70 -168C74 -90 26 -40 0 20Z").onBulb()
     static let sideLeaves: Path = {

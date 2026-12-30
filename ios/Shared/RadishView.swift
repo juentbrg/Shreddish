@@ -153,18 +153,18 @@ private struct RadishFace: View {
     var body: some View {
         Canvas { context, size in
             context.enterRadish(size, unit: unit)
-            let line = StrokeStyle(lineWidth: 20, lineCap: .round)
+            let line = StrokeStyle(lineWidth: RadishArt.smileWidth, lineCap: .round)
             if mood == .asleep {
                 context.stroke(Path(svg: "M-98 -20C-80 6 -64 6 -46 -20M46 -20C64 6 80 6 98 -20M-24 44C-12 58 12 58 24 44"), with: .color(tint.face), style: line)
                 return
             }
-            let eye: CGFloat = mood == .happy ? 21 : 27
-            for x in [-70.0, 70] {
-                context.fill(Path(ellipseIn: CGRect(x: x - eye, y: -20 - eye, width: 2 * eye, height: 2 * eye)), with: .color(tint.face))
-                context.fill(Path(ellipseIn: CGRect(x: x + eye * 0.05, y: -20 - eye * 0.7, width: eye * 0.7, height: eye * 0.7)), with: .color(.white))
+            for side in [-1.0, 1] {
+                let eye = RadishArt.eye(side, radius: mood == .happy ? RadishArt.eyes.radius : 27)
+                context.fill(Path(ellipseIn: eye.ball), with: .color(tint.face))
+                context.fill(Path(ellipseIn: eye.glint), with: .color(.white))
             }
             if mood == .happy {
-                context.stroke(Path(svg: "M-44 34C-30 92 30 92 44 34"), with: .color(tint.face), style: line)
+                context.stroke(RadishArt.smile, with: .color(tint.face), style: line)
             } else {
                 // Bouche ouverte, plus foncée que la peau : pas un troisième œil.
                 context.fill(Path(ellipseIn: CGRect(x: -20, y: 34, width: 40, height: 48)), with: .color(tint.mouth))
