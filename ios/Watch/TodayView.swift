@@ -6,7 +6,7 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            if let day = store.day, store.isToday { today(day) } else { empty }
+            if let day = store.today { today(day) } else { empty }
         }
     }
 
@@ -22,7 +22,7 @@ struct TodayView: View {
                     WeightEntryView(start: day.lastWeightKg ?? 75)
                 } label: {
                     HStack(spacing: 8) {
-                        WatchFood(name: "balance", size: 30)
+                        GlanceFood(name: "balance", size: 30)
                         Text(day.weighedToday ? "Pesée faite" : "Pesée du jour").font(WatchTheme.text(15, .bold)).foregroundStyle(WatchTheme.paper)
                         Spacer(minLength: 0)
                         if day.weighedToday { Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(WatchTheme.leaf.ink) }
@@ -40,7 +40,7 @@ struct TodayView: View {
     private func summary(_ day: WatchDay) -> some View {
         let kcal = max(0, day.targetKcal - day.eatenKcal), protein = max(0, day.targetProteinG - day.eatenProteinG)
         return VStack(spacing: 6) {
-            WatchPlate(meals: day.meals, next: day.meals.first { $0.status == "planned" }?.id) {
+            GlancePlate(meals: day.meals, next: DayGlance(day).next?.id, style: WatchTheme.plateStyle) {
                 VStack(spacing: -3) {
                     Text(kcal, format: .number).font(WatchTheme.display(25)).foregroundStyle(WatchTheme.paper)
                         .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
@@ -58,7 +58,7 @@ struct TodayView: View {
     private var empty: some View {
         ScrollView {
             VStack(spacing: 16) {
-                WatchPlate { EmptyView() }.frame(width: 92, height: 92)
+                GlancePlate(style: WatchTheme.plateStyle) { EmptyView() }.frame(width: 92, height: 92)
                 Text("Ouvre Shreddish sur ton iPhone pour envoyer ta journée.").font(WatchTheme.text(14)).foregroundStyle(WatchTheme.paper)
                     .multilineTextAlignment(.center)
             }
@@ -77,7 +77,7 @@ private struct MealCard: View {
         let palette = WatchTheme.palette(meal.type)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                WatchFood(name: meal.arts?.first ?? "plat", size: 30)
+                GlanceFood(name: meal.arts?.first ?? "plat", size: 30)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: meal.time ?? meal.typeLabel).font(WatchTheme.text(12, relativeTo: .caption)).foregroundStyle(palette.ink)
                     Text(verbatim: meal.name).font(WatchTheme.text(15, .bold)).foregroundStyle(WatchTheme.paper)
@@ -123,7 +123,7 @@ private struct WeightEntryView: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            WatchFood(name: "balance", size: 44)
+            GlanceFood(name: "balance", size: 44)
             Text(kg.formatted(.number.precision(.fractionLength(1)))).font(WatchTheme.display(46, relativeTo: .largeTitle))
                 .foregroundStyle(WatchTheme.paper).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .focusable()

@@ -93,8 +93,8 @@ Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n
 - Non implémentés :
   - FR-1701 iCloud : base locale (`cloudKitDatabase: .none`), `.unique` encore présents. Bloqué par le compte.
   - FR-1706 partage par lien.
-  - FR-1710 widgets.
-  - FR-1711 complication Watch (reste de l'app Watch fait).
+  - FR-1710 widgets : fait le 2026-12-30 (spec 036).
+  - FR-1711 complication Watch : fait le 2026-12-30 (spec 036).
   - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée). Mis à jour le 2026-12-11 : apps iOS et Android
     branchées le 2026-12-04 (spec 031) ; reste l'offre de lancement.
 - Partiels :

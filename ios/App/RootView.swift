@@ -109,6 +109,11 @@ struct RootView: View {
             if !Task.isCancelled { model.toast = nil }
         }
         .modifier(QuickActionSheets())
+        // Widget ou complication touché (spec 036).
+        .onOpenURL { url in
+            guard let link = GlanceLink(url) else { return }
+            model.open(link)
+        }
         #if DEBUG
         .modifier(DemoScreens())
         .modifier(FrameProbe())

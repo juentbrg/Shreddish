@@ -27,8 +27,40 @@ struct WatchDay: Codable, Equatable, Sendable {
     var lastWeightKg: Double?
     var weighedToday: Bool
     var updatedAt: Date
+    /// Jours suivants (spec 036) : montre et widgets passent minuit sans l'iPhone ni l'app ; absents d'un envoi d'avant.
+    var upcoming: [WatchDay]?
 
     static let contextKey = "watchDay"
+
+    /// La journée `key`, tirée de cet envoi : lui-même, ou un des jours suivants ; `nil` au-delà.
+    func rolled(to key: Int) -> WatchDay? {
+        if dayKey == key { return self }
+        guard var day = upcoming?.first(where: { $0.dayKey == key }) else { return nil }
+        day.upcoming = upcoming?.filter { $0.dayKey > key }
+        day.lastWeightKg = lastWeightKg
+        return day
+    }
+
+    /// Copie des widgets de l'iPhone, sans le poids (FR-3610).
+    var withoutBody: WatchDay {
+        var day = self
+        day.lastWeightKg = nil
+        day.weighedToday = false
+        return day
+    }
+
+    /// Même contenu, heure d'envoi à part : rien à rafraîchir.
+    func hasSameContent(as other: WatchDay?) -> Bool {
+        guard var other else { return false }
+        other.updatedAt = updatedAt
+        return other == self
+    }
+
+    /// Clé `yyyymmdd` d'un jour local, comme `LocalDay.key` (absent de la montre).
+    static func key(of date: Date, calendar: Calendar) -> Int {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+    }
 
     func encoded() -> [String: Any] {
         guard let data = try? JSONEncoder().encode(self) else { return [:] }

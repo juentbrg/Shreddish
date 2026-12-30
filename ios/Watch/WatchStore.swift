@@ -1,39 +1,56 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WatchKit
+import WidgetKit
 
-/// Journée reçue de l'iPhone (gardée hors ligne) et actions renvoyées.
+/// Journée reçue de l'iPhone (gardée hors ligne, partagée avec les complications) et actions renvoyées.
 @MainActor
 @Observable
 final class WatchStore: NSObject {
-    private(set) var day: WatchDay?
+    /// Dernier envoi de l'iPhone, jours suivants compris (spec 036).
+    private var day: WatchDay?
+    private var todayKey = WatchDay.key(of: .now, calendar: .current)
     private let session: WCSession? = WCSession.isSupported() ? .default : nil
-    private static let cacheKey = "watchDayCache"
+    @ObservationIgnored private let glances = GlanceStore()
+    /// Réveils du système tenus ouverts tant que l'envoi de l'iPhone n'est pas arrivé.
+    @ObservationIgnored private var wakes: [WKWatchConnectivityRefreshBackgroundTask] = []
 
     override init() {
         super.init()
-        if let data = UserDefaults.standard.data(forKey: Self.cacheKey) {
-            day = try? JSONDecoder().decode(WatchDay.self, from: data)
-        }
+        day = glances.read()
         // Journée de démonstration (captures, simulateur sans iPhone) ; Debug seulement (spec 032 S-11).
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demo") { day = Self.demo }
+        if ProcessInfo.processInfo.arguments.contains("-demo") { store(Self.demo) }
         #endif
         session?.delegate = self
         session?.activate()
     }
 
-    /// Repas du jour seulement si la journée reçue est bien aujourd'hui.
-    var isToday: Bool {
-        guard let day else { return false }
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-        return day.dayKey == (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+    /// Journée d'aujourd'hui : reçue ce jour, ou d'avance un jour précédent.
+    var today: WatchDay? { day?.rolled(to: todayKey) }
+
+    /// Retour dans l'app : jour peut-être changé.
+    func refreshDay() {
+        let key = WatchDay.key(of: .now, calendar: .current)
+        if key != todayKey { todayKey = key }
+    }
+
+    /// Réveil en arrière-plan : fini une fois la journée reçue.
+    func hold(_ wake: WKWatchConnectivityRefreshBackgroundTask) {
+        wakes.append(wake)
+        finishWakes()
+    }
+
+    private func finishWakes() {
+        guard let session, session.activationState == .activated, !session.hasContentPending else { return }
+        for wake in wakes { wake.setTaskCompletedWithSnapshot(false) }
+        wakes = []
     }
 
     #if DEBUG
     static var demo: WatchDay {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-        let key = (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+        let key = WatchDay.key(of: .now, calendar: .current)
         return WatchDay(
             dayKey: key,
             meals: [
@@ -73,14 +90,22 @@ final class WatchStore: NSObject {
     }
 
     private func update(_ change: (inout WatchDay) -> Void) {
-        guard var current = day else { return }
+        guard var current = today else { return }
         change(&current)
         store(current)
     }
 
     private func store(_ new: WatchDay) {
         day = new
-        if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.cacheKey) }
+        if glances.write(new) { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    /// Envoi de l'iPhone, gardé seulement s'il est plus récent : l'ancien, relu à chaque lancement, effacerait un repas
+    /// coché sur la montre et pas encore transmis.
+    private func receive(_ new: WatchDay?) {
+        if let new, new.updatedAt > day?.updatedAt ?? .distantPast { store(new) }
+        refreshDay()
+        finishWakes()
     }
 
     /// Message direct si l'iPhone est joignable, sinon file d'attente livrée plus tard.
@@ -96,12 +121,18 @@ final class WatchStore: NSObject {
 
 extension WatchStore: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
-        guard let day = WatchDay.decode(session.receivedApplicationContext) else { return }
-        Task { @MainActor in self.store(day) }
+        let day = WatchDay.decode(session.receivedApplicationContext)
+        Task { @MainActor in self.receive(day) }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
-        guard let day = WatchDay.decode(context) else { return }
-        Task { @MainActor in self.store(day) }
+        let day = WatchDay.decode(context)
+        Task { @MainActor in self.receive(day) }
+    }
+
+    /// Envoi prioritaire quand une complication est sur le cadran.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        let day = WatchDay.decode(userInfo)
+        Task { @MainActor in self.receive(day) }
     }
 }

@@ -109,6 +109,15 @@ final class AppModel {
         if tab == selectedTab { tabReselected += 1 } else { selectedTab = tab }
     }
 
+    /// Widget touché : fiche du prochain repas, sinon le jour (spec 036, FR-3608).
+    func open(_ link: GlanceLink) {
+        selectedTab = .meals
+        deepLink = switch link {
+        case .today: .today
+        case let .meal(dayKey, order): .meal(MealRef(dayKey: dayKey, order: order))
+        }
+    }
+
     /// Action IA demandée sans consentement : écran d'accord affiché (spec 017).
     var needsAIConsent = false
     /// Profil tout juste enregistré : premier lancement gardé à l'écran, le temps de montrer la cible.
@@ -171,10 +180,11 @@ final class AppModel {
         hydration = HydrationService(defaults: isUITest ? Self.volatileDefaults("uitest-hydration") : .standard)
         pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
         network = NetworkMonitor(enabled: !isUITest)
-        watch = WatchBridge(enabled: !isUITest)
         #if DEBUG
+        watch = WatchBridge(enabled: !isUITest, sharesDay: !isUITest || ProcessInfo.processInfo.arguments.contains("-uitest-widgets"))
         subscriptions = SubscriptionStore(enforced: false, sync: isUITest ? nil : .live())
         #else
+        watch = WatchBridge(enabled: true, sharesDay: true)
         subscriptions = SubscriptionStore(enforced: !isUITest, sync: isUITest ? nil : .live())
         #endif
     }

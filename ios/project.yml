@@ -39,11 +39,18 @@ targets:
     sources:
       - path: Watch
       - path: Shared
+      - path: Glance
       - path: App/Resources/Localizable.xcstrings
       # Dessins et polices de l'iPhone (spec 035).
       - path: App/Resources/Illustrations.xcassets
       - path: App/Resources/Fonts/BricolageGrotesque.ttf
       - path: App/Resources/Fonts/DMSans.ttf
+    dependencies:
+      - target: ShreddishWatchWidgets
+    entitlements:
+      path: Watch/ShreddishWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
     info:
       path: Watch/Info.plist
       properties:
@@ -65,6 +72,75 @@ targets:
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
+  # Widgets de l'iPhone et complications de la montre (spec 036) : lisent la journée du conteneur partagé.
+  ShreddishWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/Shared
+      - path: Widgets/Phone
+        excludes: ["Info.plist"]
+      - path: Shared
+      - path: Glance
+      - path: App/Features/Shared/ThemeColors.swift
+      - path: App/Resources/Localizable.xcstrings
+      - path: App/Resources/Illustrations.xcassets
+      - path: App/Resources/Fonts/BricolageGrotesque.ttf
+      - path: App/Resources/Fonts/DMSans.ttf
+    entitlements:
+      path: Widgets/Phone/ShreddishWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
+    info:
+      path: Widgets/Phone/Info.plist
+      properties:
+        CFBundleDisplayName: Shreddish
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en, es, de, it]
+        UIAppFonts:
+          - BricolageGrotesque.ttf
+          - DMSans.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.widgets
+        PRODUCT_NAME: ShreddishWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  ShreddishWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Widgets/Shared
+      - path: Widgets/Watch
+        excludes: ["Info.plist"]
+      - path: Shared
+      - path: App/Resources/Localizable.xcstrings
+    entitlements:
+      path: Widgets/Watch/ShreddishWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
+    info:
+      path: Widgets/Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Shreddish
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en, es, de, it]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.watchkitapp.widgets
+        PRODUCT_NAME: ShreddishWatchWidgets
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
   Shreddish:
     type: application
     platform: iOS
@@ -76,11 +152,13 @@ targets:
     dependencies:
       - package: ShreddishCore
       - target: ShreddishWatch
+      - target: ShreddishWidgets
     entitlements:
       path: App/Shreddish.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.app.shreddish]
     # Clé API locale (Config/Secrets.example.xcconfig), copiée dans l'app au build (spec 009).
     configFiles:
       Debug: Config/App.xcconfig
@@ -107,6 +185,10 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        # Widget touché (spec 036) : `shreddish://meal/…`, navigation seulement.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.shreddish
+            CFBundleURLSchemes: [shreddish]
         # Serveur de dev sur le réseau local (BACKEND_URL en HTTP, Debug) ; Internet reste en HTTPS.
         # Retiré du build Release par le script « ATS Release » (spec 032 S-24).
         NSAppTransportSecurity:

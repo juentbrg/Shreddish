@@ -2,16 +2,25 @@ import Foundation
 import ShreddishCore
 import SwiftData
 import WatchConnectivity
+import WidgetKit
 
-/// Pont avec l'Apple Watch (spec 017, FR-1711) : la journée en cours part vers la montre, les repas cochés
-/// et les pesées faites sur la montre reviennent ici. Rien ne passe par internet.
+/// Pont avec l'Apple Watch (spec 017, FR-1711) et les widgets (spec 036) : la journée en cours part vers eux, les repas
+/// cochés et les pesées faites sur la montre reviennent ici. Rien ne passe par internet.
 @MainActor
 final class WatchBridge: NSObject {
     private let session: WCSession?
     private weak var model: AppModel?
     private var container: ModelContainer?
+    /// Journée lue par les widgets de l'iPhone.
+    private let glances: GlanceStore
+    /// Dernière journée envoyée en priorité aux complications : 50 envois par jour au plus.
+    private var lastComplication: WatchDay?
+    /// Jours envoyés d'avance (FR-3606, FR-3609).
+    static let daysAhead = 7
 
-    init(enabled: Bool) {
+    /// `sharesDay` : journée écrite pour les widgets (coupé dans les tests d'interface, sauf demande).
+    init(enabled: Bool, sharesDay: Bool) {
+        glances = sharesDay ? GlanceStore() : GlanceStore(folder: nil)
         session = enabled && WCSession.isSupported() ? WCSession.default : nil
         super.init()
         session?.delegate = self
@@ -23,34 +32,54 @@ final class WatchBridge: NSObject {
         self.container = container
     }
 
-    /// Journée du jour envoyée à la montre (dernier état seulement : applicationContext).
+    /// Journée du jour et suivantes, écrites pour les widgets et envoyées à la montre (dernier état seulement).
     func push() {
-        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let container, let model else { return }
-        let day = Self.today(in: container.mainContext, clock: model.clock)
+        guard let container, let model else { return }
+        let day = Self.days(in: container.mainContext, clock: model.clock)
+        let hasProfile = ((try? container.mainContext.fetchCount(FetchDescriptor<Profile>())) ?? 0) > 0
+        // Sans profil (accueil, « Tout supprimer ») : rien à montrer, copie effacée (FR-3610).
+        if hasProfile ? glances.write(day.withoutBody) : glances.clear() { WidgetCenter.shared.reloadAllTimelines() }
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         try? session.updateApplicationContext(day.encoded())
+        // Complication sur le cadran : livrée tout de suite, sinon le contexte attend le bon vouloir du système.
+        if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0, !day.hasSameContent(as: lastComplication) {
+            session.transferCurrentComplicationUserInfo(day.encoded())
+            lastComplication = day
+        }
     }
 
-    static func today(in context: ModelContext, clock: any AppClock) -> WatchDay {
-        let today = clock.today
-        let plans = PlanStore.activePlans(in: context)
-        let day = plans.flatMap(\.days).first { $0.day == today }
-            ?? PlanStore.freeDays(in: context).first { $0.day == today }
-        let targets = day?.plan?.targets ?? plans.last?.targets
+    /// Aujourd'hui, avec les jours suivants dedans. Jour sans planning : cibles du profil, comme dans l'app.
+    static func days(in context: ModelContext, clock: any AppClock) -> WatchDay {
+        let planned = PlanStore.activePlans(in: context).flatMap(\.days), free = PlanStore.freeDays(in: context)
+        let targets = (try? context.fetch(FetchDescriptor<Profile>()))?.first?.targets(clock: clock)
+        func snapshot(_ date: LocalDay) -> WatchDay {
+            let day = planned.first { $0.day == date } ?? free.first { $0.day == date }
+            return self.day(date, day, targets: day?.plan?.targets ?? targets, at: clock.now)
+        }
+        var today = snapshot(clock.today)
+        today.upcoming = (1...daysAhead).map { snapshot(clock.today.adding(days: $0)) }
+        var latest = FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.dayKey, order: .reverse)])
+        latest.fetchLimit = 1
+        let weight = (try? context.fetch(latest))?.first
+        today.lastWeightKg = weight?.weightKg
+        today.weighedToday = weight?.dayKey == today.dayKey
+        return today
+    }
+
+    private static func day(_ date: LocalDay, _ day: DayPlan?, targets: NutritionTargets?, at now: Date) -> WatchDay {
         let actual = day?.actualTotals ?? .zero
-        let weights = ((try? context.fetch(FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.dayKey)]))) ?? [])
         return WatchDay(
-            dayKey: today.key,
+            dayKey: date.key,
             meals: (day?.sortedMeals ?? []).map { meal in
                 WatchDay.Meal(
-                    dayKey: today.key, order: meal.order, time: meal.time, typeLabel: meal.type.label, name: meal.name,
+                    dayKey: date.key, order: meal.order, time: meal.time, typeLabel: meal.type.label, name: meal.name,
                     kcal: Int(meal.kcal.rounded()), proteinG: Int(meal.proteinG.rounded()), status: meal.statusRaw,
                     type: meal.type.rawValue, arts: meal.arts()
                 )
             },
             targetKcal: targets?.targetKcal ?? 0, targetProteinG: targets?.proteinG ?? 0,
             eatenKcal: Int(actual.kcal.rounded()), eatenProteinG: Int(actual.proteinG.rounded()),
-            lastWeightKg: weights.last?.weightKg, weighedToday: weights.last?.dayKey == today.key, updatedAt: clock.now
+            lastWeightKg: nil, weighedToday: false, updatedAt: now
         )
     }
 
