@@ -246,6 +246,8 @@ struct SubPage<Content: View>: View {
     var art: String?
     /// Grand pictogramme à la place du dessin.
     var icon: String?
+    /// Mascotte à la place du dessin.
+    var mood: RadishMood?
     /// Bandeau pleine largeur sous le titre, à la place du bord dentelé.
     var hero: AnyView?
     var columns = false
@@ -256,13 +258,14 @@ struct SubPage<Content: View>: View {
 
     init(
         _ title: LocalizedStringKey, subtitle: String? = nil, palette: MacroPalette = Theme.budget, art: String? = nil,
-        icon: String? = nil, hero: AnyView? = nil, columns: Bool = false, spacing: CGFloat = 20, @ViewBuilder content: () -> Content
+        icon: String? = nil, mood: RadishMood? = nil, hero: AnyView? = nil, columns: Bool = false, spacing: CGFloat = 20, @ViewBuilder content: () -> Content
     ) {
         self.title = Text(title)
         self.subtitle = subtitle
         self.palette = palette
         self.art = art
         self.icon = icon
+        self.mood = mood
         self.hero = hero
         self.columns = columns
         self.spacing = spacing
@@ -282,7 +285,7 @@ struct SubPage<Content: View>: View {
         self.content = content()
     }
 
-    private var hasDrawing: Bool { art != nil || icon != nil }
+    private var hasDrawing: Bool { art != nil || icon != nil || mood != nil }
 
     var body: some View {
         ScrollView {
@@ -306,6 +309,7 @@ struct SubPage<Content: View>: View {
                 .padding(.bottom, subtitle == nil ? 14 : 18)
                 .overlay(alignment: .bottomTrailing) {
                     if let art { FoodImage(art, size: 104).offset(x: 6, y: 28).modifier(Bob()) }
+                    if let mood { RadishView(height: 150, mood: mood).rotationEffect(.degrees(16)).modifier(Bob()).offset(y: 34) }
                     if let icon { Ico(icon, size: 78).foregroundStyle(palette.bar).modifier(Sway()).offset(x: -4) }
                 }
                 .marketColumn(Theme.contentWidth(in: width, columns: columns))
@@ -566,16 +570,32 @@ struct ConfirmSheet: View {
     }
 }
 
-/// État vide : assiette ou dessin, titre, phrase, action.
+/// Mascotte sur sa pastille : dort quand rien n'est prévu, s'étonne quand rien n'est trouvé, sourit quand tout va bien.
+struct RadishBadge: View {
+    let mood: RadishMood
+    var side: CGFloat = 210
+
+    var body: some View {
+        RadishView(height: side * 1.12, mood: mood)
+            .rotationEffect(.degrees(mood == .asleep ? 32 : 12))
+            .modifier(Bob())
+            .frame(width: side, height: side)
+            .background { Circle().fill(Theme.gold.soft) }
+            .padding(.top, side * 0.06)
+            .accessibilityHidden(true)
+    }
+}
+
+/// État vide : mascotte, titre, phrase, action.
 struct EmptyPlate<Actions: View>: View {
-    var arts: [String] = []
+    var mood = RadishMood.surprised
     let title: LocalizedStringKey
     let message: Text
     @ViewBuilder let actions: Actions
 
     var body: some View {
         VStack(spacing: 0) {
-            StillPlate(items: StillPlate.arrange(arts), side: 210).modifier(Bob())
+            RadishBadge(mood: mood)
             Text(title)
                 .font(Theme.display(30, .heavy, relativeTo: .title))
                 .tracking(-0.7)

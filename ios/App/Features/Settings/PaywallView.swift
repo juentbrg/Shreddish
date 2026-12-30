@@ -31,7 +31,7 @@ struct PaywallView: View {
     var body: some View {
         let store = model.subscriptions
         NavigationStack {
-            SubPage("Ta semaine de repas, calée sur tes macros", palette: Theme.action, spacing: 18) {
+            SubPage("Ta semaine de repas, calée sur tes macros", palette: Theme.action, mood: .happy, spacing: 18) {
                 benefitList
                 plans
                 if offersTrial { trialSteps }
@@ -216,7 +216,7 @@ struct PaywallView: View {
         if let product = selectedProduct {
             Button(action: buy) {
                 if buying {
-                    HStack(spacing: 10) { ProgressView().tint(Theme.muted); Text(verbatim: "App Store…") }
+                    HStack(spacing: 10) { RadishLoader(height: 40, slices: 3); Text(verbatim: "App Store…") }
                 } else {
                     Text(offersTrial ? "Essayer 7 jours gratuitement" : "S'abonner")
                 }

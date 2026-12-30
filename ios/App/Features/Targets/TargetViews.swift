@@ -261,7 +261,7 @@ struct CalculationLadder: View {
             let start = Double(min(bar.from, bar.to)) / bar.top, share = Double(abs(bar.to - bar.from)) / bar.top
             Capsule().fill(Theme.well)
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(bar.isRemoved ? AnyShapeStyle(Theme.tomatoSoft) : AnyShapeStyle(bar.color))
+                .fill(bar.isRemoved ? AnyShapeStyle(Theme.radishSoft) : AnyShapeStyle(bar.color))
                 .overlay { if bar.isRemoved { Stripes().stroke(Theme.accent, lineWidth: 5) } }
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .frame(width: isShown ? max(proxy.size.width * share, 6) : 0)

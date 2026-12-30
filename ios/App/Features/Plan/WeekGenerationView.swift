@@ -1,7 +1,7 @@
 import ShreddishCore
 import SwiftUI
 
-/// Génération de la semaine en direct (spec 017, FR-1717) : toque sous l'auvent, assiettes des jours qui se remplissent plat
+/// Génération de la semaine en direct (spec 017, FR-1717) : radis qu'on tranche, assiettes des jours qui se remplissent plat
 /// par plat, dernier plat reçu, kcal qui montent, puis « Ta semaine est prête ».
 struct WeekGenerationView: View {
     let week: LiveWeek
@@ -11,7 +11,7 @@ struct WeekGenerationView: View {
     @State private var readyTick = 0
 
     private var totalKcal: Double { meals.compactMap(\.kcal).reduce(0, +) }
-    private var palette: MacroPalette { isReady ? Theme.leaf : Theme.budget }
+    private var palette: MacroPalette { isReady ? Theme.leaf : Theme.gold }
 
     var body: some View {
         ScrollView {
@@ -39,12 +39,17 @@ struct WeekGenerationView: View {
 
     private var header: some View {
         VStack(spacing: 14) {
-            FoodImage("toque", size: 116)
-                .modifier(Simmer(isOn: !isReady && !reduceMotion))
+            ZStack {
+                if isReady {
+                    RadishView(height: 170, mood: .happy).rotationEffect(.degrees(12)).transition(.scale(scale: 0.8).combined(with: .opacity))
+                } else {
+                    RadishLoader(height: 170).transition(.opacity)
+                }
+            }
                 .actionPop(readyTick)
                 .actionBurst(readyTick, color: Theme.leaf.bar, radius: 62)
             VStack(spacing: 6) {
-                Text(isReady ? "Ta semaine est prête" : "Préparation de ta semaine…")
+                Text(isReady ? "Ta semaine est prête" : "Je tranche ton menu…")
                     .font(Theme.display(32, .heavy, relativeTo: .title)).tracking(-0.6)
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.opacity)
@@ -129,17 +134,6 @@ struct WeekGenerationView: View {
             }
             .transition(.opacity)
         }
-    }
-}
-
-/// Toque qui mijote : petit balancement tant que l'IA écrit.
-private struct Simmer: ViewModifier {
-    let isOn: Bool
-
-    func body(content: Content) -> some View {
-        content.phaseAnimator(isOn ? [-1.0, 1.0] : [0]) { view, side in
-            view.rotationEffect(.degrees(side * 5), anchor: .bottom).offset(y: side * -2)
-        } animation: { _ in .easeInOut(duration: 0.7) }
     }
 }
 

@@ -80,10 +80,10 @@ struct AllergyPicker: View {
                         Text(verbatim: FoodNames.label(item))
                     }
                     .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(isOn ? Theme.tomatoSoft : Theme.ink)
+                    .foregroundStyle(isOn ? Theme.radishSoft : Theme.ink)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 44)
-                    .background { Capsule().fill(isOn ? Theme.tomatoInk : Theme.card).marketShadow() }
+                    .background { Capsule().fill(isOn ? Theme.radishInk : Theme.card).marketShadow() }
                 }
                 .buttonStyle(SpringPressStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])

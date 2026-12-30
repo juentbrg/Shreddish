@@ -29,7 +29,7 @@ const PAGES: [(&str, &str); 5] = [
 ];
 
 /// Version des fichiers statiques (cache des navigateurs).
-const ASSETS: &str = "16";
+const ASSETS: &str = "17";
 
 /// Titre et description de l'accueil : mots-clés en tête, essai gratuit visible dans les résultats.
 const HOME_TITLE: &str = "Menus de la semaine selon tes macros, 7 jours gratuits · Shreddish";
@@ -420,6 +420,9 @@ async fn asset(Path(file): Path<String>) -> Response {
         ),
         "icon-192.png" => ("image/png", include_bytes!("../static/icon-192.png")),
         "icon-32.png" => ("image/png", include_bytes!("../static/icon-32.png")),
+        // Nom dessiné, clair et sombre (`tools/identity`).
+        "nom.svg" => ("image/svg+xml", include_bytes!("../static/nom.svg")),
+        "nom-nuit.svg" => ("image/svg+xml", include_bytes!("../static/nom-nuit.svg")),
         "og.png" => ("image/png", include_bytes!("../static/og.png")),
         "swoosh.svg" => ("image/svg+xml", include_bytes!("../static/swoosh.svg")),
         _ => return AppError::NotFound.into_response(),

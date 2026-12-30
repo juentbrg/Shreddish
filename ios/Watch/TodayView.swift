@@ -58,7 +58,7 @@ struct TodayView: View {
     private var empty: some View {
         ScrollView {
             VStack(spacing: 16) {
-                GlancePlate(style: WatchTheme.plateStyle) { EmptyView() }.frame(width: 92, height: 92)
+                RadishView(height: 104, mood: .asleep).rotationEffect(.degrees(24))
                 Text("Ouvre Shreddish sur ton iPhone pour envoyer ta journée.").font(WatchTheme.text(14)).foregroundStyle(WatchTheme.paper)
                     .multilineTextAlignment(.center)
             }

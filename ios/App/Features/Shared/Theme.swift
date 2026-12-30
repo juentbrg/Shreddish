@@ -101,7 +101,7 @@ extension Aisle {
     var dotColor: Color {
         switch self {
         case .fruitsLegumes: Color(light: 0xD9A441, dark: 0xE9C27A)
-        case .viandePoisson: Theme.tomato
+        case .viandePoisson: Theme.radish
         case .cremerie: Color(light: 0x4E7BA6, dark: 0x8DB4DA)
         case .epicerie: Theme.wheatInk
         case .surgeles: Color(light: 0x3E8FB0, dark: 0x7CC3DE)

@@ -9,7 +9,7 @@ enum HomeStyle {
         .custom("DM Sans", size: size, relativeTo: .footnote).weight(weight)
     }
 
-    /// Teinte du moment : jaune, vert, rose, prune (`MealType.palette`).
+    /// Teinte du moment : jaune, vert, orange, prune (`MealType.palette`).
     static func palette(_ type: String?) -> (soft: Color, ink: Color) {
         switch type {
         case "breakfast": (Theme.carbs.soft, Theme.carbs.ink)
@@ -20,7 +20,7 @@ enum HomeStyle {
     }
 
     static let plate = GlancePlateStyle(
-        plate: Theme.card, line: Theme.line, check: Color(light: 0x2E7A46, dark: 0x2E7A46), skipped: Color(light: 0x6B736D, dark: 0x6B6B6B),
+        plate: Theme.card, line: Theme.line, rim: Theme.radish, check: Color(light: 0x2E7A46, dark: 0x2E7A46), skipped: Color(light: 0x6B736D, dark: 0x6B6B6B),
         palette: palette
     )
 }
@@ -126,7 +126,7 @@ private struct NextMealText: View {
 private struct OpenAppHint: View {
     var body: some View {
         VStack(spacing: 8) {
-            GlanceFood(name: "plat", size: 44)
+            RadishView(height: 84, mood: .asleep, outlined: true).rotationEffect(.degrees(24)).widgetAccentable()
             Text("Ouvre Shreddish").font(HomeStyle.text(13, .semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -43,7 +43,7 @@ struct Awning: View {
 
 extension Theme {
     /// Toile du store : assez sombre la nuit pour que l'heure reste lisible.
-    static let awning = Color(light: 0xB9471F, dark: 0x8F3718)
+    static let awning = Color(light: 0xCB2C41, dark: 0x8E2434)
     static let awningStripe = Color(light: 0xFFFFFF, dark: 0x2A2E2B)
 }
 
@@ -385,7 +385,7 @@ struct MarketButtonStyle: ButtonStyle {
         case .primary: (Theme.accent, Theme.onAccent)
         case .card: (Theme.card, Theme.ink)
         case .calm: (Theme.well, Theme.ink)
-        case .danger: (Theme.tomatoSoft, Theme.tomatoInk)
+        case .danger: (Theme.radishSoft, Theme.radishInk)
         case .ink: (Theme.ink, Theme.paper)
         case .tinted(let palette): (palette.ink, palette.soft)
         }

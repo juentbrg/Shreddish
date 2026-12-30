@@ -117,7 +117,7 @@ private struct MacroOverrideCard: View {
                     .sensoryFeedback(.selection, trigger: current)
             }
             if let note {
-                Text(note).font(Theme.text(.footnote, .semibold)).foregroundStyle(adjusted == nil ? Theme.tomatoInk : Theme.muted)
+                Text(note).font(Theme.text(.footnote, .semibold)).foregroundStyle(adjusted == nil ? Theme.radishInk : Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

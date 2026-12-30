@@ -220,7 +220,7 @@ struct ProfileErrors: View {
                 Ico("alert", size: 20)
                 Text(verbatim: error.message).font(Theme.text(.subheadline, .semibold)).fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Theme.tomatoInk)
+            .foregroundStyle(Theme.radishInk)
             .padding(.horizontal, 6)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("validationError")

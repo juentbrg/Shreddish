@@ -162,8 +162,17 @@ final class ArtMemo {
     }
 }
 
+/// Nom dessiné de l'app (spec 040), rose et tranché ; lu « Shreddish ».
+struct Wordmark: View {
+    var height: CGFloat = 40
+
+    var body: some View {
+        Image("Wordmark").resizable().scaledToFit().frame(height: height).accessibilityLabel(Text(verbatim: "Shreddish"))
+    }
+}
+
 extension MealType {
-    /// Teinte du moment : jaune, vert, rose, prune.
+    /// Teinte du moment : jaune, vert, orange, prune.
     var palette: MacroPalette {
         switch self {
         case .breakfast: Theme.carbs
@@ -178,7 +187,7 @@ extension Theme {
     /// Réussite, déjeuner.
     static let leaf = MacroPalette(soft: successSoft, ink: success, bar: Color(light: 0x3B9157, dark: 0x6CC084))
     /// Action, alerte.
-    static let action = MacroPalette(soft: tomatoSoft, ink: tomatoInk, bar: accent)
+    static let action = MacroPalette(soft: radishSoft, ink: radishInk, bar: accent)
     /// Budget, écarts, conseils.
     static let budget = MacroPalette(soft: wheat, ink: wheatInk, bar: carbs.bar)
     /// Creux neutre : contrôles, pistes, boutons calmes.

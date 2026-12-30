@@ -305,7 +305,7 @@ private struct StockJar: View {
             Text(row.name).font(Theme.text(.subheadline, .semibold)).lineLimit(3)
             Text(row.quantity).font(Theme.display(18, .heavy, relativeTo: .headline)).monospacedDigit()
             Text(StockText.shelf(row.entry.lastDay, today: today)).font(Theme.text(.footnote))
-                .foregroundStyle(daysLeft < 0 ? Theme.tomatoInk : Theme.muted)
+                .foregroundStyle(daysLeft < 0 ? Theme.radishInk : Theme.muted)
         }
         .foregroundStyle(Theme.ink)
         .multilineTextAlignment(.center)

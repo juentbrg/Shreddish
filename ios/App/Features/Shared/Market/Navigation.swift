@@ -27,7 +27,7 @@ extension AppModel.Tab {
         switch self {
         case .meals: Theme.carbs
         case .shopping: Theme.action
-        case .recipes: Theme.budget
+        case .recipes: Theme.gold
         case .tracking: Theme.leaf
         }
     }

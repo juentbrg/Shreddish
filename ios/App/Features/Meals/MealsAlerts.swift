@@ -108,10 +108,10 @@ struct AlertPill: View {
                         .font(Theme.text(.footnote, .bold))
                         .padding(.horizontal, 13)
                         .frame(minHeight: 32)
-                        .background(isInfo(first) ? Theme.well : Theme.tomatoSoft, in: Capsule())
+                        .background(isInfo(first) ? Theme.well : Theme.radishSoft, in: Capsule())
                         .fixedSize()
                 }
-                .foregroundStyle(isInfo(first) ? Theme.ink : Theme.tomatoInk)
+                .foregroundStyle(isInfo(first) ? Theme.ink : Theme.radishInk)
                 .padding(.leading, 14)
                 .padding(.trailing, 8)
                 .padding(.vertical, 7)

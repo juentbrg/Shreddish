@@ -20,6 +20,7 @@ struct NextMealAccessory: View {
     private var idle: Text { Text(glance?.idleText ?? "Ouvre Shreddish") }
 
     @ViewBuilder private var inline: some View {
+        // Une seule ligne : le système n'y accepte qu'un symbole.
         if let next = glance?.next {
             Label { Text(verbatim: "\(next.clock) \(next.name)") } icon: { Image(systemName: "fork.knife") }
         } else {
@@ -30,12 +31,12 @@ struct NextMealAccessory: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let glance, let next = glance.next {
-                Label { Text(verbatim: next.clock) } icon: { Image(systemName: "fork.knife") }
+                Label { Text(verbatim: next.clock) } icon: { RadishGlyph().frame(width: 12, height: 17) }
                     .font(.system(.caption, design: .rounded, weight: .semibold)).widgetAccentable()
                 Text(verbatim: next.name).font(.system(.headline, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(verbatim: "\(GlanceText.number(next.kcal)) kcal · \(next.proteinG) g").font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
             } else {
-                Label { Text(verbatim: "Shreddish") } icon: { Image(systemName: "fork.knife") }
+                Label { Text(verbatim: "Shreddish") } icon: { RadishGlyph().frame(width: 12, height: 17) }
                     .font(.system(.caption, design: .rounded, weight: .semibold)).widgetAccentable()
                 idle.font(.system(.headline, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
             }
@@ -48,8 +49,11 @@ struct NextMealAccessory: View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                Image(systemName: glance?.next == nil && glance?.meals.isEmpty == false ? "checkmark" : "fork.knife")
-                    .font(.system(size: 15, weight: .semibold)).widgetAccentable()
+                if glance?.next == nil, glance?.meals.isEmpty == false {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).widgetAccentable()
+                } else {
+                    RadishGlyph().frame(width: 18, height: 25).widgetAccentable()
+                }
                 if let next = glance?.next, let time = next.time {
                     Text(verbatim: time).font(.system(size: 13, weight: .semibold, design: .rounded)).minimumScaleFactor(0.7).lineLimit(1)
                 }
@@ -62,7 +66,7 @@ struct NextMealAccessory: View {
 
     #if os(watchOS)
     private var corner: some View {
-        Image(systemName: "fork.knife").font(.title3.weight(.semibold)).widgetAccentable()
+        RadishGlyph().frame(width: 22, height: 31).widgetAccentable()
             .widgetLabel {
                 if let next = glance?.next { Text(verbatim: "\(next.clock) \(next.name)") } else { idle }
             }

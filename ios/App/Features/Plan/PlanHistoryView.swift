@@ -15,7 +15,7 @@ struct PlanHistoryView: View {
             spacing: 14
         ) {
             if plans.isEmpty {
-                EmptyPlate(title: "Pas de planning", message: Text("Tes semaines passées apparaîtront ici.")) { EmptyView() }.padding(.top, 30)
+                EmptyPlate(mood: .asleep, title: "Pas de planning", message: Text("Tes semaines passées apparaîtront ici.")) { EmptyView() }.padding(.top, 30)
             }
             LazyVStack(spacing: 14) {
                 ForEach(plans) { plan in

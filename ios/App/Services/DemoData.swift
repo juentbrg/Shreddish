@@ -104,7 +104,7 @@ enum DemoData {
 
     static func seed(model: AppModel, in context: ModelContext) {
         guard ProcessInfo.processInfo.arguments.contains("-uitest-demo"),
-              ((try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0) == 0 else { return }
+              ((try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0) == 0 else { return openRequestedTab(model) }
         let today = model.today, now = model.clock.now
         let profile = Profile(
             sex: .male, birthDate: LocalDay(year: 1994, month: 3, day: 12).startDate(calendar: .current), heightCm: 178, weightKg: 78.4,

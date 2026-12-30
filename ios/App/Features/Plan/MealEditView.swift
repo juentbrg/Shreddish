@@ -163,7 +163,7 @@ struct MealEditView: View {
             }
             if !resolved.verified, !draft.ingredients.isEmpty {
                 Text("Un ingrédient n'est pas reconnu : macros précédentes conservées. Choisis-le dans Ciqual.")
-                    .font(Theme.text(.footnote)).foregroundStyle(Theme.tomatoInk).fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.text(.footnote)).foregroundStyle(Theme.radishInk).fixedSize(horizontal: false, vertical: true)
             }
         }
         .marketCard()

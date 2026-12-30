@@ -141,7 +141,7 @@ struct WeightView: View {
             Text(verbatim: "\(Format.number(entry.weightKg)) kg").font(Theme.display(19, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
                 .monospacedDigit()
             if isEditing {
-                RoundButton("Supprimer la pesée du \(Format.weekdayLong(entry.day))", icon: "trash", kind: .clear, tint: Theme.tomatoInk) {
+                RoundButton("Supprimer la pesée du \(Format.weekdayLong(entry.day))", icon: "trash", kind: .clear, tint: Theme.radishInk) {
                     delete(entry)
                 }
                 .padding(.trailing, -12)

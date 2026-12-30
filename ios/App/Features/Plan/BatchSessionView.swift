@@ -186,7 +186,7 @@ private struct SessionContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHead("Déroulé") {
                 if !content.isWritten {
-                    if model.recipes.sessionsInFlight.isEmpty { Tag("Esquisse") } else { ProgressView().tint(Theme.accent) }
+                    if model.recipes.sessionsInFlight.isEmpty { Tag("Esquisse") } else { RadishLoader(height: 40, slices: 3) }
                 }
             }
             if !content.isWritten {

@@ -23738,34 +23738,6 @@
         }
       }
     },
-    "Préparation de ta semaine…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Woche wird vorbereitet…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing your week…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparando tu semana…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparazione della tua settimana…"
-          }
-        }
-      }
-    },
     "Préparé pendant « %@ »": {
       "localizations": {
         "de": {
@@ -53092,6 +53064,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da compilare su ogni dispositivo. I menu invece passano per intero: orari, integratori usati nei piatti, calorie dei piatti. Non abbiamo accesso a nulla di ciò che passa dal tuo iCloud."
+          }
+        }
+      }
+    },
+    "Je tranche ton menu…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Menü wird geschnitten…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slicing up your menu…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troceando tu menú…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affetto il tuo menù…"
           }
         }
       }

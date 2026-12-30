@@ -29,7 +29,7 @@ private struct StoryCard<Content: View>: View {
             .minimumScaleFactor(0.6)
             VStack(alignment: .leading, spacing: 16) { content }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Shreddish").font(Theme.display(19, .heavy, relativeTo: .headline))
+                Wordmark(height: 24)
                 Spacer()
                 Text(verbatim: dates).font(Theme.text(.footnote))
             }
@@ -350,7 +350,7 @@ struct ReceiptShareCard: View {
                 Text(verbatim: Format.money(comparison.paidEUR)).font(Theme.display(54, .heavy, relativeTo: .largeTitle)).tracking(-1.6)
                     .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                 Text(verbatim: comparison.verdict).font(Theme.text(.body, .bold))
-                    .foregroundStyle(comparison.difference <= 0 ? Theme.leaf.ink : Theme.tomatoInk)
+                    .foregroundStyle(comparison.difference <= 0 ? Theme.leaf.ink : Theme.radishInk)
                     .padding(.top, 6)
                 if comparison.budgetEUR > 0 {
                     Text(comparison.withinBudget

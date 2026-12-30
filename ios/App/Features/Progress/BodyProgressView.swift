@@ -202,7 +202,7 @@ struct BodyProgressView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
                         if isEditing {
-                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.tomatoInk) {
+                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.radishInk) {
                                 withAnimation(Motion.snappy) { context.delete(entry) }
                                 try? context.save()
                             }

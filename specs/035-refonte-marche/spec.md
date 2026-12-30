@@ -1,6 +1,6 @@
 # Spec 035 : refonte « Marché » (iOS et Android)
 
-Maquettes validées le 2026-12-29 (193 planches, canvas privé). Même direction artistique (papier, tomate, Bricolage Grotesque
+Maquettes validées le 2026-12-29 (193 planches, canvas privé). Même direction artistique (papier, tomate devenue radis avec la spec 040, Bricolage Grotesque
 et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de données, règle, requête ou texte légal modifié.
 
 ## Décisions
@@ -20,7 +20,7 @@ et DM Sans), nouvelle interface : aucune fonction retirée, aucun modèle de don
 ### Écarts aux planches, demandés après essai sur iPhone (2026-12-29)
 
 - **FR-3510** Barre du bas flottante, comme sur les planches ; onglets en dessins (bol, panier, casserole, balance), pastille de la
-  couleur de la page sous l'onglet choisi, « + » tomate. Derrière la barre et le panier, le contenu se fond dans le papier : rien ne se
+  couleur de la page sous l'onglet choisi, « + » radis (spec 040). Derrière la barre et le panier, le contenu se fond dans le papier : rien ne se
   lit autour. Comptoir plein collé au bas de l'écran essayé puis refusé.
 - **FR-3511** Courses : panier noir au-dessus de la barre, inchangé. Ligne : dessin, nom, « quantité · prix », rond à droite, sans filet ;
   denrée fragile « Reste à finir sous N jours » ; autres conseils au chevron. Un achat malin à la fois, replié. Stock et ticket en deux

@@ -11,20 +11,20 @@ enum WatchTheme {
     static let muted = color(0xAEB2AE)
     static let plate = color(0x1F2220)
     static let line = color(0x2C2F2D)
-    static let accent = color(0xF08A63)
-    static let onAccent = color(0x1E0F08)
+    static let accent = color(0xFF8A94)
+    static let onAccent = color(0x2A0C10)
     static let check = color(0x2E7A46)
-    static let plateStyle = GlancePlateStyle(plate: plate, line: line, check: check, skipped: Color(white: 0.42)) { type in
+    static let plateStyle = GlancePlateStyle(plate: plate, line: line, rim: color(0xF0596A), check: check, skipped: Color(white: 0.42)) { type in
         let palette = WatchTheme.palette(type)
         return (palette.soft, palette.ink)
     }
     static let leaf = Palette(soft: color(0x22382A), ink: color(0x8ED1A8))
 
-    /// Teinte du moment : jaune, vert, rose, prune.
+    /// Teinte du moment : jaune, vert, orange, prune.
     static func palette(_ type: String?) -> Palette {
         switch type {
         case "breakfast": Palette(soft: color(0x3A3020), ink: color(0xE9C27A))
-        case "snack": Palette(soft: color(0x3A2420), ink: color(0xF7B094))
+        case "snack": Palette(soft: color(0x3B2718), ink: color(0xF6B88C))
         case "dinner": Palette(soft: color(0x2E2540), ink: color(0xC4AEEA))
         default: leaf
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Direction de design « Marché » : papier crème, vert sapin, tomate ; Bricolage Grotesque pour les
+/// Direction de design « Marché » : papier crème, vert sapin, radis (spec 040) ; Bricolage Grotesque pour les
 /// titres, DM Sans pour le texte (polices OFL embarquées). Variantes sombres pour le mode nuit.
 /// Couleurs seules ici : fichier aussi compilé dans les widgets (spec 036).
 enum Theme {
@@ -10,26 +10,33 @@ enum Theme {
     static let ink = Color(light: 0x1E2A22, dark: 0xEFEEEA)
     static let muted = Color(light: 0x4F5B53, dark: 0xAEB2AE)
     static let line = Color(light: 0xE9E2D4, dark: 0x2C2F2D)
-    static let tomato = Color(light: 0xC8461F, dark: 0xF08A63)
-    static let tomatoSoft = Color(light: 0xF7DCD2, dark: 0x45281E)
-    /// Texte d'alerte sur fond `tomatoSoft` : contraste AA (spec 017, FR-1713).
-    static let tomatoInk = Color(light: 0x9A3214, dark: 0xF7B094)
+    /// Peau du radis : dessins et bordures ; trop claire pour porter du texte (`accent`).
+    static let radish = Color(light: 0xE23F4F, dark: 0xF0596A)
+    static let radishSoft = Color(light: 0xFBDDD9, dark: 0x47262B)
+    /// Texte d'alerte sur fond `radishSoft` : contraste AA (spec 017, FR-1713).
+    static let radishInk = Color(light: 0x9C1F33, dark: 0xFFB3B8)
     static let wheat = Color(light: 0xF3E3C3, dark: 0x40341C)
     static let wheatInk = Color(light: 0x8A5A12, dark: 0xE9C27A)
     static let sky = Color(light: 0xDCE6F0, dark: 0x1F2E3D)
 
-    // « Couleurs du marché » : tomate en couleur de marque (sélection, actions), vert réservé au
+    // « Couleurs du marché » : radis en couleur de marque (sélection, actions), vert réservé au
     // « réussi / dans la cible », une teinte par macro et par moment du repas.
-    static let accent = Color(light: 0xB9471F, dark: 0xF08A63)
-    static let onAccent = Color(light: 0xFFF8F0, dark: 0x1E0F08)
+    static let accent = Color(light: 0xCB2C41, dark: 0xFF8A94)
+    static let onAccent = Color(light: 0xFFF8F0, dark: 0x2A0C10)
     static let success = Color(light: 0x1D5536, dark: 0x8ED1A8)
     static let successSoft = Color(light: 0xDDEFE2, dark: 0x22382A)
+    /// Orange franc : distinct du rose des actions.
     static let protein = MacroPalette(
-        soft: Color(light: 0xFBE3D9, dark: 0x3A2420), ink: Color(light: 0x8E2E12, dark: 0xF7B094),
-        bar: Color(light: 0xD9532B, dark: 0xF08A63)
+        soft: Color(light: 0xFCE4D2, dark: 0x3B2718), ink: Color(light: 0x8A3A0A, dark: 0xF6B88C),
+        bar: Color(light: 0xDF6C2C, dark: 0xF09A5C)
     )
     static let carbs = MacroPalette(
         soft: Color(light: 0xFCEFCF, dark: 0x3A3020), ink: Color(light: 0x7A5205, dark: 0xE9C27A),
+        bar: Color(light: 0xE0A021, dark: 0xE9C27A)
+    )
+    /// Champ doré derrière le radis (accueil, attentes, états vides) : la chair claire y ressort.
+    static let gold = MacroPalette(
+        soft: Color(light: 0xFBE3AE, dark: 0x3D3014), ink: Color(light: 0x7A5205, dark: 0xE9C27A),
         bar: Color(light: 0xE0A021, dark: 0xE9C27A)
     )
     static let fat = MacroPalette(

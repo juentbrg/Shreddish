@@ -7,18 +7,18 @@ struct AllergyWarning: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Ico("alert", size: 22).foregroundStyle(Theme.tomatoInk).padding(.top, 1)
+            Ico("alert", size: 22).foregroundStyle(Theme.radishInk).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Allergène possible : \(conflict.allergy)")
                     .font(Theme.text(.subheadline, .bold))
                     .foregroundStyle(Theme.ink)
                 Text("Trouvé dans « \(conflict.food) ». Vérifie les ingrédients et les étiquettes avant de servir.")
                     .font(Theme.text(.footnote))
-                    .foregroundStyle(Theme.tomatoInk)
+                    .foregroundStyle(Theme.radishInk)
                 if conflict.isTrace {
                     Text("L'emballage indique « peut contenir des traces ».")
                         .font(Theme.text(.footnote))
-                        .foregroundStyle(Theme.tomatoInk)
+                        .foregroundStyle(Theme.radishInk)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

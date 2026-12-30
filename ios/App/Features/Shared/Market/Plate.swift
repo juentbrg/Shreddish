@@ -68,8 +68,8 @@ struct PlateView<Center: View>: View {
         let unit = side / 300
         ZStack {
             Circle().fill(Color(light: 0x3C2814, dark: 0x000000).opacity(0.12)).frame(width: 292 * unit).offset(y: 16 * unit)
-            Circle().fill(Theme.card)
-            Circle().strokeBorder(Theme.line, lineWidth: 2 * unit).padding(9 * unit)
+            RadishSprout(height: 54 * unit).offset(y: -161 * unit)
+            RadishRim(lineWidth: 8 * unit)
             ZStack {
                 ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
                     PlateSlice(part: part, slice: slices[index], turn: turn, isServed: index == chosen, unit: unit)
@@ -153,6 +153,15 @@ struct PlateView<Center: View>: View {
 
     private func distance(_ slice: Slice, _ rotation: Double) -> Double {
         abs((slice.middle + rotation - 180).remainder(dividingBy: 360))
+    }
+}
+
+/// Assiette en rondelle de radis (spec 040) : peau rose autour d'une chair claire.
+struct RadishRim: View {
+    let lineWidth: CGFloat
+
+    var body: some View {
+        Circle().fill(Theme.card).overlay { Circle().strokeBorder(Theme.radish, lineWidth: lineWidth) }
     }
 }
 
@@ -358,7 +367,7 @@ struct StillPlate: View {
     var body: some View {
         ZStack {
             Circle().fill(Color(light: 0x3C2814, dark: 0x000000).opacity(0.12)).padding(side * 0.012).offset(y: side * 0.046)
-            Circle().fill(Theme.card)
+            RadishRim(lineWidth: side * 0.028)
             Circle().strokeBorder(Theme.line, lineWidth: 2.5).padding(side * 0.108)
             ZStack {
                 ForEach(items, id: \.self) { item in

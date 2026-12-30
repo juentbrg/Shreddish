@@ -115,7 +115,7 @@ struct NewWeekSheet: View {
                 Ico(replacesActivePlan ? "alert" : "check", size: 18)
                 Text(effect).font(Theme.text(.subheadline, .semibold)).fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(replacesActivePlan ? Theme.tomatoInk : Theme.leaf.ink)
+            .foregroundStyle(replacesActivePlan ? Theme.radishInk : Theme.leaf.ink)
             .padding(.horizontal, 4)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("periodEffect")

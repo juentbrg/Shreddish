@@ -73,6 +73,8 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchRadish</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

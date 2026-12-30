@@ -13,9 +13,9 @@ struct StoreErrorView: View {
         }
         ScrollView {
             VStack(spacing: 0) {
-                FoodImage("bocal", size: 170).rotationEffect(.degrees(14)).modifier(Sway())
-                    .frame(maxWidth: .infinity).padding(.vertical, 46).marketField(Theme.neutral)
-                FieldEdge(palette: Theme.neutral)
+                RadishView(height: 230, mood: .surprised).rotationEffect(.degrees(14)).modifier(Sway())
+                    .frame(maxWidth: .infinity).padding(.vertical, 22).marketField(Theme.gold)
+                FieldEdge(palette: Theme.gold)
                 VStack(spacing: 12) {
                     Text("Impossible d'ouvrir tes données").font(Theme.display(33, .heavy, relativeTo: .title)).tracking(-0.8)
                         .foregroundStyle(Theme.ink)
@@ -24,7 +24,7 @@ struct StoreErrorView: View {
                     Text("Tes repas, pesées et réglages n'ont pas pu être chargés. Réessaie ; si le problème persiste, exporte le fichier brut avant de réinitialiser.")
                         .font(Theme.text(.body)).foregroundStyle(Theme.muted)
                     if resetFailed {
-                        Text("La réinitialisation a échoué.").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.tomatoInk)
+                        Text("La réinitialisation a échoué.").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.radishInk)
                     }
                     Button("Réessayer", action: retry)
                         .buttonStyle(.market)
@@ -34,7 +34,7 @@ struct StoreErrorView: View {
                         ShareLink(items: files) { IconText("Exporter le fichier brut", icon: "share") }.buttonStyle(.market(.card))
                     }
                     Button("Réinitialiser") { confirmReset = true }
-                        .font(Theme.text(.body, .bold)).foregroundStyle(Theme.tomatoInk)
+                        .font(Theme.text(.body, .bold)).foregroundStyle(Theme.radishInk)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .buttonStyle(PressableStyle())
                         .accessibilityIdentifier("storeReset")

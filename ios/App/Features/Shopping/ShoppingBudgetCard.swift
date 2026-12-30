@@ -109,7 +109,7 @@ struct ShoppingBudgetCard: View {
             // Barre claire : le stock pour la suite.
             if summary.keptEur >= 0.5 { line("En réserve pour la suite", summary.keptEur).accessibilityIdentifier("budgetLegendStock") }
             if summary.wastedEur >= 0.5 {
-                line("Dont restes à finir vite (paquets entamés)", summary.wastedEur).foregroundStyle(Theme.tomatoInk)
+                line("Dont restes à finir vite (paquets entamés)", summary.wastedEur).foregroundStyle(Theme.radishInk)
             }
             NoteText("Prix moyens en France, paquets entiers. Coche ce que tu as déjà. Appui long sur un article pour le bannir.")
                 .padding(.top, 2)
@@ -259,7 +259,7 @@ struct BudgetBar: View {
         let budget = max(preferences.budget(days: days, portions: portions), 1)
         let ceiling = max(preferences.budgetCeiling(days: days, portions: portions), budget)
         if level.local(summary.checkoutEur) <= budget + 0.005 { return Theme.success }
-        return level.local(summary.weekCostEur) <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
+        return level.local(summary.weekCostEur) <= ceiling + 0.005 ? Theme.wheatInk : Theme.radish
     }
 
     /// Repère détaché de la barre par un liseré de la couleur de la carte.

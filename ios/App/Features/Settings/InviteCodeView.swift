@@ -43,7 +43,7 @@ struct InviteCodeView: View {
                     Ico("alert", size: 20)
                     Text(error).font(Theme.text(.subheadline, .semibold)).accessibilityIdentifier("inviteError")
                 }
-                .foregroundStyle(Theme.tomatoInk)
+                .foregroundStyle(Theme.radishInk)
             }
             Button(action: activate) { Text(activating ? "…" : String(localized: "Activer")) }
                 .buttonStyle(.market)

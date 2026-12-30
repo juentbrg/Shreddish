@@ -26,9 +26,9 @@ struct RecipesView: View {
 
     var body: some View {
         NavigationStack {
-            RootPage(tab: .recipes, palette: Theme.budget, columns: true, spacing: 18) {
+            RootPage(tab: .recipes, palette: Theme.gold, columns: true, spacing: 18) {
                 VStack(spacing: 14) {
-                    RootTitle(title: Text("Recettes"), subtitle: subtitle, ink: Theme.budget.ink) {
+                    RootTitle(title: Text("Recettes"), subtitle: subtitle, ink: Theme.gold.ink) {
                         RoundButton("Créer une recette", icon: "plus") { creating = true }.accessibilityIdentifier("createRecipe")
                     }
                     if !recipes.isEmpty { searchField }
@@ -93,7 +93,7 @@ struct RecipesView: View {
             EmptyView()
         } else if shown.isEmpty {
             EmptyPlate(
-                title: search.isEmpty ? "Rien ici pour l'instant" : "Pas de recette « \(search) »",
+                mood: search.isEmpty ? .asleep : .surprised, title: search.isEmpty ? "Rien ici pour l'instant" : "Pas de recette « \(search) »",
                 message: search.isEmpty ? Text("Aucune recette pour ce moment.") : Text("Crée-la, ou efface la recherche.")
             ) { createButton }
             .padding(.top, 12)
@@ -347,7 +347,7 @@ struct SavedRecipeView: View {
         } pending: {
             EmptyView()
         } bottom: {
-            Button { confirmDelete = true } label: { Text("Retirer des recettes").foregroundStyle(Theme.tomatoInk) }
+            Button { confirmDelete = true } label: { Text("Retirer des recettes").foregroundStyle(Theme.radishInk) }
                 .buttonStyle(.market(.calm))
                 .padding(.top, 4)
         }

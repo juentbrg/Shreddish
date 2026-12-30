@@ -180,9 +180,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: fr
         CFBundleLocalizations: [fr, en, es, de, it]
-        # Écran de lancement : fond « papier » du thème (clair et sombre), spec 032 S-24.
+        # Écran de lancement : radis sur champ doré (clair et sombre), spec 032 S-24 et 040.
         UILaunchScreen:
           UIColorName: LaunchBackground
+          UIImageName: LaunchRadish
         # iPhone en portrait ; iPad dans les quatre sens, exigé pour le multitâche (Split View, Stage Manager), FR-2117.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:

@@ -25,7 +25,7 @@ struct ReceiptButton: View {
                 art: "ticket",
                 title: comparison.map { Text("Ticket réel : \(Format.money($0.paidEUR))") } ?? Text("Ticket réel"),
                 detail: comparison?.verdict ?? String(localized: "Facultatif, pour ajuster les prix"),
-                detailColor: comparison.map { $0.difference < 0.5 ? Theme.success : Theme.tomatoInk } ?? Theme.muted
+                detailColor: comparison.map { $0.difference < 0.5 ? Theme.success : Theme.radishInk } ?? Theme.muted
             )
         }
         .buttonStyle(PressableStyle())
@@ -125,7 +125,7 @@ struct ReceiptSheet: View {
                 .accessibilityIdentifier("receiptAmount")
             Text(shown > 0 ? comparison.verdict : String(localized: "Tape le total de ton ticket"))
                 .font(Theme.text(.body, .bold))
-                .foregroundStyle(shown == 0 ? Theme.muted : comparison.difference < 0.5 ? Theme.success : Theme.tomatoInk)
+                .foregroundStyle(shown == 0 ? Theme.muted : comparison.difference < 0.5 ? Theme.success : Theme.radishInk)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

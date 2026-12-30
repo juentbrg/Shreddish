@@ -61,7 +61,11 @@ struct ShoppingListView: View {
 
     private var empty: some View {
         VStack(spacing: 0) {
-            FoodImage("panier", size: 180).modifier(Bob()).padding(.top, 34)
+            // Radis endormi dans le panier.
+            RadishView(height: 210, mood: .asleep).rotationEffect(.degrees(18)).offset(x: 8, y: -62)
+                .frame(width: 180, height: 180)
+                .overlay { FoodImage("panier", size: 180).offset(y: 34) }
+                .modifier(Bob()).padding(.top, 70).padding(.bottom, 20)
             Text("Liste vide").font(Theme.display(32, .heavy, relativeTo: .title)).tracking(-0.8).foregroundStyle(Theme.ink)
                 .padding(.top, 24)
                 .accessibilityAddTraits(.isHeader)

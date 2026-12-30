@@ -10,7 +10,7 @@ import UIKit
 struct ThemeContrastTests {
     private static let palettes: [(String, MacroPalette)] = [
         ("protein", Theme.protein), ("carbs", Theme.carbs), ("fat", Theme.fat), ("plum", Theme.plum), ("leaf", Theme.leaf),
-        ("budget", Theme.budget), ("action", Theme.action), ("neutral", Theme.neutral),
+        ("budget", Theme.budget), ("gold", Theme.gold), ("action", Theme.action), ("neutral", Theme.neutral),
     ]
 
     private struct Pair {
@@ -24,14 +24,14 @@ struct ThemeContrastTests {
         var pairs = [
             Pair(name: "onAccent sur accent", text: Theme.onAccent, background: Theme.accent),
             Pair(name: "paper sur ink", text: Theme.paper, background: Theme.ink),
-            Pair(name: "tomatoSoft sur tomatoInk", text: Theme.tomatoSoft, background: Theme.tomatoInk),
-            Pair(name: "tomatoInk sur tomatoSoft", text: Theme.tomatoInk, background: Theme.tomatoSoft),
+            Pair(name: "radishSoft sur radishInk", text: Theme.radishSoft, background: Theme.radishInk),
+            Pair(name: "radishInk sur radishSoft", text: Theme.radishInk, background: Theme.radishSoft),
             Pair(name: "ink sur segment", text: Theme.ink, background: Theme.segment),
         ]
         for (name, ground) in grounds {
             pairs.append(Pair(name: "ink sur \(name)", text: Theme.ink, background: ground))
             pairs.append(Pair(name: "muted sur \(name)", text: Theme.muted, background: ground))
-            pairs.append(Pair(name: "tomatoInk sur \(name)", text: Theme.tomatoInk, background: ground))
+            pairs.append(Pair(name: "radishInk sur \(name)", text: Theme.radishInk, background: ground))
             pairs.append(Pair(name: "success sur \(name)", text: Theme.success, background: ground))
             if name != "well" { pairs.append(Pair(name: "accent sur \(name)", text: Theme.accent, background: ground)) }
         }

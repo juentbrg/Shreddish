@@ -53,7 +53,7 @@ struct DayPlate: View {
         return VStack(spacing: 0) {
             Text(label)
                 .font(Theme.display(13.5 * unit, .bold, relativeTo: .footnote))
-                .foregroundStyle(isOn ? Theme.success : !isAhead && target > 0 && left < 0 ? Theme.tomatoInk : Theme.muted)
+                .foregroundStyle(isOn ? Theme.success : !isAhead && target > 0 && left < 0 ? Theme.radishInk : Theme.muted)
             Text(Format.number(value, digits: 0))
                 .font(Theme.display((value >= 1000 ? 38 : 44) * unit, .heavy, relativeTo: .title))
                 .tracking(-1)

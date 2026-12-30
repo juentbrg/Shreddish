@@ -148,7 +148,7 @@ struct ShoppingRow: View {
                         ? "\(Format.packing(packing, quantity: item.totalQuantity, unit: item.unit)) · \(Format.cost(item.costEUR))"
                         : String(localized: "Déjà chez toi"))
                         .foregroundStyle(Theme.muted).monospacedDigit()
-                    if let urgent = notes.compactMap(\.urgent).first { Text(verbatim: urgent).foregroundStyle(Theme.tomatoInk) }
+                    if let urgent = notes.compactMap(\.urgent).first { Text(verbatim: urgent).foregroundStyle(Theme.radishInk) }
                 }
                 .font(Theme.text(.footnote))
             }

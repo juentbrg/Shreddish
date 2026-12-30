@@ -10,11 +10,11 @@ struct WeeklySummaryView: View {
     var body: some View {
         let summary = Totals.weeklySummary(days: plan.sortedDays.map(\.log), clock: model.clock)
         let targets = plan.targets
-        SubPage("Bilan", subtitle: Format.shortRange(plan), palette: Theme.leaf, art: "pomme") {
+        SubPage("Bilan", subtitle: Format.shortRange(plan), palette: Theme.leaf, mood: summary.adherenceRate.map { $0 >= 0.8 ? .happy : .surprised }) {
             if summary.adherenceRate == nil {
                 // Aucun jour terminé : état vide lisible plutôt qu'un anneau « – » (QA 2026-12-14).
                 EmptyPlate(
-                    arts: ["banane"], title: "Bilan à venir", message: Text("Aucun jour terminé. Le jour compte à partir de 21 h.")
+                    mood: .asleep, title: "Bilan à venir", message: Text("Aucun jour terminé. Le jour compte à partir de 21 h.")
                 ) { EmptyView() }
                 .padding(.top, 20)
                 .accessibilityElement(children: .combine)

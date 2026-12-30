@@ -5,6 +5,8 @@ import WidgetKit
 struct GlancePlateStyle: Sendable {
     let plate: Color
     let line: Color
+    /// Peau du radis, autour de l'assiette (spec 040).
+    let rim: Color
     let check: Color
     let skipped: Color
     /// Fond et trait du moment (`MealType`).
@@ -37,7 +39,7 @@ struct GlancePlate<Center: View>: View {
             let chosen = meals.firstIndex { $0.id == next } ?? 0
             ZStack {
                 Circle().fill(rendering == .fullColor ? style.plate : .white.opacity(0.08))
-                Circle().strokeBorder(style.line, lineWidth: 2 * unit).padding(9 * unit)
+                Circle().strokeBorder(rendering == .fullColor ? style.rim : .white.opacity(0.3), lineWidth: 8 * unit)
                 ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
                     let middle = 180 + Double(index - chosen) * step
                     part(meal, middle: middle, width: step, isNext: meal.id == next, unit: unit)

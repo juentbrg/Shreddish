@@ -172,7 +172,7 @@ struct PersonBadge: View {
     }
 
     static func color(_ index: Int) -> Color {
-        let colors: [UInt32] = [0xB9471F, 0x2E7A46, 0xB57A10, 0x2F66AE, 0x6B4AA8, 0x9A3214]
+        let colors: [UInt32] = [0xCB2C41, 0x2E7A46, 0xB57A10, 0x2F66AE, 0x6B4AA8, 0x9A4A12]
         return Color(hex: colors[index % colors.count])
     }
 }

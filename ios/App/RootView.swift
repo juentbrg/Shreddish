@@ -220,13 +220,10 @@ struct BusyOverlay: View {
     let message: String
     /// Plats déjà reçus (génération de la semaine en flux).
     var liveMeals: [String] = []
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var turn = 0.0
 
     var body: some View {
         VStack(spacing: 14) {
-            StillPlate(items: Self.foods, side: 236, turn: turn)
-                .padding(.bottom, 16)
+            RadishLoader(height: 260).padding(.bottom, 12)
             Text(message)
                 .font(Theme.display(28, .heavy, relativeTo: .title)).tracking(-0.4)
                 .foregroundStyle(Theme.ink)
@@ -240,21 +237,15 @@ struct BusyOverlay: View {
             }
         }
         .font(Theme.text(.body))
-        .foregroundStyle(Theme.budget.ink)
+        .foregroundStyle(Theme.gold.ink)
         .multilineTextAlignment(.center)
         .motion(value: liveMeals)
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.budget.soft.ignoresSafeArea())
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 9).repeatForever(autoreverses: false)) { turn = 360 }
-        }
+        .background(Theme.gold.soft.ignoresSafeArea())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("busy")
     }
-
-    private static let foods = StillPlate.arrange(["saumon", "tomate", "oeuf", "pates", "avocat"])
 }
 
 /// Feuilles ouvertes par le bouton « + » : pesée et écart du jour.

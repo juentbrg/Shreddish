@@ -219,6 +219,8 @@ struct MealsView: View {
             .id(day.dayKey)
             .transition(.opacity)
             .frame(maxWidth: .infinity)
+            // Place des fanes, au-dessus de l'assiette.
+            .padding(.top, 26 * side / 300)
             .padding(.bottom, 12)
     }
 
@@ -299,11 +301,11 @@ struct MealsView: View {
 
     /// Jamais de planning : assiette vide, invitation à planifier ; l'eau se suit quand même (spec 034).
     private var emptyPage: some View {
-        RootPage(tab: .meals, palette: Theme.budget, overlap: 0, spacing: 20) {
+        RootPage(tab: .meals, palette: Theme.gold, overlap: 0, spacing: 20) {
             VStack(spacing: 18) {
                 title(Format.weekdayLong(model.today).capitalizedFirst)
                 OfflinePill()
-                StillPlate(items: [], side: 270).modifier(Bob()).padding(.top, 10).padding(.bottom, 34)
+                RadishView(height: 300, mood: .asleep).rotationEffect(.degrees(32)).modifier(Bob()).padding(.bottom, 14)
             }
         } content: {
             VStack(spacing: 8) {
@@ -555,7 +557,7 @@ struct MealsView: View {
         )
         let model = model
         Task {
-            let message = String(localized: "Préparation de ta semaine…")
+            let message = String(localized: "Je tranche ton menu…")
             let queued = PendingAIAction.generateWeek(
                 startDayKey: start.key, dayCount: dayCount, pantry: pantry, recipeNames: recipes.map(\.name)
             )
@@ -648,7 +650,7 @@ struct WeekOptionsSheet: View {
             if hasPlans, plan != nil {
                 Button { choose(.delete) } label: { IconText("Supprimer ce planning", icon: "trash") }
                     .buttonStyle(.market(.calm))
-                    .foregroundStyle(Theme.tomatoInk)
+                    .foregroundStyle(Theme.radishInk)
                     .accessibilityIdentifier("deletePlan")
             }
         }

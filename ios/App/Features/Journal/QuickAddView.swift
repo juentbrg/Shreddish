@@ -62,7 +62,7 @@ struct QuickAddView: View {
         .fixedSize(horizontal: false, vertical: true)
         if lookingUp {
             HStack(spacing: 12) {
-                ProgressView().tint(Theme.accent)
+                RadishLoader(height: 72)
                 Text("Recherche du produit…").font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.ink)
             }
             .frame(maxWidth: .infinity, minHeight: 44)

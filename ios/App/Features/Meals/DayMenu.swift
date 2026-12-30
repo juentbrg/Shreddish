@@ -26,6 +26,8 @@ struct DayMenu: View {
                 HStack(spacing: 2) {
                     if day.day <= model.today {
                         let done = meals.filter { $0.status != .planned }.count
+                        // Une tranche par repas, vidée depuis la pointe.
+                        RadishView(height: 38, slices: meals.count, gone: done, outlined: true).rotationEffect(.degrees(12)).padding(.vertical, -6).padding(.trailing, 5)
                         NoteText("\(done) sur \(meals.count) · \(cost)")
                             .accessibilityLabel("\(done) sur \(meals.count) cochés")
                             .accessibilityIdentifier("checkedMeals")
@@ -129,7 +131,7 @@ private struct MealRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if AllergyGuard.conflict(in: meal.dto, allergies: allergies) != nil {
-                        Ico("alert", size: 20).foregroundStyle(Theme.tomatoInk)
+                        Ico("alert", size: 20).foregroundStyle(Theme.radishInk)
                             .accessibilityHidden(false)
                             .accessibilityLabel("Allergène possible")
                     }
@@ -296,7 +298,7 @@ struct ExtrasSheet: View {
                                 withAnimation(Motion.snappy) { context.delete(extra) }
                                 try? context.save()
                             } label: {
-                                RoundLabel(icon: "trash", kind: .clear, tint: Theme.tomatoInk, iconSize: 20)
+                                RoundLabel(icon: "trash", kind: .clear, tint: Theme.radishInk, iconSize: 20)
                             }
                             .buttonStyle(SpringPressStyle())
                             .padding(.trailing, -10)

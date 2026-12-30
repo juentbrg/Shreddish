@@ -207,8 +207,12 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                WelcomePlate().frame(maxWidth: .infinity).padding(.top, 26).padding(.bottom, 26).marketField(Theme.action)
-                FieldEdge(palette: Theme.action)
+                VStack(spacing: 14) {
+                    Wordmark(height: 48)
+                    WelcomeRadish()
+                }
+                .frame(maxWidth: .infinity).padding(.top, 18).padding(.bottom, 6).marketField(Theme.gold)
+                FieldEdge(palette: Theme.gold)
                 VStack(spacing: 10) {
                     Text("Bienvenue sur Shreddish").font(Theme.display(36, .heavy, relativeTo: .largeTitle)).tracking(-1).foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -251,10 +255,10 @@ struct WelcomeView: View {
     }
 }
 
-/// Assiette servie aliment par aliment, d'autres autour.
-private struct WelcomePlate: View {
+/// Le radis arrive entier, se fait trancher, puis les aliments s'installent autour.
+private struct WelcomeRadish: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var served = 0
+    @State private var step = 0
 
     private struct Piece: Identifiable {
         let id: Int
@@ -264,34 +268,27 @@ private struct WelcomePlate: View {
         let y: CGFloat
     }
 
-    private let plate = [
-        Piece(id: 1, art: "poulet", size: 82, x: -44, y: -34), Piece(id: 2, art: "riz", size: 88, x: 44, y: -30),
-        Piece(id: 3, art: "brocoli", size: 84, x: 4, y: 44),
-    ]
     private let around = [
-        Piece(id: 4, art: "tomate", size: 52, x: -150, y: -100), Piece(id: 5, art: "avocat", size: 52, x: 150, y: -92),
-        Piece(id: 6, art: "banane", size: 54, x: -146, y: 104), Piece(id: 7, art: "oeuf", size: 52, x: 148, y: 96),
+        Piece(id: 3, art: "poulet", size: 66, x: -132, y: -84), Piece(id: 4, art: "avocat", size: 56, x: 138, y: -96),
+        Piece(id: 5, art: "riz", size: 66, x: -138, y: 74), Piece(id: 6, art: "oeuf", size: 54, x: 138, y: 66),
     ]
 
     var body: some View {
         ZStack {
-            Circle().fill(Theme.card).frame(width: 256, height: 256).floatingShadow()
-            Circle().strokeBorder(Theme.line, lineWidth: 3).frame(width: 202, height: 202)
-            ForEach(plate) { piece in
-                FoodImage(piece.art, size: piece.size).offset(x: piece.x, y: served >= piece.id ? piece.y : piece.y - 240)
-                    .opacity(served >= piece.id ? 1 : 0)
-            }
+            RadishView(height: 272, mood: .happy, open: step >= 2 ? 1 : 0)
+                .rotationEffect(.degrees(step >= 2 ? 14 : 0))
+                .offset(y: step >= 1 ? 0 : -260).opacity(step >= 1 ? 1 : 0)
             ForEach(around) { piece in
-                FoodImage(piece.art, size: piece.size).modifier(Bob()).scaleEffect(served >= piece.id ? 1 : 0.01).offset(x: piece.x, y: piece.y)
+                FoodImage(piece.art, size: piece.size).modifier(Bob()).scaleEffect(step >= piece.id ? 1 : 0.01).offset(x: piece.x, y: piece.y)
             }
         }
         .frame(height: 268)
-        .sensoryFeedback(.impact(weight: .light), trigger: served) { _, now in now <= 3 }
+        .sensoryFeedback(.impact(weight: .light), trigger: step) { _, now in now <= 2 }
         .task {
-            guard !reduceMotion else { return served = 7 }
-            for index in 1...7 {
-                try? await Task.sleep(for: .milliseconds(index <= 3 ? 220 : 90))
-                withAnimation(.spring(duration: 0.55, bounce: 0.4)) { served = index }
+            guard !reduceMotion else { return step = 6 }
+            for index in 1...6 {
+                try? await Task.sleep(for: .milliseconds(index == 2 ? 480 : index == 1 ? 220 : 90))
+                withAnimation(.spring(duration: 0.55, bounce: 0.4)) { step = index }
             }
         }
         .accessibilityHidden(true)

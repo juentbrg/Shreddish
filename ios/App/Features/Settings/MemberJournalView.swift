@@ -117,7 +117,7 @@ struct MemberJournalView: View {
                             Text(verbatim: entry.name).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(verbatim: Format.kcal(entry.kcal)).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
-                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.tomatoInk) {
+                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.radishInk) {
                                 withAnimation(Motion.snappy) { context.delete(entry) }
                                 try? context.save()
                             }
