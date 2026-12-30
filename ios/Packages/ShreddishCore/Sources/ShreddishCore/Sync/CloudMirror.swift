@@ -82,14 +82,28 @@ public struct CloudMirror {
         return fields
     }
 
+    /// Valeur d'origine jamais envoyée : un appareil neuf activé le premier n'efface pas les réglages d'un autre. Listes, un
+    /// champ par aliment : deux listes différentes s'ajoutent.
     private func tasteFields(_ preferences: Preferences) -> CloudFields {
-        [
-            "budget": Self.json(preferences.weeklyBudget), "tolerance": Self.json(preferences.tolerance),
-            "prepMinutes": Self.json(preferences.maxPrepMinutes), "batch": Self.json(preferences.batchCooking),
-            "liked": Self.json(preferences.likedFoods), "disliked": Self.json(preferences.excludedFoods),
-            "equipment": Self.json(preferences.equipment), "availability": Self.json(preferences.availability.rawValue),
-        ]
+        let initial = Preferences()
+        var fields: CloudFields = [:]
+        func add<T: Codable & Equatable>(_ key: String, _ path: KeyPath<Preferences, T>) {
+            if preferences[keyPath: path] != initial[keyPath: path] { fields[key] = Self.json(preferences[keyPath: path]) }
+        }
+        add("budget", \.weeklyBudget)
+        add("tolerance", \.tolerance)
+        add("prepMinutes", \.maxPrepMinutes)
+        add("batch", \.batchCooking)
+        add("availability", \.availability.rawValue)
+        for (prefix, path) in Self.tasteLists {
+            for item in preferences[keyPath: path] { fields[prefix + item] = Self.json(true) }
+        }
+        return fields
     }
+
+    private static let tasteLists: [(prefix: String, path: ReferenceWritableKeyPath<Preferences, [String]>)] = [
+        ("liked:", \.likedFoods), ("disliked:", \.excludedFoods), ("equipment:", \.equipment),
+    ]
 
     // MARK: Écriture sur l'appareil
 
@@ -320,17 +334,23 @@ public struct CloudMirror {
 
     private func applyTaste(_ fields: CloudFields, _ changed: Set<String>) throws {
         guard let preferences = try context.fetch(FetchDescriptor<Preferences>()).first else { return }
+        let initial = Preferences()
         func set<T: Decodable>(_ key: String, _ path: ReferenceWritableKeyPath<Preferences, T>) {
-            if changed.contains(key), let value = Self.value(T.self, fields[key]) { preferences[keyPath: path] = value }
+            if changed.contains(key) { preferences[keyPath: path] = Self.value(T.self, fields[key]) ?? initial[keyPath: path] }
         }
         set("budget", \.weeklyBudget)
         set("tolerance", \.tolerance)
         set("prepMinutes", \.maxPrepMinutes)
         set("batch", \.batchCooking)
-        set("liked", \.likedFoods)
-        set("disliked", \.excludedFoods)
-        set("equipment", \.equipment)
-        set("availability", \.ingredientAvailabilityRaw)
+        if changed.contains("availability") {
+            preferences.availability = Self.value(String.self, fields["availability"]).flatMap(IngredientAvailability.init(rawValue:))
+                ?? initial.availability
+        }
+        for (prefix, path) in Self.tasteLists where changed.contains(where: { $0.hasPrefix(prefix) }) {
+            let wanted = Set(fields.keys.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) })
+            let kept = preferences[keyPath: path].filter(wanted.contains)
+            preferences[keyPath: path] = kept + wanted.subtracting(kept).sorted()
+        }
     }
 
     private func applyStock(_ fields: CloudFields) {

@@ -16,7 +16,9 @@ appareils, schéma à publier en production. Remplace FR-1701 (spec 017), qui pr
 ## Ce qui reste sur l'appareil
 Profil, cibles, pesées, mensurations, photos, eau, Apple Santé, repas mangés ou sautés, écarts, aliments du journal rapide,
 allergies, régimes, compléments, jeûne, entraînement, nombre et heures des repas, foyer. Valeurs nutritionnelles d'un plat :
-celles de la recette pour une portion, envoyées ; cibles de la personne, jamais.
+celles de la recette pour une portion, envoyées ; cibles de la personne, jamais. Les menus partent entiers : heures des repas,
+compléments cuisinés (whey dans un porridge), calories des plats, dont le total du jour suit la cible. Dit sur la page iCloud et
+dans la politique de confidentialité.
 
 ## Exigences
 - FR-3901 Liste fermée, champ par champ (`CloudMirror`). Test des clés sortantes : un champ ajouté le fait échouer. Second test :
@@ -26,7 +28,8 @@ celles de la recette pour une portion, envoyées ; cibles de la personne, jamais
   allergie notée ici : avertissement habituel.
 - FR-3903 Base privée de l'utilisateur, contenu dans `encryptedValues`. Aucun serveur de Shreddish.
 - FR-3904 Fusion champ par champ (un jour, une coche, un réglage) : deux appareils qui changent des champs différents gardent
-  les deux. Même champ : le dernier envoyé gagne. Premier échange : iCloud gagne, le reste de l'appareil est ajouté.
+  les deux. Même champ : le dernier envoyé gagne. Premier échange : iCloud gagne, le reste de l'appareil est ajouté ; dit sur la page avant d'activer.
+  Valeur d'origine jamais envoyée et listes d'aliments par élément : un appareil neuf activé le premier n'efface rien.
 - FR-3905 Un repas mangé ou sauté ici n'est jamais modifié ni supprimé par un autre appareil. Semaine supprimée ailleurs : passée en
   historique si elle porte un journal.
 - FR-3906 Deux semaines sur les mêmes jours : la plus récente garde ces jours, partout.
@@ -40,7 +43,8 @@ celles de la recette pour une portion, envoyées ; cibles de la personne, jamais
 ## Choix
 - `CKSyncEngine` et documents à part, plutôt que SwiftData relié à CloudKit : la base mêle santé et menus, il aurait fallu la
   couper en deux, retirer les clés uniques et migrer des données réelles.
-- Mémoire de synchronisation dans un fichier hors de la base : une base réinitialisée n'est jamais prise pour des suppressions.
+- Mémoire de synchronisation dans un fichier à part, liée au fichier de la base (numéro, date de création) : base réinitialisée ou
+  remplacée par une copie, la mémoire repart de zéro et rien n'est supprimé d'iCloud.
 - Avant de supprimer un repas reçu comme supprimé, tout est chargé : SwiftData arrête l'app si une fiche ouverte lit une valeur
   jamais chargée.
 

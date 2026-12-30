@@ -53,12 +53,16 @@ final class CloudSync {
     func attach(model: AppModel, container: ModelContainer) {
         self.model = model
         let clock = model.clock
-        ledger = CloudLedger(file: isAvailable ? CloudLedger.defaultFile : nil) {
+        let store = container.configurations.first.map { CloudLedger.fingerprint(of: $0.url) } ?? ""
+        ledger = CloudLedger(file: isAvailable ? CloudLedger.defaultFile : nil, store: store) {
             let profile = (try? container.mainContext.fetch(FetchDescriptor<Profile>()))?.first { $0.disclaimerAcceptedAt != nil }
             return profile?.targets(clock: clock).map { CloudMirror(context: container.mainContext, today: clock.today, targets: $0) }
         }
         Task { await finishErasing() }
     }
+
+    /// Copie iCloud connue : effaçable même synchronisation coupée.
+    var hasCopy: Bool { isEnabled || ledger?.memory.hasZone == true }
 
     // MARK: Réglage
 
@@ -80,7 +84,7 @@ final class CloudSync {
     /// Efface la copie iCloud ; les autres appareils gardent leurs données et arrêtent leur synchronisation.
     func erase() async {
         guard isAvailable else { return }
-        let hadData = isEnabled || ledger?.memory.hasZone == true
+        let hadData = hasCopy
         setEnabled(false)
         stop(.idle)
         ledger?.reset()

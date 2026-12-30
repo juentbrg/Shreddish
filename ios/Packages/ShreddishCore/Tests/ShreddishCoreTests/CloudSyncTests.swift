@@ -247,7 +247,11 @@ struct CloudSyncTests {
         try phone.context.delete(model: SavedRecipe.self)
         try settle([phone, tablet], cloud)
         #expect(tablet.plans.isEmpty)
-        #expect(!open.steps.isEmpty && !open.ingredients.isEmpty && open.status == .planned && open.day?.plan == nil)
+        #expect(!open.steps.isEmpty)
+        #expect(!open.ingredients.isEmpty)
+        #expect(open.status == .planned)
+        // Lien vers la semaine coupé ou non selon SwiftData : lisible dans les deux cas.
+        #expect(open.day?.plan.map { $0.targets != nil } ?? true)
         #expect(!item.name.isEmpty && week.targets != nil && recipe.dto.name == "Dahl")
     }
 
@@ -344,6 +348,31 @@ struct CloudSyncTests {
         }
     }
 
+    /// Appareil neuf activé le premier : ses réglages d'origine n'effacent pas ceux de l'autre, les listes s'ajoutent.
+    @Test func aNewDeviceNeverResetsTastes() throws {
+        let (phone, tablet, cloud) = try pair()
+        phone.preferences.weeklyBudget = 48
+        phone.preferences.batchCooking = true
+        phone.preferences.likedFoods = ["Saumon"]
+        phone.preferences.excludedFoods = ["Champignon"]
+        phone.preferences.equipment = ["Four"]
+        tablet.preferences.likedFoods = ["Riz"]
+        try settle([tablet, phone], cloud)
+        for device in [phone, tablet] {
+            #expect(device.preferences.weeklyBudget == 48)
+            #expect(device.preferences.batchCooking)
+            #expect(Set(device.preferences.likedFoods) == ["Saumon", "Riz"])
+            #expect(device.preferences.excludedFoods == ["Champignon"])
+            #expect(device.preferences.equipment == ["Four"])
+        }
+        // Remis à la valeur d'origine, aliment retiré : suivi aussi.
+        phone.preferences.batchCooking = false
+        phone.preferences.likedFoods = ["Riz"]
+        try settle([tablet, phone], cloud)
+        #expect(!tablet.preferences.batchCooking)
+        #expect(tablet.preferences.likedFoods == ["Riz"])
+    }
+
     /// Document d'une version plus récente : ni remplacé, ni supprimé.
     @Test func newerDocumentIsLeftAlone() throws {
         let phone = try Device(today: Self.day)
@@ -390,6 +419,7 @@ struct CloudSyncTests {
             allowed.formUnion(price.map { "\(prices).\($0)" })
         }
         #expect(keys.subtracting(allowed).isEmpty)
+        #expect(keys.isSuperset(of: ["taste.budget", "taste.liked", "taste.disliked", "taste.equipment", "plan.day.kcal", "plan.tick"]))
         #expect(Set(documents.keys.map { String($0.split(separator: "-").first ?? "") }) == ["plan", "recipe", "taste", "stock"])
     }
 
@@ -400,6 +430,8 @@ struct CloudSyncTests {
         let sent = try phone.mirror.snapshot(known: []).map { name, fields in
             name + fields.map { "\($0.key)=\(String(data: $0.value, encoding: .utf8) ?? "")" }.joined(separator: "\n")
         }.joined(separator: "\n")
+            // Identifiants et dates tirés au hasard : « 2207 » peut s'y trouver.
+            .replacing(/[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}|\d{9}\.\d+/.ignoresCase(), with: "")
         for secret in ["SECRET", "83.217", "91.357", "171.913", "4321", "2207", "eaten", "skipped", "statusRaw", "eatenFraction"] {
             #expect(!sent.contains(secret), "\(secret) part vers iCloud")
         }
@@ -426,6 +458,13 @@ struct CloudSyncTests {
         member.weightKg = 91.357
         context.insert(member)
         let preferences = device.preferences
+        preferences.weeklyBudget = 48
+        preferences.tolerance = 0.2
+        preferences.maxPrepMinutes = 35
+        preferences.batchCooking = true
+        preferences.likedFoods = ["Saumon"]
+        preferences.excludedFoods = ["Champignon"]
+        preferences.equipment = ["Four"]
         preferences.allergyList = ["SECRET allergie"]
         preferences.supplementList = ["SECRET complément"]
         preferences.dietsRaw = ["SECRET régime"]

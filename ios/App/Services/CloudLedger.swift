@@ -5,9 +5,11 @@ import ShreddishCore
 /// Documents de l'appareil face aux enregistrements iCloud (spec 039), sans réseau : reçus, à envoyer, acceptés.
 @MainActor
 final class CloudLedger {
-    /// Gardé dans un fichier à part de la base : une base illisible ou réinitialisée n'est jamais prise pour des suppressions.
+    /// Fichier à part de la base, valable pour elle seule : base réinitialisée ou remplacée, la mémoire repart de zéro. Sinon, tout
+    /// ce qui manque passerait pour des suppressions, chez les autres appareils aussi.
     struct Memory: Codable {
         var format = CloudPayload.version
+        var store = ""
         var documents = CloudState()
         var engine: CKSyncEngine.State.Serialization?
         /// iCloud lu en entier une première fois : rien ne part avant.
@@ -24,17 +26,27 @@ final class CloudLedger {
 
     var memory: Memory { didSet { save() } }
     private let file: URL?
+    /// Empreinte de la base.
+    private let store: String
     /// `nil` sans profil : rien à lire ni à écrire.
     private let mirror: () -> CloudMirror?
     /// Contenu de l'appareil au moment de l'envoi, par document.
     private var sent: [String: CloudFields] = [:]
 
-    init(file: URL?, mirror: @escaping () -> CloudMirror?) {
+    init(file: URL?, store: String, mirror: @escaping () -> CloudMirror?) {
         self.file = file
+        self.store = store
         self.mirror = mirror
         let saved = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Memory.self, from: $0) }
         // Format plus récent que celui de la mémoire : tout relire, documents jusque-là illisibles compris.
-        memory = saved.flatMap { $0.format == CloudPayload.version ? $0 : nil } ?? Memory()
+        memory = saved.flatMap { $0.format == CloudPayload.version && $0.store == store ? $0 : nil } ?? Memory(store: store)
+    }
+
+    /// Fichier de la base : numéro et date de création, différents dès qu'elle est recréée ou remplacée par une copie.
+    static func fingerprint(of url: URL) -> String {
+        let values = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
+        let number = values?[.systemFileNumber] as? Int ?? 0, created = (values?[.creationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        return "\(number)-\(created)"
     }
 
     static var defaultFile: URL { URL.applicationSupportDirectory.appending(path: "cloud-sync.json") }
@@ -48,7 +60,7 @@ final class CloudLedger {
     /// Tout oublier : autre compte iCloud, données effacées.
     func reset() {
         sent = [:]
-        memory = Memory()
+        memory = Memory(store: store)
         if let file { try? FileManager.default.removeItem(at: file) }
     }
 

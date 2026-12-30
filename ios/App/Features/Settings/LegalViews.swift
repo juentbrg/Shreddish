@@ -227,8 +227,10 @@ enum LegalTexts {
     Synchronisation iCloud : désactivée par défaut. Une fois activée, tes menus, tes recettes enregistrées, ta liste de \
     courses, ton stock et tes réglages de cuisine (budget, goûts, équipement, temps de préparation) sont copiés, \
     chiffrés, dans ton espace iCloud privé, conservé par Apple sous ton compte, pour les retrouver sur tes autres \
-    appareils. Ton profil, tes cibles, tes pesées, tes mensurations, tes photos, ton hydratation, ton journal, tes \
-    allergies, tes régimes, tes compléments et ton foyer n'y sont jamais copiés. Nous n'avons pas accès à cet espace. \
+    appareils. Restent sur ton appareil : ton profil, tes cibles, tes pesées, tes mensurations, tes photos, ton \
+    hydratation, ton journal et tes réglages d'allergies, de régimes, de compléments, de jeûne et de foyer. Les menus \
+    composés d'après ces réglages sont copiés entiers : plats, heures, compléments cuisinés et valeurs nutritionnelles. \
+    Nous n'avons pas accès à cet espace. \
     Pour l'effacer : Profil → iCloud → Effacer d'iCloud, ou Profil → Supprimer toutes mes données.
 
     Liste partagée par lien : si tu partages ta liste de courses par lien, la liste est contenue dans le lien lui-même ; \

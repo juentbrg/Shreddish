@@ -25,22 +25,34 @@ struct CloudSettingsView: View {
                     row("Courses et stock", String(localized: "Articles cochés compris"), "basket", Theme.budget)
                     row("Budget et cuisine", String(localized: "Goûts, équipement, temps de préparation"), "euro", Theme.carbs)
                 }
+                if !cloud.isEnabled {
+                    NoteText("""
+                        Déjà des données dans iCloud ? Ses réglages remplacent ceux d'ici, et pour les mêmes jours, la semaine la plus \
+                        récente est gardée.
+                        """)
+                        .padding(.horizontal, 4)
+                }
             }
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead("Reste sur cet appareil")
                 RowCard {
                     row("Corps et santé", String(localized: "Profil, cibles, pesées, mensurations, photos, eau"), "heart", Theme.action)
                     row("Journal", String(localized: "Repas mangés, écarts"), "book", Theme.plum)
-                    row("Allergies et foyer", String(localized: "Régimes, compléments et horaires compris"), "shield", Theme.neutral)
+                    row("Allergies et foyer", String(localized: "Réglages de régimes, compléments et jeûne"), "shield", Theme.neutral)
                 }
-                NoteText("À remplir sur chaque appareil. Nous n'avons accès à rien de ce qui passe par ton iCloud.").padding(.horizontal, 4)
+                NoteText("""
+                    À remplir sur chaque appareil. Les menus, eux, passent entiers : heures, compléments cuisinés, calories des plats. Nous \
+                    n'avons accès à rien de ce qui passe par ton iCloud.
+                    """)
+                    .padding(.horizontal, 4)
             }
             if !cloud.isEnabled {
                 Button("Synchroniser avec iCloud") { checksAllergies = true }
                     .buttonStyle(.market)
                     .disabled(!cloud.isAvailable)
                     .accessibilityIdentifier("enableCloud")
-            } else {
+            }
+            if cloud.isAvailable, cloud.hasCopy {
                 Button { confirmsErase = true } label: { IconText("Effacer d'iCloud", icon: "trash") }
                     .buttonStyle(.market(.danger))
                     .accessibilityIdentifier("eraseCloud")
