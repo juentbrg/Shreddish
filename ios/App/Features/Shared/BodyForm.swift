@@ -6,6 +6,7 @@ extension Goal {
         switch self {
         case .cut: .food("balance")
         case .recomp: .icon("target")
+        case .maintain: .icon("shield")
         case .bulk: .food("boeuf")
         }
     }
@@ -14,6 +15,7 @@ extension Goal {
         switch self {
         case .cut: Theme.action
         case .recomp: Theme.leaf
+        case .maintain: Theme.fat
         case .bulk: Theme.budget
         }
     }
@@ -22,18 +24,19 @@ extension Goal {
         switch self {
         case .cut: String(localized: "Perdre du gras, garder le muscle")
         case .recomp: String(localized: "Même poids, plus de muscle")
+        case .maintain: String(localized: "Garder son poids et ses muscles")
         case .bulk: String(localized: "Prendre du muscle")
         }
     }
 }
 
-/// Trois objectifs en cartes, celui choisi cerclé.
+/// Objectifs en cartes, celui choisi cerclé.
 struct GoalPicker: View {
     @Binding var goal: Goal
 
     var body: some View {
         VStack(spacing: 12) {
-            ForEach([Goal.cut, .recomp, .bulk], id: \.self) { option in
+            ForEach([Goal.cut, .recomp, .maintain, .bulk], id: \.self) { option in
                 let isOn = option == goal
                 Button { withAnimation(Motion.snappy) { goal = option } } label: {
                     HStack(spacing: 14) {

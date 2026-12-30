@@ -344,6 +344,7 @@ extension Goal {
         case .cut: String(localized: "Sèche")
         case .bulk: String(localized: "Prise de masse")
         case .recomp: String(localized: "Recomposition")
+        case .maintain: String(localized: "Maintien")
         }
     }
 }

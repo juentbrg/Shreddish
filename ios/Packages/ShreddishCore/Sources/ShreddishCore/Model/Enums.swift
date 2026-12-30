@@ -30,21 +30,25 @@ public enum Goal: String, Codable, Sendable, CaseIterable {
     case cut
     case bulk
     case recomp
+    /// Garder son poids et ses muscles, sans chercher à se transformer.
+    case maintain
 
     /// Ajustement calorique par défaut appliqué à la dépense totale (FR-003).
     public var defaultCalorieAdjustment: Double {
         switch self {
         case .cut: -0.20
         case .bulk: 0.10
-        case .recomp: 0
+        case .recomp, .maintain: 0
         }
     }
 
-    /// Protéines par défaut en g par kg de poids (FR-003).
+    /// Protéines par défaut en g par kg de poids (FR-003). Maintien : 1,6 g/kg suffit à garder le muscle, plus de place
+    /// pour les glucides qu'en recomposition.
     public var defaultProteinPerKg: Double {
         switch self {
         case .cut, .recomp: 2.0
         case .bulk: 1.8
+        case .maintain: 1.6
         }
     }
 }

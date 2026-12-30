@@ -118,7 +118,7 @@ private fun GenerationHeader(count: Int, isReady: Boolean) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AnimatedContent(isReady, label = "titre", transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith fadeOut() }) { ready ->
                     Text(
-                        stringResource(if (ready) R.string.ta_semaine_est_prete else R.string.preparation_de_ta_semaine), Modifier.fillMaxWidth().semantics { heading() },
+                        stringResource(if (ready) R.string.ta_semaine_est_prete else R.string.je_tranche_ton_menu), Modifier.fillMaxWidth().semantics { heading() },
                         style = Type.display(32), color = Theme.palette.ink, textAlign = TextAlign.Center,
                     )
                 }

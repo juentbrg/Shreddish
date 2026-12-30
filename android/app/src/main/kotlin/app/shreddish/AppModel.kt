@@ -444,7 +444,7 @@ class AppModel(private val context: Context, private val database: ShreddishData
 
     private suspend fun generateWeekNow(
         startDay: LocalDate, dayCount: Int, pantry: List<app.shreddish.core.IngredientDTO>, recipes: List<app.shreddish.data.SavedRecipeEntity>,
-        message: String = context.getString(R.string.preparation_de_ta_semaine),
+        message: String = context.getString(R.string.je_tranche_ton_menu),
     ): Outcome {
         val profile = database.profiles().observe().first() ?: return Outcome.DONE
         val today = LocalDate.now()

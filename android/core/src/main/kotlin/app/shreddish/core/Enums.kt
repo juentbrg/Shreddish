@@ -28,7 +28,9 @@ enum class ActivityLevel(val raw: String, val factor: Double) {
 enum class Goal(val raw: String, val defaultCalorieAdjustment: Double, val defaultProteinPerKg: Double) {
     @SerialName("cut") CUT("cut", -0.20, 2.0),
     @SerialName("bulk") BULK("bulk", 0.10, 1.8),
-    @SerialName("recomp") RECOMP("recomp", 0.0, 2.0);
+    @SerialName("recomp") RECOMP("recomp", 0.0, 2.0),
+    /** Garder son poids et ses muscles, sans chercher à se transformer : 1,6 g/kg suffit à garder le muscle. */
+    @SerialName("maintain") MAINTAIN("maintain", 0.0, 1.6);
 
     companion object { fun of(raw: String) = entries.firstOrNull { it.raw == raw } }
 }

@@ -121,7 +121,7 @@ Note du 2026-12-22 (iPad, spec 021 FR-2117) :
 - S-12 Android : icône adaptative (`mipmap-anydpi-v26`) et icône 512 px ; `dataExtractionRules` excluant
   `backend` et `subscription` ; alarmes exactes : renvoi vers le réglage ou permission retirée.
   Fait le 2026-12-11 : icône adaptative (avant, fond, monochrome) et petite icône des notifications tirées de
-  l'icône iOS (`tools/icon/draw_android.py`), `android/store/icon-512.png` ; règles de sauvegarde et de
+  l'icône iOS (`tools/identity` depuis la spec 040), `android/store/icon-512.png` ; règles de sauvegarde et de
   transfert excluant `backend` et `subscription` ; réglage « Alarmes et rappels » proposé dans Réglages →
   Notifications, rappels reprogrammés à l'autorisation (spec 030). Non vérifié sur appareil.
 - S-13 iOS : `NSPhotoLibraryAddUsageDescription` (5 langues) ; plus de `fatalError` si la base ne s'ouvre pas

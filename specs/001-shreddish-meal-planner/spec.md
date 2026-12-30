@@ -157,12 +157,13 @@ propose de recalculer les cibles avec le nouveau poids.
 **Profil et calculateur**
 
 - **FR-001**: Le système MUST collecter genre, âge, taille (cm), poids (kg), niveau d'activité
-  (5 niveaux, de sédentaire à très actif) et objectif (sèche, prise de masse, recomposition).
+  (5 niveaux, de sédentaire à très actif) et objectif (sèche, prise de masse, recomposition, maintien).
 - **FR-002**: Le système MUST calculer métabolisme de base, dépense journalière totale, cible
   calorique selon objectif et répartition protéines / glucides / lipides en grammes et kcal.
 - **FR-003**: Ajustements par défaut : sèche ≈ −20 % de la dépense, prise de masse ≈ +10 %,
-  recomposition ≈ maintien ; protéines ≈ 2 g/kg en sèche et recomposition, ≈ 1,8 g/kg en
-  prise de masse ; lipides 0,8 g/kg par défaut, jamais sous 0,6 g/kg (abaissés jusqu'à 0,6
+  recomposition ≈ dépense ; protéines ≈ 2 g/kg en sèche et recomposition, ≈ 1,8 g/kg en
+  prise de masse ; maintien (ajouté le 2026-12-30 : garder son poids et ses muscles, sans se
+  transformer) = dépense, protéines ≈ 1,6 g/kg ; lipides 0,8 g/kg par défaut, jamais sous 0,6 g/kg (abaissés jusqu'à 0,6
   seulement si les glucides deviennent négatifs, avec alerte) ; glucides = reste. Valeurs
   modifiables par l'utilisateur dans ces bornes.
 - **FR-004**: Le système MUST appliquer un plancher calorique de sécurité et avertir lorsqu'il

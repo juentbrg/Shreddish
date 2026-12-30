@@ -48,7 +48,7 @@ object Labels {
 
     @Composable
     fun goal(goal: Goal) = stringResource(
-        when (goal) { Goal.CUT -> R.string.seche; Goal.BULK -> R.string.prise_de_masse; Goal.RECOMP -> R.string.recomposition },
+        when (goal) { Goal.CUT -> R.string.seche; Goal.BULK -> R.string.prise_de_masse; Goal.RECOMP -> R.string.recomposition; Goal.MAINTAIN -> R.string.maintien },
     )
 
     @Composable

@@ -38,6 +38,22 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["startGeneration"].appears(within: 5))
     }
 
+    /// Maintien : cible égale à la dépense (2273 kcal, même profil), objectif repris dans le Suivi.
+    func testMaintainTargetsMatchExpenditure() {
+        let app = launch()
+        app.onboard(goal: "maintain", leave: false)
+        let target = app.any("targetKcal")
+        let counted = NSPredicate { _, _ in (target.value as? String ?? "").filter(\.isNumber).hasPrefix("2273") }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: counted, object: nil)], timeout: 5), .completed,
+            "Cible affichée : \(target.value ?? "")"
+        )
+        app.reveal(app.buttons["seeTracking"])
+        app.buttons["seeTracking"].tap()
+        XCTAssertTrue(app.staticTexts["Maintien"].firstMatch.appears(within: 5))
+        Self.saveScreenshot(app, name: "maintain-tracking")
+    }
+
     /// US1 : taille hors bornes refusée ; retour à la question précédente sans perdre la saisie.
     func testOutOfRangeHeightIsRejected() {
         let app = launch()

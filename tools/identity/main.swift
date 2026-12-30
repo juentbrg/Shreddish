@@ -14,9 +14,10 @@ struct Tint {
 }
 
 /// Formes du radis tranché, déjà coupées : couleur et tracé. Tranche du milieu plus haute que dans l'app et visage plus grand,
-/// lisible en petit.
-func radish(_ tint: Tint, cuts: [CGFloat] = [-104, 128], gap: CGFloat = 28, shift: CGFloat = 46) -> [(Int, CGPath)] {
-    var shapes = [(tint.leafDeep, RadishArt.sideLeaves.cgPath), (tint.leaf, RadishArt.middleLeaf.cgPath)]
+/// lisible en petit. `leaves` : taille des fanes, réduites vers leur attache.
+func radish(_ tint: Tint, cuts: [CGFloat] = [-104, 128], gap: CGFloat = 28, shift: CGFloat = 46, leaves: CGFloat = 1) -> [(Int, CGPath)] {
+    var crown = CGAffineTransform(translationX: 0, y: -210).scaledBy(x: leaves, y: leaves).translatedBy(x: 0, y: 210)
+    var shapes = [(tint.leafDeep, RadishArt.sideLeaves.cgPath.copy(using: &crown)!), (tint.leaf, RadishArt.middleLeaf.cgPath.copy(using: &crown)!)]
     let shine = RadishArt.shine.cgPath.copy(strokingWithWidth: RadishArt.shineWidth, lineCap: .round, lineJoin: .round, miterLimit: 10)
     for index in 0...cuts.count {
         let slide = RadishArt.slide(index, by: shift)
@@ -49,24 +50,34 @@ let tilt: CGFloat = 14
 
 // MARK: Images
 
-/// Place du radis dans un carré de 1024.
+/// Place du radis dans un carré de 1024, centrée à l'œil et à la mesure : centre du cadre et centre de la surface colorée de part et
+/// d'autre du milieu (fanes et tranche glissée tirent à droite, racine fine tire vers le bas).
 struct Framing {
-    /// Icône : radis grand, bout de la racine coupé par le bord.
-    static let icon = Framing(scale: 1.16, center: CGPoint(x: 494, y: 632))
+    /// Icône : radis grand, regard au milieu, fanes plus courtes, bout de la racine coupé par le bord.
+    static let icon = Framing(scale: 1.14, center: CGPoint(x: 473, y: 564), leaves: 0.82)
     /// Radis entier : écran de lancement, cadran rond de la montre.
-    static let whole = Framing(scale: 0.98, center: CGPoint(x: 506, y: 542)), watch = Framing(scale: 0.86, center: CGPoint(x: 508, y: 540))
+    static let whole = Framing(scale: 0.98, center: CGPoint(x: 475, y: 554)), watch = Framing(scale: 0.86, center: CGPoint(x: 477, y: 552))
     let scale: CGFloat, center: CGPoint
+    var leaves: CGFloat = 1
 }
 
-/// PNG carré, sans canal alpha si `background` est donné (exigé pour l'icône de l'App Store).
-func png(_ path: String, side: Int, background: Int?, framing: Framing = .icon, tint: Tint = Tint()) {
-    let info = background == nil ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
+/// PNG carré, sans canal alpha si `background` est donné (exigé pour l'icône de l'App Store), sauf `alpha`. `corner` : coins
+/// arrondis. `mask` : silhouette blanche, visage et bord de la feuille du milieu évidés (seul l'alpha compte sur Android).
+func png(
+    _ path: String, side: Int, background: Int?, framing: Framing = .icon, tint: Tint = Tint(), alpha: Bool = false, corner: CGFloat = 0,
+    mask: Bool = false
+) {
+    let info = background == nil || alpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
     let context = CGContext(
         data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue
     )!
     let unit = CGFloat(side) / 1024
     context.translateBy(x: 0, y: CGFloat(side))
     context.scaleBy(x: unit, y: -unit)
+    if corner > 0 {
+        context.addPath(CGPath(roundedRect: CGRect(x: 0, y: 0, width: 1024, height: 1024), cornerWidth: corner, cornerHeight: corner, transform: nil))
+        context.clip()
+    }
     if let background {
         context.setFillColor(rgb(background))
         context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
@@ -74,10 +85,20 @@ func png(_ path: String, side: Int, background: Int?, framing: Framing = .icon, 
     context.translateBy(x: framing.center.x, y: framing.center.y)
     context.rotate(by: tilt * .pi / 180)
     context.scaleBy(x: framing.scale, y: framing.scale)
-    for (color, shape) in radish(tint) {
+    for (index, (color, shape)) in radish(tint, gap: mask ? 40 : 28, leaves: framing.leaves).enumerated() {
+        if mask, index == 1 {
+            context.setBlendMode(.clear)
+            context.addPath(shape)
+            context.setLineWidth(40)
+            context.strokePath()
+        }
+        context.setBlendMode(mask && color == tint.face ? .clear : .normal)
         context.addPath(shape)
-        context.setFillColor(rgb(color))
-        context.fillPath()
+        context.setFillColor(mask ? rgb(0xFFFFFF) : rgb(color))
+        context.setStrokeColor(rgb(0xFFFFFF))
+        context.setLineWidth(6)
+        // Silhouette : trait fin en plus, sans lui un joint apparaît entre peau et chair.
+        context.drawPath(using: mask && color != tint.face ? .fillStroke : .fill)
     }
     let url = root.appending(path: path)
     let image = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
@@ -165,6 +186,19 @@ for scale in [2, 3] {
     png(launch + "@\(scale)x.png", side: 240 * scale, background: nil, framing: .whole)
     png(launch + "-nuit@\(scale)x.png", side: 240 * scale, background: nil, framing: .whole, tint: night)
 }
+// Android : icône adaptative (72 dp visibles sur 108, même cadrage que l'iPhone), icône à thème, ancienne icône, notifications, Play.
+let adaptive = Framing(
+    scale: Framing.icon.scale * 2 / 3, center: CGPoint(x: 512 + (Framing.icon.center.x - 512) * 2 / 3, y: 512 + (Framing.icon.center.y - 512) * 2 / 3),
+    leaves: Framing.icon.leaves
+)
+for (density, scale) in [("mdpi", 1.0), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)] {
+    let res = "android/app/src/main/res/"
+    png(res + "mipmap-\(density)/ic_launcher_foreground.png", side: Int(108 * scale), background: nil, framing: adaptive)
+    png(res + "mipmap-\(density)/ic_launcher_monochrome.png", side: Int(108 * scale), background: nil, framing: adaptive, mask: true)
+    png(res + "mipmap-\(density)/ic_launcher.png", side: Int(48 * scale), background: gold, alpha: true, corner: 226)
+    png(res + "drawable-\(density)/ic_notification.png", side: Int(24 * scale), background: nil, framing: .whole, mask: true)
+}
+png("android/store/icon-512.png", side: 512, background: gold, alpha: true)
 let name = "ios/App/Resources/Assets.xcassets/Wordmark.imageset/"
 for folder in [name + "nom", "backend/static/nom"] {
     svg(folder + ".svg", shapes: wordmark(0xE23F4F, leaf: 0x3B9157, leafDeep: 0x1D5536))
