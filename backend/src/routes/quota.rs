@@ -1,6 +1,7 @@
 //! Lecture et consommation du quota IA (spec 022 FR-2206, FR-2207).
 
 use axum::extract::State;
+use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::Utc;
@@ -44,8 +45,10 @@ async fn read(
 async fn consume(
     State(state): State<AppState>,
     AuthInstall(install): AuthInstall,
+    headers: HeaderMap,
     ApiJson(request): ApiJson<ConsumeRequest>,
 ) -> ApiResult<Json<Consumed>> {
+    super::attest::check(&state, &install, request.kind.as_str(), &headers).await?;
     // Installation signalée ou plafond de coût atteint : aucune action comptée (spec 032 S-14).
     let now = Utc::now();
     AiGuard::check_flag(&install, now)?;

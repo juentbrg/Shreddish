@@ -1,0 +1,10 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/balance.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 12h44l-5 10H15z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M54 12l-5 10H36l4-10z" android:fillColor="#B9CADC" />
+    <path android:pathData="M29 20h6v8h-6z" android:fillColor="#8A958D" />
+    <path android:pathData="M12 56c0-16 8-30 20-30s20 14 20 30z" android:fillColor="#C8461F" />
+    <path android:pathData="M52 56H34c8-6 10-18 7-27 7 5 11 16 11 27z" android:fillColor="#9A3214" />
+    <path android:pathData="M22 42a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M32 42l4-6" android:strokeColor="#1E2A22" android:strokeWidth="2.6" android:strokeLineCap="round" />
+</vector>

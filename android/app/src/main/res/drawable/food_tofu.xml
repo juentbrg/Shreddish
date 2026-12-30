@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/tofu.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 24l22-10 22 10-22 10z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M10 24l22 10v22L10 45z" android:fillColor="#F0E8D6" />
+    <path android:pathData="M54 24L32 34v22l22-11z" android:fillColor="#D9CDB3" />
+    <path android:pathData="M26 22l8-4" android:strokeColor="#E6E0D2" android:strokeWidth="2.4" android:strokeLineCap="round" />
+    <path android:pathData="M16 34v6M23 39v6" android:strokeColor="#D9CDB3" android:strokeWidth="2.4" android:strokeLineCap="round" />
+</vector>

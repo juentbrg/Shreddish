@@ -2,6 +2,7 @@
 
 pub mod admin;
 pub mod ai_guard;
+pub mod attest;
 pub mod auth;
 pub mod config;
 pub mod entities;
@@ -59,6 +60,8 @@ pub struct AppState {
     pub rate_limits: security::RateLimits,
     pub limiter: Arc<security::RateLimiter>,
     pub site: Arc<config::SiteConfig>,
+    /// App Attest (spec 038) ; absent : contrôle coupé.
+    pub attest: Option<Arc<attest::AppAttest>>,
     /// Adresse du client lue dans `X-Real-IP` (proxy du VPS).
     pub trust_proxy: bool,
 }
@@ -101,6 +104,7 @@ pub fn router(state: AppState) -> Router {
         .merge(admin_routes)
         .merge(routes::health::router())
         .merge(routes::installs::router())
+        .merge(routes::attest::router())
         .merge(routes::quota::router())
         .merge(routes::entitlements::router())
         .merge(routes::invites::router())

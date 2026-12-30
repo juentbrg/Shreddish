@@ -237,6 +237,8 @@ class AppModel(private val context: Context, private val database: ShreddishData
         text
     }
 
+    /** Avertissement de la dernière action lu et refermé. */
+    fun dismissWarning() = _state.update { it.copy(warnings = emptyList(), offlineAction = null) }
     fun dismissError() = _state.update { it.copy(errorMessage = null) }
     fun dismissConsent() {
         awaitingConsent = null
@@ -1017,6 +1019,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
     suspend fun bannedMeals(): List<app.shreddish.data.MealEntity> =
         store.upcomingMeals(database.preferences().read()?.excludedFoods ?: emptyList(), LocalDate.now())
 
+    /** Repas à venir qui contiennent cet aliment. */
+    suspend fun upcomingMeals(food: String): Int = store.upcomingMeals(listOf(food), LocalDate.now()).size
+
     /** Ticket d'un planning (tous les repas, mangés compris) face au budget du foyer. */
     suspend fun weekBudget(plan: app.shreddish.data.PlanWithDays): app.shreddish.ui.week.WeekBudget? {
         val preferences = database.preferences().read() ?: return null
@@ -1115,6 +1120,10 @@ class AppModel(private val context: Context, private val database: ShreddishData
         reviewRequests.tryEmit(Unit)
     }
 
+    /** Jour où noter un écart aujourd'hui : celui du planning, sinon le jour libre. */
+    fun todayId(today: LocalDate): Long = PlanStore.journalDays(tabData.allPlans.value.orEmpty(), today)
+        .firstOrNull { it.first.day.dayKey == today.key }?.first?.day?.id ?: app.shreddish.data.FreeExtraEntity.freeDayId(today.key)
+
     fun addExtra(dayId: Long, name: String, quantity: String?, macros: app.shreddish.core.MacroTotals) {
         scope.launch {
             database.journal().log(app.shreddish.data.ExtraEntity(dayId = dayId, name = name, quantityLabel = quantity, kcal = macros.kcal, proteinG = macros.proteinG,
@@ -1142,6 +1151,9 @@ class AppModel(private val context: Context, private val database: ShreddishData
     /** Écran à ouvrir (toucher d'un rappel) : nature, jour, rang du repas. */
     data class DeepLink(val kind: String, val dayKey: Int, val order: Int)
     val deepLink = MutableStateFlow<DeepLink?>(null)
+
+    /** Premier lancement : cible en train d'être montrée, avant l'app. */
+    val revealingTarget = MutableStateFlow(false)
 
     /** Rappels recalculés : plannings, coches et pesées à jour. */
     fun reschedule() { scope.launch { runCatching { reminders.reschedule() } } }

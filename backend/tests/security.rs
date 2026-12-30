@@ -349,6 +349,10 @@ async fn blocked_logins_cannot_flood_the_journal() {
     limits.login_global = Rate::per_minute(1);
     let (app, db) = common::setup_limits(limits, Some(config(Some(SECRET), &[]))).await;
     let tag = Uuid::new_v4().as_u128() as u8;
+    // Base de test gardée entre deux exécutions : même adresse tirée deux fois, lignes d'avant retirées.
+    db.execute_unprepared(&format!("DELETE FROM admin_audit WHERE client LIKE '172.31.{tag}.%'"))
+        .await
+        .unwrap();
     for i in 0..40u8 {
         let client = format!("172.31.{tag}.{i}");
         let _ = login(&app, &client, "000000", None).await;

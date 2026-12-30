@@ -1,0 +1,7 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/asperge.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M16 58l4-34c0-9 3-16 6-18 4 3 6 10 5 18l-6 34z" android:fillColor="#6E9F41" />
+    <path android:pathData="M34 58l4-32c0-9 3-16 7-18 4 4 5 11 4 18l-6 32z" android:fillColor="#8FBF5C" />
+    <path android:pathData="M26 6c4 3 6 10 5 18l-6 34h-4c3-15 6-33 5-52zM45 8c4 4 5 11 4 18l-6 32h-4c4-15 7-33 6-50z" android:fillColor="#4E7E28" />
+    <path android:pathData="M22 20l4-5M39 23l4-5M20 34l3 2M38 38l3 2" android:strokeColor="#DDF0BE" android:strokeWidth="2.2" android:strokeLineCap="round" />
+</vector>

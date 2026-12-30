@@ -1,0 +1,13 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/burger.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 28c0-12 11-19 24-19s24 7 24 19z" android:fillColor="#D9933F" />
+    <path android:pathData="M56 28H34c8-3 13-9 13-16 6 3 9 9 9 16z" android:fillColor="#B47126" />
+    <path android:pathData="M20 18a2 1.3 0 1 0 4 0a2 1.3 0 1 0 -4 0z" android:fillColor="#FBE9C4" />
+    <path android:pathData="M29 15a2 1.3 0 1 0 4 0a2 1.3 0 1 0 -4 0z" android:fillColor="#FBE9C4" />
+    <path android:pathData="M36 20a2 1.3 0 1 0 4 0a2 1.3 0 1 0 -4 0z" android:fillColor="#FBE9C4" />
+    <path android:pathData="M26 22a2 1.3 0 1 0 4 0a2 1.3 0 1 0 -4 0z" android:fillColor="#FBE9C4" />
+    <path android:pathData="M6 30h52c2 6-4 8-8 5-3 4-8 4-11 0-3 4-8 4-11 0-3 4-8 4-11 0-4 3-13 1-11-5z" android:fillColor="#6E9F41" />
+    <path android:pathData="M11 37h42a4 4 0 0 1 4 4v0a4 4 0 0 1 -4 4h-42a4 4 0 0 1 -4 -4v0a4 4 0 0 1 4 -4z" android:fillColor="#6B3E1E" />
+    <path android:pathData="M8 47h48v2c0 5-4 8-8 8H16c-4 0-8-3-8-8z" android:fillColor="#D9933F" />
+    <path android:pathData="M56 47v2c0 5-4 8-8 8H34c6-2 9-6 10-10z" android:fillColor="#B47126" />
+</vector>

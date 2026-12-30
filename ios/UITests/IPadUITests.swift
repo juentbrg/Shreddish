@@ -20,105 +20,108 @@ final class IPadUITests: XCTestCase {
 
     // MARK: Parcours vérifiés
 
-    /// Saisie du profil gardée à la rotation, puis les cinq onglets dans les deux sens.
+    /// Saisie du premier lancement gardée à la rotation, puis les quatre onglets et le profil dans les deux sens.
     @MainActor
     func testTabsAndRotationKeepTypedProfile() {
         launch()
         app.buttons["acceptDisclaimer"].tap()
-        let height = app.textFields["height"]
-        XCTAssertTrue(height.waitForExistence(timeout: 5))
-        height.tap()
-        height.typeText("180")
+        XCTAssertTrue(app.buttons["goal-cut"].appears(within: 5))
+        app.nextStep(then: app.textFields["height"])
+        app.fillBody(weight: nil)
         rotate(.landscapeLeft)
-        XCTAssertEqual(height.value as? String, "180")
-        fillProfile(height: false)
-        XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
-        for (tab, title) in [
-            ("Repas", "Repas"), ("Courses", "Courses"), ("Recettes", "Recettes"), ("Suivi", "Suivi"),
-            ("Profil", "Réglages"),
-        ] {
+        XCTAssertEqual(app.textFields["height"].value as? String, "180")
+        app.fillBody(height: nil)
+        app.nextStep(then: app.any("activity-sedentary"))
+        app.nextStep(then: app.any("sessions"))
+        app.nextStep(then: app.buttons["computeTargets"])
+        app.nextStep("computeTargets", then: app.any("targetKcal"))
+        app.reveal(app.buttons["seeTracking"])
+        app.buttons["seeTracking"].tap()
+        for tab in ["Repas", "Courses", "Recettes", "Suivi"] {
             app.tab(tab).tap()
-            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), title)
-            rotate(.portrait)
-            XCTAssertTrue(app.navigationBars[title].exists, title)
-            rotate(.landscapeLeft)
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                rotate(orientation)
+                XCTAssertTrue(app.tab(tab).isSelected, tab)
+                XCTAssertEqual(app.any("tabBar").buttons.count, 6, tab)
+            }
         }
+        // Profil ouvert depuis la barre latérale, gardé à la rotation.
+        app.openProfile()
+        rotate(.portrait)
+        XCTAssertTrue(app.buttons["preferencesSettings"].appears(within: 5))
     }
 
     /// Feuille de planification : période choisie gardée à la rotation, génération lancée en paysage.
     @MainActor
     func testPlanSheetKeepsChoiceOnRotation() {
-        launch()
-        onboard()
+        launch(["-uitest-profile"])
         app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
-        let tomorrow = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Demain'")).firstMatch
-        XCTAssertTrue(tomorrow.waitForExistence(timeout: 3))
+        let tomorrow = app.buttons["Demain"].firstMatch
+        XCTAssertTrue(tomorrow.appears(within: 3))
         tomorrow.tap()
         XCTAssertTrue(tomorrow.isSelected)
         rotate(.landscapeLeft)
-        XCTAssertTrue(tomorrow.waitForExistence(timeout: 3))
+        XCTAssertTrue(tomorrow.appears(within: 3))
         XCTAssertTrue(tomorrow.isSelected)
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].appears(within: 15))
         XCTAssertEqual(app.staticTexts["weekStatus"].label, "Semaine à venir")
     }
 
     /// Fiche repas : ouverte à la rotation, ingrédients et étapes côte à côte en paysage, coches gardées.
     @MainActor
     func testMealDetailColumnsSurviveRotation() {
-        launch()
-        onboard()
-        generate()
+        launch(["-uitest-profile"])
+        app.generateFirstWeek()
         openMeal()
         rotate(.landscapeLeft)
         let steps = app.descendants(matching: .any)["recipeSteps"].firstMatch
-        XCTAssertTrue(steps.waitForExistence(timeout: 15))
+        XCTAssertTrue(steps.appears(within: 15))
         XCTAssertFalse(app.buttons["recipeTab-steps"].exists)
-        let ingredient = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Huile de colza'")).firstMatch
-        XCTAssertTrue(ingredient.waitForExistence(timeout: 3))
+        let ingredient = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Huile de colza'")).firstMatch
+        XCTAssertTrue(ingredient.appears(within: 3))
         XCTAssertLessThan(ingredient.frame.maxX, steps.frame.minX)
         ingredient.tap()
         XCTAssertTrue(ingredient.isSelected)
         rotate(.portrait)
-        XCTAssertTrue(ingredient.waitForExistence(timeout: 3))
+        XCTAssertTrue(ingredient.appears(within: 3))
         XCTAssertTrue(ingredient.isSelected)
         rotate(.landscapeLeft)
         XCTAssertTrue(ingredient.isSelected)
 
         // Mode cuisine : l'étape en cours reste la même à la rotation.
         app.buttons["cookingMode"].tap()
-        XCTAssertTrue(app.staticTexts["Étape 1 sur 4"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.containing("Étape 1 sur 4").appears(within: 3))
         app.buttons["nextStep"].tap()
-        XCTAssertTrue(app.staticTexts["Étape 2 sur 4"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.containing("Étape 2 sur 4").appears(within: 3))
         rotate(.portrait)
-        XCTAssertTrue(app.staticTexts["Étape 2 sur 4"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.containing("Étape 2 sur 4").appears(within: 3))
         app.buttons["closeCookingMode"].tap()
         app.back()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["journal-day-0"].appears(within: 5))
     }
 
     /// Feuilles de partage du système : bulle ancrée sur iPad (liste de courses depuis un menu, carte de la semaine).
     @MainActor
     func testShareSheetsOpen() {
-        launch()
-        onboard()
-        generate()
-        app.buttons["weekMenu"].tap()
-        app.buttons["shareWeek"].tap()
+        launch(["-uitest-profile"])
+        app.generateFirstWeek()
+        app.openWeekMenu("shareWeek")
         let card = app.buttons["shareCard"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(within: 5))
         XCTAssertTrue(card.isHittable)
         card.tap()
         let sheet = app.descendants(matching: .any)["ActivityListView"].firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.appears(within: 10))
         shot("30-share-card")
         dismissPopover()
         closeSheet()
         tab(1)
         app.buttons["shareShoppingList"].tap()
-        app.buttons["Partager en texte"].tap()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["shareAsText"].appears(within: 3))
+        app.buttons["shareAsText"].tap()
+        XCTAssertTrue(sheet.appears(within: 10))
         shot("31-share-list")
     }
 
@@ -126,12 +129,11 @@ final class IPadUITests: XCTestCase {
     /// fenêtre agrandie. Sauté si le simulateur n'a pas les fenêtres redimensionnables.
     @MainActor
     func testNarrowWindow() throws {
-        launch()
-        onboard()
-        generate()
+        launch(["-uitest-profile"])
+        app.generateFirstWeek()
         openMeal()
         rotate(.landscapeLeft)
-        XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["recipeSteps"].firstMatch.appears(within: 15))
         let full = app.windows.firstMatch.frame.width
         dragWindowCorner(toWidth: 400)
         // Taille gardée par le système : plein écran rendu aux tests suivants, même après un échec.
@@ -139,16 +141,16 @@ final class IPadUITests: XCTestCase {
         let narrow = app.windows.firstMatch.frame.width
         try XCTSkipUnless(narrow < full * 0.7, "fenêtre non redimensionnable (\(narrow) sur \(full))")
         // Même fiche, de nouveau en onglets.
-        XCTAssertTrue(app.buttons["recipeTab-steps"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["recipeTab-steps"].appears(within: 5))
         shot("40-narrow-meal")
         app.back()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["journal-day-0"].appears(within: 5))
         shot("41-narrow-week")
         for (index, name) in ["43-narrow-shopping", "44-narrow-recipes", "45-narrow-tracking"].enumerated() {
             tab(index + 1)
             shot(name)
         }
-        tab(4)
+        app.openProfile()
         shot("46-narrow-settings")
         zoomIfNarrow(below: full)
         shot("47-zoomed")
@@ -166,21 +168,30 @@ final class IPadUITests: XCTestCase {
         launch(["-uitest-past-week"])
         shots("01-welcome")
         app.buttons["acceptDisclaimer"].tap()
-        XCTAssertTrue(app.textFields["height"].waitForExistence(timeout: 5))
-        app.textFields["height"].tap()
-        shots("02-profile")
-        fillProfile(height: true, shotCourses: true)
-        shots("04-targets")
+        shots("02-goal")
+        app.nextStep(then: app.textFields["height"])
+        shots("02-body")
+        app.fillBody()
+        app.nextStep(then: app.any("activity-sedentary"))
+        shots("03-activity")
+        app.nextStep(then: app.any("sessions"))
+        shots("03-sport")
+        app.nextStep(then: app.buttons["computeTargets"])
+        shots("03-shopping")
+        app.nextStep("computeTargets", then: app.any("targetKcal"))
+        shots("04-targets", wait: 2)
+        app.reveal(app.buttons["seeTracking"])
+        app.buttons["seeTracking"].tap()
         tab(0)
         shots("05-journal-past")
         app.buttons["generateWeek"].tap()
         shots("06-new-week")
         app.buttons["startGeneration"].tap()
         shot("07-generation", wait: 1.2)
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["journal-day-0"].appears(within: 15))
         shots("08-week", wait: 1.5)
         openMeal()
-        _ = app.buttons["cookingMode"].waitForExistence(timeout: 15)
+        _ = app.buttons["cookingMode"].appears(within: 15)
         shots("09-meal", wait: 1.2)
         app.buttons["saveRecipe"].tap()
         app.buttons["cookingMode"].tap()
@@ -191,12 +202,12 @@ final class IPadUITests: XCTestCase {
         app.back()
         open("regenerateDay", "12-regenerate")
         closeSheet()
-        app.buttons["weekMenu"].tap()
+        openWeekMenuShot()
         open("shareWeek", "13-share-week")
         closeSheet()
-        app.buttons["weekMenu"].tap()
-        open("deletePlan", "14-delete-dialog")
-        dismissPopover()
+        openWeekMenuShot()
+        open("deletePlan", "14-delete-sheet")
+        closeSheet()
 
         shots("15-journal")
         open("addExtra", "16-quick-add")
@@ -204,15 +215,15 @@ final class IPadUITests: XCTestCase {
         tab(1)
         shots("17-shopping")
         open("shareShoppingList", "18-shopping-menu")
-        dismissPopover()
+        closeSheet()
         tab(2)
         shots("19-recipes")
         app.buttons["savedRecipe"].firstMatch.press(forDuration: 1.2)
         let remove = app.buttons.matching(NSPredicate(format: "label IN {'Retirer des recettes', 'Aus Rezepten entfernen'}")).firstMatch
-        if remove.waitForExistence(timeout: 3) {
+        if remove.appears(within: 3) {
             remove.tap()
-            shots("20-remove-dialog")
-            dismissPopover()
+            shots("20-remove-sheet")
+            closeSheet()
         }
         app.buttons["createRecipe"].tap()
         shots("21-new-recipe")
@@ -223,7 +234,7 @@ final class IPadUITests: XCTestCase {
         app.buttons["bodyProgress"].tap()
         shots("22-progress")
         app.back()
-        tab(4)
+        app.openProfile()
         shots("23-settings")
         open("healthSettings", "24-health")
         app.back()
@@ -273,67 +284,34 @@ final class IPadUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
+    /// Menu « Ta semaine », une fois ses tuiles en place.
     @MainActor
-    private func onboard() {
-        app.buttons["acceptDisclaimer"].tap()
-        XCTAssertTrue(app.textFields["height"].waitForExistence(timeout: 5))
-        fillProfile(height: true)
-    }
-
-    @MainActor
-    private func fillProfile(height: Bool, shotCourses: Bool = false) {
-        if height {
-            app.textFields["height"].tap()
-            app.textFields["height"].typeText("180")
-        }
-        app.textFields["weight"].tap()
-        app.textFields["weight"].typeText("80")
-        if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
-        for _ in 0..<6 where !(app.buttons["profileNext"].exists && app.buttons["profileNext"].isHittable) { app.swipeUp() }
-        app.buttons["profileNext"].tap()
-        let compute = app.buttons["computeTargets"]
-        XCTAssertTrue(compute.waitForExistence(timeout: 5))
-        if shotCourses { shots("03-budget") }
-        compute.tap()
-    }
-
-    @MainActor
-    private func generate() {
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 15))
+    private func openWeekMenuShot() {
+        app.revealUp(app.buttons["weekMenu"])
+        app.buttons["weekMenu"].tap()
+        XCTAssertTrue(app.buttons["shareWeek"].appears(within: 3))
     }
 
     @MainActor
     private func openMeal() {
         let meal = app.meal("Porridge")
-        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.appears(within: 5))
         meal.tap()
     }
 
-    /// Onglet par son nom français ou allemand.
+    /// Onglet par son rang, dans la langue du parcours.
     @MainActor
     private func tab(_ index: Int) {
         let german = ProcessInfo.processInfo.environment["IPAD_LANG"] == "de"
-        let names = german
-            ? ["Mahlzeiten", "Einkauf", "Rezepte", "Verlauf", "Profil"] : ["Repas", "Courses", "Recettes", "Suivi", "Profil"]
-        let item = app.tab(names[index])
-        if item.exists { item.tap() }
-        // iPad mini en portrait : derniers onglets derrière le chevron de la barre du système (parfois annoncés
-        // touchables), tous visibles en paysage.
-        if (700..<800).contains(app.windows.firstMatch.frame.width), !(item.exists && item.isSelected) {
-            rotate(.landscapeLeft)
-            app.tab(names[index]).tap()
-            rotate(.portrait)
-        }
+        let names = german ? ["Mahlzeiten", "Einkauf", "Rezepte", "Verlauf"] : ["Repas", "Courses", "Recettes", "Suivi"]
+        app.tab(names[index]).tap()
         Thread.sleep(forTimeInterval: 0.5)
     }
 
     @MainActor
     private func open(_ id: String, _ name: String) {
         let target = app.descendants(matching: .any)[id].firstMatch
-        for _ in 0..<5 where !(target.waitForExistence(timeout: 1) && target.isHittable) { app.swipeUp() }
+        for _ in 0..<5 where !(target.appears(within: 1) && target.isHittable) { app.swipeUp() }
         target.tap()
         shots(name, wait: 1.2)
     }
@@ -342,7 +320,7 @@ final class IPadUITests: XCTestCase {
     @MainActor
     private func closeSheet() {
         let close = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Fermer', 'Abbrechen', 'Schließen'}")).firstMatch
-        if close.waitForExistence(timeout: 2) { close.tap() }
+        if close.appears(within: 2) { close.tap() }
         Thread.sleep(forTimeInterval: 0.8)
     }
 

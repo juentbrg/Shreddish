@@ -101,6 +101,19 @@ enum Format {
     /// Eau bue (spec 034) : « 1 250 ml ».
     static func ml(_ value: Int) -> String { "\(number(Double(value), digits: 0)) ml" }
 
+    /// Eau en litres : « 1,25 L ».
+    static func liters(_ ml: Int) -> String { "\(number(Double(ml) / 1000, digits: 2)) L" }
+
+    /// Part courte : « ½ », « ¾ ».
+    static func shortFraction(_ value: Double) -> String {
+        switch value {
+        case ..<0.3: "¼"
+        case ..<0.6: "½"
+        case ..<0.9: "¾"
+        default: "1"
+        }
+    }
+
     /// Heure murale depuis des minutes après minuit : « 14:30 ».
     static func clock(minutes: Int) -> String {
         let date = Calendar.current.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: .now) ?? .now
@@ -148,12 +161,12 @@ enum Format {
         return inSentence ? text : text.capitalizedFirst
     }
 
-    /// « JEU. » pour le sélecteur de jours.
+    /// « Jeu » pour le sélecteur de jours.
     static func weekdayShort(_ day: LocalDay) -> String {
         day.startDate(calendar: frenchCalendar)
             .formatted(Date.FormatStyle(date: .omitted, time: .omitted).weekday(.abbreviated).locale(locale))
             .replacingOccurrences(of: ".", with: "")
-            .uppercased()
+            .capitalizedFirst
     }
 
     /// « jeudi 12 novembre ».
@@ -185,6 +198,11 @@ enum Format {
     /// « Dec 12 – 18 » (intervalle de la langue). Le jour en toutes lettres reste pour les phrases.
     static func shortRange(_ start: LocalDay, _ end: LocalDay) -> String {
         let calendar = frenchCalendar
+        // À cheval sur deux années, le système ajoute l'année aux deux dates : « 29 déc. – 4 janv. » suffit.
+        if start.year != end.year {
+            let day = Date.FormatStyle(date: .omitted, time: .omitted).day().month(.abbreviated).locale(locale)
+            return [start, end].map { $0.startDate(calendar: calendar).formatted(day) }.joined(separator: " – ")
+        }
         let style = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             .day().month(.abbreviated)
         return (start.startDate(calendar: calendar)..<end.startDate(calendar: calendar)).formatted(style)
@@ -381,141 +399,6 @@ struct MacroLine: View {
             .accessibilityLabel(
                 "\(Format.kcal(macros.kcal)), protéines \(protein), glucides \(carbs), lipides \(fat)"
             )
-    }
-}
-
-/// Badge d'avertissement (hors cible, hors budget).
-struct WarningBadge: View {
-    let text: String
-    var systemImage = "exclamationmark.triangle.fill"
-
-    var body: some View {
-        Label(text, systemImage: systemImage)
-            .font(Theme.text(.caption, .semibold))
-            .foregroundStyle(Theme.tomatoInk)
-            .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-}
-
-/// Avertissements de la dernière génération, sur toute la largeur ; action proposée (« Réduire le coût »).
-struct WarningBanner: View {
-    let text: String
-    var actionTitle: LocalizedStringKey?
-    var action: (() -> Void)?
-    /// Bouton fermer (bandeau du budget, 2026-12-15) ; `nil` : pas effaçable.
-    var dismiss: (() -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                Label(text, systemImage: "exclamationmark.triangle.fill")
-                    .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(Theme.tomatoInk)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let dismiss { BannerCloseButton(action: dismiss, tint: Theme.tomatoInk) }
-            }
-            if let actionTitle, let action {
-                Button(actionTitle, systemImage: "arrow.triangle.2.circlepath", action: action)
-                    .buttonStyle(PillButtonStyle())
-                    .accessibilityIdentifier("reduceCost")
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.tomatoSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-}
-
-/// Information au ton neutre, effaçable (courses un peu au-dessus du budget mais sous le plafond, 2026-12-15) :
-/// jamais en tomate, réservée aux alertes.
-struct InfoBanner: View {
-    let text: String
-    let dismiss: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Label(text, systemImage: "info.circle.fill")
-                .font(Theme.text(.subheadline))
-                .foregroundStyle(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("budgetInfoBanner")
-            BannerCloseButton(action: dismiss, tint: Theme.muted)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.sky, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-}
-
-/// Croix d'un bandeau effaçable, cible de 44 points, libellé lu par VoiceOver.
-private struct BannerCloseButton: View {
-    let action: () -> Void
-    let tint: Color
-
-    var body: some View {
-        Button(String(localized: "Masquer ce message"), systemImage: "xmark", action: action)
-            .labelStyle(.iconOnly)
-            .font(Theme.text(.subheadline, .semibold))
-            .foregroundStyle(tint)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("dismissBudgetNotice")
-    }
-}
-
-/// Comparaison valeur / cible avec barre de progression.
-struct TargetGauge: View {
-    let title: String
-    let value: Double
-    let target: Double
-    let format: (Double) -> String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(LocalizedStringKey(title)).font(Theme.text(.subheadline))
-                Spacer()
-                Text("\(format(value)) / \(format(target))")
-                    .font(Theme.text(.subheadline).monospacedDigit())
-                    .foregroundStyle(Theme.muted)
-            }
-            let over = target > 0 && abs(value - target) / target > Totals.offTargetThreshold && value > target
-            ProgressView(value: min(value, target * 1.5), total: max(target, 1))
-                .tint(over ? Theme.tomato : Theme.success)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Bouton de suppression visible sur une ligne (en plus du balayage).
-struct DeleteRowButton: View {
-    /// Libellé lu par VoiceOver, phrase entière (« Supprimer la pesée »).
-    let accessibility: String
-    let action: () -> Void
-
-    init(label: String, action: @escaping () -> Void) {
-        self.init(accessibility: String(localized: "Supprimer \(label)"), action: action)
-    }
-
-    init(accessibility: String, action: @escaping () -> Void) {
-        self.accessibility = accessibility
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "minus.circle.fill")
-                .font(.title3)
-                .foregroundStyle(Theme.tomato)
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(accessibility)
     }
 }
 

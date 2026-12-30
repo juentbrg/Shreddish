@@ -57,16 +57,27 @@ struct SharedRulesTests {
         ]
     }
 
+    static var illustrations: [String: Any] {
+        [
+            "about": "Généré depuis ios/Packages/ShreddishCore/Sources/ShreddishCore/Model/FoodArt.swift (SharedRulesTests). Ne pas modifier à la main.",
+            "version": 1,
+            "arts": FoodArt.words.map { ["art": $0.art, "words": $0.words.map(FoodArt.normalized)] as [String: Any] },
+            "condiments": FoodArt.condiments.sorted(),
+            "aisles": Dictionary(uniqueKeysWithValues: Aisle.allCases.map { ($0.rawValue, FoodArt.fallback($0)) }),
+        ]
+    }
+
     static func data(_ object: [String: Any]) throws -> Data {
         var data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         data.append(0x0A)
         return data
     }
 
-    @Test(arguments: ["allergens", "diets"])
+    @Test(arguments: ["allergens", "diets", "illustrations"])
     func rulesMatchTheSwiftCode(_ name: String) throws {
         let file = Self.root.appending(path: "rules/\(name).json")
-        let expected = try Self.data(name == "allergens" ? Self.allergens : Self.diets)
+        let rules = ["allergens": Self.allergens, "diets": Self.diets, "illustrations": Self.illustrations]
+        let expected = try Self.data(#require(rules[name]))
         if ProcessInfo.processInfo.environment["SHREDDISH_WRITE_SHARED"] == "1" {
             try expected.write(to: file)
         }

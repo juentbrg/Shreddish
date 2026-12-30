@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/casserole.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M46 32h14c2 0 3 5 0 5H46z" android:fillColor="#66736A" />
+    <path android:pathData="M6 26h42v20c0 6-4 9-9 9H15c-5 0-9-3-9-9z" android:fillColor="#C8461F" />
+    <path android:pathData="M48 26v20c0 6-4 9-9 9H27c9-6 12-17 11-29z" android:fillColor="#9A3214" />
+    <path android:pathData="M7.5 22h39a3.5 3.5 0 0 1 3.5 3.5v0a3.5 3.5 0 0 1 -3.5 3.5h-39a3.5 3.5 0 0 1 -3.5 -3.5v0a3.5 3.5 0 0 1 3.5 -3.5z" android:fillColor="#DB6A44" />
+    <path android:pathData="M18 16c-3-4 3-5 0-9M28 16c-3-4 3-5 0-9M38 16c-3-4 3-5 0-9" android:strokeColor="#B9CADC" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

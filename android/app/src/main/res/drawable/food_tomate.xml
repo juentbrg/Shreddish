@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/tomate.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M11 36a21 21 0 1 0 42 0a21 21 0 1 0 -42 0z" android:fillColor="#DB4A22" />
+    <path android:pathData="M53 36a21 21 0 0 1-38 12c18 5 33-6 32-27a21 21 0 0 1 6 15z" android:fillColor="#A93112" />
+    <group android:rotation="-40" android:pivotX="22" android:pivotY="28">
+        <path android:pathData="M17 28a5 3.5 0 1 0 10 0a5 3.5 0 1 0 -10 0z" android:fillColor="#F79A78" />
+    </group>
+    <path android:pathData="M32 20l-9-6c5-2 7 0 9 2 0-4 1-7 4-9l1 9c3-2 7-3 10 0l-9 4c2 3 2 5 0 8z" android:fillColor="#2E7A46" />
+</vector>

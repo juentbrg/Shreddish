@@ -3,6 +3,8 @@ included:
   - App
   - Watch
   - Shared
+  - Glance
+  - Widgets
   - Packages/ShreddishCore/Sources
   - Packages/ShreddishCore/Tests
   - AppTests

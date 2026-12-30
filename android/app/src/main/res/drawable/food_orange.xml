@@ -1,0 +1,11 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/orange.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 35a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z" android:fillColor="#F08C1E" />
+    <path android:pathData="M54 35a22 22 0 0 1-40 13c19 5 34-7 33-29a22 22 0 0 1 7 16z" android:fillColor="#C9650C" />
+    <path android:pathData="M33 15c3-7 9-9 16-8-1 7-8 11-16 8z" android:fillColor="#3B9157" />
+    <path android:pathData="M29.8 16a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z" android:fillColor="#6A4B1C" />
+    <path android:pathData="M16 32c1-5 4-8 8-10" android:strokeColor="#FFCB8A" android:strokeWidth="3.6" android:strokeLineCap="round" />
+    <path android:pathData="M24.8 40a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z" android:fillColor="#C9650C" />
+    <path android:pathData="M34.8 46a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z" android:fillColor="#C9650C" />
+    <path android:pathData="M36.8 34a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z" android:fillColor="#C9650C" />
+</vector>

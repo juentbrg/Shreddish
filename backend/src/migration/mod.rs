@@ -17,6 +17,7 @@ mod m20261205_000009_invite_sealed;
 mod m20261211_000010_install_last_seen;
 mod m20261220_000011_ai_guard;
 mod m20261222_000012_ai_reports;
+mod m20261230_000013_app_attest;
 
 pub struct Migrator;
 
@@ -36,6 +37,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261211_000010_install_last_seen::Migration),
             Box::new(m20261220_000011_ai_guard::Migration),
             Box::new(m20261222_000012_ai_reports::Migration),
+            Box::new(m20261230_000013_app_attest::Migration),
         ]
     }
 }

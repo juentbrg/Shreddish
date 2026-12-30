@@ -2,9 +2,15 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Onglet Repas (2026-12-27, FR-018f) : anciens onglets Semaine et Journal réunis. Barre de semaine (plannings actifs et
-/// passés, US2, spec 006), jours de cette semaine, puis le jour choisi : repas à cocher, eau, écarts, remplacement ; 7 jours
-/// en arrière au plus, aujourd'hui même sans planning (FR-018c, FR-018e), lecture seule avant. Chiffres de la semaine dessous.
+/// Écran ouvert depuis le menu de la semaine.
+enum MealsRoute: Hashable {
+    case summary(UUID)
+    case history
+}
+
+/// Onglet Repas (2026-12-27, FR-018f ; refonte spec 035) : jours de la semaine, assiette du jour à faire tourner, repas à
+/// cocher, eau, écarts, chiffres de la semaine. 7 jours en arrière au plus, aujourd'hui même sans planning (FR-018c,
+/// FR-018e), lecture seule avant.
 struct MealsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -17,10 +23,13 @@ struct MealsView: View {
     @Query var members: [HouseholdMember]
     /// Jour choisi, et avec lui la semaine affichée ; `nil` : aujourd'hui.
     @State private var selectedKey: Int?
-    @State private var showNewWeek = false
-    @State private var confirmDelete = false
     @State private var path = NavigationPath()
-    @State private var sharing = false
+    @State private var logger = DayLogger()
+    @State private var sheet: MealsSheet?
+    /// Feuille ou action qui suit la fermeture de la feuille ouverte : une seule à la fois.
+    @State private var afterSheet: (() -> Void)?
+    @State private var width: CGFloat = 0
+    @Namespace private var zoom
 
     private var plans: [WeeklyPlan] { allPlans.filter(\.isCurrent) }
     private var activePlans: [WeeklyPlan] { plans.sorted { $0.startDay < $1.startDay } }
@@ -33,22 +42,29 @@ struct MealsView: View {
     /// Plus aucun repas prévu aujourd'hui ni après (dernier planning terminé) : invitation à planifier.
     private var hasPlanAhead: Bool { activePlans.contains { $0.endDay >= model.today } }
 
+    /// Allergies du foyer (dépend aussi de `members` : une allergie de membre ajoutée redessine la journée).
+    private var allergies: [String] {
+        Household.allergies(user: allPreferences.first?.allergyList ?? [], members: members)
+    }
+
     var body: some View {
         let today = model.today
         let days = journalDays
         let day = selectedDay(in: days)
         let shownPlan = day.flatMap { PlanStore.week(of: $0.day, in: weeks) }
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                if !days.isEmpty, let shownPlan { weekBar(shownPlan) }
-                if days.isEmpty {
-                    noPlanPage
+            Group {
+                if let day {
+                    if width >= 860 {
+                        splitPage(day, plan: shownPlan, days: days)
+                    } else {
+                        page(day, plan: shownPlan, days: days)
+                    }
                 } else {
-                    dayPage(shownPlan, days: days, selected: day)
+                    emptyPage
                 }
             }
-            .paperBackground()
-            .navigationTitle("Repas")
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Nouveau jour : retour à aujourd'hui, choix d'un autre jour ou d'une autre semaine oublié.
             .onChange(of: model.dayKey) { showToday() }
             // Aucun planning aujourd'hui : jour libre créé (jour changé, planning supprimé ou fini).
@@ -60,7 +76,6 @@ struct MealsView: View {
             .onChange(of: model.alertPlanID) { _, id in
                 if let id { show(planID: id) }
             }
-            .toolbar { toolbar(day: day, shownPlan: shownPlan) }
             .navigationDestination(for: MealRef.self) { ref in
                 if let meal = meal(ref) { MealDetailView(meal: meal) }
             }
@@ -69,24 +84,18 @@ struct MealsView: View {
                     PrepSessionView(plan: plan)
                 }
             }
-            .sheet(isPresented: $sharing) {
-                if let plan = shownPlan {
-                    WeekShareSheet(
-                        plan: plan, cost: PlanStore.fullShoppingSummary(for: plan, in: context).checkoutEur,
-                        budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0,
-                        goal: profiles.first?.goal ?? .cut
-                    )
+            .navigationDestination(for: MealsRoute.self) { route in
+                switch route {
+                case .summary(let id):
+                    if let plan = allPlans.first(where: { $0.id == id }) { WeeklySummaryView(plan: plan) }
+                case .history: PlanHistoryView()
                 }
+            }
+            .sheet(item: $sheet, onDismiss: runAfterSheet) { sheet in
+                content(of: sheet, day: day, plan: shownPlan)
             }
             .onAppear(perform: openDeepLink)
             .onChange(of: model.deepLink) { openDeepLink() }
-            .sheet(isPresented: $showNewWeek) {
-                NewWeekSheet(today: model.today, activePlans: activePlans) { start, dayCount, pantry, recipes in
-                    showNewWeek = false
-                    generate(from: start, dayCount: dayCount, pantry: pantry, recipes: recipes)
-                }
-                .presentationDetents([.medium, .large])
-            }
         }
     }
 
@@ -94,20 +103,6 @@ struct MealsView: View {
     private var journalDays: [DayPlan] {
         PlanStore.journalDays(allPlans, free: looseDays.filter(\.meals.isEmpty), today: model.today)
     }
-
-    private func weekBar(_ plan: WeeklyPlan) -> some View {
-        WeekNavigator(
-            weeks: weeks, selected: plan, today: model.today, planNext: canPlanAfter(plan) ? { showNewWeek = true } : nil
-        ) { id in
-            withAnimation(Motion.snappy) { select(weekID: id) }
-        }
-        // Aligné sur les cartes (colonne de lecture moins les marges).
-        .frame(maxWidth: Theme.readableWidth - 40)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
-    }
-
-    // MARK: Jour
 
     /// Jour par défaut : aujourd'hui, sinon le premier jour à venir (spec 006), sinon le dernier jour passé. Jour choisi
     /// disparu (nouvelle semaine, planning supprimé) : retour au jour par défaut.
@@ -118,81 +113,338 @@ struct MealsView: View {
             ?? days.first { $0.day >= model.today } ?? days.last
     }
 
-    private func dayPage(_ plan: WeeklyPlan?, days: [DayPlan], selected: DayPlan?) -> some View {
-        let strip = plan.map { PlanStore.stripDays(of: $0, weeks: weeks, journal: days) } ?? days
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                PlanBanners(plan: selected?.plan)
-                JournalDayStrip(days: strip, selected: selected?.dayKey, today: model.today) { key in
-                    withAnimation(Motion.snappy) { selectedKey = key }
+    // MARK: Page
+
+    private func access(_ day: DayPlan, days: [DayPlan]) -> DayAccess {
+        DayAccess(
+            logs: days.contains { $0.dayKey == day.dayKey },
+            isEditable: day.plan?.isCurrent == true && day.day >= model.today
+        )
+    }
+
+    /// Cibles du planning ; du profil un jour sans planning (FR-018e).
+    private func targets(_ day: DayPlan) -> NutritionTargets? {
+        day.plan?.targets ?? profiles.first?.targets(clock: model.clock)
+    }
+
+    /// Teinte du repas servi.
+    private func palette(_ day: DayPlan) -> MacroPalette {
+        logger.servedMeal(in: day, today: model.today)?.type.palette ?? Theme.budget
+    }
+
+    private func page(_ day: DayPlan, plan: WeeklyPlan?, days: [DayPlan]) -> some View {
+        RootPage(tab: .meals, palette: palette(day), overlap: 178, spacing: 28) {
+            header(day, plan: plan, days: days)
+        } content: {
+            VStack(spacing: 12) {
+                plate(day)
+                served(day, days: days)
+                DayMacros(day: day, targets: targets(day)).padding(.top, 2)
+            }
+            details(day, plan: plan, days: days)
+        }
+    }
+
+    /// Grande fenêtre : assiette à gauche, repas et suivi à droite (spec 021 FR-2117).
+    private func splitPage(_ day: DayPlan, plan: WeeklyPlan?, days: [DayPlan]) -> some View {
+        let palette = palette(day)
+        return HStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 22) {
+                    header(day, plan: plan, days: days)
+                    plate(day, side: 380)
+                    DayMacros(day: day, targets: targets(day)).padding(.top, 14)
                 }
-                if !hasPlanAhead { planPrompt }
-                if let selected {
-                    // Grande fenêtre : bilan du jour, eau et écarts à gauche, repas à droite.
-                    SideColumns(spacing: 18) {
-                        // Changement de jour : fondu croisé, le nouveau jour glisse à peine.
-                        DayContent(day: selected, logs: days.contains { $0.dayKey == selected.dayKey })
-                            .id(selected.dayKey)
-                            .transition(.opacity.combined(with: .offset(y: 8)))
-                        // À droite, sous les repas, sur grand écran.
-                        if let plan { weekFooter(plan) }
-                    }
-                    .simultaneousGesture(weekSwipe(from: plan))
+                .marketColumn(560)
+                .padding(.bottom, 32)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(palette.soft.ignoresSafeArea().motion(value: palette.key))
+            .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    served(day, days: days, points: false)
+                    details(day, plan: plan, days: days)
+                }
+                .marketColumn(560)
+                .padding(.vertical, 24)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .modifier(RailProfile(tab: .meals))
+    }
+
+    private func header(_ day: DayPlan, plan: WeeklyPlan?, days: [DayPlan]) -> some View {
+        let palette = palette(day)
+        let strip = plan.map { PlanStore.stripDays(of: $0, weeks: weeks, journal: days) } ?? days
+        return VStack(spacing: 6) {
+            title(Format.weekdayLong(day.day).capitalizedFirst)
+            if let plan {
+                WeekNavigator(
+                    weeks: weeks, selected: plan, today: model.today, palette: palette,
+                    planNext: canPlanAfter(plan) ? { sheet = .week(.new) } : nil
+                ) { id in
+                    withAnimation(Motion.snappy) { select(weekID: id) }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            JournalDayStrip(days: strip, selected: day.dayKey, today: model.today) { key in
+                withAnimation(Motion.snappy) { selectedKey = key }
+            }
+            VStack(spacing: 8) {
+                OfflinePill()
+                AlertPill(alerts: MealsAlert.all(
+                    plan: day.plan, preferences: allPreferences.first, members: members, model: model, context: context
+                )) { sheet = .alerts }
+            }
+            .padding(.top, 6)
         }
-        .paperBackground(columns: true)
+        .padding(.horizontal, -6)
+        .padding(.bottom, 12)
+        .contentShape(Rectangle())
+        .simultaneousGesture(weekSwipe(from: plan))
+    }
+
+    private func title(_ text: String) -> some View {
+        RootTitle(title: Text(verbatim: text), size: 27) {
+            RoundButton("Options", icon: "dots", kind: .clear) { sheet = .week(.options) }
+                .accessibilityIdentifier("weekMenu")
+        }
+        .padding(.horizontal, 6)
+    }
+
+    private func plate(_ day: DayPlan, side: CGFloat = 300) -> some View {
+        DayPlate(day: day, logger: logger, targets: targets(day), side: side)
+            .id(day.dayKey)
+            .transition(.opacity)
+            .frame(maxWidth: .infinity)
+            // Place des fanes, au-dessus de l'assiette.
+            .padding(.top, 26 * side / 300)
+            .padding(.bottom, 12)
+    }
+
+    @ViewBuilder private func served(_ day: DayPlan, days: [DayPlan], points: Bool = true) -> some View {
+        if let meal = logger.servedMeal(in: day, today: model.today) {
+            ServedMealCard(
+                meal: meal, logger: logger, access: access(day, days: days), allergies: allergies, zoom: zoom, points: points,
+                replace: { sheet = .replace($0) }, choosePart: { sheet = .part($0) }
+            )
+        }
+        if let replaced = model.undoableReplacement, replaced.dayID == day.persistentModelID,
+           day.meals.contains(where: { $0.persistentModelID == replaced.replacementID }) {
+            UndoReplacementCard(name: replaced.previous.name) {
+                MealReplacement.undo(model: model, context: context)
+            } dismiss: {
+                model.undoableReplacement = nil
+            }
+        }
+    }
+
+    @ViewBuilder private func details(_ day: DayPlan, plan: WeeklyPlan?, days: [DayPlan]) -> some View {
+        let access = access(day, days: days)
+        if !hasPlanAhead { planPrompt }
+        if let plan = day.plan {
+            ForEach(plan.prepSessions.filter { $0.dayOffset == day.offset }, id: \.index) { session in
+                PrepRow(plan: plan, session: session, isToday: day.day == model.today)
+            }
+        }
+        if !day.meals.isEmpty {
+            DayMenu(
+                day: day, logger: logger, access: access, allergies: allergies, zoom: zoom, cost: cost(of: day),
+                replace: { sheet = .replace($0) }, choosePart: { sheet = .part($0) }, regenerate: { sheet = .day(.regenerate) }
+            )
+        }
+        if access.logs { sideNotes(day) }
+        if let plan {
+            VStack(alignment: .leading, spacing: 8) {
+                WeekCard(plan: plan)
+                if canPlanAfter(plan) {
+                    PlanNextButton(start: plan.endDay.adding(days: 1)) { sheet = .week(.new) }.padding(.top, 4)
+                }
+            }
+            if plan.isCurrent { SavingTipCard(today: model.today) }
+        }
+    }
+
+    /// Eau et écarts, côte à côte jusqu'à aujourd'hui ; un jour à venir, l'écart prévu seul.
+    @ViewBuilder private func sideNotes(_ day: DayPlan) -> some View {
+        let add = { sheet = .day(.addExtra) }
+        let open = { sheet = .day(.extras) }
+        if day.day > model.today || !model.hydration.settings.enabled {
+            ExtrasCard(day: day, isSquare: false, add: add, open: open)
+        } else {
+            EvenRow(spacing: 12) {
+                HydrationCard(day: day.day) { sheet = .day(.water) }
+                ExtrasCard(day: day, add: add, open: open)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func cost(of day: DayPlan) -> String {
+        Format.cost(day.plannedCostEUR * (members.isEmpty ? 1 : Household.portions(members)))
     }
 
     /// Semaine terminée : planifier la suite, au-dessus du jour libre.
     private var planPrompt: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Ta semaine est terminée").font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                Text("Ta semaine est terminée").font(Theme.display(22, .heavy, relativeTo: .title3)).foregroundStyle(Theme.ink)
                 emptyMessage.font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
             }
-            generateButton
+            .fixedSize(horizontal: false, vertical: true)
+            generateButton("Planifier la suite")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card(padding: 16, radius: 22)
+        .marketCard()
     }
 
-    /// Jamais de planning : invitation à planifier ; l'eau se suit quand même (spec 034).
-    @ViewBuilder private var noPlanPage: some View {
-        if model.hydration.settings.enabled {
-            ScrollView {
-                VStack(spacing: 18) {
-                    HydrationCard(day: model.today)
-                    emptyState
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+    /// Jamais de planning : assiette vide, invitation à planifier ; l'eau se suit quand même (spec 034).
+    private var emptyPage: some View {
+        RootPage(tab: .meals, palette: Theme.gold, overlap: 0, spacing: 20) {
+            VStack(spacing: 18) {
+                title(Format.weekdayLong(model.today).capitalizedFirst)
+                OfflinePill()
+                RadishView(height: 300, mood: .asleep).rotationEffect(.degrees(32)).modifier(Bob()).padding(.bottom, 14)
             }
-        } else {
-            emptyState
+        } content: {
+            VStack(spacing: 8) {
+                Text(plans.isEmpty ? "Pas de planning" : "Ta semaine est terminée")
+                    .font(Theme.display(34, .heavy, relativeTo: .largeTitle)).tracking(-0.8).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                emptyMessage.font(Theme.text(.body)).foregroundStyle(Theme.muted).padding(.horizontal, 12)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
+            generateButton("Planifier une semaine")
+            if model.hydration.settings.enabled {
+                HydrationCard(day: model.today) { sheet = .day(.water) }
+            }
         }
     }
 
-    /// Sous le jour : chiffres de la semaine, « Planifier la suite », astuce d'économie.
-    @ViewBuilder private func weekFooter(_ plan: WeeklyPlan) -> some View {
-        WeekCard(plan: plan)
-            .sideColumn(.trailing)
-        if canPlanAfter(plan) {
-            Button { showNewWeek = true } label: {
-                VStack(spacing: 1) {
-                    Label("Planifier la suite", systemImage: "calendar.badge.plus")
-                    Text("dès le \(Format.weekdayLong(plan.endDay.adding(days: 1)))")
-                        .font(Theme.text(.caption))
-                }
-                .padding(.vertical, 6)
+    // MARK: Feuilles
+
+    /// Feuille demandée depuis une autre : ouverte une fois la première refermée.
+    private func then(_ action: @escaping () -> Void) {
+        afterSheet = action
+        sheet = nil
+    }
+
+    private func runAfterSheet() {
+        guard let action = afterSheet else { return }
+        afterSheet = nil
+        action()
+    }
+
+    @ViewBuilder private func content(of shown: MealsSheet, day: DayPlan?, plan: WeeklyPlan?) -> some View {
+        switch shown {
+        case .week(let sheet): weekSheet(sheet, day: day, plan: plan)
+        case .part(let meal):
+            PartSheet(meal: meal, logger: logger, canReplace: meal.day?.plan?.isCurrent == true && (meal.day?.day ?? model.today) >= model.today) {
+                then { self.sheet = .replace(meal) }
             }
-            .buttonStyle(PillButtonStyle())
-            .accessibilityIdentifier("planNextWeek")
-            .sideColumn(.trailing)
+        case .replace(let meal): replaceSheet(meal)
+        case .alerts: AlertsSheet(plan: day?.plan)
+        case .day(let sheet):
+            if let day { daySheet(sheet, day: day) } else { HydrationSheet(day: model.today) }
         }
-        if plan.isCurrent { SavingTipCard(today: model.today).sideColumn(.trailing) }
+    }
+
+    @ViewBuilder private func daySheet(_ shown: MealsSheet.OfDay, day: DayPlan) -> some View {
+        switch shown {
+        case .water: HydrationSheet(day: day.day)
+        case .extras: ExtrasSheet(day: day) { then { sheet = .day(.addExtra) } }
+        case .addExtra: QuickAddView(day: day)
+        case .regenerate:
+            RegenerateDaySheet(day: day, today: model.today) { pantry in
+                sheet = nil
+                regenerate(day, pantry: pantry)
+            }
+        }
+    }
+
+    @ViewBuilder private func weekSheet(_ shown: MealsSheet.OfWeek, day: DayPlan?, plan: WeeklyPlan?) -> some View {
+        switch shown {
+        case .options:
+            WeekOptionsSheet(
+                plan: plan, summaryPlan: day?.plan ?? plan, hasPlans: !plans.isEmpty, canPlan: model.hasAPIKey && !model.isBusy,
+                historyCount: allPlans.count
+            ) { option in then { choose(option, day: day, plan: plan) } }
+        case .new:
+            NewWeekSheet(today: model.today, activePlans: activePlans) { start, dayCount, pantry, recipes in
+                sheet = nil
+                generate(from: start, dayCount: dayCount, pantry: pantry, recipes: recipes)
+            }
+        case .share:
+            if let plan {
+                WeekShareSheet(
+                    plan: plan, summary: PlanStore.fullShoppingSummary(for: plan, in: context),
+                    budget: allPreferences.first?.budget(days: plan.days.count, portions: Household.portions(members)) ?? 0,
+                    goal: profiles.first?.goal ?? .cut
+                )
+            }
+        case .delete:
+            ConfirmSheet(
+                glyph: .food("panier"), title: Text("Supprimer ce planning ?"),
+                message: Text("Repas, courses et journal de ces jours supprimés. Pesées conservées."),
+                confirm: "Supprimer le planning", confirmKind: .danger, confirmID: "confirmDeletePlan"
+            ) {
+                guard let plan else { return }
+                then {
+                    showToday()
+                    try? PlanStore.deletePlan(plan, in: context)
+                    model.undoableReplacement = nil
+                    Task { await model.notifications.reschedule() }
+                }
+            }
+        }
+    }
+
+    private func choose(_ option: WeekOptionsSheet.Option, day: DayPlan?, plan: WeeklyPlan?) {
+        switch option {
+        case .summary: if let plan = day?.plan ?? plan { path.append(MealsRoute.summary(plan.id)) }
+        case .plan: sheet = .week(.new)
+        case .share: sheet = .week(.share)
+        case .history: path.append(MealsRoute.history)
+        case .delete: sheet = .week(.delete)
+        }
+    }
+
+    private func replaceSheet(_ meal: Meal) -> some View {
+        ReplaceMealSheet(
+            mealName: meal.name, type: meal.type, preferences: allPreferences.first,
+            replace: { cravings in
+                MealReplacement.run(
+                    meal: meal, profile: profiles.first, preferences: allPreferences.first, cravings: cravings, model: model,
+                    context: context
+                )
+            },
+            pick: { recipe in
+                // Feuille fermée d'abord : le repas remplacé est supprimé.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    MealReplacement.use(
+                        recipe, for: meal, profile: profiles.first, preferences: allPreferences.first, model: model, context: context
+                    )
+                }
+            }
+        )
+    }
+
+    private func regenerate(_ day: DayPlan, pantry: [IngredientDTO]) {
+        guard let profile = profiles.first, let preferences = allPreferences.first else { return }
+        let generator = model.generator
+        let context = context
+        Task {
+            let message = String(localized: "Nouvelle journée en préparation…")
+            let queued = day.plan.map { PendingAIAction.regenerateDay(planID: $0.id, dayKey: day.dayKey, pantry: pantry) }
+            await model.run(message, recipesIn: context, queued: queued) { () async throws(AIError) -> [ValidationIssue] in
+                try await generator.regenerateDay(day, profile: profile, preferences: preferences, pantry: pantry, in: context)
+            }
+        }
     }
 
     // MARK: Navigation
@@ -246,85 +498,13 @@ struct MealsView: View {
             model.deepLink = nil
             path = NavigationPath()
             if let last = activePlans.max(by: { $0.endDay < $1.endDay }) { showWeek(last) }
-            showNewWeek = true
+            if sheet == nil { sheet = .week(.new) } else { then { sheet = .week(.new) } }
         case .weighIn, .shopping, nil:
             break
         }
     }
 
-    @ToolbarContentBuilder
-    private func toolbar(day: DayPlan?, shownPlan: WeeklyPlan?) -> some ToolbarContent {
-        // Bilan de la semaine affichée (semaine finie pour un jour passé).
-        if let plan = day?.plan ?? shownPlan {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    WeeklySummaryView(plan: plan)
-                } label: {
-                    Label("Bilan de la semaine", systemImage: "chart.bar")
-                }
-                .accessibilityIdentifier("weeklySummary")
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                if !plans.isEmpty {
-                    Button("Planifier une semaine", systemImage: "calendar.badge.plus") { showNewWeek = true }
-                        .disabled(model.isBusy || !model.hasAPIKey)
-                        .accessibilityIdentifier("newWeek")
-                }
-                // Partage et suppression : semaine affichée dans la barre.
-                let hasWeek = !plans.isEmpty && shownPlan != nil
-                if hasWeek {
-                    Button("Partager", systemImage: "square.and.arrow.up") { sharing = true }
-                        .accessibilityIdentifier("shareWeek")
-                }
-                NavigationLink {
-                    PlanHistoryView()
-                } label: {
-                    Label("Historique", systemImage: "clock.arrow.circlepath")
-                }
-                // Action destructive toujours en dernier.
-                if hasWeek {
-                    Divider()
-                    Button("Supprimer", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                        .disabled(model.isBusy)
-                        .accessibilityIdentifier("deletePlan")
-                }
-            } label: {
-                Label("Options", systemImage: "ellipsis.circle")
-            }
-            .confirmationDialog(
-                "Supprimer ce planning ?", isPresented: $confirmDelete, titleVisibility: .visible
-            ) {
-                Button("Supprimer le planning", role: .destructive) {
-                    if let plan = shownPlan {
-                        showToday()
-                        try? PlanStore.deletePlan(plan, in: context)
-                        model.undoableReplacement = nil
-                        Task { await model.notifications.reschedule() }
-                    }
-                }
-            } message: {
-                Text("Repas, courses et journal de ces jours supprimés. Pesées conservées.")
-            }
-            .accessibilityIdentifier("weekMenu")
-        }
-    }
-
     // MARK: Planifier
-
-    private var emptyState: some View {
-        ContentUnavailableView {
-            EmptyLabel(
-                title: plans.isEmpty ? LocalizedStringKey("Pas de planning") : LocalizedStringKey("Ta semaine est terminée"),
-                systemImage: "fork.knife"
-            )
-        } description: {
-            emptyMessage
-        } actions: {
-            generateButton
-        }
-    }
 
     @ViewBuilder private var emptyMessage: some View {
         if model.hasAPIKey {
@@ -339,17 +519,16 @@ struct MealsView: View {
         }
     }
 
-    @ViewBuilder private var generateButton: some View {
+    @ViewBuilder private func generateButton(_ label: LocalizedStringKey) -> some View {
         if model.hasAPIKey {
-            Button("Planifier une semaine") { showNewWeek = true }
-                .buttonStyle(PillButtonStyle())
-                .frame(maxWidth: 280)
+            Button { sheet = .week(.new) } label: { IconText(label, icon: "cal") }
+                .buttonStyle(.market)
                 .disabled(model.isBusy)
                 .accessibilityIdentifier("generateWeek")
         }
     }
 
-    /// Balayage horizontal : semaine précédente (vers la droite) ou suivante (vers la gauche).
+    /// Balayage horizontal sous le titre : semaine précédente (vers la droite) ou suivante (vers la gauche).
     private func weekSwipe(from plan: WeeklyPlan?) -> some Gesture {
         DragGesture(minimumDistance: 40).onEnded { value in
             let dx = value.translation.width
@@ -378,7 +557,7 @@ struct MealsView: View {
         )
         let model = model
         Task {
-            let message = String(localized: "Préparation de ta semaine…")
+            let message = String(localized: "Je tranche ton menu…")
             let queued = PendingAIAction.generateWeek(
                 startDayKey: start.key, dayCount: dayCount, pantry: pantry, recipeNames: recipes.map(\.name)
             )
@@ -407,5 +586,91 @@ struct MealsView: View {
                 show(planID: plan.id)
             }
         }
+    }
+}
+
+/// Feuille de l'onglet Repas, une à la fois.
+enum MealsSheet: Identifiable {
+    enum OfWeek { case options, new, share, delete }
+    enum OfDay { case water, extras, addExtra, regenerate }
+
+    case alerts
+    case week(OfWeek)
+    case day(OfDay)
+    case part(Meal)
+    case replace(Meal)
+
+    var id: String {
+        switch self {
+        case .alerts: "alerts"
+        case .week(let sheet): "week-\(sheet)"
+        case .day(let sheet): "day-\(sheet)"
+        case .part(let meal): "part-\(meal.id)"
+        case .replace(let meal): "replace-\(meal.id)"
+        }
+    }
+}
+
+/// « Ta semaine » : bilan, planifier, partager, historique, supprimer.
+struct WeekOptionsSheet: View {
+    enum Option { case summary, plan, share, history, delete }
+
+    let plan: WeeklyPlan?
+    /// Semaine du bilan : celle du jour affiché, finie comprise.
+    let summaryPlan: WeeklyPlan?
+    let hasPlans: Bool
+    let canPlan: Bool
+    let historyCount: Int
+    let choose: (Option) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let columns = typeSize.tileColumns(spacing: 10)
+        MarketSheet("Ta semaine", subtitle: plan.map { Format.shortRange($0) }) {
+            LazyVGrid(columns: columns, spacing: 10) {
+                if let summaryPlan {
+                    let meals = summaryPlan.days.flatMap(\.meals)
+                    tile("Bilan de la semaine", detail: String(localized: "\(meals.filter { $0.status == .eaten }.count) repas sur \(meals.count)"),
+                        art: "oeuf", palette: Theme.leaf, id: "weeklySummary", option: .summary)
+                }
+                if hasPlans {
+                    tile("Planifier une semaine", detail: String(localized: "Une nouvelle semaine"), art: "panier", palette: Theme.budget,
+                        id: "newWeek", option: .plan)
+                        .disabled(!canPlan)
+                        .opacity(canPlan ? 1 : 0.5)
+                }
+                if hasPlans, plan != nil {
+                    tile("Partager", detail: String(localized: "Menu, macros, budget"), art: "ticket", palette: Theme.action,
+                        id: "shareWeek", option: .share)
+                }
+                tile("Historique", detail: String(localized: "\(historyCount) semaines"), art: "bocal", palette: Theme.plum,
+                    id: "planHistory", option: .history)
+            }
+            // Action destructive toujours en dernier.
+            if hasPlans, plan != nil {
+                Button { choose(.delete) } label: { IconText("Supprimer ce planning", icon: "trash") }
+                    .buttonStyle(.market(.calm))
+                    .foregroundStyle(Theme.radishInk)
+                    .accessibilityIdentifier("deletePlan")
+            }
+        }
+    }
+
+    private func tile(
+        _ title: LocalizedStringKey, detail: String, art: String, palette: MacroPalette, id: String, option: Option
+    ) -> some View {
+        Button { choose(option) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                Text(verbatim: detail).font(Theme.text(.footnote)).foregroundStyle(palette.ink)
+                Spacer(minLength: 6)
+                FoodImage(art, size: 52).frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 116, maxHeight: .infinity, alignment: .topLeading)
+            .softCard(palette, padding: 16)
+        }
+        .buttonStyle(SpringPressStyle())
+        .accessibilityIdentifier(id)
     }
 }

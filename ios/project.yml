@@ -17,7 +17,7 @@ settings:
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: 9L3FSA2TXF
+    DEVELOPMENT_TEAM: G45V9V2G63
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -39,11 +39,25 @@ targets:
     sources:
       - path: Watch
       - path: Shared
+      - path: Glance
       - path: App/Resources/Localizable.xcstrings
+      # Dessins et polices de l'iPhone (spec 035).
+      - path: App/Resources/Illustrations.xcassets
+      - path: App/Resources/Fonts/BricolageGrotesque.ttf
+      - path: App/Resources/Fonts/DMSans.ttf
+    dependencies:
+      - target: ShreddishWatchWidgets
+    entitlements:
+      path: Watch/ShreddishWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
     info:
       path: Watch/Info.plist
       properties:
         CFBundleDisplayName: Shreddish
+        UIAppFonts:
+          - BricolageGrotesque.ttf
+          - DMSans.ttf
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: fr
@@ -58,6 +72,75 @@ targets:
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
+  # Widgets de l'iPhone et complications de la montre (spec 036) : lisent la journée du conteneur partagé.
+  ShreddishWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/Shared
+      - path: Widgets/Phone
+        excludes: ["Info.plist"]
+      - path: Shared
+      - path: Glance
+      - path: App/Features/Shared/ThemeColors.swift
+      - path: App/Resources/Localizable.xcstrings
+      - path: App/Resources/Illustrations.xcassets
+      - path: App/Resources/Fonts/BricolageGrotesque.ttf
+      - path: App/Resources/Fonts/DMSans.ttf
+    entitlements:
+      path: Widgets/Phone/ShreddishWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
+    info:
+      path: Widgets/Phone/Info.plist
+      properties:
+        CFBundleDisplayName: Shreddish
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en, es, de, it]
+        UIAppFonts:
+          - BricolageGrotesque.ttf
+          - DMSans.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.widgets
+        PRODUCT_NAME: ShreddishWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  ShreddishWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Widgets/Shared
+      - path: Widgets/Watch
+        excludes: ["Info.plist"]
+      - path: Shared
+      - path: App/Resources/Localizable.xcstrings
+    entitlements:
+      path: Widgets/Watch/ShreddishWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.shreddish]
+    info:
+      path: Widgets/Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Shreddish
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en, es, de, it]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shreddish.watchkitapp.widgets
+        PRODUCT_NAME: ShreddishWatchWidgets
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
   Shreddish:
     type: application
     platform: iOS
@@ -69,11 +152,19 @@ targets:
     dependencies:
       - package: ShreddishCore
       - target: ShreddishWatch
+      - target: ShreddishWidgets
     entitlements:
       path: App/Shreddish.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # Service de production pour tous les builds, comme TestFlight et App Store (spec 038).
+        com.apple.developer.devicecheck.appattest-environment: production
+        com.apple.security.application-groups: [group.app.shreddish]
+        # Synchronisation iCloud (spec 039) : base privée de l'utilisateur, changements signalés par notification silencieuse.
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.shreddish]
+        aps-environment: development
     # Clé API locale (Config/Secrets.example.xcconfig), copiée dans l'app au build (spec 009).
     configFiles:
       Debug: Config/App.xcconfig
@@ -89,9 +180,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: fr
         CFBundleLocalizations: [fr, en, es, de, it]
-        # Écran de lancement : fond « papier » du thème (clair et sombre), spec 032 S-24.
+        # Écran de lancement : radis sur champ doré (clair et sombre), spec 032 S-24 et 040.
         UILaunchScreen:
           UIColorName: LaunchBackground
+          UIImageName: LaunchRadish
         # iPhone en portrait ; iPad dans les quatre sens, exigé pour le multitâche (Split View, Stage Manager), FR-2117.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:
@@ -100,6 +192,11 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [remote-notification]
+        # Widget touché (spec 036) : `shreddish://meal/…`, navigation seulement.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.shreddish
+            CFBundleURLSchemes: [shreddish]
         # Serveur de dev sur le réseau local (BACKEND_URL en HTTP, Debug) ; Internet reste en HTTPS.
         # Retiré du build Release par le script « ATS Release » (spec 032 S-24).
         NSAppTransportSecurity:

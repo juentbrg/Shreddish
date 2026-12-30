@@ -25,7 +25,6 @@ import app.shreddish.core.StockItem
 import app.shreddish.core.ShoppingSummary
 import app.shreddish.core.TextNormalizer
 import kotlinx.coroutines.flow.Flow
-import java.util.UUID
 
 /** Article de la liste de courses (`ShoppingItem` iOS) ; `key` garde la coche entre deux reconstructions. */
 @Entity(
@@ -391,8 +390,8 @@ class ShoppingStore(private val database: ShreddishDatabase) {
     suspend fun rebuildActive() { for (plan in plans.activePlans()) rebuild(plan.id) }
 
     /** Liste faite avec d'autres repas, quantités ou prix : reconstruite. Lignes cochées hors comparaison : achats figés. */
-    suspend fun rebuildIfStale(plan: PlanWithDays) {
-        if (isValidated(plan.plan.id)) return
+    suspend fun rebuildIfStale(plan: PlanWithDays): Unit = background {
+        if (isValidated(plan.plan.id)) return@background
         val items = dao.items(plan.plan.id)
         val lines = unboughtLines(plan, items)
         val open = items.filter { !it.isChecked }

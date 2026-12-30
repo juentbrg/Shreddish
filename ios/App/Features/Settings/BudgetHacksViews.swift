@@ -61,80 +61,6 @@ enum HackText {
     private static let reference = MacroTotals(kcal: 2000, proteinG: 150, carbsG: 200, fatG: 70)
 }
 
-/// Habitudes d'achat (spec 024, FR-2407) : type de magasin et gamme, facteur sur les prix estimés.
-struct ShoppingHabitsSection: View {
-    @Environment(\.modelContext) private var context
-    @AppStorage(ShoppingHabits.storeKey) private var store = ShoppingHabits.Store.supermarket
-    @AppStorage(ShoppingHabits.rangeKey) private var range = ShoppingHabits.Range.mixed
-
-    var body: some View {
-        Section {
-            Picker("Magasin", selection: $store) {
-                Text("Hyper ou supermarché").tag(ShoppingHabits.Store.supermarket)
-                Text("Proximité, centre-ville").tag(ShoppingHabits.Store.convenience)
-            }
-            .accessibilityIdentifier("shoppingStore")
-            Picker("Gamme", selection: $range) {
-                Text("Premier prix, marque du magasin").tag(ShoppingHabits.Range.budget)
-                Text("Un peu de tout").tag(ShoppingHabits.Range.mixed)
-                Text("Grandes marques").tag(ShoppingHabits.Range.brands)
-            }
-            .accessibilityIdentifier("shoppingRange")
-        } header: {
-            // Pas « Tes courses » : déjà le titre de l'étape de l'onboarding qui montre cette section.
-            ListHeader {
-                Text("Magasin et gamme")
-            }
-        } footer: {
-            ListFooter {
-                Text("""
-                Ajuste les prix estimés : la proximité coûte environ 8 % de plus, le premier prix environ 9 % de moins, \
-                les grandes marques environ 28 % de plus.
-                """)
-            }
-        }
-        .onChange(of: store) { Prices.shared.refresh(in: context) }
-        .onChange(of: range) { Prices.shared.refresh(in: context) }
-    }
-}
-
-/// Astuces d'achat activées ou non (spec 027, FR-2715) : mêmes réponses que la carte des courses.
-struct BudgetHacksSection: View {
-    @State private var choices = SmartBuyChoices.all()
-
-    var body: some View {
-        Section {
-            ForEach(BudgetHack.available()) { hack in
-                Toggle(isOn: Binding(
-                    get: { choices[hack.id] == true },
-                    set: { accepted in
-                        SmartBuyChoices.set(accepted, for: hack.id)
-                        choices = SmartBuyChoices.all()
-                    }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(HackText.title(hack)).font(Theme.text(.body, .semibold))
-                        Text(HackText.detail(hack)).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-                    }
-                }
-                .accessibilityIdentifier("hack-\(hack.id)")
-            }
-        } header: {
-            ListHeader {
-                Text("Astuces pour payer moins")
-            }
-        } footer: {
-            ListFooter {
-                Text("""
-                Proposées, jamais imposées : les repas n'en utilisent que si tu les actives. Poulet entier et rôti \
-                de porc ne s'appliquent d'office que si ton budget est serré ; sinon ils te sont proposés \
-                dans les courses.
-                """)
-            }
-        }
-    }
-}
-
 /// Astuces proposées avant de générer quand le budget est serré (FR-2715) : celles pas encore répondues qui baissent le
 /// minimum, à cocher selon ce que l'utilisateur se sent de faire. Liste figée à l'ouverture (`offers`) : en cocher une
 /// ne retire pas les autres.
@@ -164,17 +90,16 @@ struct HackOffers: View {
         Group {
             if !shown.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("Astuces pour tenir ce budget", systemImage: "sparkles")
-                        .font(Theme.text(.caption, .bold))
-                        .foregroundStyle(Theme.wheatInk)
+                    HStack(spacing: 10) {
+                        Ico("bulb", size: 24).foregroundStyle(Theme.budget.ink)
+                        Text("Astuces pour tenir ce budget").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                    }
                     Text("Coche celles que tu te sens de faire.")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.muted)
+                        .font(Theme.text(.footnote))
+                        .foregroundStyle(Theme.budget.ink)
                     ForEach(shown, id: \.0.id) { hack, gain in row(hack, gain: gain) }
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.wheat.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .softCard(Theme.budget)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("hackOffers")
             }
@@ -191,11 +116,9 @@ struct HackOffers: View {
             decided()
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(isOn ? Theme.accent : Theme.muted)
+                CheckCircle(isOn: isOn)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(HackText.title(hack)).font(Theme.text(.headline, .bold)).foregroundStyle(Theme.ink)
+                    Text(HackText.title(hack)).font(Theme.text(.body, .bold)).foregroundStyle(Theme.ink)
                     Text(HackText.detail(hack)).font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Environ \(Format.money(gain, whole: true)) de moins sur le minimum.")
@@ -248,27 +171,19 @@ struct SavingTipCard: View {
     var body: some View {
         if hiddenDay != today.key {
             let tips = Self.tips
-            HStack(alignment: .top) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Astuce économie").font(Theme.text(.caption, .bold)).foregroundStyle(Theme.wheatInk)
-                        Text(tips[today.julianDayNumber % tips.count]).font(Theme.text(.subheadline)).foregroundStyle(Theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } icon: {
-                    Image(systemName: "lightbulb.fill").foregroundStyle(Theme.wheatInk)
+            HStack(alignment: .top, spacing: 10) {
+                Ico("bulb", size: 22).foregroundStyle(Theme.budget.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Astuce économie").font(Theme.text(.footnote, .bold)).foregroundStyle(Theme.budget.ink)
+                    Text(tips[today.julianDayNumber % tips.count]).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
                 }
-                Spacer(minLength: 8)
-                // Zone tactile de 44 pt dans le bouton lui-même (un cadre posé autour ne l'agrandit pas).
-                Button { hiddenDay = today.key } label: {
-                    Label("Masquer", systemImage: "xmark")
-                        .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RoundButton("Masquer", icon: "x", kind: .clear, tint: Theme.muted) { hiddenDay = today.key }
+                    .padding(.top, -11)
             }
-            .card()
+            .padding(.horizontal, 4)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("savingTip")
         }
     }

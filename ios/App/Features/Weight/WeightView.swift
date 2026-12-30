@@ -3,256 +3,160 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
-/// Suivi du poids, ouvert depuis l'onglet Suivi : pesée, rythme, courbe, historique (US6, FR-016, FR-017).
+/// Toutes les pesées, ouvert depuis le Suivi : évolution, rythme, courbe, historique (US6, FR-016, FR-017).
 struct WeightView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Query(sort: \WeightEntry.dayKey) var entries: [WeightEntry]
     @Query var profiles: [Profile]
-    /// Ouvert par « Peser » ou le rappel de pesée : champ du poids prêt à la saisie.
-    var focusEntry = false
+    @State private var isWeighing = false
+    @State private var isEditing = false
 
     var body: some View {
-        List {
-            WeightEntrySection(focusOnAppear: focusEntry)
-            WeightTrendSection(entries: entries, goal: profiles.first?.goal)
-            if entries.count >= 2 { chartSection }
-            historySection
+        SubPage("Tes pesées", subtitle: subtitle, palette: Theme.leaf, art: "balance", columns: false, spacing: 16) {
+            if entries.isEmpty {
+                Text("Une pesée par jour, le matin à jeun. La courbe et le rythme arrivent dès la deuxième.")
+                    .font(Theme.text(.body)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .marketCard()
+            } else {
+                figures
+                RecalcProposal()
+                if entries.count >= 2 { chart }
+                history
+            }
         }
-        .themedList()
-        .navigationTitle("Suivi du poids")
-        .toolbar {
-            if !entries.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+        .pinnedAction {
+            Button { isWeighing = true } label: { IconText("Me peser", icon: "plus") }
+                .buttonStyle(.market)
+                .accessibilityIdentifier("weighInFromHistory")
         }
-        .keyboardDoneButton()
+        .sheet(isPresented: $isWeighing) { WeighInSheet() }
     }
 
-    private var chartSection: some View {
-        ThemedSection("Évolution") {
+    private var subtitle: String? {
+        guard let first = entries.first else { return nil }
+        return entries.count == 1
+            ? String(localized: "1 pesée, le \(Format.shortDate(first.day))")
+            : String(localized: "\(entries.count) pesées depuis le \(Format.shortDate(first.day))")
+    }
+
+    @ViewBuilder private var figures: some View {
+        let points = entries.map(\.point), month = entries.filter { $0.day >= model.today.adding(days: -28) }
+        let rate = WeightTrend.weeklyLossRate(points)
+        TilePair {
+            if let first = month.first, let last = month.last, month.count > 1 {
+                figure("Depuis 4 semaines", value: "\(Format.signed(last.weightKg - first.weightKg, digits: 1)) kg", note: nil)
+            }
+            if let rate {
+                figure("Rythme moyen", value: "\(Format.signed(-rate, digits: 1)) %", note: "par semaine")
+                    .accessibilityIdentifier("weeklyRate")
+            }
+        }
+        if let goal = profiles.first?.goal, WeightTrend.isTooFast(points, goal: goal) {
+            NoticeCard(palette: Theme.action, icon: "alert", title: String(localized: "Rythme rapide"), message: String(localized: """
+                Plus de 1 % du poids par semaine. Risque de perte musculaire, pense à remonter un peu les calories.
+                """))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("tooFast")
+        }
+    }
+
+    private func figure(_ title: LocalizedStringKey, value: String, note: LocalizedStringKey?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+            Text(verbatim: value).font(Theme.display(27, .heavy, relativeTo: .title2)).tracking(-0.7).foregroundStyle(Theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            if let note { NoteText(note) }
+        }
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .marketCard(padding: 16)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var chart: some View {
+        let calendar = model.clock.calendar
+        return VStack(spacing: 12) {
             Chart(entries) { entry in
-                LineMark(
-                    x: .value("Date", entry.day.startDate(calendar: model.clock.calendar)),
-                    y: .value("Poids", entry.weightKg)
-                )
-                .interpolationMethod(.catmullRom)
-                PointMark(
-                    x: .value("Date", entry.day.startDate(calendar: model.clock.calendar)),
-                    y: .value("Poids", entry.weightKg)
-                )
+                let date = entry.day.startDate(calendar: calendar)
+                LineMark(x: .value("Date", date), y: .value("Poids", entry.weightKg))
+                    .foregroundStyle(Theme.leaf.bar)
+                    .lineStyle(StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.monotone)
+                if entries.count <= 40 {
+                    PointMark(x: .value("Date", date), y: .value("Poids", entry.weightKg))
+                        .symbol { Circle().fill(Theme.card).overlay(Circle().strokeBorder(Theme.leaf.bar, lineWidth: 3)).frame(width: 11, height: 11) }
+                }
             }
             .chartYScale(domain: .automatic(includesZero: false))
-            .frame(height: 200)
+            .chartXAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1.5)).foregroundStyle(Theme.line)
+                    AxisValueLabel().font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
+                }
+            }
+            .frame(height: 210)
             .accessibilityLabel("Courbe de poids, \(entries.count) pesées")
+            HStack {
+                Text(Format.shortDate(entries[0].day))
+                Spacer()
+                Text(Format.shortDate(entries[entries.count - 1].day))
+            }
+            .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
         }
+        .marketCard(padding: 16)
     }
 
-    private var historySection: some View {
-        ThemedSection("Historique") {
-            ForEach(entries.reversed()) { entry in
-                // Suppression par balayage ou « Modifier » (QA 2026-12) : plus de bouton rouge permanent collé au poids.
-                LabeledContent(Format.day(entry.day, calendar: model.clock.calendar), value: "\(Format.number(entry.weightKg)) kg")
+    private var history: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead("Historique") {
+                Button(isEditing ? "Terminé" : "Modifier") { withAnimation(Motion.snappy) { isEditing.toggle() } }
+                    .font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.accent)
+                    .frame(minHeight: 44)
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("editWeights")
             }
-            .onDelete { offsets in
-                let reversed = Array(entries.reversed())
-                for index in offsets { context.delete(reversed[index]) }
-                try? context.save()
-            }
-        }
-    }
-}
-
-/// Pesée du jour, ou d'un jour passé oublié (2026-12-23, FR-016b), et proposition de recalcul des cibles.
-struct WeightEntrySection: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.modelContext) private var context
-    @Query(sort: \WeightEntry.dayKey) var entries: [WeightEntry]
-    @Query var profiles: [Profile]
-    var focusOnAppear = false
-    @State private var input = ""
-    /// Jour passé choisi ; nil : aujourd'hui.
-    @State private var pastDay: LocalDay?
-    @FocusState private var inputFocused: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// Pesée enregistrée : coche qui apparaît avec un anneau, retour haptique.
-    @State private var savedTick = 0
-    @State private var pendingRecalc: Double?
-    /// Pesée (jour et poids) dont le recalcul a été remis à plus tard : pas reproposée.
-    @AppStorage("weightRecalcDismissed") private var dismissedWeighIn = ""
-
-    var body: some View {
-        Group { content }
-            .onAppear(perform: proposeLatestWeighIn)
-            .task {
-                guard focusOnAppear else { return }
-                // Après la transition de navigation : clavier ouvert sur le champ du poids.
-                try? await Task.sleep(for: .milliseconds(500))
-                inputFocused = true
-            }
-            .onChange(of: entries.last?.weightKg) { proposeLatestWeighIn() }
-    }
-
-    /// Date de la pesée : aujourd'hui, ou un jour des 12 derniers mois.
-    private var dayPicker: some View {
-        let calendar = model.clock.calendar
-        let today = model.today
-        return DatePicker("Date", selection: Binding(
-            get: { (pastDay ?? today).startDate(calendar: calendar) },
-            set: {
-                let day = LocalDay(date: $0, calendar: calendar)
-                pastDay = day < today ? day : nil
-            }
-        ), in: today.adding(days: -WeightEntry.pastDays).startDate(calendar: calendar)...model.clock.now, displayedComponents: .date)
-            .environment(\.locale, Format.locale)
-            .accessibilityIdentifier("weightDate")
-    }
-
-    @ViewBuilder private var content: some View {
-        Section {
-            dayPicker
-            // Très grandes tailles : bouton sous le champ plutôt que « Enregi/strer » coupé.
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout())
-            layout {
-                TextField(pastDay == nil ? "Poids du jour (kg)" : "Poids (kg)", text: $input)
-                    .keyboardType(.decimalPad)
-                    .focused($inputFocused)
-                    .accessibilityIdentifier("weightInput")
-                if savedTick > 0 && input.isEmpty {
-                    SavedCheckmark(trigger: savedTick)
-                        .transition(.scale.combined(with: .opacity))
-                }
-                Button("Enregistrer", action: save)
-                    .buttonStyle(CompactButtonStyle())
-                    .disabled(parsedInput == nil)
-                    .accessibilityIdentifier("saveWeight")
-            }
-            .sensoryFeedback(.success, trigger: savedTick)
-        } header: {
-            ListHeader {
-                Text("Pesée")
-            }
-        } footer: {
-            ListFooter {
-                if let pastDay, let existing = entries.first(where: { $0.dayKey == pastDay.key }) {
-                    Text("Déjà \(Format.number(existing.weightKg)) kg ce jour-là : remplacé à l'enregistrement.")
-                } else if let last = entries.last {
-                    // Date en milieu de phrase, mois en toutes lettres : ni majuscule ni point d'abréviation avant le point.
-                    let day = Format.weekdayLong(last.day)
-                    Text("Dernière pesée : \(Format.number(last.weightKg)) kg, \(day). Une par jour, le matin à jeun.")
-                } else {
-                    Text("Une pesée par jour, le matin à jeun.")
+            LazyVStack(spacing: 0) {
+                ForEach(Array(entries.enumerated().reversed()), id: \.element.persistentModelID) { index, entry in
+                    if index != entries.count - 1 { Rectangle().fill(Theme.line).frame(height: 1) }
+                    row(entry, previous: index > 0 ? entries[index - 1] : nil)
                 }
             }
+            .marketCard(padding: 0)
         }
-        if let weight = pendingRecalc, let profile = profiles.first {
-            recalcSection(weight: weight, profile: profile)
-        }
+        .padding(.top, 8)
     }
 
-    /// Dernière pesée, saisie ici, sur la montre ou importée d'Apple Santé (FR-017) : recalcul proposé si elle
-    /// diffère du poids du profil.
-    private func proposeLatestWeighIn() {
-        guard pendingRecalc == nil, let last = entries.last, let profile = profiles.first,
-              abs(profile.weightKg - last.weightKg) >= 0.1, weighInKey(last) != dismissedWeighIn else { return }
-        pendingRecalc = last.weightKg
-    }
-
-    private func weighInKey(_ entry: WeightEntry) -> String { "\(entry.dayKey)=\(entry.weightKg)" }
-
-    private func recalcSection(weight: Double, profile: Profile) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Recalculer tes cibles avec \(Format.number(weight)) kg ?")
-                    .font(Theme.text(.headline, .semibold))
-                if let current = profile.targets(clock: model.clock) {
-                    let kcal = Format.kcal(Double(current.targetKcal))
-                    Text("Cible actuelle : \(kcal) (calculée sur \(Format.number(profile.weightKg)) kg).")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.muted)
-                }
-                HStack {
-                    Button("Recalculer mes cibles") {
-                        profile.weightKg = weight
-                        try? context.save()
-                        pendingRecalc = nil
-                    }
-                    .buttonStyle(CompactButtonStyle())
-                    .accessibilityIdentifier("recalcTargets")
-                    Button("Plus tard") {
-                        if let last = entries.last { dismissedWeighIn = weighInKey(last) }
-                        pendingRecalc = nil
-                    }
-                        .buttonStyle(CompactButtonStyle(prominent: false))
-                }
+    /// Suppression derrière « Modifier » ou l'appui long (QA 2026-12) : pas de bouton rouge permanent collé au poids.
+    private func row(_ entry: WeightEntry, previous: WeightEntry?) -> some View {
+        HStack(spacing: 10) {
+            Text(Format.day(entry.day, calendar: model.clock.calendar)).font(Theme.text(.body)).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let previous {
+                let delta = entry.weightKg - previous.weightKg
+                Text(verbatim: Format.signed(delta, digits: 1)).font(Theme.text(.footnote, .semibold))
+                    .foregroundStyle(delta <= 0 ? Theme.success : Theme.wheatInk)
             }
-            .padding(.vertical, 4)
+            Text(verbatim: "\(Format.number(entry.weightKg)) kg").font(Theme.display(19, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                .monospacedDigit()
+            if isEditing {
+                RoundButton("Supprimer la pesée du \(Format.weekdayLong(entry.day))", icon: "trash", kind: .clear, tint: Theme.radishInk) {
+                    delete(entry)
+                }
+                .padding(.trailing, -12)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 54)
+        .contentShape(Rectangle())
+        .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { delete(entry) } }
+        .accessibilityElement(children: isEditing ? .contain : .combine)
     }
 
-    private var parsedInput: Double? {
-        guard let value = Format.parse(input), NutritionCalculator.weightRange.contains(value) else { return nil }
-        return value
-    }
-
-    private func save() {
-        guard let weight = parsedInput else { return }
-        let isLatest = WeightEntry.log(weight, on: pastDay ?? model.today, at: model.clock.now, in: context)
+    private func delete(_ entry: WeightEntry) {
+        withAnimation(Motion.snappy) { context.delete(entry) }
         try? context.save()
-        withAnimation(.spring(duration: 0.4, bounce: 0.4)) {
-            input = ""
-            // Retour à aujourd'hui : pesée du jour à la suite, sans remplacer le jour passé.
-            pastDay = nil
-            savedTick += 1
-        }
-        // Pesée antérieure à la dernière : poids actuel inchangé, pas de recalcul.
-        if isLatest, let profile = profiles.first, abs(profile.weightKg - weight) >= 0.1 {
-            pendingRecalc = weight
-        }
-    }
-}
-
-/// Rythme de perte ou de prise et alerte si trop rapide.
-struct WeightTrendSection: View {
-    let entries: [WeightEntry]
-    let goal: Goal?
-
-    var body: some View {
-        let points = entries.map(\.point)
-        if let rate = WeightTrend.weeklyLossRate(points) {
-            ThemedSection("Rythme") {
-                LabeledContent(
-                    rate >= 0 ? String(localized: "Perte moyenne") : String(localized: "Prise moyenne"),
-                    value: String(localized: "\(Format.number(abs(rate), digits: 2)) % / semaine")
-                )
-                if let goal, WeightTrend.isTooFast(points, goal: goal) {
-                    Label(
-                        """
-                            Rythme rapide : plus de 1 % du poids par semaine. Risque de perte musculaire, pense à \
-                            remonter un peu les calories.
-                            """,
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .foregroundStyle(Theme.tomato)
-                    .accessibilityIdentifier("tooFast")
-                }
-            }
-        }
-    }
-}
-
-/// Coche « pesée enregistrée » : saute avec un anneau à l'apparition, puis à chaque nouvelle pesée.
-private struct SavedCheckmark: View {
-    let trigger: Int
-    @State private var tick = 0
-
-    var body: some View {
-        Image(systemName: "checkmark.circle.fill")
-            .font(.title3)
-            .foregroundStyle(Theme.success)
-            .actionPop(tick)
-            .actionBurst(tick, color: Theme.success, radius: 12)
-            .onAppear { tick += 1 }
-            .onChange(of: trigger) { tick += 1 }
-            .accessibilityLabel("Pesée enregistrée")
     }
 }

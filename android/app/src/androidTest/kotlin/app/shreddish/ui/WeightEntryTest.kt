@@ -1,6 +1,10 @@
 package app.shreddish.ui
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -8,14 +12,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.shreddish.R
-import app.shreddish.data.ProfileEntity
 import app.shreddish.data.WeightEntryEntity
 import app.shreddish.data.key
-import app.shreddish.ui.profile.WeightEntrySection
+import app.shreddish.ui.journal.WeighInSheet
 import app.shreddish.ui.theme.ShreddishTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -39,10 +42,13 @@ class WeightEntryTest {
         // Calendrier ouvert sur le mois en cours : hier hors écran le 1er du mois.
         assumeTrue(yesterday.month == today.month)
         val saved = mutableListOf<Pair<Double, LocalDate>>()
-        val profile = ProfileEntity(sexRaw = "male", birthDateEpochDay = 7_000, heightCm = 180.0, weightKg = 80.0, goalRaw = "cut")
+        // Feuille refermée après la pesée : rouverte à neuf.
+        var round by mutableStateOf(0)
         compose.setContent {
             ShreddishTheme(false) {
-                Column { WeightEntrySection(listOf(WeightEntryEntity(yesterday.key, 81.0, 0), WeightEntryEntity(today.key, 80.0, 0)), profile, { kg, day -> saved += kg to day }, {}) }
+                CompositionLocalProvider(LocalSheetClose provides { round++ }) {
+                    key(round) { WeighInSheet(listOf(WeightEntryEntity(yesterday.key, 81.0, 0), WeightEntryEntity(today.key, 80.0, 0)), 80.0, today) { kg, day -> saved += kg to day } }
+                }
             }
         }
         compose.onNodeWithText(context.getString(R.string.aujourd_hui_baca)).assertIsDisplayed()
@@ -51,10 +57,11 @@ class WeightEntryTest {
         compose.onNode(hasText(label, substring = true) and hasClickAction()).performClick()
         compose.onNodeWithText(context.getString(R.string.ok)).performClick()
         compose.onNodeWithText(context.getString(R.string.deja_kg_ce_jour_la_remplace_a, Format.number(81.0))).assertIsDisplayed()
-        compose.onNodeWithTag("weightInput").performTextInput("80.5")
+        compose.onNodeWithTag("weightInput").performTextReplacement("80.5")
         compose.onNodeWithTag("saveWeight").performClick()
+        compose.waitUntil(5_000) { round == 1 }
         compose.onNodeWithText(context.getString(R.string.aujourd_hui_baca)).assertIsDisplayed()
-        compose.onNodeWithTag("weightInput").performTextInput("79.9")
+        compose.onNodeWithTag("weightInput").performTextReplacement("79.9")
         compose.onNodeWithTag("saveWeight").performClick()
         assertEquals(listOf(80.5 to yesterday, 79.9 to today), saved)
     }

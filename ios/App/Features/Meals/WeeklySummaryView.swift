@@ -10,113 +10,73 @@ struct WeeklySummaryView: View {
     var body: some View {
         let summary = Totals.weeklySummary(days: plan.sortedDays.map(\.log), clock: model.clock)
         let targets = plan.targets
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if summary.adherenceRate == nil {
-                    // Aucun jour terminé : état vide lisible plutôt qu'un anneau « – » (QA 2026-12-14).
-                    EmptyState(
-                        title: "Bilan à venir", systemImage: "chart.bar.xaxis",
-                        message: "Aucun jour terminé. Le jour compte à partir de 21 h."
-                    )
-                    .frame(maxWidth: .infinity)
-                    .card(padding: 18, radius: 24)
-                    .accessibilityIdentifier("weeklySummaryEmpty")
-                    .cascadeIn(0)
-                } else {
-                    AdherenceCard(summary: summary)
-                        .cascadeIn(0)
-                }
-                if summary.elapsedDays > 0, let targets {
-                    averages(summary.averageActual, targets: targets)
-                        .cascadeIn(1)
-                }
-                DailyChart(days: plan.sortedDays, targetKcal: Double(targets?.targetKcal ?? 0), today: model.today)
-                    .cascadeIn(2)
+        SubPage("Bilan", subtitle: Format.shortRange(plan), palette: Theme.leaf, mood: summary.adherenceRate.map { $0 >= 0.8 ? .happy : .surprised }) {
+            if summary.adherenceRate == nil {
+                // Aucun jour terminé : état vide lisible plutôt qu'un anneau « – » (QA 2026-12-14).
+                EmptyPlate(
+                    mood: .asleep, title: "Bilan à venir", message: Text("Aucun jour terminé. Le jour compte à partir de 21 h.")
+                ) { EmptyView() }
+                .padding(.top, 20)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("weeklySummaryEmpty")
+            } else {
+                Adherence(summary: summary)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-            .frame(maxWidth: Theme.readableWidth)
-            .frame(maxWidth: .infinity)
+            if summary.elapsedDays > 0, let targets { averages(summary.averageActual, targets: targets) }
+            DailyChart(days: plan.sortedDays, targetKcal: Double(targets?.targetKcal ?? 0), today: model.today)
         }
-        .paperBackground()
-        .navigationTitle("Bilan de la semaine")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func averages(_ average: MacroTotals, targets: NutritionTargets) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Moyenne par jour")
+        let target = Double(max(targets.targetKcal, 1))
+        return VStack(alignment: .leading, spacing: 14) {
+            SectionHead("Moyenne par jour", size: 20, note: String(localized: "cible \(targets.targetKcal)")).padding(.horizontal, -4)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Format.number(average.kcal, digits: 0))
-                    .font(Theme.display(34, .heavy, relativeTo: .largeTitle))
+                    .font(Theme.display(46, .heavy, relativeTo: .largeTitle)).tracking(-1.4)
                     .rollingNumber(average.kcal)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                Text("/ \(Format.kcal(Double(targets.targetKcal)))")
-                    .font(Theme.text(.callout))
-                    .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                Text(verbatim: "kcal").font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
             }
+            .lineLimit(1)
             .foregroundStyle(Theme.ink)
-            ProgressBar(
-                value: average.kcal / Double(max(targets.targetKcal, 1)),
-                fill: average.kcal > Double(targets.targetKcal) * 1.1 ? Theme.tomato : Theme.ink, height: 8
-            )
+            .accessibilityElement(children: .combine)
+            MarketBar(value: average.kcal / target, fill: average.kcal > target * 1.1 ? Theme.accent : Theme.leaf.bar)
             MacroTileRow {
-                MacroProgressTile(title: "Protéines", value: average.proteinG, target: Double(targets.proteinG),
-                    palette: Theme.protein)
-                MacroProgressTile(title: "Glucides", value: average.carbsG, target: Double(targets.carbsG),
-                    palette: Theme.carbs)
+                MacroProgressTile(title: "Protéines", value: average.proteinG, target: Double(targets.proteinG), palette: Theme.protein)
+                MacroProgressTile(title: "Glucides", value: average.carbsG, target: Double(targets.carbsG), palette: Theme.carbs)
                 MacroProgressTile(title: "Lipides", value: average.fatG, target: Double(targets.fatG), palette: Theme.fat)
             }
         }
-        .card(padding: 18, radius: 24)
+        .marketCard()
     }
 }
 
 /// Adhérence : anneau des repas mangés, jours comptés.
-private struct AdherenceCard: View {
+private struct Adherence: View {
     let summary: WeeklySummary
 
     var body: some View {
-        HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(Theme.line, lineWidth: 12)
-                Circle()
-                    .trim(from: 0, to: summary.adherenceRate ?? 0)
-                    .stroke(Theme.success, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+        HStack(spacing: 20) {
+            MarketRing(value: summary.adherenceRate ?? 0, side: 140, lineWidth: 17) {
                 Text(summary.adherenceRate.map { Format.percent($0) } ?? "–")
-                    .font(Theme.display(24, .heavy, relativeTo: .title2))
+                    .font(Theme.display(34, .heavy, relativeTo: .title)).tracking(-1)
                     .foregroundStyle(Theme.ink)
             }
-            .frame(width: 104, height: 104)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Adhérence"))
             .accessibilityValue(summary.adherenceRate.map { Format.percent($0) } ?? "")
             .accessibilityIdentifier("adherence")
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Adhérence")
-                    .font(Theme.text(.footnote, .medium))
-                    .foregroundStyle(Theme.muted)
-                if summary.adherenceRate != nil {
-                    Text("\(summary.eatenCount) repas mangés sur \(summary.plannedCount)")
-                        .font(Theme.text(.headline, .bold))
-                        .foregroundStyle(Theme.ink)
-                    Text(summary.elapsedDays > 1 ? "\(summary.elapsedDays) jours comptés" : "\(summary.elapsedDays) jour compté")
-                        .font(Theme.text(.caption))
-                        .foregroundStyle(Theme.muted)
-                } else {
-                    Text("Aucun jour terminé. Le jour compte à partir de 21 h.")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Adhérence").font(Theme.display(22, .heavy, relativeTo: .title3)).foregroundStyle(Theme.ink)
+                Text("\(summary.eatenCount) repas mangés sur \(summary.plannedCount)")
+                    .font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                Text(summary.elapsedDays > 1 ? "\(summary.elapsedDays) jours comptés" : "\(summary.elapsedDays) jour compté")
+                    .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
             }
-            Spacer(minLength: 0)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .card(padding: 18, radius: 24)
+        .padding(.vertical, 6)
     }
 }
 
@@ -131,7 +91,7 @@ private struct DailyChart: View {
     var body: some View {
         let top = max((days.map { max($0.plannedTotals.kcal, $0.actualTotals.kcal) } + [targetKcal]).max() ?? 1, 1) * 1.1
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Par jour")
+            SectionHead("Par jour", size: 20).padding(.horizontal, -4)
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(days) { day in
                     bar(day, top: top)
@@ -140,14 +100,13 @@ private struct DailyChart: View {
             .frame(height: Self.barHeight + 22, alignment: .bottom)
             .overlay(alignment: .bottom) {
                 if targetKcal > 0 {
-                    Rectangle()
-                        .fill(Theme.ink.opacity(0.35))
-                        .frame(height: 1)
+                    Line().stroke(Theme.ink.opacity(0.5), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
+                        .frame(height: 2.5)
                         .offset(y: -(22 + Self.barHeight * targetKcal / top))
                 }
             }
             HStack(spacing: 14) {
-                legend(Theme.success, filled: true, "Mangé")
+                legend(Theme.leaf.bar, filled: true, "Mangé")
                 legend(Self.plannedStroke, filled: false, "Prévu")
                 if targetKcal > 0 {
                     Text("— Cible \(Format.kcal(targetKcal))")
@@ -156,7 +115,7 @@ private struct DailyChart: View {
                 }
             }
         }
-        .card(padding: 18, radius: 24)
+        .marketCard()
     }
 
     /// Contour « Prévu » : au moins 3:1 sur la carte, en clair comme en sombre (texte secondaire à 70 %).
@@ -168,12 +127,12 @@ private struct DailyChart: View {
         let isToday = day.day == today
         return VStack(spacing: 6) {
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Self.plannedStroke, lineWidth: 2)
                     .frame(height: max(8, Self.barHeight * planned / top))
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     // Même vert que la légende « Mangé » ; aujourd'hui se repère à son libellé.
-                    .fill(Theme.success)
+                    .fill(Theme.leaf.bar)
                     .frame(height: actual > 0 ? max(8, Self.barHeight * actual / top) : 0)
             }
             // Abréviation courte non ambiguë (« MAR », « MER »), jamais deux « M ».
@@ -196,6 +155,16 @@ private struct DailyChart: View {
                 .background(RoundedRectangle(cornerRadius: 3).fill(filled ? color : .clear))
                 .frame(width: 12, height: 12)
             Text(title).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// Trait horizontal (pointillés de la cible).
+struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         }
     }
 }

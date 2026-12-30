@@ -4,136 +4,135 @@ import XCTest
 extension OnboardingUITests {
     /// Spec 017 : une personne ajoutée au foyer, quantités du foyer dans le détail d'un repas.
     func testHouseholdMember() {
-        let app = launch()
-        onboard(app)
-        app.tab("Profil").tap()
-        app.buttons["householdSettings"].tap()
+        let app = launchReady()
+        app.openSettings("householdSettings")
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        XCTAssertTrue(name.appears(within: 3))
         name.tap()
         name.typeText("Léa")
         app.buttons["saveMember"].tap()
-        XCTAssertTrue(app.buttons["member-Léa"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["member-Léa"].appears(within: 3))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '2 portions'")).firstMatch.exists)
+        Self.saveScreenshot(app, name: "household")
 
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'pour le foyer'")).firstMatch.exists)
+        app.generateFirstWeek()
+        // Quantités du foyer dans la fiche, budget du foyer dans les courses.
+        let meal = app.meal("Porridge")
+        XCTAssertTrue(meal.appears(within: 5))
+        meal.tap()
+        let quantities = app.any("householdQuantities")
+        app.reveal(quantities)
+        XCTAssertTrue(quantities.appears(within: 5))
+        app.tab("Courses").tap()
+        let legend = app.any("budgetLegend")
+        XCTAssertTrue(legend.appears(within: 5))
+        XCTAssertTrue(legend.label.contains("pour 2 portions"), legend.label)
     }
 
     /// Spec 017 : recette perso créée de zéro avec un aliment Ciqual, macros recalculées.
     func testCreateCustomRecipe() {
-        let app = launch()
-        onboard(app)
+        let app = launchReady()
         app.tab("Recettes").tap()
         app.buttons["createRecipe"].tap()
         let name = app.textFields["editMealName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        XCTAssertTrue(name.appears(within: 3))
         name.tap()
         name.typeText("Dahl maison")
-        reveal(app.buttons["addIngredient"], in: app)
+        app.reveal(app.buttons["addIngredient"])
         app.buttons["addIngredient"].tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        let search = app.textFields["foodSearch"]
+        XCTAssertTrue(search.appears(within: 3))
         search.tap()
         search.typeText("lentille corail")
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'food-'")).firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertTrue(result.appears(within: 3))
         result.tap()
         let kcal = app.descendants(matching: .any)["editMealKcal"]
-        reveal(kcal, in: app)
-        XCTAssertFalse((kcal.label as String).contains(" 0 kcal"))
-        revealUp(app.buttons["saveMealEdit"], in: app)
+        app.reveal(kcal)
+        XCTAssertTrue(kcal.appears(within: 3))
+        XCTAssertFalse(kcal.label.contains(" 0 kcal"), kcal.label)
         app.buttons["saveMealEdit"].tap()
-        XCTAssertTrue(app.buttons["savedRecipe"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["savedRecipe"].appears(within: 3))
     }
 
     /// Spec 017 : aliment cherché dans Ciqual ajouté au journal, puis proposé dans les récents.
     func testQuickAddFromCiqual() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.tab("Repas").tap()
+        let app = launchReady()
+        app.generateFirstWeek()
         let add = app.buttons["addExtra"]
-        reveal(add, in: app)
+        app.reveal(add)
         add.tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        let search = app.textFields["foodSearch"]
+        XCTAssertTrue(search.appears(within: 3))
         search.tap()
         search.typeText("banane")
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'food-'")).firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertTrue(result.appears(within: 3))
         result.tap()
-        XCTAssertTrue(app.buttons["addPortion"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["addPortion"].appears(within: 3))
         app.buttons["addPortion"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'banane'")).firstMatch.waitForExistence(timeout: 3))
-
-        reveal(add, in: app)
-        add.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quick-'")).firstMatch.waitForExistence(timeout: 3))
+        // Écart listé sous les repas ; second ajout depuis la carte ou la liste.
+        let extras = app.any("openExtras")
+        app.reveal(extras)
+        XCTAssertTrue(extras.appears(within: 3))
+        extras.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'banane'")).firstMatch.appears(within: 3))
+        Self.saveScreenshot(app, name: "extras")
+        app.buttons["addExtraFromList"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quick-'")).firstMatch.appears(within: 3))
     }
 
     /// Spec 017 : mensurations saisies depuis « Mes progrès ».
     func testBodyMeasurements() {
-        let app = launch()
-        onboard(app)
+        let app = launchReady()
+        app.tab("Suivi").tap()
         let progress = app.buttons["bodyProgress"]
-        reveal(progress, in: app)
+        app.reveal(progress)
         progress.tap()
-        app.buttons["addMeasurement"].tap()
-        let waist = app.textFields["measure-0"]
-        XCTAssertTrue(waist.waitForExistence(timeout: 3))
+        let add = app.buttons["addMeasurement"]
+        app.reveal(add)
+        add.tap()
+        let waist = app.textFields["measureValue"]
+        XCTAssertTrue(waist.appears(within: 3))
         waist.tap()
         waist.typeText("88")
         app.buttons["saveMeasurement"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tour de taille 88 cm'")).firstMatch
-            .waitForExistence(timeout: 3))
+        let entry = app.containing("Tour de taille 88 cm")
+        XCTAssertTrue(waist.vanishes(within: 3))
+        app.reveal(entry)
+        XCTAssertTrue(entry.appears(within: 3))
     }
 
     /// Spec 017 : accord refusé à la fin du premier lancement → demandé à la génération, qui part dès l'accord.
     func testAIConsentBeforeFirstGeneration() {
         let app = launch(["-uitest-no-consent"])
-        onboard(app, consent: false)
+        app.onboard(consent: false)
         app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.navigationBars["Tes données et l'IA"].waitForExistence(timeout: 5))
         let accept = app.buttons["acceptAIConsent"]
-        reveal(accept, in: app)
+        XCTAssertTrue(accept.appears(within: 5))
+        app.reveal(accept)
         XCTAssertFalse(app.buttons["journal-day-0"].exists)
         accept.tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["journal-day-0"].appears(within: 10))
     }
 
     /// Spec 017 : accord donné à la fin du premier lancement → première génération sans interruption.
     func testAIConsentAtEndOfOnboarding() {
         let app = launch(["-uitest-no-consent"])
-        onboard(app, consent: true)
-        XCTAssertTrue(app.staticTexts["targetKcal"].waitForExistence(timeout: 5))
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.navigationBars["Tes données et l'IA"].exists)
+        app.onboard(consent: true)
+        app.generateFirstWeek()
+        XCTAssertFalse(app.buttons["acceptAIConsent"].exists)
     }
 
     /// Spec 017 : carte « Ma semaine » prête à partager.
     func testShareWeekCard() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.buttons["weekMenu"].tap()
-        app.buttons["shareWeek"].tap()
-        XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
+        let app = launchReady()
+        app.generateFirstWeek()
+        app.openWeekMenu("shareWeek")
+        XCTAssertTrue(app.buttons["shareCard"].appears(within: 5))
         Self.saveScreenshot(app, name: "share-week")
         app.swipeLeft()
         Self.saveScreenshot(app, name: "share-week-macros")
@@ -141,25 +140,36 @@ extension OnboardingUITests {
         Self.saveScreenshot(app, name: "share-week-budget")
     }
 
-    /// Sous-pages des réglages (captures).
+    /// Sous-pages du profil et du suivi (captures).
     func testSettingsSubPages() {
-        let app = launch()
-        onboard(app)
-        for id in ["preferencesSettings", "householdSettings", "notificationSettings", "healthSettings",
-                   "subscriptionSettings", "privacySettings", "profileSettings"] {
-            app.tab("Profil").tap()
+        let app = launchReady()
+        app.tab("Suivi").tap()
+        for id in ["targetDetail", "macroSettings", "calibration", "weightHistory", "bodyProgress"] {
             let row = app.buttons[id]
-            reveal(row, in: app)
+            if !(row.exists && row.isHittable) { app.revealUp(app.buttons["weighIn"]) }
+            app.reveal(row)
             row.tap()
             sleep(1)
             Self.saveScreenshot(app, name: "sub-\(id)")
             app.back()
         }
-        app.tab("Suivi").tap()
-        for id in ["targetDetail", "macroSettings", "calibration", "weightHistory", "bodyProgress"] {
+        app.openProfile()
+        for id in ["profileSettings", "budgetSettings", "householdSettings", "hydrationSettings", "notificationSettings", "healthSettings", "cloudSettings",
+                   "subscriptionSettings", "privacySettings"] {
             let row = app.buttons[id]
-            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeDown() }
-            reveal(row, in: app)
+            app.reveal(row)
+            XCTAssertTrue(row.exists, id)
+            row.tap()
+            sleep(1)
+            Self.saveScreenshot(app, name: "sub-\(id)")
+            app.back()
+        }
+        app.revealUp(app.buttons["preferencesSettings"])
+        app.buttons["preferencesSettings"].tap()
+        for id in ["prefRhythm", "prefTastes", "prefHealth", "prefBudget", "prefKitchen"] {
+            let row = app.buttons[id]
+            XCTAssertTrue(row.appears(within: 3), id)
+            app.reveal(row)
             row.tap()
             sleep(1)
             Self.saveScreenshot(app, name: "sub-\(id)")
@@ -167,82 +177,68 @@ extension OnboardingUITests {
         }
     }
 
-    /// Sous-pages repensées : réglages, bilan de la semaine (captures).
+    /// Menu « Ta semaine » : bilan, historique (captures).
     func testRedesignedSubPages() {
-        let app = launch()
-        onboard(app)
-        app.tab("Profil").tap()
-        XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
+        let app = launchReady()
+        app.openProfile()
         Self.saveScreenshot(app, name: "settings")
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.tab("Repas").tap()
-        app.buttons["weeklySummary"].tap()
+        app.generateFirstWeek()
+        app.openWeekMenu("weeklySummary")
         // Semaine qui commence : aucun jour terminé, état vide à la place de l'anneau d'adhérence.
-        XCTAssertTrue(app.descendants(matching: .any)["weeklySummaryEmpty"].waitForExistence(timeout: 3)
-            || app.descendants(matching: .any)["adherence"].exists)
+        XCTAssertTrue(app.any("weeklySummaryEmpty").appears(within: 5) || app.any("adherence").exists)
         Self.saveScreenshot(app, name: "weekly-summary")
         app.back()
-        app.tab("Repas").tap()
-        app.buttons["weekMenu"].tap()
-        app.buttons["Historique"].tap()
+        app.openWeekMenu("planHistory")
+        XCTAssertTrue(app.navigationBars["Historique"].appears(within: 5))
         Self.saveScreenshot(app, name: "history")
     }
 
     /// Spec 026 : structure manuelle, un repas par ligne (nombre de repas par jour), heure modifiable.
     func testDayStructure() {
-        let app = launch()
-        onboard(app)
-        app.tab("Profil").tap()
-        app.buttons["preferencesSettings"].tap()
-        let mode = app.segmentedControls["dayStructureMode"]
-        reveal(mode, in: app)
-        mode.buttons.element(boundBy: 1).tap()
-        // Liste paresseuse : la 4e ligne n'existe qu'une fois à l'écran (taille de texte « large »).
-        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3))
-        reveal(app.datePickers.element(boundBy: 3), in: app)
-        XCTAssertTrue(app.datePickers.element(boundBy: 3).waitForExistence(timeout: 3))
+        let app = launchReady()
+        app.openPreferences("prefRhythm")
+        let manual = app.buttons["hours-manual"]
+        app.reveal(manual)
+        manual.tap()
+        let last = app.any("daySlot-3")
+        app.reveal(last)
+        XCTAssertTrue(last.appears(within: 3))
+        XCTAssertFalse(app.any("daySlot-4").exists)
         Self.saveScreenshot(app, name: "day-structure")
-        // Heure de la collation (3e repas) : le sélecteur s'ouvre et se règle.
-        let snackTime = app.datePickers.element(boundBy: 2)
-        reveal(snackTime, in: app)
+        // Heure de la collation (3e repas) : la pastille ouvre le sélecteur du système, qui se règle.
+        let snackTime = app.any("daySlot-2").datePickers.firstMatch
+        XCTAssertTrue(snackTime.appears(within: 3))
         snackTime.tap()
         let hour = app.pickerWheels.element(boundBy: 0)
-        XCTAssertTrue(hour.waitForExistence(timeout: 3))
+        XCTAssertTrue(hour.appears(within: 3))
         hour.adjust(toPickerWheelValue: "17")
         Self.saveScreenshot(app, name: "day-structure-time")
-        app.tap()
-        mode.buttons.element(boundBy: 0).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(hour.vanishes(within: 3))
+        app.reveal(app.buttons["hours-auto"])
+        app.buttons["hours-auto"].tap()
+        XCTAssertTrue(last.vanishes(within: 3))
     }
 
     /// Spec 025 : batch cooking activé, jour de session signalé, page de session tirée de la semaine.
     func testBatchCookingSession() {
-        let app = launch()
-        onboard(app)
-        app.tab("Profil").tap()
-        app.buttons["preferencesSettings"].tap()
-        let toggle = app.switches["batchCookingToggle"]
-        reveal(toggle, in: app)
-        if toggle.value as? String != "1" { toggle.switches.firstMatch.tap() }
-        app.back()
-        app.back()
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.openPreferences("prefKitchen")
+        if app.switches["batchCookingToggle"].value as? String != "1" { app.flip("batchCookingToggle") }
+        XCTAssertEqual(app.switches["batchCookingToggle"].value as? String, "1")
+        app.generateFirstWeek()
         let banner = app.buttons["prepSessionBanner"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        app.reveal(banner)
+        XCTAssertTrue(banner.appears(within: 5))
         Self.saveScreenshot(app, name: "batch-day")
         banner.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["prepSteps"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["prepIngredients"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["prepSteps"].appears(within: 5))
+        XCTAssertTrue(app.any("prepIngredients").exists)
         Self.saveScreenshot(app, name: "batch-session")
         // Spec 033, FR-3313 : riz des repas liés, cuit pendant la session pour 24 h, le jour même au-delà.
         let rice = element(app, "sessionRice", containing: "cuis-le le jour même")
-        reveal(rice, in: app)
-        XCTAssertTrue(rice.waitForExistence(timeout: 5))
+        app.reveal(rice)
+        XCTAssertTrue(rice.appears(within: 5))
         app.swipeUp()
         Self.saveScreenshot(app, name: "batch-session-2")
         app.swipeUp()
@@ -252,9 +248,9 @@ extension OnboardingUITests {
         var found = false
         for index in stride(from: chips.count - 1, through: 0, by: -1) where !found {
             let chip = chips.element(boundBy: index)
-            reveal(chip, in: app)
+            app.reveal(chip)
             chip.tap()
-            found = element(app, "riceLeftover", containing: "pas pendant la session").waitForExistence(timeout: 3)
+            found = element(app, "riceLeftover", containing: "pas pendant la session").appears(within: 3)
             if found { Self.saveScreenshot(app, name: "batch-meal-rice") }
             app.back()
         }
@@ -269,286 +265,257 @@ extension OnboardingUITests {
     /// Spec 033 : riz cuit une fois pour deux repas qui se suivent (fiche du repas, liste de courses), pain de mie entamé
     /// avec l'astuce de congélation.
     func testRiceLeftoversAndBreadFreezeTip() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        let day = app.buttons["journal-day-0"]
-        XCTAssertTrue(day.waitForExistence(timeout: 10))
-        day.tap()
+        let app = launchReady()
+        app.generateFirstWeek()
         // Petit-déjeuner et déjeuner du jour 0 au riz : le premier cuit pour les deux (FR-3307).
         let meal = app.meal("Porridge")
-        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.appears(within: 5))
         meal.tap()
         let note = element(app, "riceLeftover", containing: "Restes prévus")
-        reveal(note, in: app)
-        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        // En haut de la fiche : attendue avant de défiler, sinon dépassée pendant l'ouverture.
+        XCTAssertTrue(note.appears(within: 5))
+        app.reveal(note)
         Self.saveScreenshot(app, name: "rice-leftover")
         app.tab("Courses").tap()
-        // Liste de courses : paire de repas sur la ligne du riz (FR-3312), astuce sur le pain de mie entamé (FR-3308).
-        let shopping = element(app, "riceLeftoverShopping", containing: "cru en une fois")
-        reveal(shopping, in: app)
-        XCTAssertTrue(shopping.waitForExistence(timeout: 5))
-        let tip = element(app, "breadFreezeTip", containing: "grille-pain")
-        reveal(tip, in: app)
-        XCTAssertTrue(tip.waitForExistence(timeout: 5))
+        // Liste de courses : paire de repas sur la ligne du riz (FR-3312), astuce sur le pain de mie entamé (FR-3308),
+        // dépliées d'un toucher.
+        for (line, advice) in [("riz", "cru en une fois"), ("pain", "grille-pain")] {
+            let tip = app.buttons.matching(
+                NSPredicate(format: "identifier BEGINSWITH 'shoppingTip-' AND identifier CONTAINS %@", line)
+            ).firstMatch
+            app.reveal(tip)
+            XCTAssertTrue(tip.exists, line)
+            tip.tap()
+            XCTAssertTrue(element(app, "shoppingTipText", containing: advice).appears(within: 5), advice)
+        }
         Self.saveScreenshot(app, name: "shopping-rice-bread")
     }
 
     /// Spec 017, FR-1718 : ticket réel saisi dans les courses, comparé à l'estimation, partageable.
     func testActualReceipt() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         app.tab("Courses").tap()
         let open = app.buttons["openReceipt"]
-        reveal(open, in: app)
+        app.reveal(open)
         open.tap()
-        let amount = app.textFields["receiptAmount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("48,5")
+        // Clavier de caisse : « 4850 » se lit 48,50.
+        XCTAssertTrue(app.buttons["key-4"].appears(within: 5))
+        for key in ["4", "8", "5", "0"] { app.buttons["key-\(key)"].tap() }
+        XCTAssertTrue(app.staticTexts["receiptAmount"].label.contains("48,50"), app.staticTexts["receiptAmount"].label)
         app.buttons["saveReceipt"].tap()
-        Self.saveScreenshot(app, name: "receipt-saved")
-        XCTAssertTrue(app.buttons["shareReceipt"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["shareReceipt"].appears(within: 3))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'que prévu' OR label CONTAINS 'estimation'"))
             .firstMatch.exists)
         Self.saveScreenshot(app, name: "receipt")
         app.buttons["shareReceipt"].tap()
-        XCTAssertTrue(app.buttons["shareCard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["shareCard"].appears(within: 5))
         Self.saveScreenshot(app, name: "receipt-card")
     }
 
     /// Spec 024 : iPhone en Suisse : courses en francs suisses, mention « estimation France », ticket en CHF.
     func testSwissPrices() {
-        let app = launch(["-AppleLocale", "fr_CH"])
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady(["-AppleLocale", "fr_CH"])
+        app.generateFirstWeek()
         app.tab("Courses").tap()
         let cost = app.descendants(matching: .any)["weekCost"]
-        XCTAssertTrue(cost.waitForExistence(timeout: 5))
+        XCTAssertTrue(cost.appears(within: 5))
         XCTAssertTrue(cost.label.contains("CHF"), cost.label)
         XCTAssertTrue(app.descendants(matching: .any)["francePriceNote"].exists)
         Self.saveScreenshot(app, name: "swiss-shopping")
         let open = app.buttons["openReceipt"]
-        reveal(open, in: app)
+        app.reveal(open)
         open.tap()
-        XCTAssertTrue(app.textFields["Montant payé (CHF)"].waitForExistence(timeout: 5))
+        let amount = app.staticTexts["receiptAmount"]
+        XCTAssertTrue(amount.appears(within: 5))
+        XCTAssertTrue(amount.label.contains("CHF"), amount.label)
     }
 
     /// Spec 027, FR-2706 : achat malin proposé (filet de poulet → poulet entier), accepté, ligne recalculée.
     func testSmartBuyOffer() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         app.tab("Courses").tap()
+        let offer = app.buttons["openSmartBuy"]
+        app.reveal(offer)
+        offer.tap()
         let accept = app.buttons["acceptSmartBuy"]
-        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        app.reveal(accept)
+        XCTAssertTrue(accept.appears(within: 5))
         Self.saveScreenshot(app, name: "smart-buy-offer")
         accept.tap()
-        XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(accept.vanishes(within: 5))
         let row = app.buttons["shopping-poulet filet|g"]
-        reveal(row, in: app)
+        app.reveal(row)
         XCTAssertTrue(row.label.contains("Poulet entier"), row.label)
         Self.saveScreenshot(app, name: "smart-buy-accepted")
     }
 
     /// Spec 017, FR-1704 : poids d'un membre modifié = pesée suivie, portion recalculée.
     func testMemberWeighIns() {
-        let app = launch()
-        onboard(app)
-        app.tab("Profil").tap()
-        app.buttons["householdSettings"].tap()
+        let app = launchReady()
+        app.openSettings("householdSettings")
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        XCTAssertTrue(name.appears(within: 3))
         name.tap()
         name.typeText("Léa")
-        app.switches["memberUseProfile"].switches.firstMatch.tap()
-        let height = app.textFields["170"]
-        XCTAssertTrue(height.waitForExistence(timeout: 3))
-        height.tap()
-        height.typeText("165")
-        let weight = app.textFields["65"]
-        weight.tap()
-        weight.typeText("62")
+        app.flip("memberUseProfile")
+        app.fillBody(height: "165", weight: "62")
         app.buttons["saveMember"].tap()
-        XCTAssertTrue(app.buttons["member-Léa"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["member-Léa"].appears(within: 3))
         app.buttons["member-Léa"].tap()
-        let edited = app.textFields["65"]
-        XCTAssertTrue(edited.waitForExistence(timeout: 3))
-        // Titres de section en capitales : comparaison sans casse.
-        let weighIns = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Pesées'")).firstMatch
-        reveal(weighIns, in: app)
+        XCTAssertTrue(app.textFields["weight"].appears(within: 3))
+        let weighIns = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Ses pesées' OR label ==[c] 'Pesées'")).firstMatch
+        app.reveal(weighIns)
         XCTAssertTrue(weighIns.exists)
         Self.saveScreenshot(app, name: "member-weights")
     }
 
     /// Allergie d'un membre du foyer ajoutée après la génération : repas concernés signalés ; journal du membre.
     func testMemberAllergyAndJournal() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
 
-        app.tab("Profil").tap()
-        app.buttons["householdSettings"].tap()
+        app.openSettings("householdSettings")
         app.buttons["addMember"].tap()
         let name = app.textFields["memberName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        XCTAssertTrue(name.appears(within: 3))
         name.tap()
         name.typeText("Léa")
-        let gluten = app.buttons["suggestion-Gluten"]
-        reveal(gluten, in: app)
+        let gluten = app.buttons["allergy-Gluten"]
+        app.reveal(gluten)
         gluten.tap()
         Self.saveScreenshot(app, name: "member-allergies")
         app.buttons["saveMember"].tap()
 
         let journal = app.buttons["memberJournal-Léa"]
-        reveal(journal, in: app)
+        app.reveal(journal)
         journal.tap()
-        let meal = app.buttons["memberMeal-0"]
-        XCTAssertTrue(meal.waitForExistence(timeout: 3))
-        meal.tap()
-        app.buttons["Mangé"].tap()
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mangé, 0 kcal'")).firstMatch.exists)
+        let eaten = app.buttons["memberMeal-0-full"]
+        XCTAssertTrue(eaten.appears(within: 3))
+        eaten.tap()
+        XCTAssertTrue(eaten.isSelected)
+        // Total du membre : plus à zéro.
+        let total = app.any("memberTotal")
+        XCTAssertFalse(total.label.hasPrefix("0"), total.label)
         Self.saveScreenshot(app, name: "member-journal")
 
         app.tab("Repas").tap()
         let warning = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allergène possible'")).firstMatch
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.appears(within: 5))
         Self.saveScreenshot(app, name: "allergy-badge")
     }
 
     /// Aliment banni par appui long dans la liste de courses : ajouté aux aliments bannis des préférences.
     func testBanFoodFromShoppingList() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         app.tab("Courses").tap()
         let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shopping-'")).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        reveal(item, in: app)
+        XCTAssertTrue(item.appears(within: 5))
+        app.reveal(item)
         item.press(forDuration: 1.2)
-        let ban = app.buttons["Ne plus jamais proposer"]
-        XCTAssertTrue(ban.waitForExistence(timeout: 3))
+        let ban = app.buttons["banItem"]
+        XCTAssertTrue(ban.appears(within: 3))
         ban.tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 3))
-        XCTAssertTrue(alert.label.contains("banni"))
-        // L'article vient du planning : l'alerte propose de remplacer les repas concernés.
-        XCTAssertTrue(alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remplacer'")).firstMatch.exists)
-        alert.buttons["Plus tard"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label ENDSWITH 'banni'")).firstMatch.appears(within: 5))
+        // L'article vient du planning : la feuille propose de remplacer les repas concernés.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remplacer'")).firstMatch.exists)
+        Self.saveScreenshot(app, name: "banned-sheet")
+        app.buttons["Plus tard"].tap()
+        // Même proposition gardée sur l'onglet Repas, dans « À regarder ».
         app.tab("Repas").tap()
+        let alerts = app.buttons["openAlerts"]
+        XCTAssertTrue(alerts.appears(within: 5))
+        alerts.tap()
         let replace = app.buttons["replaceBannedMeals"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        XCTAssertTrue(replace.appears(within: 5))
         XCTAssertTrue(replace.label.hasPrefix("Remplacer"))
+        Self.saveScreenshot(app, name: "alerts-sheet")
     }
 
     /// Spec 017, FR-1706 : partage de la liste en texte ou vers Rappels.
     func testShareShoppingList() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         app.tab("Courses").tap()
         let share = app.buttons["shareShoppingList"]
-        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        XCTAssertTrue(share.appears(within: 5))
         share.tap()
-        XCTAssertTrue(app.buttons["Partager en texte"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Envoyer vers Rappels"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["shareAsText"].appears(within: 5))
+        XCTAssertTrue(app.buttons["sendToReminders"].exists)
     }
 
     /// Régénérer une journée en écoulant des restes (cheat day, repas sautés).
     func testRegenerateDayWithLeftovers() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         let regenerate = app.buttons["regenerateDay"]
-        reveal(regenerate, in: app)
+        app.reveal(regenerate)
         regenerate.tap()
-        let yes = app.segmentedControls["hasPantry"].buttons["Oui"]
-        XCTAssertTrue(yes.waitForExistence(timeout: 3))
-        yes.tap()
+        app.flip("hasPantry")
         let name = app.textFields["pantryName"].firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        // Restes déjà proposés : saisie libre ajoutée à la suite.
+        if !name.appears(within: 2) {
+            app.reveal(app.buttons["addPantry"])
+            app.buttons["addPantry"].tap()
+        }
+        app.reveal(name)
         name.tap()
         name.typeText("Riz")
         let quantity = app.textFields["pantryQuantity"].firstMatch
         quantity.tap()
         quantity.typeText("200")
+        if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
         app.buttons["confirmRegenerateDay"].tap()
-        XCTAssertTrue(app.buttons["regenerateDay"].waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["confirmRegenerateDay"].exists)
+        XCTAssertTrue(app.buttons["regenerateDay"].appears(within: 15))
+        XCTAssertTrue(app.buttons["confirmRegenerateDay"].vanishes(within: 10))
     }
 
     /// « Planifier » propose le stock à la place des ingrédients à écouler (FR-2725), avec un lien vers la page.
     func testPlanSheetOffersTheStock() {
-        let app = launch()
-        onboard(app)
+        let app = launchReady()
         app.tab("Repas").tap()
         app.buttons["generateWeek"].tap()
         let link = app.buttons["planManageStock"]
-        XCTAssertTrue(link.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.segmentedControls["hasPantry"].exists)
-        reveal(link, in: app)
+        XCTAssertTrue(link.appears(within: 5))
+        XCTAssertFalse(app.switches["hasPantry"].exists)
+        app.reveal(link)
         Self.saveScreenshot(app, name: "plan-stock")
         link.tap()
-        XCTAssertTrue(app.buttons["addStock"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["addStock"].appears(within: 3))
     }
 
     /// Spec 017, FR-1713 : audit d'accessibilité des écrans principaux (contrastes, libellés, tailles).
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         for tab in ["Repas", "Courses", "Recettes", "Suivi", "Profil"] {
-            app.tab(tab).tap()
-            let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+            if tab == "Profil" { app.openProfile() } else { app.tab(tab).tap() }
+            let tabBar = app.any("tabBar")
+            let tabBarTop = tabBar.exists ? tabBar.frame.minY : app.frame.maxY
+            // Contraste : calculé sur la palette (ThemeContrastTests), la mesure sur capture dépend des animations en cours.
             let audits: XCUIAccessibilityAuditType = [
-                .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped,
+                .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped,
             ]
             try app.performAccessibilityAudit(for: audits) { issue in
                 print("AUDIT \(tab) : \(issue.compactDescription) [\(issue.element?.label ?? "-")] "
                     + "id=\(issue.element?.identifier ?? "-") type=\(issue.element?.elementType.rawValue ?? 0) "
                     + "frame=\(issue.element?.frame ?? .zero)")
-                // Faux positifs : élément à moitié sous la barre d'onglets translucide (contraste mesuré contre
-                // la barre), ou contraste « presque » conforme sur les tuiles des cartes vertes.
                 // Élément introuvable (déjà sorti de l'écran) : rien à corriger à cet endroit.
                 guard let frame = issue.element?.frame, frame != .zero else { return true }
                 // iOS 26 : l'effet de bord de défilement floute le contenu bien au-dessus de la barre flottante.
                 if frame.maxY > tabBarTop - 120 { return true }
-                // Contrôle désactivé (« Enregistrer » sans montant) : hors exigence de contraste (WCAG 1.4.3).
-                if issue.element?.isEnabled == false { return true }
                 // Barre de progression : non interactive, la zone tactile ne s'applique pas.
                 if issue.element?.elementType == .progressIndicator { return true }
+                // Titres sur une ligne qui passent sur deux en grande police (ViewThatFits) : entiers à la taille maximale, vérifié
+                // sur captures ; l'audit agrandit la version à une ligne.
+                let titles = ["Mon programme", "Hydratation", "Mon foyer", "Préférences repas", "Cette semaine", "Semaine dernière"]
+                if issue.compactDescription == "Text clipped", titles.contains(issue.element?.label ?? "") { return true }
                 // Petites légendes (jours, « cible ») : agrandies mais plafonnées par le système. Suivi à part.
-                return ["Contrast nearly passed", "Dynamic Type font sizes are partially unsupported"]
-                    .contains(issue.compactDescription)
+                return issue.compactDescription == "Dynamic Type font sizes are partially unsupported"
             }
             Self.saveScreenshot(app, name: "audit-\(tab)")
             app.swipeUp()
@@ -560,13 +527,11 @@ extension OnboardingUITests {
     func testTranslatedInterface() {
         for (language, week, groceries) in [("en", "Meals", "Groceries"), ("de", "Mahlzeiten", "Einkauf")] {
             let app = launch(["-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "de_DE"])
-            onboard(app)
-            XCTAssertTrue(app.tab(week).waitForExistence(timeout: 5))
-            app.tab(week).tap()
-            app.buttons["generateWeek"].tap()
-            app.buttons["startGeneration"].tap()
-            XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+            app.onboard()
+            XCTAssertEqual(app.tab(week).label, week)
+            app.generateFirstWeek(week)
             Self.saveScreenshot(app, name: "\(language)-week")
+            XCTAssertEqual(app.tab(groceries).label, groceries)
             app.tab(groceries).tap()
             Self.saveScreenshot(app, name: "\(language)-groceries")
             app.terminate()
@@ -580,91 +545,76 @@ extension OnboardingUITests {
 
     /// Période choisie : dès demain jusqu'au dernier jour choisi ; aujourd'hui reste dans le planning en cours.
     func testPlanCustomRangeKeepsToday() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
-        app.buttons["weekMenu"].tap()
-        app.buttons["newWeek"].tap()
-        let tomorrow = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Demain'")).firstMatch
-        XCTAssertTrue(tomorrow.waitForExistence(timeout: 3))
-        tomorrow.tap()
-        let end = app.buttons.matching(identifier: "endDay").firstMatch
-        reveal(end, in: app)
-        XCTAssertTrue(end.waitForExistence(timeout: 3))
-        end.tap()
-        XCTAssertTrue(end.isSelected)
-        let summary = app.staticTexts["periodSummary"]
-        XCTAssertTrue(summary.label.contains("prévus remplacés, les autres restent"), summary.label)
+        let app = launchReady()
+        app.generateFirstWeek()
+        app.openWeekMenu("newWeek")
+        // De demain à dans trois jours, touchés dans le calendrier.
+        let tomorrow = app.buttons["day-1"]
+        XCTAssertTrue(tomorrow.appears(within: 3))
+        app.buttons["Demain"].firstMatch.tap()
+        app.buttons["day-3"].tap()
+        XCTAssertTrue(tomorrow.isSelected)
+        XCTAssertTrue(app.buttons["day-3"].isSelected)
+        XCTAssertFalse(app.buttons["day-4"].isSelected)
+        let effect = app.any("periodEffect")
+        XCTAssertTrue(effect.label.contains("prévus remplacés, les autres restent"), effect.label)
         Self.saveScreenshot(app, name: "plan-range")
-        revealUp(app.buttons["startGeneration"], in: app)
-        app.buttons["startGeneration"].tap()
+        app.startGeneration()
         // Semaine simulée au-dessus du plafond : la semaine générée est montrée avec son alerte.
-        let status = app.staticTexts["weekStatus"]
-        XCTAssertTrue(app.staticTexts["Semaine à venir"].waitForExistence(timeout: 15))
-        XCTAssertEqual(status.label, "Semaine à venir")
+        XCTAssertTrue(app.staticTexts["Semaine à venir"].appears(within: 15))
+        XCTAssertEqual(app.staticTexts["weekStatus"].label, "Semaine à venir")
         // Planning en cours réduit à aujourd'hui.
         app.buttons["previousWeek"].tap()
-        XCTAssertTrue(app.staticTexts["Semaine en cours"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Semaine en cours"].appears(within: 3))
+        XCTAssertTrue(app.buttons["journal-day-0"].appears(within: 10))
         XCTAssertFalse(app.buttons["journal-day-1"].exists)
         Self.saveScreenshot(app, name: "week-one-day")
     }
 
     /// « Signaler ce repas » : motif obligatoire, envoi confirmé (spec 032).
     func testReportMeal() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         let meal = app.meal("Porridge")
-        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.appears(within: 5))
         meal.tap()
         let report = app.buttons["reportMeal"]
-        XCTAssertTrue(report.waitForExistence(timeout: 5))
-        reveal(report, in: app)
+        XCTAssertTrue(report.appears(within: 5))
+        app.reveal(report)
         Self.saveScreenshot(app, name: "report-button")
         report.tap()
         let send = app.buttons["sendReport"]
-        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        XCTAssertTrue(send.appears(within: 3))
         XCTAssertFalse(send.isEnabled)
         app.buttons["report-allergen"].tap()
         XCTAssertTrue(send.isEnabled)
         Self.saveScreenshot(app, name: "report-sheet")
         send.tap()
-        XCTAssertTrue(app.alerts["Merci, signalement envoyé."].waitForExistence(timeout: 5))
-        app.alerts.buttons["OK"].tap()
-        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Merci, signalement envoyé."].appears(within: 5))
+        app.buttons["Fermer"].firstMatch.tap()
+        XCTAssertTrue(report.appears(within: 5))
     }
 
     /// « Remplacer ce repas » demande confirmation, puis l'ancien repas peut être remis.
     func testReplaceMealAsksThenUndo() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
         let original = app.meal("Porridge")
-        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        XCTAssertTrue(original.appears(within: 5))
         let originalLabel = original.label
         original.tap()
         let replace = app.buttons["replaceMeal"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 5))
-        reveal(replace, in: app)
+        XCTAssertTrue(replace.appears(within: 5))
+        app.reveal(replace)
         replace.tap()
         // Envie tirée de la liste fermée par autocomplétion (FR-1411).
         let field = app.textFields["cravingField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(field.appears(within: 3))
         field.tap()
         field.typeText("epi")
         let spicy = app.buttons["craving-spicy"]
-        XCTAssertTrue(spicy.waitForExistence(timeout: 3))
+        XCTAssertTrue(spicy.appears(within: 3))
         spicy.tap()
         let confirm = app.buttons["replaceWithIdea"]
         XCTAssertEqual(confirm.label, "Trouver une idée")
@@ -674,7 +624,7 @@ extension OnboardingUITests {
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.exists)
         Self.saveScreenshot(app, name: "replace-undo")
         undo.tap()
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.appears(within: 5))
         XCTAssertFalse(app.buttons["undoReplacement"].exists)
     }
 
@@ -683,10 +633,10 @@ extension OnboardingUITests {
     /// qu'une et que la fiche soit en place (bouton touchable).
     private static func undoInNewMealDetail(_ app: XCUIApplication, timeout: TimeInterval) -> XCUIElement {
         let undo = app.buttons.matching(identifier: "undoReplacement")
-        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: timeout))
+        XCTAssertTrue(undo.firstMatch.appears(within: timeout))
         let single = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: undo)
         XCTAssertEqual(XCTWaiter().wait(for: [single], timeout: 5), .completed)
-        XCTAssertTrue(app.buttons["replaceMeal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["replaceMeal"].appears(within: 5))
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: undo.firstMatch)
         XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 5), .completed)
         return undo.firstMatch
@@ -694,133 +644,124 @@ extension OnboardingUITests {
 
     /// « Une envie particulière ? » : recette enregistrée placée sans IA, puis l'ancien repas remis (spec 014, FR-1410).
     func testReplaceMealWithSavedRecipeThenUndo() {
-        let app = launch()
-        onboard(app)
-        app.tab("Repas").tap()
-        app.buttons["generateWeek"].tap()
-        app.buttons["startGeneration"].tap()
-        XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+        let app = launchReady()
+        app.generateFirstWeek()
         // Petit-déjeuner du premier jour du stub (`UITestAITransport.dishes`).
         let original = app.meal("Porridge")
-        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        XCTAssertTrue(original.appears(within: 5))
         let originalLabel = original.label
         original.tap()
         let save = app.buttons["saveRecipe"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(save.appears(within: 5))
         save.tap()
         let replace = app.buttons["replaceMeal"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 5))
-        reveal(replace, in: app)
+        XCTAssertTrue(replace.appears(within: 5))
+        app.reveal(replace)
         replace.tap()
         let recipe = app.buttons["chooseRecipe"].firstMatch
-        XCTAssertTrue(recipe.waitForExistence(timeout: 5))
+        XCTAssertTrue(recipe.appears(within: 5))
+        // Recettes sous les envies : dites touchables même derrière le bouton du bas.
+        app.swipeUp()
         Self.saveScreenshot(app, name: "replace-saved-recipe")
         recipe.tap()
         let undo = Self.undoInNewMealDetail(app, timeout: 10)
         undo.tap()
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label == %@", originalLabel)).firstMatch.appears(within: 5))
     }
 
     /// « Ton stock » (FR-2725) : produit trouvé par autocomplétion, quantité estimée, ligne ajoutée puis retirée.
     func testManageStockAddsAnEstimatedItem() {
-        let app = launch()
-        onboard(app)
+        let app = launchReady()
         app.tab("Courses").tap()
         let manage = app.buttons["manageStock"]
-        XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        XCTAssertTrue(manage.appears(within: 5))
         Self.saveScreenshot(app, name: "shopping-stock-button")
         manage.tap()
         app.buttons["addStock"].tap()
         let field = app.textFields["stockProductField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(field.appears(within: 3))
         field.tap()
         field.typeText("lentil")
         let lentils = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'stockProduct-'")).firstMatch
-        XCTAssertTrue(lentils.waitForExistence(timeout: 3))
+        XCTAssertTrue(lentils.appears(within: 3))
         lentils.tap()
         app.buttons["saveStock"].tap()
         let row = app.descendants(matching: .any)["stockRow"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(within: 5))
         Self.saveScreenshot(app, name: "manage-stock")
-        app.buttons["stockRowMenu"].firstMatch.tap()
-        let gone = app.buttons["Je n'en ai plus"]
-        XCTAssertTrue(gone.waitForExistence(timeout: 3))
+        // Quantité corrigée ou ligne retirée depuis la fiche du produit.
+        row.tap()
+        let gone = app.buttons["removeStock"]
+        XCTAssertTrue(gone.appears(within: 3))
+        sleep(1)
+        Self.saveScreenshot(app, name: "stock-edit-keyboard")
         gone.tap()
-        XCTAssertFalse(app.descendants(matching: .any)["stockRow"].firstMatch.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.descendants(matching: .any)["stockRow"].firstMatch.appears(within: 2))
     }
 
     /// Budget par portion (2026-12-15) : foyer de 2 portions, budget et plafond du foyer dans la carte des courses,
     /// courses au-dessus du budget mais sous le plafond en information neutre, effaçable. Français puis allemand.
     func testHouseholdBudgetPerPortionAndNeutralNotice() {
         for (language, week, groceries) in [("fr", "Repas", "Courses"), ("de", "Mahlzeiten", "Einkauf")] {
-            let app = launch(language == "fr" ? [] : ["-AppleLanguages", "(\(language))", "-AppleLocale", "de_DE"])
-            onboard(app)
-            app.tab("Profil").tap()
-            app.buttons["householdSettings"].tap()
+            let app = launchReady(language == "fr" ? [] : ["-AppleLanguages", "(\(language))", "-AppleLocale", "de_DE"])
+            app.openSettings("householdSettings")
             app.buttons["addMember"].tap()
             let name = app.textFields["memberName"]
-            XCTAssertTrue(name.waitForExistence(timeout: 3))
+            XCTAssertTrue(name.appears(within: 3))
             name.tap()
             name.typeText("Léa")
             app.buttons["saveMember"].tap()
-            XCTAssertTrue(app.buttons["member-Léa"].waitForExistence(timeout: 3))
+            XCTAssertTrue(app.buttons["member-Léa"].appears(within: 3))
 
-            app.tab(week).tap()
-            app.buttons["generateWeek"].tap()
-            app.buttons["startGeneration"].tap()
-            XCTAssertTrue(app.buttons["journal-day-0"].waitForExistence(timeout: 10))
+            app.generateFirstWeek(week)
             // Courses du foyer : budget choisi pour tomber entre le budget et le plafond (+10 %).
             app.tab(groceries).tap()
             let costLabel = app.staticTexts["weekCost"]
-            XCTAssertTrue(costLabel.waitForExistence(timeout: 5))
+            XCTAssertTrue(costLabel.appears(within: 5))
             let digits = costLabel.label.filter { $0.isNumber || $0 == "," || $0 == "." }.replacingOccurrences(of: ",", with: ".")
             let cost = Double(digits) ?? 0
             XCTAssertGreaterThan(cost, 0, costLabel.label)
             let perPortion = Int((cost / 2 / 1.05).rounded())
 
-            // Profil : pile restée sur le foyer, remontée jusqu'aux réglages.
-            app.tab("Profil").tap()
-            for _ in 0..<3 where !app.buttons["preferencesSettings"].exists { app.back() }
-            XCTAssertTrue(app.buttons["preferencesSettings"].waitForExistence(timeout: 3))
-            app.buttons["preferencesSettings"].tap()
-            let field = app.textFields["weeklyBudget"]
-            reveal(field, in: app)
+            app.openPreferences("prefBudget")
             // Raccourci de budget par portion et plafond à +20 % : courses du foyer entre budget et plafond.
             let preset = [100, 80, 70, 60, 50].first { Double($0 * 2) < cost && cost <= Double($0 * 2) * 1.2 } ?? perPortion
             let button = app.buttons["budgetPreset-\(preset)"]
-            reveal(button, in: app)
+            app.reveal(button)
             XCTAssertTrue(button.exists, "pas de raccourci pour \(cost)")
             button.tap()
-            XCTAssertEqual(field.value as? String, "\(preset)")
-            let tolerance = app.buttons["budgetTolerance"]
-            reveal(tolerance, in: app)
-            tolerance.tap()
-            let twenty = app.buttons.matching(NSPredicate(format: "label CONTAINS '20'")).firstMatch
-            XCTAssertTrue(twenty.waitForExistence(timeout: 3))
+            XCTAssertEqual(app.textFields["weeklyBudget"].value as? String, "\(preset)")
+            let twenty = app.buttons["tolerance-20"]
+            app.reveal(twenty)
             twenty.tap()
-            if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+            XCTAssertTrue(twenty.isSelected)
             let note = app.staticTexts["budgetHouseholdNote"]
-            reveal(note, in: app)
-            XCTAssertTrue(note.waitForExistence(timeout: 3))
+            app.reveal(note)
+            XCTAssertTrue(note.appears(within: 3))
             XCTAssertTrue(note.label.contains("2"), note.label)
             Self.saveScreenshot(app, name: "\(language)-budget-settings")
 
             app.tab(groceries).tap()
-            XCTAssertTrue(app.descendants(matching: .any)["budgetLegend"].firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["budgetLegend"].firstMatch.appears(within: 5))
             Self.saveScreenshot(app, name: "\(language)-budget-card")
 
             app.tab(week).tap()
-            let info = app.staticTexts["budgetInfoBanner"]
-            XCTAssertTrue(info.waitForExistence(timeout: 5))
+            let alerts = app.buttons["openAlerts"]
+            XCTAssertTrue(alerts.appears(within: 5))
+            alerts.tap()
+            let info = app.any("budgetInfoBanner")
+            XCTAssertTrue(info.appears(within: 5))
             XCTAssertFalse(app.buttons["reduceCost"].exists)
             Self.saveScreenshot(app, name: "\(language)-budget-notice")
-            app.buttons["dismissBudgetNotice"].tap()
-            XCTAssertFalse(info.waitForExistence(timeout: 2))
+            // Seul message : la feuille se referme avec lui, la pastille disparaît.
+            info.buttons.firstMatch.tap()
+            XCTAssertTrue(info.vanishes(within: 5))
+            XCTAssertTrue(alerts.vanishes(within: 5))
             Self.saveScreenshot(app, name: "\(language)-budget-notice-dismissed")
             // Effacé pour ce planning : toujours caché après un passage par un autre onglet.
             app.tab(groceries).tap()
             app.tab(week).tap()
-            XCTAssertFalse(app.staticTexts["budgetInfoBanner"].waitForExistence(timeout: 2))
+            XCTAssertFalse(alerts.appears(within: 2))
             app.terminate()
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.shreddish.R
 
@@ -31,21 +32,55 @@ data class Palette(
     val plumSoft: Color = Color.Unspecified, val plumInk: Color = Color.Unspecified,
     /** Information au ton neutre (`Theme.sky` iOS), jamais une alerte. */
     val sky: Color = Color.Unspecified,
-)
+    /** Creux neutre : contrôles, pistes, boutons calmes (`Theme.well`). */
+    val well: Color = Color.Unspecified,
+    /** Vague du verre d'eau. */
+    val wave: Color = Color.Unspecified,
+    /** Jauge d'une réussite. */
+    val leafBar: Color = Color.Unspecified,
+    val plumBar: Color = Color.Unspecified,
+    /** Ombre des cartes, avant transparence. */
+    val shadow: Color = Color.Black,
+    /** Toile du store et ses rayures : assez sombre la nuit pour que l'heure reste lisible. */
+    val awning: Color = Color.Unspecified, val awningStripe: Color = Color.Unspecified,
+    val isDark: Boolean = false,
+) {
+    /** Réussite, déjeuner. */
+    val leaf get() = Tint(successSoft, success, leafBar)
+    /** Action, alerte. */
+    val action get() = Tint(tomatoSoft, tomatoInk, accent)
+    /** Budget, écarts, conseils. */
+    val budget get() = Tint(wheat, wheatInk, carbsBar)
+    val neutral get() = Tint(well, ink, muted)
+    val protein get() = Tint(proteinSoft, proteinInk, proteinBar)
+    val carbs get() = Tint(carbsSoft, carbsInk, carbsBar)
+    val fat get() = Tint(fatSoft, fatInk, fatBar)
+    val plum get() = Tint(plumSoft, plumInk, plumBar)
+    /** Coche posée : assez foncée pour un trait blanc, clair comme sombre. */
+    val check get() = Color(0xFF2E7A46)
+}
+
+/** Teinte d'un bloc (`MacroPalette` iOS) : fond clair, encre, jauge. */
+@Immutable
+data class Tint(val soft: Color, val ink: Color, val bar: Color)
 
 private fun c(hex: Long) = Color(0xFF000000 or hex)
 
 val LightPalette = Palette(
-    c(0xF5F1E8), c(0xFFFFFF), c(0x1E2A22), c(0x4F5B53), c(0xEFEAE0), c(0xC8461F), c(0xF7DCD2), c(0x9A3214),
+    c(0xF5F1E8), c(0xFFFFFF), c(0x1E2A22), c(0x4F5B53), c(0xE9E2D4), c(0xC8461F), c(0xF7DCD2), c(0x9A3214),
     c(0xF3E3C3), c(0x8A5A12), c(0xB9471F), c(0xFFF8F0), c(0x1D5536), c(0xDDEFE2),
     c(0xFBE3D9), c(0x8E2E12), c(0xD9532B), c(0xFCEFCF), c(0x7A5205), c(0xE0A021), c(0xDEE8F5), c(0x234C7E), c(0x4A7FC1),
     plumSoft = c(0xEBE3F6), plumInk = c(0x5B3E86), sky = c(0xDCE6F0),
+    well = c(0xEDE7DA), wave = c(0x6FA3DC), leafBar = c(0x3B9157), plumBar = c(0x7B5BB0), shadow = c(0x3C2814),
+    awning = c(0xB9471F), awningStripe = c(0xFFFFFF),
 )
 val DarkPalette = Palette(
     c(0x131514), c(0x1F2220), c(0xEFEEEA), c(0xAEB2AE), c(0x2C2F2D), c(0xF08A63), c(0x45281E), c(0xF7B094),
     c(0x40341C), c(0xE9C27A), c(0xF08A63), c(0x1E0F08), c(0x8ED1A8), c(0x22382A),
     c(0x3A2420), c(0xF7B094), c(0xF08A63), c(0x3A3020), c(0xE9C27A), c(0xE9C27A), c(0x1F2E3D), c(0xA9C9F2), c(0x8FB8EC),
     plumSoft = c(0x2E2540), plumInk = c(0xC4AEEA), sky = c(0x1F2E3D),
+    well = c(0x2A2E2B), wave = c(0x38648F), leafBar = c(0x6CC084), plumBar = c(0xC4AEEA),
+    awning = c(0x8F3718), awningStripe = c(0x2A2E2B), isDark = true,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -70,8 +105,6 @@ private fun text(weight: Int) = Font(
     R.font.dm_sans, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/** Bricolage Grotesque pour les titres, DM Sans pour le texte (polices variables de l'app iOS). */
-val Display = FontFamily(display(400), display(600), display(700), display(800))
 val Text = FontFamily(text(400), text(500), text(600), text(700))
 
 private val typography = Typography(
@@ -117,4 +150,18 @@ fun ShreddishTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
 
 object Theme {
     val palette: Palette @Composable get() = LocalPalette.current
+}
+
+/** Tailles de texte du marché (spec 035), en `sp` : elles suivent la police du système. */
+object Type {
+    /** Titres et chiffres : Bricolage Grotesque, serrée. */
+    fun display(size: Int, weight: FontWeight = FontWeight.ExtraBold) = TextStyle(
+        fontFamily = displayAt(size), fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.14f).sp, letterSpacing = (-0.02f).em,
+    )
+
+    private fun text(size: Float, line: Float, weight: FontWeight) = TextStyle(fontFamily = Text, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+    fun body(weight: FontWeight = FontWeight.Normal) = text(17f, 23f, weight)
+    fun sub(weight: FontWeight = FontWeight.Normal) = text(15f, 20f, weight)
+    fun note(weight: FontWeight = FontWeight.Normal) = text(13f, 18f, weight)
+    fun caption(weight: FontWeight = FontWeight.Normal) = text(12f, 16f, weight)
 }

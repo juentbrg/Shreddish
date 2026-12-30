@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/soda.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M17 14h30l1 5v34l-3 5H19l-3-5V19z" android:fillColor="#D9532B" />
+    <path android:pathData="M47 14l1 5v34l-3 5H35c5-13 5-30 2-44z" android:fillColor="#A93112" />
+    <path android:pathData="M17 13a15 4.5 0 1 0 30 0a15 4.5 0 1 0 -30 0z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M28 13h7" android:strokeColor="#66736A" android:strokeWidth="2.6" android:strokeLineCap="round" />
+    <path android:pathData="M16 38c10-8 20 2 32-6v9c-12 7-22-3-32 5z" android:fillColor="#FFF8F0" />
+    <path android:pathData="M22 22v9" android:strokeColor="#F79A78" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

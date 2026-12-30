@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/panier.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M16 28C18 12 26 6 32 6s14 6 16 22" android:strokeColor="#8A5A12" android:strokeWidth="4" />
+    <path android:pathData="M6 27h52l-5 26c-1 3-3 5-6 5H17c-3 0-5-2-6-5z" android:fillColor="#D9A860" />
+    <path android:pathData="M58 27l-5 26c-1 3-3 5-6 5H34c8-8 12-19 12-31z" android:fillColor="#B47E36" />
+    <path android:pathData="M4 24h56v7H4z" android:fillColor="#C08E45" />
+    <path android:pathData="M12 38h41M13 47h38M22 31l2 27M32 31v27M42 31l-2 27" android:strokeColor="#8F6124" android:strokeWidth="2" android:strokeAlpha="0.55" />
+</vector>

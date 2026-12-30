@@ -10,55 +10,39 @@ struct PlanHistoryView: View {
     @State private var pendingDeletion: WeeklyPlan?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(plans.enumerated()), id: \.element.id) { index, plan in
-                    NavigationLink {
-                        WeekPlanList(plan: plan)
-                            .navigationTitle(plan.isCurrent ? String(localized: "Semaine en cours") : String(localized: "Ancienne semaine"))
-                            .navigationBarTitleDisplayMode(.inline)
-                    } label: {
-                        HistoryCard(plan: plan, today: model.today)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .contextMenu {
-                        Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { pendingDeletion = plan }
-                    }
-                    .confirmationDialog(
-                        String(localized: "Supprimer ce planning ?"),
-                        isPresented: Binding(get: { pendingDeletion === plan }, set: { if !$0 { pendingDeletion = nil } }),
-                        titleVisibility: .visible
-                    ) {
-                        Button("Supprimer", role: .destructive) {
-                            try? PlanStore.deletePlan(plan, in: context)
-                            pendingDeletion = nil
-                            Task { await model.notifications.reschedule() }
+        SubPage(
+            "Historique", subtitle: plans.isEmpty ? nil : String(localized: "\(plans.count) semaines planifiées"), palette: Theme.plum, art: "bocal",
+            spacing: 14
+        ) {
+            if plans.isEmpty {
+                EmptyPlate(mood: .asleep, title: "Pas de planning", message: Text("Tes semaines passées apparaîtront ici.")) { EmptyView() }.padding(.top, 30)
+            }
+            LazyVStack(spacing: 14) {
+                ForEach(plans) { plan in
+                    NavigationLink { WeekPlanList(plan: plan) } label: { HistoryCard(plan: plan, today: model.today) }
+                        .buttonStyle(PressableStyle())
+                        .contextMenu {
+                            Button("Supprimer ce planning", systemImage: "trash", role: .destructive) { pendingDeletion = plan }
                         }
-                    } message: {
-                        Text("Repas, journal et courses supprimés. Irréversible.")
-                    }
-                    .cascadeIn(min(index, 6))
+                        .accessibilityAction(named: "Supprimer ce planning") { pendingDeletion = plan }
+                        .accessibilityIdentifier("historyWeek")
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-            .frame(maxWidth: Theme.readableWidth)
-            .frame(maxWidth: .infinity)
+            if !plans.isEmpty { NoteText("Appui long sur une semaine pour la supprimer.").frame(maxWidth: .infinity) }
         }
-        .overlay {
-            if plans.isEmpty {
-                EmptyState(
-                    title: "Pas de planning", systemImage: "clock",
-                    message: "Tes semaines passées apparaîtront ici."
-                )
+        .sheet(item: $pendingDeletion) { plan in
+            ConfirmSheet(
+                glyph: .food("panier"), title: Text("Supprimer ce planning ?"),
+                message: Text("Repas, journal et courses supprimés. Irréversible."), confirm: "Supprimer", confirmKind: .danger
+            ) {
+                try? PlanStore.deletePlan(plan, in: context)
+                Task { await model.notifications.reschedule() }
             }
         }
-        .paperBackground()
-        .navigationTitle("Historique")
     }
 }
 
-/// Semaine : période, statut, plats principaux, kcal moyennes et repas cochés.
+/// Semaine : période, statut, plats principaux, kcal moyennes et repas mangés.
 private struct HistoryCard: View {
     let plan: WeeklyPlan
     let today: LocalDay
@@ -68,53 +52,45 @@ private struct HistoryCard: View {
         let meals = days.flatMap(\.meals)
         let eaten = meals.filter { $0.status == .eaten }.count
         let average = days.isEmpty ? 0 : days.map(\.plannedTotals.kcal).reduce(0, +) / Double(days.count)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
                 Text(Format.shortRange(plan))
-                    .font(Theme.display(18, .bold, relativeTo: .headline))
+                    .font(Theme.display(20, .bold, relativeTo: .headline))
                     .foregroundStyle(Theme.ink)
-                Spacer()
+                Spacer(minLength: 8)
                 if plan.isCurrent && plan.endDay >= today {
-                    Text(plan.startDay > today ? "À venir" : "En cours")
-                        .font(Theme.text(.caption, .bold))
-                        .foregroundStyle(Theme.success)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Theme.successSoft, in: Capsule())
+                    let isAhead = plan.startDay > today
+                    Tag(isAhead ? "À venir" : "En cours", palette: isAhead ? Theme.plum : Theme.leaf)
                 }
             }
-            HStack(spacing: -8) {
-                ForEach(Array(uniqueTypes(meals).enumerated()), id: \.offset) { _, type in
-                    MealTile(type: type, size: 30)
-                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(Theme.card, lineWidth: 2))
+            HStack(spacing: 0) {
+                ForEach(Array(mainDishes(days).enumerated()), id: \.offset) { index, meal in
+                    if index > 0 { Spacer(minLength: 2) }
+                    FoodImage(meal.arts(1).first ?? "plat", size: 28)
+                        .frame(width: 40, height: 40)
+                        .background(meal.type.palette.soft, in: Circle())
                 }
             }
-            Text(mainDishes(days))
-                .font(Theme.text(.footnote))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            HStack(spacing: 14) {
-                Label(Format.kcal(average), systemImage: "flame.fill")
-                Label("\(eaten)/\(meals.count)", systemImage: "checkmark.circle.fill")
-                if !plan.prepSessions.isEmpty {
-                    Label("Batch", systemImage: "frying.pan.fill")
-                }
+            HStack {
+                Text("\(Format.kcal(average)) par jour")
+                Spacer(minLength: 8)
+                Text(plan.prepSessions.isEmpty
+                    ? String(localized: "\(eaten) sur \(meals.count) mangés") : String(localized: "\(eaten) sur \(meals.count) mangés · Batch"))
+                    .multilineTextAlignment(.trailing)
             }
-            .font(Theme.text(.caption, .semibold))
-            .foregroundStyle(Theme.ink)
+            .font(Theme.text(.footnote))
+            .foregroundStyle(Theme.muted)
         }
-        .card(padding: 16, radius: 22)
+        .marketCard()
         .accessibilityElement(children: .combine)
+        .accessibilityHint(mainDishes(days).map(\.name).joined(separator: ", "))
     }
 
-    private func uniqueTypes(_ meals: [Meal]) -> [MealType] {
-        MealType.allCases.filter { type in meals.contains { $0.type == type } }
-    }
-
-    private func mainDishes(_ days: [DayPlan]) -> String {
-        let names = days.flatMap { $0.sortedMeals.filter { $0.type == .lunch || $0.type == .dinner } }.map(\.name)
-        var seen: Set<String> = []
-        return names.filter { seen.insert($0).inserted }.prefix(4).joined(separator: " · ")
+    /// Un plat principal par jour, déjeuners et dîners en alternance.
+    private func mainDishes(_ days: [DayPlan]) -> [Meal] {
+        days.enumerated().compactMap { index, day in
+            let mains = day.sortedMeals.filter { $0.type == .lunch || $0.type == .dinner }
+            return mains.isEmpty ? day.sortedMeals.first : mains[index % mains.count]
+        }
     }
 }

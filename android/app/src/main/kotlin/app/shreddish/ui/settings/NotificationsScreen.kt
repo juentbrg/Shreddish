@@ -5,32 +5,45 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.shreddish.R
 import app.shreddish.notifications.NotificationSettings
-import app.shreddish.ui.FormSection
-import app.shreddish.ui.PageHero
-import app.shreddish.ui.PickerRow
-import app.shreddish.ui.PushedScreen
-import app.shreddish.ui.RowDivider
-import app.shreddish.ui.TimeRow
-import app.shreddish.ui.ToggleRow
+import app.shreddish.ui.Haptics
+import app.shreddish.ui.market.*
+import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Tint
+import app.shreddish.ui.theme.Type
 
 /** Réglages des rappels (portage de `NotificationSettingsView`, spec 016) : chaque rappel activable, avec son heure. */
 @Composable
@@ -60,51 +73,55 @@ fun NotificationsScreen(settings: NotificationSettings, isAllowed: () -> Boolean
             ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    PushedScreen(stringResource(R.string.notifications), back) {
-        PageHero(
-            Icons.Outlined.NotificationsActive, Theme.palette.tomatoInk,
-            if (s.active == 0) stringResource(R.string.aucun_rappel) else pluralStringResource(R.plurals.rappels_sur_6_actifs, s.active, s.active),
-            stringResource(R.string.repas_pesee_suite_du_planning_batch_cooking),
-        )
+    var picksLead by rememberSaveable { mutableStateOf(false) }
+    val p = Theme.palette
+    SubPage(stringResource(R.string.rappels), back, subtitle = remindersSummary(if (allowed) s.active else 0), tint = if (allowed) p.carbs else p.neutral, icon = if (allowed) "bell" else null, spacing = 16.dp) {
         if (!allowed) NotificationsDenied()
         if (allowed && !exactAllowed && s.anyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            FormSection(stringResource(R.string.android_exact_alarms_title), stringResource(R.string.android_exact_alarms_footer)) {
-                TextButton(onClick = {
+            NoticeCard(stringResource(R.string.android_exact_alarms_footer), tint = p.budget, icon = "clock", title = stringResource(R.string.android_exact_alarms_title)) {
+                MarketButton(stringResource(R.string.android_allow_in_settings), Modifier.testTag("exactAlarms"), kind = ButtonKind.Tinted(p.budget)) {
                     runCatching {
                         context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
-                }, Modifier.testTag("exactAlarms")) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
+                }
             }
         }
-        FormSection(stringResource(R.string.repas_12ab)) {
-            ToggleRow(stringResource(R.string.rappel_a_chaque_repas), s.mealsEnabled, Modifier.testTag("mealReminders")) { save(s.copy(mealsEnabled = it)) }
-            if (s.mealsEnabled) {
-                RowDivider()
-                PickerRow(stringResource(R.string.moment), s.mealLeadMinutes, NotificationSettings.LEAD_OPTIONS,
-                    { if (it == 0) stringResource(R.string.a_l_heure) else stringResource(R.string.min_avant, it) }) { save(s.copy(mealLeadMinutes = it)) }
+        RowCard(if (allowed) Modifier else Modifier.alpha(0.5f)) {
+            Reminder(stringResource(R.string.repas_12ab), leadText(s.mealLeadMinutes), Glyph.Icon("fork"), p.carbs, s.mealsEnabled, allowed, "mealReminders", { save(s.copy(mealsEnabled = it)) }) {
+                RoundButton(stringResource(R.string.moment_du_rappel), "down", Modifier.testTag("mealLead"), RoundKind.WELL, enabled = allowed) { picksLead = true }
+            }
+            Timed(stringResource(R.string.pesee), stringResource(R.string.chaque_jour), Glyph.Food("balance"), p.action, s.weighInEnabled, s.weighInMinutes, allowed, { save(s.copy(weighInEnabled = it)) }) { save(s.copy(weighInMinutes = it)) }
+            Timed(stringResource(R.string.planifier), stringResource(R.string.la_veille_de_la_fin), Glyph.Icon("cal"), p.leaf, s.planNextEnabled, s.planNextMinutes, allowed, { save(s.copy(planNextEnabled = it)) }) { save(s.copy(planNextMinutes = it)) }
+            Timed(stringResource(R.string.batch_cooking_31e9), stringResource(R.string.jour_de_session), Glyph.Food("casserole"), p.plum, s.prepEnabled, s.prepMinutes, allowed, { save(s.copy(prepEnabled = it)) }) { save(s.copy(prepMinutes = it)) }
+            Timed(stringResource(R.string.courses), stringResource(R.string.premier_jour), Glyph.Food("panier"), p.budget, s.shoppingEnabled, s.shoppingMinutes, allowed, { save(s.copy(shoppingEnabled = it)) }) { save(s.copy(shoppingMinutes = it)) }
+            Timed(stringResource(R.string.bilan), stringResource(R.string.dernier_soir), Glyph.Icon("chart"), p.fat, s.recapEnabled, s.recapMinutes, allowed, { save(s.copy(recapEnabled = it)) }) { save(s.copy(recapMinutes = it)) }
+        }
+        if (allowed) NoticeCard(stringResource(R.string.depuis_le_rappel_d_un_repas_mange), tint = p.carbs, icon = "fork")
+        SideNote(stringResource(R.string.pas_de_rappel_si_la_pesee_est))
+    }
+    if (picksLead) MarketSheet({ picksLead = false }) {
+        SheetPage(stringResource(R.string.rappel_des_repas)) {
+            RowCard {
+                for (option in NotificationSettings.LEAD_OPTIONS) OptionRow(leadText(option), option == s.mealLeadMinutes, Modifier.testTag("lead-$option")) {
+                    save(s.copy(mealLeadMinutes = option))
+                    picksLead = false
+                }
             }
         }
-        Reminder(stringResource(R.string.pesee), stringResource(R.string.rappel_de_pesee), s.weighInEnabled, s.weighInMinutes, stringResource(R.string.chaque_jour_sauf_si_ta_pesee_du),
-            { save(s.copy(weighInEnabled = it)) }) { save(s.copy(weighInMinutes = it)) }
-        Reminder(stringResource(R.string.suite_du_planning), stringResource(R.string.planifier_la_semaine_suivante), s.planNextEnabled, s.planNextMinutes, stringResource(R.string.la_veille_du_dernier_jour_planifie),
-            { save(s.copy(planNextEnabled = it)) }) { save(s.copy(planNextMinutes = it)) }
-        Reminder(stringResource(R.string.batch_cooking_31e9), stringResource(R.string.jour_de_preparation), s.prepEnabled, s.prepMinutes, stringResource(R.string.les_jours_de_session_si_le_batch),
-            { save(s.copy(prepEnabled = it)) }) { save(s.copy(prepMinutes = it)) }
-        Reminder(stringResource(R.string.courses), stringResource(R.string.liste_de_courses), s.shoppingEnabled, s.shoppingMinutes, stringResource(R.string.premier_jour_du_planning_s_il_reste),
-            { save(s.copy(shoppingEnabled = it)) }) { save(s.copy(shoppingMinutes = it)) }
-        Reminder(stringResource(R.string.bilan), stringResource(R.string.bilan_de_la_semaine), s.recapEnabled, s.recapMinutes, stringResource(R.string.le_soir_du_dernier_jour_planifie),
-            { save(s.copy(recapEnabled = it)) }) { save(s.copy(recapMinutes = it)) }
     }
 }
+
+@Composable
+private fun leadText(minutes: Int) = if (minutes == 0) stringResource(R.string.a_l_heure) else stringResource(R.string.min_avant, minutes)
 
 /** Notifications refusées dans Android : aucun rappel affiché, lien vers le réglage du système. */
 @Composable
 fun NotificationsDenied() {
     val context = LocalContext.current
-    FormSection(footer = stringResource(R.string.notifications_refusees_pour_shreddish_aucun_rappel_ne)) {
-        TextButton(onClick = {
+    NoticeCard(stringResource(R.string.aucun_rappel_ne_s_affichera_pour_shreddish), icon = "bell", title = stringResource(R.string.notifications_refusees)) {
+        MarketButton(stringResource(R.string.android_allow_in_settings), Modifier.testTag("notificationsDenied")) {
             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }, Modifier.testTag("notificationsDenied")) { Text(stringResource(R.string.android_allow_in_settings), color = Theme.palette.accent) }
+        }
     }
 }
 
@@ -119,16 +136,35 @@ fun rememberNotificationsAllowed(isAllowed: () -> Boolean): Boolean {
     return allowed
 }
 
+/** Rappel : pastille, titre, réglage (heure ou avance), interrupteur ; réglage sous le titre en grande police. */
 @Composable
-private fun Reminder(title: String, toggle: String, enabled: Boolean, minutes: Int, footer: String, setEnabled: (Boolean) -> Unit, setMinutes: (Int) -> Unit) {
-    FormSection(title, footer) {
-        ToggleRow(toggle, enabled, onChange = setEnabled)
-        if (enabled) {
-            RowDivider()
-            TimeRow(stringResource(R.string.heure), minutes, onChange = setMinutes)
+private fun Reminder(
+    title: String, detail: String, glyph: Glyph, tint: Tint, enabled: Boolean, active: Boolean, tag: String?, setEnabled: (Boolean) -> Unit, setting: @Composable () -> Unit,
+) {
+    val view = rememberHapticView()
+    val stacked = LocalDensity.current.fontScale >= 1.3f
+    Column(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(vertical = 9.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ArtTile(glyph, tint)
+            Column(Modifier.weight(1f).clearAndSetSemantics {}, Arrangement.spacedBy(1.dp)) {
+                Text(title, style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
+                NoteText(detail)
+            }
+            if (enabled && !stacked) setting()
+            Box(
+                Modifier.semantics { contentDescription = "$title, $detail" }
+                    .toggleable(enabled, remember { MutableInteractionSource() }, null, active, Role.Switch) { Haptics.tick(view); setEnabled(it) }
+                    .then(tag?.let { Modifier.testTag(it) } ?: Modifier).heightIn(min = 44.dp),
+                contentAlignment = Alignment.Center,
+            ) { MarketSwitch(enabled, active) }
         }
+        if (enabled && stacked) setting()
     }
 }
+
+@Composable
+private fun Timed(title: String, detail: String, glyph: Glyph, tint: Tint, enabled: Boolean, minutes: Int, active: Boolean, setEnabled: (Boolean) -> Unit, setMinutes: (Int) -> Unit) =
+    Reminder(title, detail, glyph, tint, enabled, active, null, setEnabled) { TimePill(stringResource(R.string.heure), minutes, onChange = setMinutes) }
 
 private fun canScheduleExact(context: Context) =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()

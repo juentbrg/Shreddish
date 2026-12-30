@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/cafe.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M48 27h5c5 0 7 4 7 8s-3 9-9 9h-5v-5h5c3 0 4-2 4-4s-1-3-3-3h-4z" android:fillColor="#C8461F" />
+    <path android:pathData="M8 22h42v20c0 8-6 13-13 13H21C14 55 8 50 8 42z" android:fillColor="#D9532B" />
+    <path android:pathData="M50 22v20c0 8-6 13-13 13h-7c8-8 11-19 10-33z" android:fillColor="#A93112" />
+    <path android:pathData="M8 22a21 6 0 1 0 42 0a21 6 0 1 0 -42 0z" android:fillColor="#FFF8F0" />
+    <path android:pathData="M12 22.5a17 4 0 1 0 34 0a17 4 0 1 0 -34 0z" android:fillColor="#5E3410" />
+    <path android:pathData="M22 13c-3-4 3-5 0-9M33 13c-3-4 3-5 0-9" android:strokeColor="#B9CADC" android:strokeWidth="3" android:strokeLineCap="round" />
+</vector>

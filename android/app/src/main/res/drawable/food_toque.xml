@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/toque.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M18 36C8 36 5 27 9 21s11-6 13-5c3-9 18-10 21 0 8-2 14 3 13 11-1 7-7 9-11 9z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M56 27c-1 7-7 9-11 9H33c8-4 11-12 9-21l1 1c8-2 14 3 13 11z" android:fillColor="#E6E0D2" />
+    <path android:pathData="M18 34h28v18c0 3-2 4-4 4H22c-2 0-4-1-4-4z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M46 34v18c0 3-2 4-4 4h-8c4-6 5-14 4-22z" android:fillColor="#E6E0D2" />
+    <path android:pathData="M18 45h28v6H18z" android:fillColor="#C8461F" />
+</vector>

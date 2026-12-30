@@ -62,11 +62,17 @@ object WholeProduce {
 object Totals {
     const val OFF_TARGET_THRESHOLD = 0.10
 
+    /** Jour réussi à 50 kcal près : portions et valeurs nutritionnelles ne sont pas exactes à l'unité (2026-12-29). */
+    const val DAY_TOLERANCE_KCAL = 50
+
     fun planned(meals: List<MealDTO>) = meals.map { it.macros }.sum()
 
     fun deviation(totals: MacroTotals, targetKcal: Double) = if (targetKcal <= 0) 0.0 else (totals.kcal - targetKcal) / targetKcal
 
     fun isOffTarget(deviation: Double) = abs(deviation) > OFF_TARGET_THRESHOLD + 1e-9
+
+    /** Kcal mangées à la tolérance près : ni reste, ni dépassement à afficher. Valeurs arrondies, comme à l'écran. */
+    fun isOnTarget(eatenKcal: Double, targetKcal: Double) = targetKcal > 0 && abs(Math.round(eatenKcal) - Math.round(targetKcal)) <= DAY_TOLERANCE_KCAL
 
     /** Protéines au-delà de cette part de la cible après ajustement : jour régénéré (spec 033, notes du 2026-12-16). */
     const val PROTEIN_EXCESS_RATIO = 1.2

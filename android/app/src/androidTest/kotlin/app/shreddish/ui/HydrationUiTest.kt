@@ -19,7 +19,6 @@ import app.shreddish.data.key
 import app.shreddish.health.HealthConnectWater
 import app.shreddish.ui.journal.HydrationCard
 import app.shreddish.ui.journal.HydrationUi
-import app.shreddish.ui.journal.mlText
 import app.shreddish.ui.settings.HydrationScreen
 import app.shreddish.ui.theme.ShreddishTheme
 import org.junit.Assert.assertTrue
@@ -46,12 +45,12 @@ class HydrationUiTest {
                 )
             }
         }
-        fun drunk() = compose.onNodeWithTag("hydrationProgress").onChildren().onFirst()
-        drunk().assertTextEquals(mlText(0))
+        fun drunk() = compose.onNodeWithTag("hydrationDrunk", useUnmergedTree = true).onChildren().onFirst()
+        drunk().assertTextEquals(Format.liters(0))
         compose.onNodeWithTag("hydrationAddGlass").performClick()
-        drunk().assertTextEquals(mlText(250))
+        drunk().assertTextEquals(Format.liters(250))
         compose.onNodeWithTag("hydrationUndo").performClick()
-        drunk().assertTextEquals(mlText(0))
+        drunk().assertTextEquals(Format.liters(0))
         compose.onNodeWithTag("hydrationUndo").assertDoesNotExist()
     }
 
@@ -66,7 +65,7 @@ class HydrationUiTest {
         compose.onNodeWithTag("hydrationAutoGoal").assertDoesNotExist()
         compose.onNodeWithTag("hydrationToggle").performClick()
         compose.onNodeWithTag("hydrationAutoGoal").assertIsDisplayed()
-        compose.onNodeWithText(mlText(2350)).assertIsDisplayed()
+        compose.onNodeWithText(Format.liters(2350)).assertIsDisplayed()
         assertTrue(saved?.enabled == true && saved?.healthConnect == false)
     }
 }

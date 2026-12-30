@@ -1,7 +1,7 @@
 import ShreddishCore
 import SwiftUI
 
-/// Carte de tête des courses : ticket estimé, coût de la semaine face au budget (specs 013 et 018).
+/// Ticket de tête des courses : total estimé, face au budget ; détail à dérouler (specs 013, 018, 035).
 struct ShoppingBudgetCard: View {
     let summary: ShoppingSummary
     let preferences: Preferences?
@@ -9,147 +9,154 @@ struct ShoppingBudgetCard: View {
     var days = 7
     /// Portions du foyer : budget saisi par portion × portions (2026-12-15).
     var portions = 1.0
-    /// Avancement des courses ; `nil` une fois validées.
-    var progress: ShoppingProgress?
+    /// Courses validées : tampon sur le ticket.
+    var isStamped = false
+    /// Au-dessus du plafond : repas à remplacer par des moins chers.
+    var reduce: (() -> Void)?
+    @Environment(AppModel.self) private var model
+    @State private var isOpen = false
 
     var body: some View {
-        let cost = summary.weekCostEur
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Courses estimées").font(Theme.text(.footnote, .medium)).foregroundStyle(Theme.muted)
-                Spacer()
-                if let preferences { badge(cost: summary.checkoutEur, stock: summary.keptEur, preferences: preferences) }
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(Motion.snappy) { isOpen.toggle() } } label: { head }
+                .buttonStyle(PressableStyle())
+                .accessibilityHint(isOpen ? "Replie le détail" : "Déroule le détail")
+                .accessibilityIdentifier("openCostDetails")
+            if let preferences { budget(preferences) }
+            FrancePriceNote().padding(.top, 8)
+            if let reduce {
+                Button(action: reduce) { IconText("Réduire le coût", icon: "swap") }
+                    .buttonStyle(.market(.tinted(Theme.action), small: true))
+                    .disabled(model.isBusy)
+                    .padding(.top, 12)
+                    .accessibilityIdentifier("reduceCostShopping")
             }
-            Text(Format.cost(summary.checkoutEur))
-                .font(Theme.display(38, .heavy, relativeTo: .largeTitle))
-                .rollingNumber(summary.checkoutEur)
-                .monospacedDigit()
-                .accessibilityIdentifier("weekCost")
-            FrancePriceNote()
-            if let preferences {
-                BudgetBar(summary: summary, preferences: preferences, days: days, portions: portions)
-                    .frame(height: 10)
-                    .padding(.vertical, 4)
-                // Légende de la barre : plein, ce que l'on mange cette semaine ; clair, le stock pour la suite.
-                if summary.keptEur >= 0.5 {
-                    let fill = BudgetBar.fill(summary: summary, preferences: preferences, days: days, portions: portions)
-                    let eaten = legend(fill, String(localized: "\(Format.cost(cost)) pour les repas de la semaine"))
-                    let stock = legend(fill.opacity(0.45), String(localized: "\(Format.cost(summary.keptEur)) en réserve pour la suite"))
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) { eaten; stock }
-                        VStack(alignment: .leading, spacing: 4) { eaten; stock }
-                    }
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("budgetLegendStock")
-                }
-                // Repères de la barre : trait du budget, zone de tolérance close par le trait du plafond (au moins 3:1).
-                // Foyer de plusieurs portions : total du foyer, avec le nombre de portions (2026-12-15).
-                let budget = Format.money(preferences.budget(days: days, portions: portions), whole: true)
-                let budgetText = portions > 1
-                    ? String(localized: "Budget \(budget) pour \(Format.portion(portions))")
-                    : String(localized: "Budget \(budget)")
-                let ceiling = Format.money(preferences.budgetCeiling(days: days, portions: portions), whole: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        markerLegend(zone: nil, tick: Theme.ink, budgetText)
-                        markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        markerLegend(zone: nil, tick: Theme.ink, budgetText)
-                        markerLegend(zone: Theme.wheat, tick: Theme.wheatInk, String(localized: "Plafond \(ceiling)"))
-                    }
-                }
-                .font(Theme.text(.caption))
-                .foregroundStyle(Theme.muted)
-                .accessibilityIdentifier("budgetLegend")
-            }
-            if summary.wastedEur >= 0.5 {
-                Text("Dont \(Format.cost(summary.wastedEur)) de restes à finir vite (paquets entamés)")
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.tomatoInk)
-            }
-            if let progress {
-                Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 4)
-                ProgressSection(progress: progress)
-            }
+            if isOpen { details.transition(.opacity) }
         }
         .foregroundStyle(Theme.ink)
-        .padding(18)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-    }
-
-    private func legend(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 12, height: 8)
-            Text(text)
+        .receiptPaper()
+        .overlay(alignment: .topTrailing) {
+            if isStamped { ValidatedStamp().padding(.top, 44).padding(.trailing, 4) }
         }
     }
 
-    /// Légende d'un repère : trait vertical comme sur la barre, précédé de sa zone s'il y en a une.
-    private func markerLegend(zone: Color?, tick: Color, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            HStack(spacing: 0) {
-                if let zone { Rectangle().fill(zone).frame(width: 10, height: 8) }
-                RoundedRectangle(cornerRadius: 1).fill(tick).frame(width: 2.5, height: 12)
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                caption
+                Spacer(minLength: 8)
+                Ico("down", size: 20).foregroundStyle(Theme.muted).rotationEffect(.degrees(isOpen ? 180 : 0)).opacity(isStamped ? 0 : 1)
             }
-            Text(text)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { cost.fixedSize(); Spacer(minLength: 0); badge.fixedSize() }
+                VStack(alignment: .leading, spacing: 6) { cost; badge }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var cost: some View {
+        Text(Format.cost(summary.checkoutEur))
+            .font(Theme.display(40, .heavy, relativeTo: .largeTitle))
+            .tracking(-1.2)
+            .rollingNumber(summary.checkoutEur)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .accessibilityIdentifier("weekCost")
+    }
+
+    private var caption: some View {
+        Text("Estimé en caisse").font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
+    }
+
+    @ViewBuilder private var badge: some View {
+        if let preferences {
+            let status = BudgetStatus(
+                cost: summary.checkoutEur, preferences: preferences, days: days, portions: portions, stock: summary.keptEur
+            )
+            Tag(status.text, palette: status.palette)
         }
     }
 
-    private func badge(cost: Double, stock: Double, preferences: Preferences) -> some View {
-        let status = BudgetStatus(cost: cost, preferences: preferences, days: days, portions: portions, stock: stock)
-        return Text(status.text)
-            .font(Theme.text(.caption, .bold))
-            .foregroundStyle(status.ink)
-            .padding(.horizontal, 10)
+    /// Repères de la barre : trait du budget, trait du plafond. Foyer de plusieurs portions : total du foyer, nombre de
+    /// portions dit (2026-12-15).
+    private func budget(_ preferences: Preferences) -> some View {
+        let budget = Text(Format.money(preferences.budget(days: days, portions: portions), whole: true)).bold().foregroundStyle(Theme.ink)
+        let ceiling = Text(Format.money(preferences.budgetCeiling(days: days, portions: portions), whole: true)).bold()
+            .foregroundStyle(Theme.ink)
+        let left = portions > 1 ? Text("Budget \(budget) pour \(Format.portion(portions))") : Text("Budget \(budget)")
+        return VStack(spacing: 4) {
+            BudgetBar(summary: summary, preferences: preferences, days: days, portions: portions)
+                .frame(height: 10)
+                .padding(.vertical, 7)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { left; Spacer(minLength: 0); Text("Plafond \(ceiling)") }
+                VStack(alignment: .leading, spacing: 2) { left; Text("Plafond \(ceiling)") }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(Theme.text(.footnote))
+            .foregroundStyle(Theme.muted)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("budgetLegend")
+        }
+        .padding(.top, 6)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            DashedLine().padding(.vertical, 8)
+            line("Repas de la semaine", summary.weekCostEur)
+            // Barre claire : le stock pour la suite.
+            if summary.keptEur >= 0.5 { line("En réserve pour la suite", summary.keptEur).accessibilityIdentifier("budgetLegendStock") }
+            if summary.wastedEur >= 0.5 {
+                line("Dont restes à finir vite (paquets entamés)", summary.wastedEur).foregroundStyle(Theme.radishInk)
+            }
+            NoteText("Prix moyens en France, paquets entiers. Coche ce que tu as déjà. Appui long sur un article pour le bannir.")
+                .padding(.top, 2)
+        }
+    }
+
+    private func line(_ title: LocalizedStringKey, _ amount: Double) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Text(Format.cost(amount)).bold().monospacedDigit()
+        }
+        .font(Theme.text(.subheadline))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tampon « Validé », qui tombe sur le ticket à la validation.
+struct ValidatedStamp: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDown = false
+
+    var body: some View {
+        Text("Validé")
+            .font(Theme.display(30, .heavy, relativeTo: .title))
+            .foregroundStyle(Theme.leaf.bar)
+            .padding(.horizontal, 15)
             .padding(.vertical, 5)
-            .background(status.soft, in: Capsule())
+            .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Theme.leaf.bar, lineWidth: 4.5))
+            .rotationEffect(.degrees(-11))
+            .scaleEffect(isDown || reduceMotion ? 1 : 2.4)
+            .opacity(isDown || reduceMotion ? 1 : 0)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.35)) { isDown = true } }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
 /// Articles cochés et prix de ce qui reste à acheter (specs 018 et 019).
-struct ShoppingProgress {
+struct ShoppingProgress: Equatable {
     let remaining: Double
     let checked: Int
     let total: Int
-}
 
-/// Reste à acheter, mis à jour à chaque coche, et barre des articles cochés.
-private struct ProgressSection: View {
-    let progress: ShoppingProgress
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(progress.checked == progress.total ? "Tout est coché" : "Reste à acheter")
-                        .font(Theme.text(.subheadline, .bold))
-                    Text("\(progress.checked) sur \(progress.total) articles cochés")
-                        .font(Theme.text(.caption))
-                        .foregroundStyle(Theme.muted)
-                }
-                Spacer()
-                Text(Format.cost(progress.remaining))
-                    .font(Theme.display(24, .heavy, relativeTo: .title2))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .motion(value: progress.remaining)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("remainingCost")
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.line)
-                    Capsule().fill(Theme.ink)
-                        .frame(width: proxy.size.width * CGFloat(progress.checked) / CGFloat(max(progress.total, 1)))
-                        .motion(value: progress.checked)
-                }
-            }
-            .frame(height: 6)
-            .accessibilityHidden(true)
-        }
-    }
+    var isFull: Bool { total > 0 && checked == total }
 }
 
 /// Position du coût face au budget et à la tolérance. `cost` : euros France (catalogue), budget : devise locale.
@@ -192,9 +199,10 @@ struct BudgetStatus {
         }
     }
 
-    var ink: Color { inBudget ? Theme.success : overCeiling ? Theme.tomatoInk : Theme.wheatInk }
-    /// Fond de la pastille : vert, ambre (tolérance, stock) ou rouge (au-delà du plafond).
-    var soft: Color { inBudget ? Theme.successSoft : overCeiling ? Theme.tomatoSoft : Theme.wheat.opacity(0.35) }
+    /// Vert, ambre (tolérance, stock) ou rouge (au-delà du plafond).
+    var palette: MacroPalette { inBudget ? Theme.leaf : overCeiling ? Theme.action : Theme.budget }
+    var ink: Color { palette.ink }
+    var soft: Color { palette.soft }
 }
 
 /// Coût de la semaine face au budget : zone du budget, zone de tolérance colorée jusqu'au plafond, deux repères :
@@ -238,7 +246,7 @@ struct BudgetBar: View {
             }
             .overlay(alignment: .leading) {
                 if ceiling > budget + 0.5 {
-                    marker(at: width * ceiling / scale, height: proxy.size.height, color: Theme.wheatInk)
+                    marker(at: width * ceiling / scale, height: proxy.size.height, color: Theme.carbs.bar)
                 }
             }
         }
@@ -251,13 +259,14 @@ struct BudgetBar: View {
         let budget = max(preferences.budget(days: days, portions: portions), 1)
         let ceiling = max(preferences.budgetCeiling(days: days, portions: portions), budget)
         if level.local(summary.checkoutEur) <= budget + 0.005 { return Theme.success }
-        return level.local(summary.weekCostEur) <= ceiling + 0.005 ? Theme.wheatInk : Theme.tomato
+        return level.local(summary.weekCostEur) <= ceiling + 0.005 ? Theme.wheatInk : Theme.radish
     }
 
     /// Repère détaché de la barre par un liseré de la couleur de la carte.
     private func marker(at x: CGFloat, height: CGFloat, color: Color) -> some View {
         Rectangle().fill(color)
-            .frame(width: 2, height: height + 8)
+            .frame(width: 3, height: height + 12)
+            .clipShape(Capsule())
             .padding(.horizontal, 1)
             .background(Theme.card)
             .offset(x: x - 2)

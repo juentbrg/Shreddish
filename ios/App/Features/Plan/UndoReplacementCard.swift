@@ -7,27 +7,10 @@ struct UndoReplacementCard: View {
     let dismiss: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "arrow.uturn.backward.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                Text("« \(name) » a été remplacé.")
-                    .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Fermer", systemImage: "xmark", action: dismiss)
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(Theme.muted)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
+        NoticeCard(palette: Theme.leaf, icon: "swap", message: String(localized: "« \(name) » a été remplacé."), dismiss: dismiss) {
             Button("Remettre l'ancien repas", action: undo)
-                .buttonStyle(PillButtonStyle())
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.market(.tinted(Theme.leaf)))
                 .accessibilityIdentifier("undoReplacement")
         }
-        .card()
     }
 }

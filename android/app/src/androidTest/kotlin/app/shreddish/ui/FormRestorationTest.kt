@@ -64,7 +64,7 @@ class FormRestorationTest {
 
     @Test
     fun extraKeepsItsName() {
-        show { AddExtraScreen({ _, _, _ -> }, {}) }
+        show { AddExtraScreen { _, _, _ -> } }
         compose.onNodeWithTag("extraName").performTextInput("Chocolat")
         rotate()
         compose.onNodeWithTag("extraName").assertTextContains("Chocolat")
@@ -106,7 +106,7 @@ class FormRestorationTest {
         compose.onNodeWithTag("reportComment").performTextInput("arachides")
         rotate()
         compose.onNodeWithTag("reportComment").assertTextContains("arachides")
-        compose.onNodeWithTag("sendReport").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("sendReport").assertIsDisplayed().performClick()
         assertEquals(ReportReason.ALLERGEN to "arachides", sent)
     }
 }

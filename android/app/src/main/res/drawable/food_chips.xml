@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/chips.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M14 8h36l-2 8 4 34-2 8H14l-2-8 4-34z" android:fillColor="#D9532B" />
+    <path android:pathData="M50 8l-2 8 4 34-2 8H36c5-14 6-32 3-50z" android:fillColor="#A93112" />
+    <path android:pathData="M19 34a12 12 0 1 0 24 0a12 12 0 1 0 -24 0z" android:fillColor="#FFF8F0" />
+    <path android:pathData="M23 36c1-6 9-10 15-6 2 3-1 9-7 10-4 0-8-1-8-4z" android:fillColor="#F0B429" />
+    <path android:pathData="M28 36c2-2 4-3 7-3" android:strokeColor="#C78A12" android:strokeWidth="2" android:strokeLineCap="round" />
+</vector>

@@ -5,6 +5,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.shreddish.R
 import app.shreddish.core.ActivityLevel
+import app.shreddish.core.DailyActivity
 import app.shreddish.core.Diet
 import app.shreddish.core.Goal
 import app.shreddish.core.IngredientAvailability
@@ -32,6 +33,16 @@ object Labels {
             ActivityLevel.MODERATE -> R.string.moderement_actif
             ActivityLevel.ACTIVE -> R.string.actif
             ActivityLevel.VERY_ACTIVE -> R.string.tres_actif
+        },
+    )
+
+    @Composable
+    fun dailyActivity(level: DailyActivity) = stringResource(
+        when (level) {
+            DailyActivity.SEDENTARY -> R.string.sedentaire
+            DailyActivity.LIGHT -> R.string.peu_actif
+            DailyActivity.ACTIVE -> R.string.actif
+            DailyActivity.VERY_ACTIVE -> R.string.tres_actif
         },
     )
 

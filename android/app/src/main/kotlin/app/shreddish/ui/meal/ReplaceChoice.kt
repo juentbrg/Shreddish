@@ -1,27 +1,19 @@
 package app.shreddish.ui.meal
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.shreddish.ui.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -30,110 +22,133 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shreddish.R
 import app.shreddish.core.Craving
+import app.shreddish.core.MealType
 import app.shreddish.core.TextNormalizer
 import app.shreddish.data.SavedRecipeEntity
 import app.shreddish.ui.Format
+import app.shreddish.ui.Haptics
+import app.shreddish.ui.LocalSheetClose
+import app.shreddish.ui.market.*
+import app.shreddish.ui.rememberHapticView
 import app.shreddish.ui.theme.Theme
-import app.shreddish.ui.week.MealTile
+import app.shreddish.ui.theme.Type
 import app.shreddish.ui.week.mealTypeLabel
 
 /** Ce qu'on peut choisir à la place d'un repas : envies compatibles (régimes, aliments bannis) et recettes sauvegardées. */
 class ReplaceOptions(val cravings: List<Craving>, val recipes: List<SavedRecipeEntity>)
 
+/** Envies montrées d'emblée, les autres par la recherche ou « Voir tout ». */
+private val firstCravings = listOf(
+    Craving.SPICY, Craving.QUICK, Craving.ASIAN, Craving.ITALIAN, Craving.FRESH, Craving.OVEN, Craving.FISH, Craving.VEGETARIAN, Craving.COMFORTING,
+    Craving.LIGHT, Craving.CHEESE, Craving.NO_COOKING,
+)
+
 /**
- * « Une envie particulière ? » (iOS `ReplaceMealSheet`, spec 014 FR-1410 et FR-1411) : envies tirées d'une liste fermée
- * par autocomplétion, puis autre idée de l'IA ; ou recette sauvegardée placée sans IA.
+ * « Une envie particulière ? » (iOS `ReplaceMealSheet`, spec 014 FR-1410 et FR-1411) : envies tirées d'une liste fermée, en tuiles à
+ * toucher ou à chercher, puis autre idée de l'IA ; ou recette sauvegardée placée sans IA.
  */
 @Composable
 fun ReplaceMealDialog(
-    mealId: Long, mealName: String, options: suspend (Long) -> ReplaceOptions,
+    mealId: Long, mealName: String, type: MealType, options: suspend (Long) -> ReplaceOptions,
     replace: (List<Craving>) -> Unit, pick: (String) -> Unit, dismiss: () -> Unit,
+) {
+    // Choix appliqué une fois la feuille refermée.
+    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
+    MarketSheet({ dismiss(); after?.invoke() }, tall = true) { ReplaceMealPage(mealId, mealName, type, options, { after = { replace(it) } }, { after = { pick(it) } }) }
+}
+
+@Composable
+private fun ReplaceMealPage(
+    mealId: Long, mealName: String, type: MealType, options: suspend (Long) -> ReplaceOptions, replace: (List<Craving>) -> Unit, pick: (String) -> Unit,
 ) {
     val loaded by produceState(ReplaceOptions(emptyList(), emptyList()), mealId) { value = options(mealId) }
     var query by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf(listOf<Craving>()) }
+    var showsAll by rememberSaveable { mutableStateOf(false) }
+    val view = rememberHapticView()
+    val close = LocalSheetClose.current ?: {}
     val labels = Craving.entries.associateWith { cravingLabel(it) }
     val typed = TextNormalizer.basic(query)
-    // Nom qui contient le texte tapé (accents et casse ignorés), début de mot d'abord, 5 au plus.
-    val suggestions = if (typed.isEmpty()) emptyList() else loaded.cravings.filter { it !in picked }
-        .map { it to TextNormalizer.basic(labels.getValue(it)) }.filter { it.second.contains(typed) }
-        .sortedWith(compareBy({ if (it.second.startsWith(typed)) 0 else 1 }, { it.second })).take(5).map { it.first }
-    fun add(craving: Craving) {
-        if (picked.size < Craving.MAX_PICKED && craving !in picked) picked = picked + craving
-        query = ""
+    // Choisies gardées en place ; texte tapé : accents et casse ignorés, début de mot d'abord.
+    val shown = if (typed.isEmpty()) {
+        val start = firstCravings.filter { it in loaded.cravings }
+        start + loaded.cravings.filter { it !in start && (showsAll || it in picked) }
+    } else loaded.cravings.map { it to TextNormalizer.basic(labels.getValue(it)) }.filter { it.second.contains(typed) }
+        .sortedWith(compareBy({ if (it.second.startsWith(typed)) 0 else 1 }, { it.second })).map { it.first }
+    fun toggle(craving: Craving) {
+        if (craving in picked) picked = picked - craving
+        else if (picked.size < Craving.MAX_PICKED) { picked = picked + craving; query = "" }
+        Haptics.tick(view)
     }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.une_envie_particuliere)) },
-        text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.et_sa_recette_seront_remplaces, mealName), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                if (picked.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        picked.forEach { craving ->
-                            // Libellé lu « Retirer l'envie … » (iOS), croix décorative.
-                            val remove = stringResource(R.string.retirer_l_envie, labels.getValue(craving))
-                            Text(
-                                labels.getValue(craving) + "  ✕",
-                                Modifier.heightIn(min = 36.dp).background(Theme.palette.wheat.copy(alpha = 0.5f), RoundedCornerShape(50))
-                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { picked = picked - craving }
-                                    .clearAndSetSemantics { contentDescription = remove; role = androidx.compose.ui.semantics.Role.Button }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink,
-                            )
-                        }
-                    }
-                }
-                if (picked.size < Craving.MAX_PICKED) {
-                    OutlinedTextField(
-                        query, { query = it }, Modifier.fillMaxWidth().testTag("cravingField"),
-                        placeholder = { Text(stringResource(R.string.epice_asiatique_rapide)) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { suggestions.firstOrNull()?.let(::add) }),
-                    )
-                    suggestions.forEach { craving ->
-                        Text(
-                            labels.getValue(craving),
-                            Modifier.fillMaxWidth().clickable { add(craving) }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("craving-${craving.raw}"),
-                            style = MaterialTheme.typography.bodyLarge, color = Theme.palette.ink,
-                        )
-                    }
-                }
-                // Action principale en pilule pleine (`PillButtonStyle` iOS).
-                app.shreddish.ui.PillButton(
-                    stringResource(if (picked.isEmpty()) R.string.autre_idee_au_hasard else R.string.trouver_une_idee), Modifier.padding(vertical = 6.dp).testTag("replaceWithIdea"),
-                ) { dismiss(); replace(picked) }
-                if (loaded.recipes.isNotEmpty()) {
-                    Text(stringResource(R.string.ou_une_de_tes_recettes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Theme.palette.ink)
-                    Text(stringResource(R.string.sans_ia_quantites_ajustees_a_ce_qu), style = MaterialTheme.typography.bodySmall, color = Theme.palette.muted)
-                    for (recipe in loaded.recipes) {
-                        Row(
-                            Modifier.fillMaxWidth().background(Theme.palette.card, RoundedCornerShape(16.dp)).clickable { dismiss(); pick(recipe.id) }
-                                .padding(10.dp).testTag("chooseRecipe"),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            MealTile(recipe.type, 36)
-                            Column(Modifier.weight(1f)) {
-                                Text(recipe.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Theme.palette.ink)
-                                Text("${mealTypeLabel(recipe.type)} · ${Format.kcal(recipe.kcal)}", style = MaterialTheme.typography.labelSmall, color = Theme.palette.muted)
-                            }
-                        }
-                    }
-                }
-            }
+    SheetPage(
+        stringResource(R.string.une_envie_particuliere), subtitle = stringResource(R.string.et_sa_recette_seront_remplaces, mealName), closeLabel = stringResource(R.string.annuler),
+        footer = {
+            MarketButton(if (picked.isEmpty()) stringResource(R.string.autre_idee_au_hasard) else stringResource(R.string.trouver_une_idee), Modifier.testTag("replaceWithIdea"), icon = "swap") { replace(picked); close() }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.annuler)) } },
-    )
+    ) {
+        FieldBox(
+            query, { query = it }, Modifier.testTag("cravingField"), placeholder = stringResource(R.string.epice_asiatique_rapide), icon = "search",
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (query.isNotEmpty()) shown.firstOrNull()?.let(::toggle) }),
+            trailing = if (query.isEmpty()) null else ({ RoundButton(stringResource(R.string.effacer), "x", kind = RoundKind.CLEAR, tint = Theme.palette.muted) { query = "" } }),
+        )
+        TileGrid(100.dp) {
+            for (craving in shown) androidx.compose.runtime.key(craving) {
+                CravingTile(craving, labels.getValue(craving), craving in picked, craving in picked || picked.size < Craving.MAX_PICKED) { toggle(craving) }
+            }
+        }
+        if (shown.isEmpty() && typed.isNotEmpty()) NoteText(stringResource(R.string.aucune_envie_a_ce_nom), Modifier.fillMaxWidth(), align = TextAlign.Center)
+        if (query.isEmpty() && !showsAll && loaded.cravings.size > shown.size) MarketButton(stringResource(R.string.voir_tout), kind = ButtonKind.Calm, small = true) { showsAll = true }
+        if (loaded.recipes.isNotEmpty()) {
+            SectionHead(stringResource(R.string.ou_une_de_tes_recettes), Modifier.padding(top = 10.dp))
+            NoteText(stringResource(R.string.sans_ia_quantites_ajustees_a_ce_qu), Modifier.padding(horizontal = 4.dp))
+            RowCard {
+                for (recipe in loaded.recipes.sortedBy { if (it.type == type) 0 else 1 }) MarketRow(
+                    recipe.name, Modifier.tap(pressed = 0.98f) { pick(recipe.id); close() }.testTag("chooseRecipe"), "${mealTypeLabel(recipe.type)} · ${Format.kcal(recipe.kcal)}",
+                    leading = { MealArtTile(recipe.type, recipe.arts(2), 52.dp) },
+                ) { RowChevron() }
+            }
+        }
+    }
 }
+
+/** Envie : dessin et nom, cerclée une fois choisie. */
+@Composable
+private fun CravingTile(craving: Craving, label: String, isOn: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val p = Theme.palette
+    val fill by animateColorAsState(if (isOn) p.action.soft else p.card, tween(160), label = "craving")
+    Column(
+        Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }.semantics { selected = isOn }.tap(enabled, pressed = 0.94f, onClick = onClick).cardBackground(24.dp, fill)
+            .then(if (isOn) Modifier.border(2.5.dp, p.action.ink, RoundedCornerShape(24.dp)) else Modifier)
+            .heightIn(min = 92.dp).padding(horizontal = 6.dp, vertical = 8.dp).testTag("craving-${craving.raw}"),
+        Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        FoodImage(cravingArts[craving] ?: "plat", 42.dp)
+        Text(label, style = Type.note(FontWeight.SemiBold), color = p.ink, maxLines = 2, textAlign = TextAlign.Center)
+    }
+}
+
+private val cravingArts = mapOf(
+    Craving.SPICY to "epices", Craving.QUICK to "oeuf", Craving.COMFORTING to "casserole", Craving.LIGHT to "courgette", Craving.FRESH to "citron",
+    Craving.CRUNCHY to "radis", Craving.CREAMY to "avocat", Craving.NO_COOKING to "salade", Craving.ONE_POT to "casserole", Craving.OVEN to "patate",
+    Craving.GRILLED to "saucisse", Craving.SOUP to "soupe", Craving.SALAD to "salade", Craving.PASTA to "pates", Craving.RICE to "riz", Craving.POTATOES to "patate",
+    Craving.EGGS to "oeufs", Craving.FISH to "saumon", Craving.CHICKEN to "poulet", Craving.BEEF to "boeuf", Craving.PORK to "porc", Craving.VEGETARIAN to "lentilles",
+    Craving.LEGUMES to "haricots", Craving.CHEESE to "fromage", Craving.SWEET to "fraise", Craving.ASIAN to "riz", Craving.ITALIAN to "pizza", Craving.MEXICAN to "tortilla",
+    Craving.INDIAN to "poischiche", Craving.MEDITERRANEAN to "tomate", Craving.ORIENTAL to "semoule", Craving.FRENCH to "croissant",
+)
 
 /** Libellé traduit d'une envie (`CravingText.label` iOS). */
 @Composable

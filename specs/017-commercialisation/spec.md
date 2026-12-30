@@ -8,7 +8,7 @@ mention « option » ou « à décider ».
 ## Exigences
 
 ### Données
-- FR-1701 Sauvegarde et synchro iCloud (CloudKit privé) : planning, journal, pesées, recettes, préférences,
+- FR-1701 (Remplacée par la spec 039 : sans journal, pesées ni aucune donnée de santé.) Sauvegarde et synchro iCloud (CloudKit privé) : planning, journal, pesées, recettes, préférences,
   réglages. Restauration automatique sur nouvel iPhone. Migration de la base locale existante sans perte.
   Contraintes CloudKit : attributs optionnels ou avec défaut, aucun `.unique`, relations optionnelles.
 - FR-1702 Hors ligne : planning, recettes, journal, courses, pesées consultables et modifiables sans réseau.
@@ -91,10 +91,10 @@ mention « option » ou « à décider ».
 Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n'y a pas de compte payant.
 
 - Non implémentés :
-  - FR-1701 iCloud : base locale (`cloudKitDatabase: .none`), `.unique` encore présents. Bloqué par le compte.
-  - FR-1706 partage par lien.
-  - FR-1710 widgets.
-  - FR-1711 complication Watch (reste de l'app Watch fait).
+  - FR-1701 iCloud : fait, spec 039 (2026-12-30). Avant : base locale (`cloudKitDatabase: .none`), `.unique` encore présents. Bloqué par le compte.
+  - FR-1706 partage par lien : fait le 2026-12-30 (spec 037), page à déployer.
+  - FR-1710 widgets : fait le 2026-12-30 (spec 036).
+  - FR-1711 complication Watch : fait le 2026-12-30 (spec 036).
   - FR-1715 : offre de lancement (App Store Connect), quota IA côté serveur (backend prêt, app non branchée). Mis à jour le 2026-12-11 : apps iOS et Android
     branchées le 2026-12-04 (spec 031) ; reste l'offre de lancement.
 - Partiels :

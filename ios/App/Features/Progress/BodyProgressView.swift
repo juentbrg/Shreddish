@@ -16,7 +16,7 @@ extension MonthlyReport {
     }
 }
 
-/// Suivi des progrès (spec 017, FR-1708) : bilan des 30 derniers jours, mensurations, photos privées.
+/// Suivi des progrès (spec 017, FR-1708) : bilan des 30 derniers jours, photos privées, mensurations.
 struct BodyProgressView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
@@ -27,149 +27,118 @@ struct BodyProgressView: View {
     @Query var profiles: [Profile]
     @State private var addingMeasurement = false
     @State private var pickedPhoto: PhotosPickerItem?
-    @State private var sharing = false
-    @State private var sharePhotos = false
-    @State private var shareNumbers = false
+    @State private var choosingShare = false
+    @State private var shared: ProgressShare?
+    @State private var isEditing = false
 
     private var report: MonthlyReport { .make(today: model.today, weights: weights, measurements: measurements, plans: plans) }
 
     var body: some View {
-        List {
-            reportSection
-            measurementsSection
+        SubPage("Mes progrès", subtitle: String(localized: "30 derniers jours"), art: "metre", spacing: 26) {
+            figures
             photosSection
-        }
-        .themedList()
-        .navigationTitle("Mes progrès")
-        .sheet(isPresented: $addingMeasurement) { MeasurementEditView() }
-        .sheet(isPresented: $sharing) {
-            ShareCardSheet(title: "Mes progrès", card: ProgressShareCard(
-                report: report, goal: profiles.first?.goal,
-                before: sharePhotos ? photos.first?.imageData.flatMap(UIImage.init(data:)) : nil,
-                after: sharePhotos && photos.count > 1 ? photos.last?.imageData.flatMap(UIImage.init(data:)) : nil,
-                showNumbers: shareNumbers
-            ))
+            measurementsSection
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Partager ma courbe", systemImage: "chart.line.downtrend.xyaxis") {
-                        sharePhotos = false
-                        shareNumbers = false
-                        sharing = true
-                    }
-                    Button("Partager avec mes chiffres", systemImage: "number") {
-                        sharePhotos = false
-                        shareNumbers = true
-                        sharing = true
-                    }
-                    if photos.count > 1 {
-                        Button("Partager avec mes photos", systemImage: "photo.on.rectangle") {
-                            sharePhotos = true
-                            shareNumbers = false
-                            sharing = true
-                        }
-                    }
-                } label: {
-                    Label("Partager", systemImage: "square.and.arrow.up")
-                }
-                .accessibilityIdentifier("shareProgress")
+                Button { choosingShare = true } label: { BarLabel(title: "Partager", icon: "share") }
+                    .tint(Theme.ink)
+                    .accessibilityIdentifier("shareProgress")
             }
+        }
+        .sheet(isPresented: $addingMeasurement) { MeasurementSheet(last: measurements) }
+        .sheet(isPresented: $choosingShare) {
+            ShareProgressSheet(hasPhotos: photos.count > 1) { choice in
+                Task {
+                    // Carte ouverte une fois la feuille de choix partie.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    shared = choice
+                }
+            }
+        }
+        .sheet(item: $shared) { choice in
+            ShareCardSheet(title: String(localized: "Mes progrès"), card: ProgressShareCard(
+                report: report, goal: profiles.first?.goal, today: model.today,
+                before: choice == .photos ? shot(photos.first) : nil, after: choice == .photos ? shot(photos.last) : nil,
+                showNumbers: choice == .numbers
+            ))
         }
         .onChange(of: pickedPhoto) { Task { await savePhoto() } }
     }
 
-    private var reportSection: some View {
-        let report = report
-        return Section {
-            if let change = report.weightChange {
-                LabeledContent("Poids", value: "\(Format.signed(change, digits: 1)) kg")
-            } else {
-                LabeledContent("Poids", value: String(localized: "\(report.weighIns) pesées"))
-            }
-            if let waist = report.waistChange {
-                LabeledContent("Tour de taille", value: "\(Format.signed(waist, digits: 1)) cm")
-            }
-        } header: {
-            ListHeader {
-                Text("30 derniers jours")
-            }
-        }
+    private func shot(_ photo: ProgressPhoto?) -> ShareShot? {
+        guard let photo, let image = photo.imageData.flatMap(UIImage.init(data:)) else { return nil }
+        return ShareShot(image: image, day: LocalDay(key: photo.dayKey))
     }
 
-    private var measurementsSection: some View {
-        Section {
-            ForEach(measurements) { entry in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Format.day(entry.day, calendar: model.clock.calendar)).font(Theme.text(.subheadline, .semibold))
-                    Text(Self.summary(entry)).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
-                }
-            }
-            .onDelete { offsets in
-                for index in offsets { context.delete(measurements[index]) }
-                try? context.save()
-            }
-            Button("Ajouter des mensurations", systemImage: "ruler") { addingMeasurement = true }
-                .accessibilityIdentifier("addMeasurement")
-        } header: {
-            ListHeader {
-                Text("Mensurations")
-            }
-        } footer: {
-            ListFooter {
-                Text("Le matin, au même endroit, ruban à plat. Une fois par semaine suffit.")
-            }
+    // MARK: Bilan
+
+    private var figures: some View {
+        let report = report
+        return HStack(spacing: 12) {
+            figure("Poids", value: report.weightChange.map { "\(Format.signed($0, digits: 1)) kg" } ?? String(localized: "\(report.weighIns) pesées"))
+            figure("Tour de taille", value: report.waistChange.map { "\(Format.signed($0, digits: 1)) cm" } ?? "—")
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
+
+    private func figure(_ title: LocalizedStringKey, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+            Text(verbatim: value).font(Theme.display(29, .heavy, relativeTo: .title)).tracking(-0.7).foregroundStyle(Theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .marketCard(padding: 16)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Photos
 
     private var photosSection: some View {
-        Section {
-            if let first = photos.first, let last = photos.last, first.id != last.id {
-                HStack(spacing: 8) {
-                    photoTile(first, label: "Avant")
-                    photoTile(last, label: "Maintenant")
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHead("Photos") {
+                HStack(spacing: 5) { Ico("lock", size: 16); Text("Privées") }.font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+            }
+            if let first = photos.first {
+                HStack(spacing: 12) {
+                    photoTile(first, label: photos.count > 1 ? "Avant" : nil, fill: Theme.well)
+                    if photos.count > 1, let last = photos.last { photoTile(last, label: "Maintenant", fill: Theme.leaf.soft) }
                 }
-                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-            } else if let only = photos.first {
-                photoTile(only, label: Format.day(only.day, calendar: model.clock.calendar))
             }
-            PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                Label("Ajouter une photo", systemImage: "camera")
-            }
-            .accessibilityIdentifier("addProgressPhoto")
-        } header: {
-            ListHeader {
-                Text("Photos")
-            }
-        } footer: {
-            ListFooter {
-                Text("""
-                    Privées : gardées sur ton iPhone (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
-                    l'IA. Même lumière et même pose à chaque fois.
-                    """)
-            }
+            PhotosPicker(selection: $pickedPhoto, matching: .images) { IconText("Ajouter une photo", icon: "cam") }
+                .buttonStyle(.market(.card))
+                .accessibilityIdentifier("addProgressPhoto")
+            NoteText("""
+                Privées : gardées sur ton iPhone (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
+                l'IA. Même lumière et même pose à chaque fois.
+                """)
+                .padding(.horizontal, 4)
         }
     }
 
-    private func photoTile(_ photo: ProgressPhoto, label: String) -> some View {
-        VStack(spacing: 4) {
-            if let data = photo.imageData, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityLabel("Photo du \(Format.day(photo.day, calendar: model.clock.calendar))")
+    private func photoTile(_ photo: ProgressPhoto, label: LocalizedStringKey?, fill: Color) -> some View {
+        fill
+            .overlay {
+                if let data = photo.imageData, let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFill() }
             }
-            Text(LocalizedStringKey(label)).font(Theme.text(.caption, .semibold)).foregroundStyle(Theme.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .contextMenu {
-            Button("Supprimer la photo", systemImage: "trash", role: .destructive) {
-                context.delete(photo)
-                try? context.save()
+            .frame(height: 230)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(alignment: .topLeading) { if let label { caption(Text(label)) } }
+            .overlay(alignment: .bottomLeading) { caption(Text(Format.shortDate(photo.day))) }
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .contextMenu {
+                Button("Supprimer la photo", systemImage: "trash", role: .destructive) {
+                    withAnimation(Motion.snappy) { context.delete(photo) }
+                    try? context.save()
+                }
             }
-        }
+            .accessibilityElement()
+            .accessibilityLabel("Photo du \(Format.day(photo.day, calendar: model.clock.calendar))")
+    }
+
+    private func caption(_ text: Text) -> some View {
+        text.font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12).frame(minHeight: 30).background(Theme.card, in: Capsule()).padding(10)
     }
 
     private func savePhoto() async {
@@ -182,6 +151,71 @@ struct BodyProgressView: View {
         pickedPhoto = nil
     }
 
+    // MARK: Mensurations
+
+    private var measurementsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHead("Mensurations") {
+                if let last = measurements.first { NoteText(Format.shortDate(last.day)) }
+            }
+            let known = Measure.allCases.filter { measure in measurements.contains { measure.value($0) != nil } }
+            if !known.isEmpty {
+                RowCard { ForEach(known, id: \.self) { latest($0) } }
+            }
+            Button { addingMeasurement = true } label: { IconText("Ajouter des mensurations", icon: "plus") }
+                .buttonStyle(.market)
+                .accessibilityIdentifier("addMeasurement")
+            NoteText("Le matin, au même endroit, ruban à plat. Une fois par semaine suffit.").padding(.horizontal, 4)
+            if !measurements.isEmpty { history }
+        }
+    }
+
+    /// Dernière valeur et écart avec la précédente.
+    private func latest(_ measure: Measure) -> some View {
+        let values = measurements.compactMap(measure.value)
+        return HStack(spacing: 10) {
+            Text(measure.label).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+            if values.count > 1, abs(values[0] - values[1]) >= 0.05 {
+                Text(verbatim: Format.signed(values[0] - values[1], digits: 1)).font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.success)
+            }
+            Text(verbatim: "\(Format.number(values[0])) cm").font(Theme.display(19, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+        }
+        .frame(minHeight: 54)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var history: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead("Historique", size: 21) {
+                Button(isEditing ? "Terminé" : "Modifier") { withAnimation(Motion.snappy) { isEditing.toggle() } }
+                    .font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("editMeasurements")
+            }
+            RowCard {
+                ForEach(measurements) { entry in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Format.day(entry.day, calendar: model.clock.calendar)).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
+                            NoteText(Self.summary(entry))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                        if isEditing {
+                            RoundButton("Supprimer", icon: "trash", kind: .clear, tint: Theme.radishInk) {
+                                withAnimation(Motion.snappy) { context.delete(entry) }
+                                try? context.save()
+                            }
+                            .padding(.trailing, -12)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                }
+            }
+        }
+        .padding(.top, 10)
+    }
+
     static func summary(_ entry: BodyMeasurement) -> String {
         let parts: [(String, Double?)] = [
             (String(localized: "Tour de taille"), entry.waistCm), (String(localized: "Hanches"), entry.hipsCm),
@@ -192,66 +226,41 @@ struct BodyProgressView: View {
     }
 }
 
-/// Saisie des mensurations du jour.
-private struct MeasurementEditView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.modelContext) private var context
+/// Ce qui figure sur la carte partagée.
+enum ProgressShare: String, Identifiable {
+    case curve, numbers, photos
+    var id: String { rawValue }
+}
+
+/// Choix de la carte à partager : courbe seule, chiffres ou photos.
+private struct ShareProgressSheet: View {
+    let hasPhotos: Bool
+    let choose: (ProgressShare) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var values = ["", "", "", "", ""]
-    private let labels = [
-        String(localized: "Tour de taille"), String(localized: "Hanches"), String(localized: "Poitrine"),
-        String(localized: "Bras"), String(localized: "Cuisse"),
-    ]
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ForEach(labels.indices, id: \.self) { index in
-                        LabeledContent("\(labels[index]) (cm)") {
-                            TextField("—", text: $values[index])
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .accessibilityIdentifier("measure-\(index)")
-                        }
-                    }
-                } footer: {
-                    ListFooter {
-                        Text("Remplis seulement ce que tu mesures.")
-                    }
-                }
+        MarketSheet("Partager mes progrès") {
+            RowCard {
+                row(.curve, "Ma courbe seule", String(localized: "Sans échelle ni chiffre"), icon: "chart", palette: Theme.leaf)
+                row(.numbers, "Avec mes chiffres", String(localized: "Poids et tour de taille"), icon: "target", palette: Theme.budget)
+                if hasPhotos { row(.photos, "Avec mes photos", String(localized: "Avant et maintenant"), icon: "cam", palette: Theme.action) }
             }
-            .themedList()
-            .sheetTitle("Mensurations")
-            .navigationBarTitleDisplayMode(.inline)
-            // Feuille presque vide : mi-hauteur d'abord, plein écran en tirant (QA 2026-12-14).
-            .presentationDetents([.medium, .large])
-            .keyboardDoneButton()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCancelButton { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save) { SheetConfirmLabel(title: "Enregistrer") }
-                        .disabled(values.allSatisfy { parse($0) == nil })
-                        .accessibilityIdentifier("saveMeasurement")
-                }
-            }
+            NoteText("Chiffres et photos n'apparaissent que si tu les choisis.").padding(.horizontal, 4)
         }
     }
 
-    private func parse(_ text: String) -> Double? {
-        Format.parse(text).flatMap { (10...250).contains($0) ? $0 : nil }
-    }
-
-    private func save() {
-        let entry = BodyMeasurement(day: model.today, recordedAt: model.clock.now)
-        entry.waistCm = parse(values[0])
-        entry.hipsCm = parse(values[1])
-        entry.chestCm = parse(values[2])
-        entry.armCm = parse(values[3])
-        entry.thighCm = parse(values[4])
-        context.insert(entry)
-        try? context.save()
-        dismiss()
+    private func row(_ choice: ProgressShare, _ title: LocalizedStringKey, _ detail: String, icon: String, palette: MacroPalette) -> some View {
+        Button {
+            dismiss()
+            choose(choice)
+        } label: {
+            MarketRow(title: Text(title), detail: detail) {
+                Ico(icon, size: 21).foregroundStyle(palette.ink).frame(width: 42, height: 42)
+                    .background(palette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } trailing: { RowChevron() }
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("share-\(choice.rawValue)")
     }
 }
 

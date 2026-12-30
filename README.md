@@ -8,7 +8,7 @@ chers, rapides), journal alimentaire, liste de courses, suivi du poids.
   dépendance tierce.
 - Spec 017 (version commercialisable) : foyer (plusieurs personnes), abonnement StoreKit 2, 5 langues (fr, en,
   es, de, it).
-- Données sur l'appareil seulement : synchro iCloud (spec 017 FR-1701) non implémentée. IA par le serveur (ticket
+- Données sur l'appareil ; synchro iCloud en option, sans donnée de santé (spec 039). IA par le serveur (ticket
   par action, spec 031) ; clé OpenAI au build seulement en développement sans serveur (spec 009).
 - Spec Kit : constitution `.specify/memory/constitution.md`, feature `specs/001-shreddish-meal-planner/`.
 

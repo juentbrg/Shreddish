@@ -1,0 +1,10 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/soupe.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8 29a24 9 0 1 0 48 0a24 9 0 1 0 -48 0z" android:fillColor="#EC7A26" />
+    <path android:pathData="M20 28c6-3 14-3 20 0" android:strokeColor="#FFCB8A" android:strokeWidth="2.6" android:strokeLineCap="round" />
+    <path android:pathData="M42 29a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" android:fillColor="#3B9157" />
+    <path android:pathData="M24 15c-3-4 3-5 0-9M34 15c-3-4 3-5 0-9M44 15c-3-4 3-5 0-9" android:strokeColor="#B9CADC" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M5 31h54c0 14-10 25-27 25S5 45 5 31z" android:fillColor="#3B9157" />
+    <path android:pathData="M59 31c0 14-10 25-27 25-6 0-11-1-15-4 24 2 34-8 35-21z" android:fillColor="#22653A" />
+    <path android:pathData="M11 36c1 6 4 10 8 12" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.55" />
+</vector>

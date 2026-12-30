@@ -10,50 +10,46 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selected: String = SubscriptionStore.productIDs[0]
     @State private var buying = false
+    @State private var isReloading = false
     @State private var redeemingStoreCode = false
+    @State private var showsError = false
     /// « Restaurer mes achats » sans abonnement trouvé : message sous les actions.
     @State private var restoreMessage: String?
 
     private struct Benefit {
-        let symbol: String
-        let soft: Color
-        let ink: Color
+        let art: String
         let text: LocalizedStringKey
     }
 
     private let benefits = [
-        Benefit(symbol: "fork.knife", soft: Theme.protein.soft, ink: Theme.protein.ink,
-                text: "Une semaine de menus calés sur tes cibles, chaque semaine"),
-        Benefit(symbol: "cart", soft: Theme.successSoft, ink: Theme.success,
-                text: "Courses au prix réel, paquets entiers, sans gaspillage"),
-        Benefit(symbol: "person.2", soft: Theme.fat.soft, ink: Theme.fat.ink, text: "Tout le foyer avec un seul abonnement"),
-        Benefit(symbol: "chart.line.downtrend.xyaxis", soft: Theme.wheat, ink: Theme.wheatInk,
-                text: "Calibration sur tes pesées, suivi de tes progrès"),
+        Benefit(art: "riz", text: "Une semaine de menus calés sur tes cibles, chaque semaine"),
+        Benefit(art: "ticket", text: "Courses au prix réel, paquets entiers, sans gaspillage"),
+        Benefit(art: "panier", text: "Tout le foyer avec un seul abonnement"),
+        Benefit(art: "balance", text: "Calibration sur tes pesées, suivi de tes progrès"),
     ]
 
     var body: some View {
         let store = model.subscriptions
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    benefitList
-                    plans
-                    if offersTrial { trialSteps }
-                    otherActions
-                    legalFooter
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
+            SubPage("Ta semaine de repas, calée sur tes macros", palette: Theme.action, mood: .happy, spacing: 18) {
+                benefitList
+                plans
+                if offersTrial { trialSteps }
+                otherActions
+                legalFooter
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .safeAreaInset(edge: .bottom, spacing: 0) { purchaseBar }
-            .paperBackground()
-            // Fond de barre : « Plus tard » ne flotte jamais sur le texte qui défile (QA 2026-12).
-            .toolbarBackground(Theme.paper, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .pinnedAction { purchaseBar }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Plus tard") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { BarLabel(title: "Plus tard", icon: "x") }.tint(Theme.ink)
+                        .accessibilityIdentifier("closePaywall")
+                }
+                if offersTrial {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Tag("7 jours gratuits, sans engagement", palette: Theme.leaf).fixedSize().accessibilityIdentifier("trialBadge")
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
             }
             .task { await store.load() }
             .onChange(of: store.hasServerAccess) { _, granted in if granted { dismiss() } }
@@ -64,6 +60,12 @@ struct PaywallView: View {
                     if store.isSubscribed { dismiss() }
                 }
             }
+            .sheet(isPresented: $showsError) {
+                ConfirmSheet(
+                    glyph: .icon("card"), title: Text("Achat impossible"), message: Text(verbatim: store.purchaseError ?? ""), confirm: "Réessayer",
+                    cancel: "Fermer", confirmID: "retryPurchase", action: buy
+                )
+            }
         }
     }
 
@@ -72,68 +74,73 @@ struct PaywallView: View {
 
     // MARK: - Niveau 1 : promesse, formules, achat
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Shreddish complet")
-                .font(Theme.text(.caption, .bold))
-                .textCase(.uppercase)
-                .tracking(0.8)
-                .foregroundStyle(Theme.wheatInk)
-            Text("Ta semaine de repas, calée sur tes macros")
-                .font(Theme.display(30, .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if offersTrial {
-                Label("7 jours gratuits, sans engagement", systemImage: "gift.fill")
-                    .font(Theme.text(.subheadline, .semibold))
-                    .foregroundStyle(Theme.success)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 12)
-                    .background(Theme.successSoft, in: Capsule())
-                    .accessibilityIdentifier("trialBadge")
-            }
-        }
-        .padding(.top, 4)
-    }
-
+    /// Ticket de caisse : ce que l'abonnement comprend.
     private var benefitList: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(benefits, id: \.symbol) { benefit in
-                HStack(spacing: 12) {
-                    Image(systemName: benefit.symbol)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(benefit.ink)
-                        .frame(width: 34, height: 34)
-                        .background(benefit.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Text(benefit.text)
-                        .font(Theme.text(.callout))
-                        .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            ForEach(Array(benefits.enumerated()), id: \.offset) { index, benefit in
+                if index > 0 { DashedLine() }
+                HStack(spacing: 14) {
+                    FoodImage(benefit.art, size: 40)
+                    Text(benefit.text).font(Theme.text(.body)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
             }
         }
+        .receiptPaper()
     }
 
     @ViewBuilder private var plans: some View {
         let store = model.subscriptions
         if !store.products.isEmpty {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 ForEach(store.products, id: \.id) { planCard($0) }
             }
             .sensoryFeedback(.selection, trigger: selected)
-        } else if store.productsLoaded {
-            Label {
-                Text("Formules indisponibles pour le moment. Réessaie un peu plus tard.")
-                    .font(Theme.text(.callout))
-                    .foregroundStyle(Theme.muted)
-            } icon: {
-                Image(systemName: "wifi.exclamationmark").foregroundStyle(Theme.muted)
+        } else if store.productsLoaded, !isReloading {
+            VStack(spacing: 12) {
+                VStack(spacing: 3) {
+                    Text("Formules indisponibles pour le moment").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                    NoteText("Réessaie un peu plus tard.")
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("plansUnavailable")
+                Button {
+                    isReloading = true
+                    Task {
+                        await store.load()
+                        isReloading = false
+                    }
+                } label: { IconText("Réessayer", icon: "refresh") }
+                    .buttonStyle(.market(.card))
+                    .accessibilityIdentifier("reloadPlans")
             }
-            .card()
-            .accessibilityIdentifier("plansUnavailable")
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .softCard(Theme.neutral)
         } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+            VStack(spacing: 12) {
+                ForEach(0..<2, id: \.self) { _ in skeleton }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Chargement des formules")
         }
+    }
+
+    private var skeleton: some View {
+        HStack(spacing: 14) {
+            Circle().frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().frame(width: 104, height: 16)
+                Capsule().frame(width: 156, height: 12)
+            }
+            Spacer()
+            Capsule().frame(width: 70, height: 24)
+        }
+        .foregroundStyle(Theme.well)
+        .phaseAnimator(Motion.isReduced ? [1.0] : [1.0, 0.45]) { view, opacity in view.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
+        .marketCard()
     }
 
     private func planCard(_ product: Product) -> some View {
@@ -144,78 +151,57 @@ struct PaywallView: View {
             withAnimation(.snappy(duration: 0.25)) { selected = product.id }
         } label: {
             HStack(alignment: .center, spacing: 14) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(isSelected ? Theme.accent : Theme.muted.opacity(0.6))
-                    .contentTransition(.symbolEffect(.replace))
-                VStack(alignment: .leading, spacing: 3) {
+                CheckCircle(isOn: isSelected)
+                VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
-                        Text(yearly ? "Annuel" : "Mensuel").font(Theme.text(.headline, .bold))
+                        Text(yearly ? "Annuel" : "Mensuel").font(Theme.display(21, .bold, relativeTo: .headline))
                         if yearly, let savings = store.yearlySavingsPercent {
-                            Text(verbatim: Format.percent(-Double(savings) / 100))
-                                .font(Theme.text(.caption, .bold))
-                                .foregroundStyle(Theme.onAccent)
-                                .padding(.vertical, 3)
-                                .padding(.horizontal, 8)
-                                .background(Theme.accent, in: Capsule())
+                            Tag(Format.percent(-Double(savings) / 100), palette: Theme.leaf)
                         }
                     }
-                    if let detail = yearly ? Self.monthlyEquivalent(product) : String(localized: "Sans engagement") {
-                        Text(detail)
-                            .font(Theme.text(.footnote))
-                            .foregroundStyle(Theme.muted)
-                    }
+                    if let detail = yearly ? Self.monthlyEquivalent(product) : String(localized: "Sans engagement") { NoteText(detail) }
                 }
                 Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(product.displayPrice).font(Theme.display(20, .heavy, relativeTo: .title3))
-                    Text(yearly ? "par an" : "par mois").font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(product.displayPrice).font(Theme.display(23, .heavy, relativeTo: .title3))
+                    NoteText(yearly ? "par an" : "par mois")
                 }
             }
             .foregroundStyle(Theme.ink)
-            .padding(16)
-            .background(isSelected ? Theme.tomatoSoft.opacity(0.45) : Theme.card,
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(isSelected ? Theme.accent : Theme.line, lineWidth: isSelected ? 2 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(18)
+            .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).marketShadow() }
+            .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.accent, lineWidth: isSelected ? 3 : 0) }
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpringPressStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("plan-\(product.id)")
     }
 
     /// Essai : ce qui se passe aujourd'hui, puis au 7e jour (premier paiement sauf résiliation).
     private var trialSteps: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            trialStep(symbol: "lock.open.fill", tint: Theme.success, title: "Aujourd'hui",
-                      text: Text("Accès complet, rien à payer"), last: false)
-            trialStep(symbol: "creditcard.fill", tint: Theme.accent, title: "Jour 7",
-                      text: Text(priceAfterTrial), last: true)
+        HStack(alignment: .top, spacing: 16) {
+            VStack(spacing: 0) {
+                Circle().fill(Theme.leaf.bar).frame(width: 16, height: 16)
+                LinearGradient(colors: [Theme.leaf.bar, Theme.accent], startPoint: .top, endPoint: .bottom).frame(width: 4)
+                Circle().fill(Theme.accent).frame(width: 16, height: 16)
+            }
+            .padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 14) {
+                trialStep("Aujourd'hui", Text("Accès complet, rien à payer"))
+                trialStep("Jour 7", Text(priceAfterTrial))
+            }
+            Spacer(minLength: 0)
         }
-        .card()
+        .fixedSize(horizontal: false, vertical: true)
+        .marketCard()
         .accessibilityElement(children: .combine)
     }
 
-    private func trialStep(symbol: String, tint: Color, title: LocalizedStringKey, text: Text, last: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 0) {
-                Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Theme.card)
-                    .frame(width: 26, height: 26)
-                    .background(tint, in: Circle())
-                if !last {
-                    Rectangle().fill(Theme.line).frame(width: 2, height: 22)
-                }
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(Theme.text(.subheadline, .bold)).foregroundStyle(Theme.ink)
-                text.font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
-            }
-            .padding(.top, 3)
+    private func trialStep(_ title: LocalizedStringKey, _ text: Text) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(Theme.text(.body, .bold)).foregroundStyle(Theme.ink)
+            text.font(Theme.text(.subheadline)).foregroundStyle(Theme.muted)
         }
     }
 
@@ -227,130 +213,87 @@ struct PaywallView: View {
     }
 
     @ViewBuilder private var purchaseBar: some View {
-        let store = model.subscriptions
         if let product = selectedProduct {
-            VStack(spacing: 8) {
-                Button {
-                    buying = true
-                    Task {
-                        await store.purchase(product)
-                        buying = false
-                        if store.isSubscribed { dismiss() }
-                    }
-                } label: {
-                    if buying { ProgressView().tint(Theme.onAccent) } else {
-                        Text(offersTrial ? "Essayer 7 jours gratuitement" : "S'abonner")
-                    }
-                }
-                .buttonStyle(PillButtonStyle())
-                .disabled(buying)
-                .accessibilityIdentifier("startTrial")
-                Text(Self.billingLine(product, trial: offersTrial))
-                    .font(Theme.text(.caption))
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                if let error = store.purchaseError {
-                    Text(error).font(Theme.text(.footnote)).foregroundStyle(Theme.tomato)
+            Button(action: buy) {
+                if buying {
+                    HStack(spacing: 10) { RadishLoader(height: 40, slices: 3); Text(verbatim: "App Store…") }
+                } else {
+                    Text(offersTrial ? "Essayer 7 jours gratuitement" : "S'abonner")
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-            .readableWidth()
-            .background { bottomBarBackground }
+            .buttonStyle(.market)
+            .disabled(buying)
+            .accessibilityIdentifier("startTrial")
+            NoteText(Self.billingLine(product, trial: offersTrial)).multilineTextAlignment(.center)
         }
     }
 
-    /// Fond du bas : papier avec un léger fondu au-dessus, sans bande blanche.
-    private var bottomBarBackground: some View {
-        Theme.paper
-            .overlay(alignment: .top) { Theme.line.frame(height: 1) }
-            .ignoresSafeArea(edges: .bottom)
+    private func buy() {
+        guard let product = selectedProduct, !buying else { return }
+        let store = model.subscriptions
+        buying = true
+        Task {
+            await store.purchase(product)
+            buying = false
+            if store.isSubscribed { dismiss() } else if store.purchaseError != nil { showsError = true }
+        }
     }
 
     // MARK: - Niveau 2 : déjà abonné ou un code
 
     private var otherActions: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Déjà abonné ou un code ?")
-                .font(Theme.text(.footnote, .semibold))
-                .foregroundStyle(Theme.muted)
-                .padding(.leading, 4)
-            VStack(spacing: 0) {
-                actionRow("Restaurer mes achats", symbol: "arrow.clockwise", id: "restorePurchases") {
+        VStack(alignment: .leading, spacing: 10) {
+            RowCard {
+                actionRow("Restaurer mes achats", glyph: .icon("refresh"), id: "restorePurchases") {
                     Task {
                         await model.subscriptions.restore()
                         // Abonnement retrouvé : feuille fermée ; sinon, un retour visible.
                         if model.subscriptions.isSubscribed { dismiss() } else {
-                            restoreMessage = String(localized: "Aucun abonnement à restaurer.")
+                            withAnimation(Motion.snappy) { restoreMessage = String(localized: "Aucun abonnement à restaurer.") }
                         }
                     }
                 }
-                Divider().padding(.leading, 50)
                 // Code promo App Store (spec 028), saisi dans la feuille d'Apple.
-                actionRow("Code promo App Store", symbol: "ticket", id: "paywallCode") { redeemingStoreCode = true }
+                actionRow("Code promo App Store", glyph: .food("ticket"), id: "paywallCode") { redeemingStoreCode = true }
             }
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             if let restoreMessage {
-                Text(restoreMessage)
-                    .font(Theme.text(.footnote))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.leading, 4)
-                    .accessibilityIdentifier("restoreMessage")
+                NoticeCard(palette: Theme.neutral, icon: "info", message: restoreMessage).accessibilityIdentifier("restoreMessage")
             }
         }
     }
 
-    private func actionRow(_ title: LocalizedStringKey, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+    private func actionRow(_ title: LocalizedStringKey, glyph: ArtTile.Glyph, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 26)
-                Text(title).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted.opacity(0.6))
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            MarketRow(title: Text(title)) { ArtTile(glyph: glyph, palette: Theme.neutral) } trailing: { RowChevron() }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityIdentifier(id)
     }
 
     // MARK: - Niveau 3 : renouvellement et mentions
 
     private var legalFooter: some View {
-        VStack(spacing: 10) {
-            Text(model.subscriptions.isEligibleForTrial ? String(localized: """
+        VStack(alignment: .leading, spacing: 10) {
+            NoteText(model.subscriptions.isEligibleForTrial ? String(localized: """
                 Renouvellement automatique à la fin de l'essai. Sans engagement : résilie à tout moment dans les \
                 réglages de ton identifiant Apple, au moins 24 h avant la fin de l'essai pour ne rien payer.
                 """) : String(localized: """
                 Renouvellement automatique. Sans engagement : résilie à tout moment dans les réglages de ton \
                 identifiant Apple, au moins 24 h avant la fin de la période en cours.
                 """))
-            HStack(spacing: 6) {
+            HStack(spacing: 18) {
                 NavigationLink("Conditions d'utilisation") {
                     LegalText(title: "Conditions", text: LegalTexts.terms)
                 }
-                Text(verbatim: "·")
                 NavigationLink("Politique de confidentialité") {
                     LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
                 }
             }
-            .font(Theme.text(.caption, .semibold))
-            .tint(Theme.muted)
+            .font(Theme.text(.footnote, .semibold))
+            .tint(Theme.accent)
             .accessibilityIdentifier("paywallLegal")
         }
-        .font(Theme.text(.caption2))
-        .foregroundStyle(Theme.muted)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 4)
     }
 
     // MARK: - Textes de prix

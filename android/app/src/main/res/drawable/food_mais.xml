@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/mais.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32 5c8 3 11 15 11 26S40 54 32 56c-8-2-11-14-11-25S24 8 32 5z" android:fillColor="#F5C93B" />
+    <path android:pathData="M32 5c8 3 11 15 11 26S40 54 32 56c4-12 5-35 0-51z" android:fillColor="#D69E17" />
+    <path android:pathData="M27 14v1M27 20v1M27 26v1M27 32v1M27 38v1M32 10v1M32 16v1M32 22v1M32 28v1M32 34v1M32 40v1M37 14v1M37 20v1M37 26v1M37 32v1M37 38v1" android:strokeColor="#FCE58F" android:strokeWidth="2.2" android:strokeLineCap="round" />
+    <path android:pathData="M12 26c8 4 16 14 20 32C20 58 11 46 12 26z" android:fillColor="#6E9F41" />
+    <path android:pathData="M52 26c-8 4-16 14-20 32 12 0 21-12 20-32z" android:fillColor="#4E7E28" />
+</vector>

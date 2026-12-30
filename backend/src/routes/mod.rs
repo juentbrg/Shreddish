@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod appstore;
+pub mod attest;
 pub mod entitlements;
 pub mod googleplay;
 pub mod health;

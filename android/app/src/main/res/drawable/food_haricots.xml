@@ -1,0 +1,16 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/haricots.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 30c1-8 11-13 22-13s21 5 22 13z" android:fillColor="#7B2018" />
+    <group android:rotation="-20" android:pivotX="21" android:pivotY="26">
+        <path android:pathData="M16 26a5 3.4 0 1 0 10 0a5 3.4 0 1 0 -10 0z" android:fillColor="#A9392D" />
+    </group>
+    <group android:rotation="15" android:pivotX="33" android:pivotY="22">
+        <path android:pathData="M28 22a5 3.4 0 1 0 10 0a5 3.4 0 1 0 -10 0z" android:fillColor="#A9392D" />
+    </group>
+    <group android:rotation="-25" android:pivotX="44" android:pivotY="26">
+        <path android:pathData="M39 26a5 3.4 0 1 0 10 0a5 3.4 0 1 0 -10 0z" android:fillColor="#A9392D" />
+    </group>
+    <path android:pathData="M5 31h54c0 14-10 25-27 25S5 45 5 31z" android:fillColor="#E0A021" />
+    <path android:pathData="M59 31c0 14-10 25-27 25-6 0-11-1-15-4 24 2 34-8 35-21z" android:fillColor="#B47A0E" />
+    <path android:pathData="M11 36c1 6 4 10 8 12" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeAlpha="0.55" />
+</vector>

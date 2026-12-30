@@ -123,8 +123,14 @@ object Format {
     /** Prix France pas encore recalés hors de France (ni tickets) : « estimation France » (FR-1712, mêmes conditions qu'iOS). */
     val pricesAreForeign get() = level.region.code != "FR" && level.region.code != "MC" && !level.isCalibrated
 
-    /** « LUN ». */
-    fun weekdayShort(day: LocalDate) = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replace(".", "").uppercase(locale)
+    /** Eau en litres : « 1,25 L ». */
+    fun liters(ml: Int) = "${number(ml / 1000.0, 2)}\u00A0L"
+
+    /** « Lun ». */
+    fun weekdayShort(day: LocalDate) = capitalizedFirst(day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replace(".", ""))
+
+    /** « lundi » (« Montag »). */
+    fun weekdayName(day: LocalDate): String = day.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
 
     /**
      * Date selon l'ordre et la ponctuation de la langue (squelette ICU, comme `Date.FormatStyle` iOS) : « jeudi 12
@@ -144,6 +150,8 @@ object Format {
      * « 28 nov. – 4 déc. » (intervalle ICU de la langue). Le jour en toutes lettres reste pour les phrases.
      */
     fun shortRange(start: LocalDate, end: LocalDate): String {
+        // À cheval sur deux années, le système ajoute l'année aux deux dates : « 29 déc. – 4 janv. » suffit.
+        if (start.year != end.year) return "${shortDate(start)} – ${shortDate(end)}"
         val zone = java.time.ZoneId.systemDefault()
         val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
         val to = end.atStartOfDay(zone).toInstant().toEpochMilli()

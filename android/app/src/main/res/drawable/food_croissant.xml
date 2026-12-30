@@ -1,0 +1,6 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/croissant.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M6 42c0-17 13-29 27-29 13 0 24 9 25 25 0 5-6 6-9 2-3-5-7-8-12-8-8 0-10 4-14 12-4 7-17 8-17-2z" android:fillColor="#E0A04A" />
+    <path android:pathData="M58 38c0 5-6 6-9 2-3-5-7-8-12-8-8 0-10 4-14 12-4 6-13 8-16 3 8 0 10-6 13-11 5-9 14-13 24-9 5 2 9 6 11 7z" android:fillColor="#B47126" />
+    <path android:pathData="M19 21l7 14M33 13l2 18M47 18l-5 14M10 33l12 10" android:strokeColor="#8F5514" android:strokeWidth="2.4" android:strokeLineCap="round" />
+</vector>

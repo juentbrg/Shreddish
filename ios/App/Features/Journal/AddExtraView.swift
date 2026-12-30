@@ -30,48 +30,49 @@ struct AddExtraView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Nom (ex. carré de chocolat)", text: $name)
-                        .accessibilityIdentifier("extraName")
-                    TextField("Quantité (optionnel)", text: $quantity)
+        MarketSheet("Saisie libre", closeLabel: "Annuler") {
+            FieldBox(label: "Nom") {
+                TextField("Carré de chocolat", text: $name)
+                    .accessibilityLabel("Nom")
+                    .accessibilityIdentifier("extraName")
+            }
+            FieldBox(label: "Quantité, facultatif") {
+                TextField("2 carrés", text: $quantity).accessibilityLabel("Quantité, facultatif")
+            }
+            VStack(spacing: 14) {
+                TilePair {
+                    number("Calories", unit: "kcal", text: $kcal, id: "extraKcal")
+                    number("Protéines", unit: "g", text: $protein, id: "extraProtein")
                 }
-                Section {
-                    numberField(String(localized: "Calories (kcal)"), text: $kcal, id: "extraKcal")
-                    numberField(String(localized: "Protéines (g)"), text: $protein, id: "extraProtein")
-                    numberField(String(localized: "Glucides (g)"), text: $carbs, id: "extraCarbs")
-                    numberField(String(localized: "Lipides (g)"), text: $fat, id: "extraFat")
-                } footer: {
-                    ListFooter {
-                        if kcal.isEmpty, macros.kcal > 0 {
-                            Text("Calculé depuis les macros : \(Format.kcal(macros.kcal)).")
-                        }
-                    }
+                TilePair {
+                    number("Glucides", unit: "g", text: $carbs, id: "extraCarbs")
+                    number("Lipides", unit: "g", text: $fat, id: "extraFat")
                 }
             }
-            .themedList()
-            .sheetTitle("Ajouter un écart")
-            .keyboardDoneButton()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    SheetCancelButton { dismiss() }
+            if kcal.isEmpty, macros.kcal > 0 {
+                HStack(spacing: 12) {
+                    Ico("flame", size: 22)
+                    Text("Calculé depuis les macros : \(Format.kcal(macros.kcal)).").font(Theme.text(.subheadline, .medium))
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { save() } label: { SheetConfirmLabel(title: "Ajouter") }
-                        .disabled(!isValid)
-                        .accessibilityIdentifier("saveExtra")
-                }
+                .foregroundStyle(Theme.leaf.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .softCard(Theme.leaf, padding: 16)
+                .transition(Motion.riseIn)
             }
+        } footer: {
+            Button("Ajouter") { save() }
+                .buttonStyle(.market)
+                .disabled(!isValid)
+                .accessibilityIdentifier("saveExtra")
         }
+        .motion(value: kcal.isEmpty && macros.kcal > 0)
     }
 
-    private func numberField(_ title: String, text: Binding<String>, id: String) -> some View {
-        LabeledContent(LocalizedStringKey(title)) {
+    private func number(_ title: LocalizedStringKey, unit: String, text: Binding<String>, id: String) -> some View {
+        FieldBox(label: title, unit: unit) {
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
+                .accessibilityLabel(title)
                 .accessibilityIdentifier(id)
         }
     }
@@ -83,6 +84,7 @@ struct AddExtraView: View {
         )
         day.extras.append(extra)
         try? context.save()
+        model.toast = String(localized: "Écart noté, \(Format.kcal(macros.kcal))")
         dismiss()
     }
 }

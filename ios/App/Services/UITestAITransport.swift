@@ -106,6 +106,18 @@ struct UITestAITransport: AITransport {
         return String(bytes: try encoder.encode(object), encoding: .utf8) ?? "{}"
     }
 
+    /// Premier lancement déjà passé (`-uitest-profile`) : mêmes réponses que le parcours complet, 180 cm et 80 kg.
+    @MainActor
+    static func seedProfile(model: AppModel, in context: ModelContext) {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-profile"),
+              ((try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0) == 0 else { return }
+        var draft = ProfileDraft(clock: model.clock)
+        draft.height = "180"
+        draft.weight = "80"
+        guard let input = draft.input(clock: model.clock) else { return }
+        draft.store(input, preferences: Preferences(), clock: model.clock, in: context)
+    }
+
     /// Semaine simulée finie hier (`-uitest-past-week`), une seule fois : journal après coup (2026-12-20).
     @MainActor
     static func seedPastWeek(profile: Profile, model: AppModel, in context: ModelContext) {

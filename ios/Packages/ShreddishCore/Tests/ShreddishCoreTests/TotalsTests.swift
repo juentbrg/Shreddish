@@ -2,6 +2,15 @@ import Testing
 @testable import ShreddishCore
 
 struct TotalsTests {
+    @Test func dayIsOnTargetWithinFiftyKcal() {
+        #expect(Totals.isOnTarget(eatenKcal: 1843, targetKcal: 1819))
+        #expect(Totals.isOnTarget(eatenKcal: 1869, targetKcal: 1819))
+        #expect(Totals.isOnTarget(eatenKcal: 1769, targetKcal: 1819))
+        #expect(!Totals.isOnTarget(eatenKcal: 1870, targetKcal: 1819))
+        #expect(!Totals.isOnTarget(eatenKcal: 1768, targetKcal: 1819))
+        #expect(!Totals.isOnTarget(eatenKcal: 0, targetKcal: 0))
+    }
+
     @Test func plannedSumsMeals() throws {
         let day = try Fixture.week().days[0]
         let totals = Totals.planned(day.meals)

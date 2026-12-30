@@ -2,7 +2,7 @@ import EventKit
 import ShreddishCore
 import SwiftUI
 
-/// Partage de la liste de courses (spec 017, FR-1706) : texte par rayon, ou une liste dans Rappels.
+/// Partage de la liste de courses (spec 017, FR-1706) : texte par rayon, liste dans Rappels, ou lien (`ShoppingLink`).
 enum ShoppingExport {
     /// Articles encore à acheter, par rayon.
     static func toBuy(_ plan: WeeklyPlan) -> [(aisle: Aisle, items: [ShoppingItem])] {
@@ -18,11 +18,10 @@ enum ShoppingExport {
 
     /// « Courses du 22 nov. au 28 nov. », puis un bloc par rayon.
     static func text(_ plan: WeeklyPlan) -> String {
-        let title = String(localized: "Courses du \(Format.shortDate(plan.startDay)) au \(Format.shortDate(plan.endDay))")
         let blocks = toBuy(plan).map { group in
             ([group.aisle.label] + group.items.map { "• \(line($0))" }).joined(separator: "\n")
         }
-        return ([title] + blocks).joined(separator: "\n\n")
+        return ([title(plan)] + blocks).joined(separator: "\n\n")
     }
 
     enum RemindersError: Error { case denied, noSource }

@@ -269,6 +269,37 @@ pub struct Config {
     /// Adresse du client lue dans `X-Real-IP` (derrière le proxy du VPS) : limites de débit, adresses autorisées.
     pub trust_proxy: bool,
     pub site: SiteConfig,
+    /// App Attest exigé des apps iOS (spec 038) ; absent : contrôle coupé.
+    pub attest: Option<AttestConfig>,
+}
+
+/// `APP_ATTEST_APP_ID` (« équipe.bundle »), `APP_ATTEST_ENVIRONMENT` (`production` par défaut, ou `development`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AttestConfig {
+    pub app_id: String,
+    pub development: bool,
+}
+
+impl AttestConfig {
+    fn from_env() -> Result<Option<Self>, String> {
+        let app_id = var_or("APP_ATTEST_APP_ID", "");
+        if app_id.is_empty() {
+            return Ok(None);
+        }
+        // Équipe Apple : 10 caractères. Une faute ferait refuser toutes les apps.
+        let valid = app_id
+            .split_once('.')
+            .is_some_and(|(team, bundle)| team.len() == 10 && !bundle.is_empty());
+        if !valid {
+            return Err("APP_ATTEST_APP_ID invalide (équipe.bundle)".into());
+        }
+        let development = match var_or("APP_ATTEST_ENVIRONMENT", "production").as_str() {
+            "production" => false,
+            "development" => true,
+            other => return Err(format!("APP_ATTEST_ENVIRONMENT inconnu : {other}")),
+        };
+        Ok(Some(Self { app_id, development }))
+    }
 }
 
 /// Site public (spec 029) : adresse canonique, contact, lien App Store, mentions légales, médiateur. Identité de l'éditeur
@@ -568,6 +599,7 @@ impl Config {
             admin,
             trust_proxy,
             site: SiteConfig::from_env(),
+            attest: AttestConfig::from_env()?,
         })
     }
 }

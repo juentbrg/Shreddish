@@ -1,0 +1,8 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/mozzarella.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 33c0-13 10-21 23-21 12 0 21 8 21 20 0 13-9 21-22 21S10 46 10 33z" android:fillColor="#FFFDF7" />
+    <path android:pathData="M54 32c0 13-9 21-22 21-8 0-14-3-18-8 19 5 33-7 32-27 5 3 8 8 8 14z" android:fillColor="#E6E0D2" />
+    <path android:pathData="M18 27c2-4 6-7 10-7" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" />
+    <path android:pathData="M29 14c4-6 10-8 17-6 0 6-5 11-13 10z" android:fillColor="#3B9157" />
+    <path android:pathData="M33 16c4-1 8-4 12-7" android:strokeColor="#8FD0A2" android:strokeWidth="1.8" android:strokeLineCap="round" />
+</vector>

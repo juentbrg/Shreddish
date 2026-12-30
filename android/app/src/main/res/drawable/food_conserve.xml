@@ -1,0 +1,9 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/conserve.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10 20h44v24c0 6-10 10-22 10S10 50 10 44z" android:fillColor="#4A7FC1" />
+    <path android:pathData="M54 20v24c0 5-7 9-16 10 5-9 7-20 6-34z" android:fillColor="#30609C" />
+    <path android:pathData="M10 20a22 9 0 1 0 44 0a22 9 0 1 0 -44 0z" android:fillColor="#DCE6F0" />
+    <path android:pathData="M16 20a16 5.6 0 1 0 32 0a16 5.6 0 1 0 -32 0z" android:fillColor="#B9CADC" />
+    <path android:pathData="M28 20h10c3 0 3-4 0-4h-4" android:strokeColor="#66736A" android:strokeWidth="2.4" android:strokeLineCap="round" />
+    <path android:pathData="M16 40c4-6 12-7 17-1l5-4v9l-5-3c-5 6-13 5-17-1z" android:fillColor="#FFFDF7" />
+</vector>

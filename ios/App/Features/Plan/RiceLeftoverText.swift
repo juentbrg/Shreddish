@@ -76,27 +76,12 @@ enum RiceLeftoverText {
         }
         return lines
     }
-}
 
-/// Liste de courses, ligne de riz : riz cuit une fois pour deux repas qui se suivent (spec 033, FR-3312).
-struct RiceLeftoverShoppingNote: View {
-    let lines: [String]
-
-    var body: some View {
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                Label(String(localized: """
-                    Restes prévus : cuis le riz une fois pour deux repas qui se suivent. Refroidis le surplus en moins \
-                    d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.
-                    """), systemImage: "takeoutbag.and.cup.and.straw")
-                ForEach(lines, id: \.self) { line in
-                    Text(line).monospacedDigit()
-                }
-            }
-            .font(Theme.text(.caption))
-            .foregroundStyle(Theme.muted)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("riceLeftoverShopping")
-        }
+    /// Liste de courses, ligne de riz : riz cuit une fois pour deux repas qui se suivent (spec 033, FR-3312).
+    static var shoppingAdvice: String {
+        String(localized: """
+            Restes prévus : cuis le riz une fois pour deux repas qui se suivent. Refroidis le surplus en moins \
+            d'1 h, garde-le au réfrigérateur et mange-le dans les 24 h, réchauffé une seule fois.
+            """)
     }
 }

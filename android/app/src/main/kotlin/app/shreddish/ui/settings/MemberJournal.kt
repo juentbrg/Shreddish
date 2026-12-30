@@ -1,48 +1,45 @@
 package app.shreddish.ui.settings
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.KeyboardOptions
+import app.shreddish.ui.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.shreddish.R
+import app.shreddish.core.FoodArt
+import app.shreddish.core.MacroTotals
 import app.shreddish.data.DayWithMeals
 import app.shreddish.data.MealEntity
 import app.shreddish.data.MemberEntity
 import app.shreddish.data.MemberIntakeEntity
 import app.shreddish.ui.Format
-import app.shreddish.ui.FormRow
-import app.shreddish.ui.FormSection
-import app.shreddish.ui.InlineField
-import app.shreddish.ui.PushedScreen
-import app.shreddish.ui.RowDivider
+import app.shreddish.ui.RollingText
+import app.shreddish.ui.market.*
 import app.shreddish.ui.theme.Theme
+import app.shreddish.ui.theme.Type
 import app.shreddish.ui.week.mealTypeLabel
 import java.time.LocalDate
 
@@ -67,104 +64,87 @@ fun MemberJournalScreen(member: MemberEntity, entries: List<MemberIntakeEntity>,
     val total = dayEntries.fold(app.shreddish.core.MacroTotals(0.0, 0.0, 0.0, 0.0)) { acc, e -> acc + e.macros }
     val planned = days.firstOrNull { it.day.dayKey == key }?.meals ?: emptyList()
     var adding by rememberSaveable { mutableStateOf(false) }
-    PushedScreen(stringResource(R.string.journal_de, member.name.ifEmpty { stringResource(R.string.sans_nom) }), back, inline = true) {
-        FormSection {
-            // Jour précédent, nom du jour seul au centre, jour suivant (`MemberJournalView` iOS).
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                IconButton(onClick = { shownEpoch -= 1 }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.jour_precedent), tint = Theme.palette.accent) }
-                Text(
-                    if (shown == today) stringResource(R.string.aujourd_hui_baca) else shown.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
-                    Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Theme.palette.ink,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                IconButton(onClick = { shownEpoch += 1 }, enabled = shown.isBefore(today)) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.jour_suivant), tint = if (shown.isBefore(today)) Theme.palette.accent else Theme.palette.line)
-                }
-            }
-            RowDivider()
-            FormRow(stringResource(R.string.mange_8e1d), Modifier.testTag("memberTotal")) { Text(Format.kcal(total.kcal), color = Theme.palette.muted) }
-            member.targets(today)?.let {
-                RowDivider()
-                FormRow(stringResource(R.string.sa_cible)) { Text(Format.kcal(it.targetKcal.toDouble()), color = Theme.palette.muted) }
-            }
-            RowDivider()
-            // `MacroLine` iOS : kcal et grammes, lu en toutes lettres.
-            val protein = Format.grams(total.proteinG); val carbs = Format.grams(total.carbsG); val fat = Format.grams(total.fatG)
-            val spoken = stringResource(R.string.proteines_glucides_lipides_918f, Format.kcal(total.kcal), protein, carbs, fat)
-            Text(
-                stringResource(R.string.p_g_l_7a15, Format.kcal(total.kcal), protein, carbs, fat),
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics { contentDescription = spoken },
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = Theme.palette.muted,
-            )
+    val name = member.name.ifEmpty { stringResource(R.string.sans_nom) }
+    SubPage(stringResource(R.string.journal_de, name), back, tint = Theme.palette.leaf, spacing = 24.dp) {
+        // Jour précédent, nom du jour seul au centre, jour suivant.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(stringResource(R.string.jour_precedent), "left") { shownEpoch -= 1 }
+            Text(if (shown == today) stringResource(R.string.aujourd_hui_baca) else Format.capitalizedFirst(Format.weekdayName(shown)), Modifier.weight(1f), style = Type.display(20, FontWeight.Bold), color = Theme.palette.ink, textAlign = TextAlign.Center)
+            RoundButton(stringResource(R.string.jour_suivant), "right", enabled = shown.isBefore(today)) { shownEpoch += 1 }
         }
-        if (planned.isNotEmpty()) {
-            FormSection(stringResource(R.string.repas_du_planning), stringResource(R.string.a_sa_portion, Format.portion(member.portion))) {
-                planned.forEachIndexed { index, meal ->
-                    if (index > 0) RowDivider()
-                    MealRow(meal, dayEntries.firstOrNull { it.mealOrder == meal.order }, { actions.logMeal(meal, key, it) }) { actions.unlogMeal(key, meal.order) }
-                }
+        Total(total, member.targets(today)?.targetKcal)
+        if (planned.isNotEmpty()) PageSection(stringResource(R.string.repas_du_planning)) {
+            for (meal in planned) key(meal.id) {
+                MealCard(meal, member.portion, dayEntries.firstOrNull { it.mealOrder == meal.order }, { actions.logMeal(meal, key, it) }) { actions.unlogMeal(key, meal.order) }
             }
+            SideNote(stringResource(R.string.a_sa_portion, Format.portion(member.portion)))
         }
-        FormSection(stringResource(R.string.ecarts)) {
-            dayEntries.filter { it.mealOrder == null }.forEach { entry ->
-                FormRow(entry.name) {
-                    Text(Format.kcal(entry.kcal), color = Theme.palette.muted)
-                    IconButton(onClick = { actions.delete(entry.id) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.supprimer_1acf), tint = Theme.palette.muted) }
+        PageSection(stringResource(R.string.ecarts)) {
+            val extras = dayEntries.filter { it.mealOrder == null }
+            if (extras.isNotEmpty()) RowCard {
+                for (entry in extras) Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    FoodImage(remember(entry.name) { FoodArt.art(entry.name) }, 38.dp)
+                    Text(entry.name, Modifier.weight(1f), style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
+                    Text(Format.kcal(entry.kcal), style = Type.sub(FontWeight.Bold), color = Theme.palette.ink)
+                    RoundButton(stringResource(R.string.supprimer_1acf), "trash", Modifier.offset(x = 10.dp), RoundKind.CLEAR, tint = Theme.palette.tomatoInk) { actions.delete(entry.id) }
                 }
-                RowDivider()
             }
-            TextButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth().testTag("addMemberExtra")) {
-                Icon(Icons.Outlined.Add, null, tint = Theme.palette.accent)
-                Text(stringResource(R.string.ajouter_un_ecart), color = Theme.palette.accent)
-            }
+            MarketButton(stringResource(R.string.ajouter_un_ecart), Modifier.testTag("addMemberExtra"), icon = "plus", kind = ButtonKind.Card) { adding = true }
         }
     }
-    if (adding) ExtraDialog({ adding = false }) { name, kcal, protein -> actions.addExtra(key, name, kcal, protein) }
+    if (adding) ExtraSheet(name, { adding = false }) { extra, kcal, protein -> actions.addExtra(key, extra, kcal, protein) }
 }
 
-/** Repas du planning : mangé, la moitié, ou pas mangé. */
 @Composable
-private fun MealRow(meal: MealEntity, logged: MemberIntakeEntity?, log: (Double) -> Unit, unlog: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    Box {
-        FormRow(meal.name, Modifier.testTag("memberMeal-${meal.order}"), detail = mealTypeLabel(meal.type), onClick = { menu = true }) {
-            if (logged != null) {
-                Text(Format.kcal(logged.kcal), color = Theme.palette.muted)
-                Icon(Icons.Outlined.CheckCircle, null, tint = Theme.palette.success)
-            } else Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = Theme.palette.muted)
-        }
-        DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text(stringResource(R.string.mange_8e1d)) }, { menu = false; log(1.0) })
-            DropdownMenuItem({ Text(stringResource(R.string.la_moitie)) }, { menu = false; log(0.5) })
-            if (logged != null) DropdownMenuItem({ Text(stringResource(R.string.pas_mange), color = Theme.palette.tomatoInk) }, { menu = false; unlog() })
-        }
+private fun Total(total: MacroTotals, target: Int?) = MarketCard(Modifier.semantics(mergeDescendants = true) {}.testTag("memberTotal"), spacing = 10.dp) {
+    val p = Theme.palette
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        RollingText(Format.number(total.kcal, 0), Type.display(40).copy(color = p.ink), Modifier.alignByBaseline())
+        Text(target?.let { stringResource(R.string.sur_7dbc, Format.kcal(it.toDouble())) } ?: "kcal", Modifier.alignByBaseline(), style = Type.sub(), color = p.muted)
     }
+    target?.let { MarketBar(total.kcal / it.coerceAtLeast(1)) }
+    // Kcal et grammes, lus en toutes lettres.
+    val protein = Format.grams(total.proteinG); val carbs = Format.grams(total.carbsG); val fat = Format.grams(total.fatG)
+    val spoken = stringResource(R.string.proteines_glucides_lipides_918f, Format.kcal(total.kcal), protein, carbs, fat)
+    Text(stringResource(R.string.p_g_l_7a15, Format.kcal(total.kcal), protein, carbs, fat), Modifier.semantics { contentDescription = spoken }, style = Type.note(), color = p.muted)
+}
+
+/** Repas du planning : non, la moitié ou mangé, d'un toucher. */
+@Composable
+private fun MealCard(meal: MealEntity, portion: Double, logged: MemberIntakeEntity?, log: (Double) -> Unit, unlog: () -> Unit) = MarketCard(Modifier.testTag("memberMeal-${meal.order}"), padding = 14.dp, spacing = 12.dp) {
+    val full = meal.kcal * portion
+    Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        MealArtTile(meal.type, meal.arts(2), 48.dp)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
+            Text(meal.name, style = Type.body(FontWeight.SemiBold), color = Theme.palette.ink)
+            NoteText(mealTypeLabel(meal.type))
+        }
+        NoteText(Format.kcal(logged?.kcal ?: full))
+    }
+    SegmentBar(
+        listOf<Segment<Double>>(Segment(0.0, stringResource(R.string.non), "memberMeal-${meal.order}-none"), Segment(0.5, "½", "memberMeal-${meal.order}-half"), Segment(1.0, stringResource(R.string.mange_8e1d), "memberMeal-${meal.order}-full")),
+        if (logged == null) 0.0 else if (logged.kcal > full * 0.75) 1.0 else 0.5,
+    ) { if (it > 0) log(it) else unlog() }
 }
 
 /** Écart d'un membre : nom et valeurs saisies. */
 @Composable
-private fun ExtraDialog(dismiss: () -> Unit, add: (String, Double, Double) -> Unit) {
+private fun ExtraSheet(member: String, dismiss: () -> Unit, add: (String, Double, Double) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var kcal by rememberSaveable { mutableStateOf("") }
     var protein by rememberSaveable { mutableStateOf("") }
-    val valid = name.isNotBlank() && Format.parse(kcal) != null
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.ecart)) },
-        text = {
-            Column {
-                InlineField(name, { name = it }, stringResource(R.string.ex_part_de_gateau), Modifier.fillMaxWidth().testTag("memberExtraName"))
-                FormRow(stringResource(R.string.calories)) { InlineField(kcal, { kcal = it }, "250", Modifier.fillMaxWidth(0.4f).testTag("memberExtraKcal"), number = true, align = TextAlign.End) }
-                FormRow(stringResource(R.string.proteines_g)) { InlineField(protein, { protein = it }, "0", Modifier.fillMaxWidth(0.4f), number = true, align = TextAlign.End) }
+    MarketSheet(dismiss) {
+        SheetPage(stringResource(R.string.ecart_de, member), closeLabel = stringResource(R.string.annuler), footer = {
+            MarketButton(stringResource(R.string.ajouter_87c5), Modifier.testTag("saveMemberExtra"), enabled = name.isNotBlank() && Format.parse(kcal) != null) {
+                add(name.trim(), Format.parse(kcal) ?: 0.0, Format.parse(protein) ?: 0.0)
+                dismiss()
             }
-        },
-        confirmButton = {
-            TextButton(enabled = valid, onClick = { add(name.trim(), Format.parse(kcal) ?: 0.0, Format.parse(protein) ?: 0.0); dismiss() }, modifier = Modifier.testTag("saveMemberExtra")) {
-                Text(stringResource(R.string.ajouter))
+        }) {
+            FieldBox(name, { name = it }, Modifier.testTag("memberExtraName"), label = stringResource(R.string.nom), placeholder = stringResource(R.string.ex_part_de_gateau), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next))
+            EvenRow(stackFrom = 1.4f) {
+                FieldBox(kcal, { kcal = it }, Modifier.testTag("memberExtraKcal"), label = stringResource(R.string.calories), placeholder = "250", unit = "kcal", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next))
+                FieldBox(protein, { protein = it }, Modifier.testTag("memberExtraProtein"), label = stringResource(R.string.proteines_3171), placeholder = "0", unit = "g", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done))
             }
-        },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.annuler)) } },
-        containerColor = Theme.palette.card,
-    )
+        }
+    }
 }
-

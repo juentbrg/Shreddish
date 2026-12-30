@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <meta name="description" content="{{ page.description }}">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  {% block robots %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">{% endblock %}
   <link rel="canonical" href="{{ page.canonical() }}">
   <link rel="alternate" hreflang="fr" href="{{ page.canonical() }}">
   <link rel="alternate" hreflang="x-default" href="{{ page.canonical() }}">
@@ -45,7 +45,7 @@
   <a class="skip" href="#contenu">Aller au contenu</a>
   <header class="top">
     <div class="wrap top-in">
-      <a class="brand" href="/"><img src="/static/icon-192.png?v={{ page.assets }}" alt="" width="36" height="36"><span>Shreddish</span></a>
+      <a class="brand" href="/"><picture><source srcset="/static/nom-nuit.svg?v={{ page.assets }}" media="(prefers-color-scheme: dark)"><img src="/static/nom.svg?v={{ page.assets }}" alt="Shreddish" width="165" height="30"></picture></a>
       <nav aria-label="Navigation principale">
         <a href="/#fonctionnalites">Fonctionnalités</a>
         <a href="/#tarifs">Tarifs</a>
@@ -60,7 +60,7 @@
   <footer class="foot">
     <div class="wrap foot-in">
       <div>
-        <a class="brand" href="/"><img src="/static/icon-192.png?v={{ page.assets }}" alt="" width="28" height="28"><span>Shreddish</span></a>
+        <a class="brand" href="/"><picture><source srcset="/static/nom-nuit.svg?v={{ page.assets }}" media="(prefers-color-scheme: dark)"><img src="/static/nom.svg?v={{ page.assets }}" alt="Shreddish" width="132" height="24"></picture></a>
         <p class="muted">Estimations nutritionnelles, pas un avis médical.</p>
       </div>
       <nav aria-label="Informations">

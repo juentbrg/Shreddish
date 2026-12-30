@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug seulement : serveur Shreddish du Mac en HTTP (spec 031) ; HTTPS obligatoire ailleurs. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+    <application android:usesCleartextTraffic="true">
+        <!-- Semaine d'exemple, personne fictive (spec 035) : seulement si l'app est vide. -->
+        <activity android:name=".DemoActivity" android:exported="true" android:theme="@style/Theme.Shreddish" />
+    </application>
 </manifest>

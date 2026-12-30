@@ -1,0 +1,12 @@
+<!-- Généré par tools/illustrations/build.py depuis shared/illustrations/food/petitpois.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M6 40C14 20 36 8 58 12c-2 24-20 42-42 40-7-1-11-6-10-12z" android:fillColor="#3B9157" />
+    <path android:pathData="M58 12c-2 24-20 42-42 40-3 0-6-2-8-5 22 2 41-10 48-35z" android:fillColor="#22653A" />
+    <path android:pathData="M13 41a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z" android:fillColor="#8FBF5C" />
+    <path android:pathData="M22.4 34a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0z" android:fillColor="#9CCB69" />
+    <path android:pathData="M33 26a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z" android:fillColor="#8FBF5C" />
+    <path android:pathData="M43.6 19a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0z" android:fillColor="#9CCB69" />
+    <path android:pathData="M15.4 39a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#DDF0BE" />
+    <path android:pathData="M25.2 32a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z" android:fillColor="#DDF0BE" />
+    <path android:pathData="M35.4 24a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z" android:fillColor="#DDF0BE" />
+</vector>

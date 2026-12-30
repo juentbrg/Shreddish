@@ -82,6 +82,18 @@ async fn sitemap_robots_and_assets() {
         StatusCode::NOT_FOUND
     );
     assert_eq!(get(&app, "/favicon.ico").await.0, StatusCode::OK);
+    // Chaque fichier cité par l'accueil est servi : captures de l'app claires et sombres, nom, polices.
+    let (_, _, home) = get(&app, "/").await;
+    let files: Vec<&str> = home
+        .split("\"/static/")
+        .skip(1)
+        .filter_map(|rest| rest.split(['"', '?']).next())
+        .collect();
+    assert_eq!(files.iter().filter(|f| f.starts_with("ecran-")).count(), 8);
+    for file in files {
+        let (status, _, _) = get(&app, &format!("/static/{file}")).await;
+        assert_eq!(status, StatusCode::OK, "{file}");
+    }
 }
 
 /// Mentions absentes de la configuration : signalées sur la page, jamais inventées.
@@ -159,4 +171,22 @@ async fn home_is_structured_for_search_and_promotes_the_trial() {
     assert!(llms.contains("(https://shreddish.test/aide)"));
     let (status, headers, _) = get(&app, "/static/DMSans.woff").await;
     assert_eq!((status, &headers["content-type"]), (StatusCode::OK, &"font/woff".parse().unwrap()));
+}
+
+/// Liste partagée par lien (spec 037) : page vide non indexée, script local sans requête ni HTML injecté.
+#[tokio::test]
+async fn shared_list_page_never_sees_the_list() {
+    let (app, _) = common::setup().await;
+    let (status, headers, body) = get(&app, "/liste").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(r#"content="noindex, nofollow""#) && !body.contains("index, follow, max"));
+    assert!(body.contains(r#"<script src="/static/liste.js?v="#));
+    let csp = headers["content-security-policy"].to_str().unwrap();
+    assert!(csp.contains("default-src 'none'") && !csp.contains("connect-src") && !csp.contains("unsafe"));
+    assert!(!get(&app, "/sitemap.xml").await.2.contains("/liste"));
+    let (status, _, script) = get(&app, "/static/liste.js").await;
+    assert_eq!(status, StatusCode::OK);
+    for forbidden in ["fetch(", "innerHTML", "insertAdjacent", "document.write", "XMLHttp", "sendBeacon", "eval("] {
+        assert!(!script.contains(forbidden), "{forbidden}");
+    }
 }

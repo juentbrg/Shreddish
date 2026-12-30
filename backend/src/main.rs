@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use sea_orm::{ConnectOptions, Database};
 use shreddish_api::admin::Admin;
+use shreddish_api::attest::AppAttest;
 use shreddish_api::config::{Config, PlayVerifierKind, VerifierKind};
 use shreddish_api::entitlement::{AppStoreVerifier, DevVerifier, NoVerifier, Verifier};
 use shreddish_api::google_play::{
@@ -163,6 +164,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         limiter: Arc::default(),
         trust_proxy: config.trust_proxy,
         site: Arc::new(config.site.clone()),
+        attest: config
+            .attest
+            .as_ref()
+            .map(|attest| Arc::new(AppAttest::new(&attest.app_id, attest.development))),
     };
     if std::env::var("APP_ENV").as_deref() == Ok("production") {
         if config.verifier == VerifierKind::None {
