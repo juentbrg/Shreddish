@@ -32,6 +32,19 @@ final class OnboardingUITests: XCTestCase {
             "Cible affichée : \(target.value ?? "")"
         )
         Self.saveScreenshot(app, name: "target-reveal")
+        // Calcul et sources ouverts depuis la première cible, comme annoncé dans les notes de revue.
+        app.reveal(app.buttons["targetSources"])
+        app.buttons["targetSources"].tap()
+        XCTAssertTrue(app.staticTexts["Métabolisme de base"].firstMatch.appears(within: 5))
+        Self.saveScreenshot(app, name: "target-sources")
+        app.reveal(app.buttons["calculationSources"])
+        app.buttons["calculationSources"].tap()
+        let wishnofsky = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Wishnofsky'")).firstMatch
+        app.reveal(wishnofsky)
+        XCTAssertTrue(wishnofsky.exists)
+        Self.saveScreenshot(app, name: "target-sources-links")
+        app.buttons["closeTargetSources"].tap()
+        XCTAssertTrue(app.buttons["closeTargetSources"].waitForNonExistence(timeout: 5))
         // Première semaine proposée dans la foulée : feuille « Planifier » ouverte sur l'onglet Repas.
         app.reveal(app.buttons["composeFirstWeek"])
         app.buttons["composeFirstWeek"].tap()

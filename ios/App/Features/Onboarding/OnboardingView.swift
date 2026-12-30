@@ -358,7 +358,16 @@ private struct TargetReveal: View {
             .frame(maxWidth: 480)
         }
         .sensoryFeedback(.success, trigger: progress) { _, now in now == 1 }
-        .sheet(isPresented: $showsDetail) { NavigationStack { TargetDetailView() } }
+        .sheet(isPresented: $showsDetail) {
+            NavigationStack {
+                TargetDetailView().toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { showsDetail = false } label: { BarLabel(title: "Fermer", icon: "x") }.tint(Theme.ink)
+                            .accessibilityIdentifier("closeTargetSources")
+                    }
+                }
+            }
+        }
         .task {
             if reduceMotion { progress = 1 } else {
                 try? await Task.sleep(for: .milliseconds(350))
