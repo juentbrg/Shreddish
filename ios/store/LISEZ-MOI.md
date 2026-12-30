@@ -83,7 +83,7 @@ Groupe : `Shreddish` (nom affiché : Shreddish).
 | Nom affiché | Annuel | Mensuel |
 | Description | Accès complet, un seul paiement par an | Accès complet, sans engagement |
 | Offre de lancement (introductory offer) | gratuit, 1 semaine | gratuit, 1 semaine |
-| Capture pour la revue | `captures/verification-abonnement.png` | la même |
+| Capture pour la revue | `captures/verification-annuel.png` | `captures/verification-mensuel.png` |
 
 - Les identifiants ne peuvent plus être changés ni réutilisés : les copier exactement.
 - Partage familial : à activer sur les deux, les conditions d'utilisation l'annoncent. **Une fois activé, il ne peut plus être désactivé.**
@@ -91,7 +91,7 @@ Groupe : `Shreddish` (nom affiché : Shreddish).
 
 ### Première année à 34,99 € (après la validation de l'app)
 
-Le client n'a droit qu'à une seule offre de lancement, déjà prise par l'essai de 7 jours. Le prix de lancement passe donc par un code, à saisir dans l'app (« J'ai un code »).
+Le client n'a droit qu'à une seule offre de lancement, déjà prise par l'essai de 7 jours. Le prix de lancement passe donc par un code, à saisir dans l'app (« Code promo App Store »).
 
 - Produit : `app.shreddish.yearly`, codes d'offre (offer codes), code personnalisé, par exemple `LANCEMENT`.
 - Clients concernés : nouveaux abonnés uniquement.
@@ -106,10 +106,11 @@ Le client n'a droit qu'à une seule offre de lancement, déjà prise par l'essai
   - iPad 13 pouces : `captures/ipad-13` (obligatoire)
   - Apple Watch : `captures/montre` (obligatoire)
 - Texte promotionnel, description, mots-clés, adresses d'assistance et marketing : `textes/fr-FR`.
-- Copyright : `2026` suivi du nom de l'éditeur.
+- Copyright : année de l'envoi suivie du nom de l'éditeur (par exemple `2027 Prénom Nom`).
 - Contact pour la revue : nom, téléphone au format +33, e-mail. Connexion requise : **non**.
 - Notes : `textes/notes-de-revue.txt`.
 - Chiffrement : déjà déclaré dans l'app, rien à répondre.
+- Accessibilité (étiquettes facultatives) : ne rien déclarer tant que chaque fonction n'a pas été évaluée.
 - Publication : **manuelle**, pour choisir le jour.
 
 ## 9. Serveur et app, avant l'envoi
@@ -121,6 +122,7 @@ Le client n'a droit qu'à une seule offre de lancement, déjà prise par l'essai
 - [ ] Synchronisation iCloud essayée sur deux appareils, puis schéma CloudKit passé en production.
 - [ ] `ios/Config/Secrets.xcconfig` : `BACKEND_URL` en https, `OPENAI_API_KEY` vide. Sinon la construction s'arrête d'elle-même.
 - [ ] Xcode : Product → Archive, puis Distribute App → App Store Connect. Augmenter `CURRENT_PROJECT_VERSION` dans `ios/project.yml` à chaque nouvel envoi.
+- [ ] Sauvegarder l'iPhone avant d'installer la version TestFlight : elle remplace la version de développement et exige un abonnement (gratuit en test).
 - [ ] TestFlight sur l'iPhone : accueil, achat d'essai, première semaine, montre, widgets.
 - [ ] `python3 ios/store/outils/verifier.py` : « Dossier conforme » et plus aucun « À FAIRE ».
 

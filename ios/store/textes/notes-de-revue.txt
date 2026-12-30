@@ -8,22 +8,22 @@ HOW TO TEST
 2. The app asks for consent before anything is sent to the AI provider. Accept to test meal planning.
 3. Your daily target is shown, then the first week is requested. The subscription screen appears at this point: start the 7-day free trial (monthly or yearly) with the sandbox account.
 4. The week is generated in about one minute. An Internet connection is required.
-5. Tabs: Repas (day and week), Courses (shopping list), Recettes (recipes), Suivi (weight and target).
+5. Tabs: Meals (Repas), Groceries (Courses), Recipes (Recettes), Tracking (Suivi).
 
 SUBSCRIPTION
-Products: app.shreddish.monthly and app.shreddish.yearly. "Restaurer mes achats" (restore) and "J'ai un code" (App Store offer code) are at the bottom of the subscription screen and in Profile > Subscription.
+Products: app.shreddish.monthly and app.shreddish.yearly. "Restore purchases" (Restaurer mes achats) and "App Store promo code" (Code promo App Store) are below the plans on the subscription screen, and in Profile > Subscription.
 
 THIRD-PARTY AI (guideline 5.1.2)
-Meal plans and recipes are created by OpenAI through our own server. The consent screen names OpenAI and lists what is sent (nutrition targets, food preferences, allergies, planned dishes) and what is never sent (age, sex, height, weight, food log, photos, Apple Health data). Consent can be withdrawn in Profile > Confidentialité. Any AI-generated meal can be reported from its page.
+Meal plans and recipes are created by OpenAI through our own server. The consent screen names OpenAI and lists what is sent (nutrition targets, food preferences, allergies, planned dishes) and what is never sent (age, sex, height, weight, food log, photos, Apple Health data). Consent can be withdrawn in Profile > Privacy (Confidentialité). Any AI-generated meal can be reported from its page: "Report this meal" (Signaler ce repas).
 
 HEALTHKIT
-Optional, off by default, enabled in Profile. Reads body mass, active energy and water; writes dietary energy, protein, carbohydrates, fat and water. Health data never leaves the device through our app and is never sent to our server or to the AI provider.
+Optional, off by default, enabled in Profile > Apple Health (Apple Santé). Reads body mass, active energy and water; writes dietary energy, protein, carbohydrates, fat and water. Health data never leaves the device through our app and is never sent to our server or to the AI provider.
 
 CALCULATIONS (guideline 1.4.1)
-Targets use the Mifflin-St Jeor equation. The method and its sources are shown in Suivi > "D'où vient ta cible". The app is for adults only (18 to 90), states that values are estimates and not medical advice, and is not a medical device.
+Targets use the Mifflin-St Jeor equation. The method and its sources are shown in Tracking > "Where your target comes from" (D'où vient ta cible). The app is for adults only (18 to 90), states that values are estimates and not medical advice, and is not a medical device.
 
 APPLE WATCH
 Install the watch app from the paired iPhone. It shows today's meals sent by the iPhone, marks a meal as eaten or skipped, and logs a weight.
 
 DATA DELETION
-Profile > "Supprimer toutes mes données" erases everything on the device and the installation ID on our server.
+Profile > "Delete all my data" (Supprimer toutes mes données) erases everything on the device and the installation ID on our server.

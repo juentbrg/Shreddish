@@ -90,8 +90,8 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         Image.open(RAW / f"montre-{name}.png").convert("RGB").save(out, optimize=True)
         made.append(out)
-    review = STORE / "captures/verification-abonnement.png"
-    Image.open(RAW / "iphone-abonnement.png").convert("RGB").save(review, optimize=True)
+    for plan in ("annuel", "mensuel"):
+        Image.open(RAW / f"abonnement-{plan}.png").convert("RGB").save(STORE / f"captures/verification-{plan}.png", optimize=True)
     for file in made:
         image = Image.open(file)
         assert image.size == SIZES[file.parent.name] and image.mode == "RGB", (file, image.size, image.mode)

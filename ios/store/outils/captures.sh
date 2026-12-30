@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Captures brutes de l'app pour la fiche App Store : données inventées (`-uitest-demo`), semaine calée sur la cible.
-# Usage : ios/store/outils/captures.sh <dossier de sortie> ; version de développement construite et installée ici, sans clé ni serveur.
+# Usage : ios/store/outils/captures.sh <dossier de sortie> [iphone|ipad|montre|abonnement] (tout par défaut) ; version de développement construite et installée ici, sans clé ni serveur.
 set -euo pipefail
-OUT=${1:?dossier de sortie}; mkdir -p "$OUT"; OUT=${OUT:a}
+OUT=${1:?dossier de sortie}; ONLY=${2:-tout}; mkdir -p "$OUT"; OUT=${OUT:a}
 ROOT=${0:a:h:h:h}; BUILD=$(mktemp -d); trap 'rm -rf "$BUILD"' EXIT
-IPHONE="iPhone 17"; IPAD="iPad Pro 13-inch (M5)"; WATCH="Apple Watch Series 12 (46mm)"
+IPHONE="iPhone 17"; IPAD="iPad Pro 13-inch (M5)"; WATCH="Apple Watch Series 12 (46mm)"; LARGE="iPhone 18 Pro Max"
 FR=(-AppleLanguages "(fr)" -AppleLocale fr_FR)
-xcodebuild -project "$ROOT/Shreddish.xcodeproj" -scheme Shreddish -destination "platform=iOS Simulator,name=$IPHONE" \
-  -derivedDataPath "$BUILD" -quiet build CODE_SIGNING_ALLOWED=NO OPENAI_API_KEY= SHREDDISH_BACKEND_URL=https://localhost:9 >/dev/null
+XCODE=(xcodebuild -project "$ROOT/Shreddish.xcodeproj" -scheme Shreddish -derivedDataPath "$BUILD")
+$XCODE -destination "platform=iOS Simulator,name=$IPHONE" -quiet build-for-testing CODE_SIGNING_ALLOWED=NO OPENAI_API_KEY= SHREDDISH_BACKEND_URL=https://localhost:9 >/dev/null
 
 phone() { # simulateur préfixe
   local device=$1 prefix=$2
@@ -31,8 +31,6 @@ phone() { # simulateur préfixe
   page cible 8
   page gouts 8 -uitest-foyer
   page foyer 8 -uitest-foyer
-  # Écran d'abonnement : capture demandée par Apple pour vérifier chaque formule, jamais montrée aux clients.
-  shot abonnement 9 -uitest-show sheet-offre:60,sheet-offre
   xcrun simctl terminate "$device" app.shreddish
 }
 
@@ -46,5 +44,27 @@ watch() {
   done
 }
 
-phone "$IPHONE" iphone & phone "$IPAD" ipad & watch & wait
+# Écran d'abonnement, une image par formule : demandé par Apple pour la vérification, jamais montré aux clients.
+# Le test d'achat pose la boutique simulée (Shreddish.storekit) sur le simulateur ; son résultat ne compte pas ici.
+subscription() {
+  $XCODE -destination "platform=iOS Simulator,name=$LARGE" -only-testing:AppTests/StoreKitSubscriptionTests \
+    -parallel-testing-enabled NO test-without-building >/dev/null 2>&1 || true
+  xcrun simctl boot "$LARGE" 2>/dev/null || true; xcrun simctl bootstatus "$LARGE" >/dev/null
+  xcrun simctl install "$LARGE" "$BUILD/Build/Products/Debug-iphonesimulator/Shreddish.app"
+  xcrun simctl status_bar "$LARGE" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4 --cellularMode active
+  local plan
+  for plan in annuel mensuel; do
+    xcrun simctl launch --terminate-running-process "$LARGE" app.shreddish -uitest -uitest-demo $FR \
+      -uitest-show sheet-offre:60,sheet-offre "-uitest-$plan" >/dev/null
+    sleep 12; xcrun simctl io "$LARGE" screenshot "$OUT/abonnement-$plan.png" >/dev/null 2>&1
+  done
+}
+
+case $ONLY in
+  iphone) phone "$IPHONE" iphone ;;
+  ipad) phone "$IPAD" ipad ;;
+  montre) watch ;;
+  abonnement) subscription ;;
+  *) phone "$IPHONE" iphone & phone "$IPAD" ipad & watch & wait; subscription ;;
+esac
 ls "$OUT"
