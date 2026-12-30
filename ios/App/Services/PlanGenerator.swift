@@ -405,6 +405,8 @@ final class PlanGenerator {
             model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry,
             carried: PlanStore.carriedStock(for: plan, in: store)
         )
+        // Recettes sauvegardées : jamais remplacées (FR-2703).
+        ctx.recipes = ((try? store.fetch(FetchDescriptor<SavedRecipe>())) ?? []).map(\.dto)
         applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let days = plan.sortedDays
         let today = clock.today

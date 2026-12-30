@@ -11,6 +11,7 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
     /// Familles visées par une allergie saisie (« Fruits à coque », « amande », « peanut », « Milch ») ; vide
     /// pour un aliment hors des 14 (kiwi, fraise) : comparé alors mot à mot.
     public static func families(for allergy: String) -> Set<Allergen> {
+        let allergy = withoutExamples(allergy)
         let text = key(allergy)
         guard !text.isEmpty else { return [] }
         var found = Set<Allergen>()
@@ -27,6 +28,12 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
         return found
     }
 
+    /// « Œufs (oeuf, quiche, brioche, etc.) » envoyé à l'IA → « Œufs » : les exemples ne sont pas d'autres allergies.
+    static func withoutExamples(_ allergy: String) -> String {
+        guard allergy.hasSuffix(", etc.)"), let open = allergy.range(of: " (") else { return allergy }
+        return String(allergy[..<open.lowerBound])
+    }
+
     /// Étiquettes Open Food Facts (`allergens_tags`, `traces_tags`) sans préfixe de langue.
     static let openFoodFactsTags: [String: Allergen] = [
         "gluten": .gluten, "crustaceans": .crustaceans, "eggs": .eggs, "fish": .fish, "peanuts": .peanuts,
@@ -40,7 +47,9 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
     }
 
     /// « Fruits de mer » saisi : crustacés et mollusques.
-    static let seafoodTerms = ["fruit de mer", "seafood", "shellfish", "meeresfrucht", "marisco", "frutti di mare"]
+    static let seafoodTerms = [
+        "fruit de mer", "seafood", "shellfish", "meeresfrucht", "meeresfruchte", "marisco", "frutti di mare", "frutto di mare",
+    ]
 
     /// Aliment Ciqual du groupe laitier dont le nom contient l'un de ces mots : spécialité végétale, non laitière.
     static let plantMarkers = ["vegetal", "vegetale", "soja"]
@@ -50,35 +59,49 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
         switch self {
         case .gluten: [
             "gluten", "ble", "froment", "coeliaque", "celiaque", "wheat", "celiac", "coeliac", "weizen", "trigo",
-            "grano", "frumento", "glutine",
+            "grano", "frumento", "glutine", "zoliakie", "celiachia", "celiaquia",
         ]
         case .crustaceans: [
-            "crustace", "crustacean", "krebstier", "krustentier", "crustaceo", "crostaceo", "crostacei",
+            "crustace", "crustacean", "krebstier", "krustentier", "crustaceo", "crostaceo", "crostacei", "krebstiere",
+            "krustentiere", "shrimp", "prawn", "crab", "lobster", "garnele", "garnelen", "krabbe", "krabben", "hummer",
+            "camaron", "camarones", "langosta", "cangrejo", "gambero", "gamberi", "gamberetti", "granchio", "aragosta",
         ]
-        case .eggs: ["oeuf", "egg", "eier", "huevo", "uovo", "uova"]
-        case .fish: ["poisson", "fish", "fisch", "pescado", "pesce"]
+        case .eggs: ["oeuf", "egg", "eier", "huevo", "uovo", "uova", "ei", "huhnerei", "huhnereier"]
+        case .fish: [
+            "poisson", "fish", "fisch", "pescado", "pesce", "fische", "pescados", "pesci", "salmon", "tuna", "cod", "trout",
+            "lachs", "thunfisch", "kabeljau", "forelle", "atun", "bacalao", "tonno", "salmone", "merluzzo",
+        ]
         case .peanuts: [
             "arachide", "cacahuete", "cacahouete", "peanut", "groundnut", "erdnuss", "mani", "arachidi",
-            "nocciolina", "noccioline",
+            "nocciolina", "noccioline", "erdnusse", "cacahuate",
         ]
-        case .soy: ["soja", "soy", "soya", "soia"]
+        case .soy: ["soja", "soy", "soya", "soia", "sojabohne", "sojabohnen", "soybean"]
         case .milk: [
             "lait", "lactose", "laitier", "milk", "dairy", "milch", "laktose", "milcheiweiss", "leche",
-            "lacteo", "lactosa", "latte", "latticini", "lattosio", "plv", "aplv",
+            "lacteo", "lactosa", "latte", "latticini", "lattosio", "plv", "aplv", "cheese", "butter", "yogurt", "yoghurt",
+            "cream", "kase", "joghurt", "sahne", "milchprodukt", "milchprodukte", "queso", "mantequilla", "nata", "yogur",
+            "formaggio", "formaggi", "burro", "panna",
         ]
         case .treeNuts: [
             "fruit a coque", "noix", "nut", "tree nut", "nuss", "schalenfrucht", "fruto de cascara", "fruto seco",
-            "frutos seco", "frutta a guscio", "frutta secca",
+            "frutos seco", "frutta a guscio", "frutta secca", "oleagineux", "nusse", "schalenfruchte", "almond", "hazelnut",
+            "walnut", "cashew", "pistachio", "mandel", "mandeln", "haselnuss", "haselnusse", "walnuss", "walnusse", "pistazie",
+            "pistazien", "nuez", "nueces", "almendra", "avellana", "anacardo", "pistacho", "mandorla", "mandorle", "nocciola",
+            "nocciole", "noce", "noci", "pistacchio", "pistacchi",
         ]
-        case .celery: ["celeri", "celery", "sellerie", "apio", "sedano"]
+        case .celery: ["celeri", "celery", "celeriac", "sellerie", "apio", "sedano"]
         case .mustard: ["moutarde", "mustard", "senf", "mostaza", "senape"]
         case .sesame: ["sesame", "sesam", "sesamo"]
         case .sulphites: [
             "sulfite", "sulphite", "anhydride sulfureux", "sulfur dioxide", "sulfit", "schwefeldioxid", "sulfito",
             "solfito", "solfiti",
         ]
-        case .lupin: ["lupin", "lupine", "lupinen", "altramuz", "lupino", "lupini"]
-        case .molluscs: ["mollusque", "mollusc", "mollusk", "weichtier", "molusco", "mollusco", "molluschi"]
+        case .lupin: ["lupin", "lupine", "lupinen", "altramuz", "altramuces", "lupino", "lupini"]
+        case .molluscs: [
+            "mollusque", "mollusc", "mollusk", "weichtier", "molusco", "mollusco", "molluschi", "weichtiere", "mussel", "oyster",
+            "squid", "octopus", "scallop", "muschel", "muscheln", "auster", "austern", "tintenfisch", "mejillon", "mejillones",
+            "almeja", "ostra", "pulpo", "cozza", "cozze", "vongola", "ostrica", "ostriche", "polpo", "seppia",
+        ]
         }
     }
 
@@ -94,17 +117,20 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             "sauce soja", "muesli", "granola", "cereale", "malt", "biere", "naan", "pita", "bagel", "burger",
             "sandwich", "croute", "croquette", "nugget", "beignet", "blini", "madeleine", "financier", "cookie",
             "muffin", "pancake", "porridge", "bechamel", "roux", "fregola", "orzo", "udon", "ramen", "gyoza",
+            "coquillette", "farfalle", "linguine", "rigatoni", "cannelloni", "conchiglie", "boulghour", "crouton", "surimi",
+            "feuille de brick", "focaccia", "ciabatta", "fougasse", "bretzel", "viennoiserie", "speculoos", "brownie", "samoussa",
+            "empanada", "cordon bleu", "spatzle", "teriyaki",
         ]
         case .crustaceans: [
             "crevette", "gamba", "gambas", "langoustine", "homard", "langouste", "crabe", "ecrevisse", "tourteau",
-            "araignee de mer", "surimi", "bisque", "scampi", "krill",
+            "araignee de mer", "surimi", "bisque", "scampi", "krill", "fruit de mer", "cigale de mer", "bouillabaisse",
         ]
         case .eggs: [
             "oeuf", "omelette", "mayonnaise", "aioli", "meringue", "quiche", "flan", "brioche", "crepe", "gaufre",
             "clafoutis", "frittata", "bearnaise", "hollandaise", "carbonara", "tiramisu", "madeleine", "genoise",
             "cake", "gateau", "biscuit", "pain perdu", "albumine", "lysozyme", "financier", "muffin", "pancake",
             "creme brulee", "creme anglaise", "mousse au chocolat", "pate fraiche", "nouille aux oeufs",
-            "blanc d'oeuf", "jaune d'oeuf",
+            "blanc d'oeuf", "jaune d'oeuf", "surimi", "macaron", "ile flottante", "cannele", "far breton", "viennoiserie",
         ]
         case .fish: [
             "poisson", "thon", "saumon", "cabillaud", "colin", "lieu", "merlu", "sardine", "maquereau", "truite",
@@ -112,14 +138,18 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             "morue", "raie", "rouget", "loup", "julienne", "tilapia", "pangasius", "espadon", "perche", "brochet",
             "carpe", "surimi", "nuoc mam", "sauce poisson", "sauce de poisson", "worcestershire", "tarama",
             "caviar", "oeufs de lump", "fumet", "bonite", "sprat", "eperlan", "mulet", "saint pierre", "turbot",
-            "lotte", "sandre", "omble",
+            "lotte", "sandre", "omble", "merlan", "anguille", "breme", "capelan", "carangue", "carrelet", "chinchard", "congre",
+            "empereur", "esturgeon", "grenadier", "grondin", "hoki", "lingue", "mahi mahi", "merou", "pilchard", "rascasse",
+            "requin", "roussette", "sabre", "tacaud", "vivaneau", "aiglefin", "alose", "barracuda", "flet", "plie", "pagre",
+            "pageot", "sebaste", "silure", "tanche", "thazard", "panga", "lompe", "poutargue", "brandade", "bouillabaisse",
+            "anchoiade", "tapenade", "dashi",
         ]
         case .peanuts: [
             "arachide", "cacahuete", "cacahouete", "satay", "mafe", "peanut",
         ]
         case .soy: [
             "soja", "tofu", "tempeh", "edamame", "miso", "tamari", "natto", "yuba", "proteine vegetale texturee",
-            "pvt", "lecithine",
+            "pvt", "lecithine", "teriyaki", "hoisin", "shoyu", "ponzu",
         ]
         case .milk: [
             "lait", "fromage", "yaourt", "yogourt", "yoghourt", "skyr", "beurre", "creme", "mozzarella", "emmental",
@@ -129,12 +159,15 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             "quark", "cancoillotte", "beaufort", "gouda", "edam", "mimolette", "bechamel", "gratin", "chantilly",
             "panna cotta", "glace", "flan", "ganache", "fondue", "pecorino", "grana padano", "manchego",
             "saint nectaire", "cantal", "boursin", "fromage blanc", "lassi", "paneer", "dulce de leche",
-            "creme dessert", "tiramisu", "proteine de lait",
+            "creme dessert", "tiramisu", "proteine de lait", "brioche", "croissant", "crepe", "pancake", "gaufre", "quiche",
+            "madeleine", "viennoiserie", "cheesecake", "pesto", "carbonara", "gorgonzola", "munster", "maroilles", "morbier",
+            "coulommiers", "bleu d'auvergne", "fourme", "provolone", "tzatziki", "raita", "labneh", "stracciatella",
         ]
         case .treeNuts: [
             "amande", "noisette", "noix", "cajou", "anacarde", "pistache", "pecan", "macadamia", "noix du bresil",
             "praline", "nougat", "frangipane", "massepain", "pate d'amande", "pesto", "gianduja", "pate a tartiner",
-            "financier", "calisson", "orgeat", "pignon", "nutella", "dukkah",
+            "financier", "calisson", "orgeat", "pignon", "nutella", "dukkah", "fruit sec", "oleagineux", "muesli", "granola",
+            "macaron", "baklava", "touron", "mendiant",
         ]
         case .celery: ["celeri", "celeri rave", "celeri branche", "bouillon", "court bouillon", "mirepoix"]
         case .mustard: [
@@ -151,7 +184,8 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
         case .molluscs: [
             "moule", "huitre", "saint jacques", "noix de saint jacques", "calamar", "calmar", "encornet", "seiche",
             "poulpe", "pieuvre", "palourde", "coque", "bulot", "bigorneau", "escargot", "praire", "couteau",
-            "ormeau", "clam", "vongole", "sauce d'huitre",
+            "ormeau", "clam", "vongole", "sauce d'huitre", "fruit de mer", "coquillage", "petoncle", "chipiron", "supion",
+            "amande de mer", "bouillabaisse",
         ]
         }
     }
@@ -165,19 +199,19 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
             "farine de pois chiche", "farine de coco", "farine d'amande", "farine de chataigne", "nouille de riz",
             "vermicelle de riz", "tortilla de mais", "pain de mie sans gluten", "galette de riz", "galette de sarrasin",
             "flocon de quinoa", "semoule de mais", "biscuit sans gluten", "moule a cake", "moule a tarte",
-            "moule a gateau", "moule a muffin", "moule a pizza",
+            "moule a gateau", "moule a muffin", "moule a pizza", "sucre roux", "riz roux",
         ]
         case .milk: [
             "lait de coco", "lait d'amande", "lait de soja", "lait d'avoine", "lait de riz", "lait vegetal",
             "lait de noisette", "lait de cajou", "creme de coco", "creme de soja", "creme d'avoine", "creme de riz",
             "creme de marron", "creme de cajou", "beurre de cacahuete", "beurre d'amande", "beurre de cacao",
             "beurre de cajou", "beurre de noisette", "yaourt au soja", "yaourt de soja", "yaourt au lait de coco",
-            "glace a l'eau", "sucre glace", "creme de balsamique",
+            "glace a l'eau", "sucre glace", "creme de balsamique", "peanut butter",
         ]
         case .treeNuts: [
             "noix de coco", "noix de muscade", "noix de saint jacques", "noix de veau", "noix de beurre",
             "beurre noisette", "noisette de beurre", "noisette de creme", "lait de coco", "creme de coco",
-            "farine de coco",
+            "farine de coco", "amande de mer",
         ]
         case .fish: ["au lieu de", "en julienne", "julienne de legume"]
         case .eggs: ["moule a cake", "moule a gateau", "moule a muffin"]
@@ -202,7 +236,7 @@ public enum Allergen: String, Codable, Sendable, CaseIterable {
     static let ambiguousInProse: Set<String> = [
         "lieu", "bar", "julienne", "loup", "couteau", "coque", "perche", "raie", "sole", "colin", "vin", "pane",
         "roux", "glace", "datte", "fumet", "flan", "creme", "gratin", "moule", "pate", "croute", "cake", "tarte",
-        "gateau", "biscuit", "noisette", "coque", "pain", "beignet", "croquette",
+        "gateau", "biscuit", "noisette", "coque", "pain", "beignet", "croquette", "plie", "sabre", "crepe",
     ]
 
     /// Groupe Ciqual « lait et produits laitiers » : laitier par défaut, sauf spécialités végétales.

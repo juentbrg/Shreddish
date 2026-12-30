@@ -81,7 +81,8 @@ public enum DayStructure {
         let span = Double(window.endMinutes - window.startMinutes)
         return types.enumerated().map { index, type in
             let raw = Double(window.startMinutes) + span * Double(index) / Double(count - 1)
-            return DaySlot(type: type, minutes: Int((raw / 15).rounded()) * 15)
+            // Dernier repas à 23:53 : 23:45, jamais « 24:00 ».
+            return DaySlot(type: type, minutes: min(Int((raw / 15).rounded()) * 15, 23 * 60 + 45))
         }
     }
 

@@ -9,12 +9,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Régime alimentaire (portage de `Diet.swift`), règles lues dans `shared/rules/diets.json`. */
 class Diet(val id: String, val forbidden: List<String>, val allowedMentions: List<String>, val exemptingQualifiers: List<String>) {
     /** Mentions autorisées retirées d'abord (« poulet au lait de coco » reste interdit en végétarien). */
-    fun forbids(name: String): Boolean {
-        var text = " " + Diets.clean(name) + " "
-        if (exemptingQualifiers.any { text.contains(" " + TextNormalizer.singular(it) + " ") }) return false
-        for (mention in allowedMentions) text = text.replace(TextNormalizer.singular(mention), " ")
-        return forbidden.any { text.contains(" " + TextNormalizer.singular(it) + " ") }
-    }
+    fun forbids(name: String): Boolean = Diets.names(name, forbidden, allowedMentions, exemptingQualifiers)
 }
 
 data class DietViolation(val diet: Diet, val food: String)
@@ -38,9 +33,13 @@ object Diets {
 
     fun of(id: String) = all.firstOrNull { it.id == id }
 
-    private val nonText = Regex("""[^a-z0-9' ]""")
-
-    internal fun clean(name: String) = TextNormalizer.singular(name).replace(nonText, " ")
+    /** Un mot de `words` figure dans le nom, mentions autorisées retirées d'abord ; mots entiers, comme pour les allergènes. */
+    internal fun names(name: String, words: List<String>, mentions: List<String>, qualifiers: List<String>): Boolean {
+        var text = " " + Allergens.key(name) + " "
+        if (qualifiers.any { text.contains(" " + Allergens.key(it) + " ") }) return false
+        for (mention in mentions) text = text.replace(" " + Allergens.key(mention) + " ", " ")
+        return words.any { text.contains(" " + Allergens.key(it) + " ") }
+    }
 
     /** Premier ingrédient (ou nom du plat) interdit ; casher : viande et laitage jamais dans le même repas. */
     fun violation(meal: MealDTO, diets: List<Diet>): DietViolation? {
@@ -58,10 +57,7 @@ object Diets {
     }
 
     /** Laitage, laits végétaux exceptés ; « sans lactose » reste du lait. */
-    fun containsDairy(name: String): Boolean {
-        var text = " " + clean(name) + " "
-        if (kosher.strings("dairy_exemptions").any { text.contains(" $it ") }) return false
-        for (mention in kosher.strings("dairy_allowed_mentions")) text = text.replace(TextNormalizer.singular(mention), " ")
-        return kosher.strings("dairy").any { text.contains(" " + TextNormalizer.singular(it) + " ") }
-    }
+    fun containsDairy(name: String): Boolean = names(
+        name, kosher.strings("dairy"), kosher.strings("dairy_allowed_mentions"), kosher.strings("dairy_exemptions"),
+    )
 }

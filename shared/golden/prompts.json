@@ -9539,9 +9539,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -9553,13 +9553,11 @@
             "Pommes",
             "Oranges"
           ],
-          "minimum_eur" : 8.9199999999999999,
+          "minimum_eur" : 9.1300000000000008,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -9573,7 +9571,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 13.779999999999999,
+          "protein_ceiling_eur_per_100g_protein" : 13.98,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -10144,9 +10142,9 @@
           "budget_level" : "normal",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -10161,9 +10159,7 @@
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -10177,7 +10173,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 8.5899999999999999,
+          "protein_ceiling_eur_per_100g_protein" : 8.5199999999999996,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -10384,9 +10380,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -10399,13 +10395,11 @@
             "Oranges"
           ],
           "main_protein_max_meals" : 2,
-          "minimum_eur" : 17.829999999999998,
+          "minimum_eur" : 18.260000000000002,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -10419,7 +10413,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 41.729999999999997,
+          "protein_ceiling_eur_per_100g_protein" : 43.32,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -15625,9 +15619,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -15639,13 +15633,11 @@
             "Pommes",
             "Oranges"
           ],
-          "minimum_eur" : 8.0299999999999994,
+          "minimum_eur" : 8.0399999999999991,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -15659,7 +15651,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 17.390000000000001,
+          "protein_ceiling_eur_per_100g_protein" : 17.420000000000002,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -16164,9 +16156,9 @@
           "budget_level" : "normal",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -16181,9 +16173,7 @@
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -16197,7 +16187,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 7.2000000000000002,
+          "protein_ceiling_eur_per_100g_protein" : 7.1900000000000004,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -16381,9 +16371,9 @@
           "budget_level" : "normal",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -16396,13 +16386,11 @@
             "Oranges"
           ],
           "main_protein_max_meals" : 5,
-          "minimum_eur" : 56.200000000000003,
+          "minimum_eur" : 56.280000000000001,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -16416,7 +16404,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 7.2000000000000002,
+          "protein_ceiling_eur_per_100g_protein" : 7.1900000000000004,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -27403,9 +27391,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -27417,13 +27405,11 @@
             "Pommes",
             "Oranges"
           ],
-          "minimum_eur" : 8.1999999999999993,
+          "minimum_eur" : 8.2599999999999998,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -27437,7 +27423,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 26.879999999999999,
+          "protein_ceiling_eur_per_100g_protein" : 27.07,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -27960,9 +27946,9 @@
           "budget_level" : "tight",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -27977,9 +27963,7 @@
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -28175,9 +28159,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -28190,13 +28174,11 @@
             "Oranges"
           ],
           "main_protein_max_meals" : 3,
-          "minimum_eur" : 24.59,
+          "minimum_eur" : 24.77,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -28210,7 +28192,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 11.720000000000001,
+          "protein_ceiling_eur_per_100g_protein" : 11.74,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -33396,9 +33378,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -33410,13 +33392,11 @@
             "Pommes",
             "Oranges"
           ],
-          "minimum_eur" : 8.8000000000000007,
+          "minimum_eur" : 8.9900000000000002,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -33430,7 +33410,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 34.729999999999997,
+          "protein_ceiling_eur_per_100g_protein" : 35.780000000000001,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -34005,9 +33985,9 @@
           "budget_level" : "normal",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -34022,9 +34002,7 @@
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -34038,7 +34016,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 9.0600000000000005,
+          "protein_ceiling_eur_per_100g_protein" : 9.0199999999999996,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -34248,9 +34226,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -34263,13 +34241,11 @@
             "Oranges"
           ],
           "main_protein_max_meals" : 2,
-          "minimum_eur" : 8.8000000000000007,
+          "minimum_eur" : 8.9900000000000002,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -34283,7 +34259,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 88.980000000000004,
+          "protein_ceiling_eur_per_100g_protein" : 92.319999999999993,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -45163,9 +45139,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -45177,13 +45153,11 @@
             "Pommes",
             "Oranges"
           ],
-          "minimum_eur" : 8.3800000000000008,
+          "minimum_eur" : 8.4700000000000006,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -45197,7 +45171,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 41.890000000000001,
+          "protein_ceiling_eur_per_100g_protein" : 42.5,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,
@@ -45740,9 +45714,9 @@
           "budget_level" : "tight",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -45757,9 +45731,7 @@
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -45981,9 +45953,9 @@
           "budget_level" : "comfortable",
           "cheap" : [
             "Riz",
-            "Baguette",
             "Riz complet",
             "Quinoa",
+            "Galettes de riz",
             "Huile de colza",
             "Carottes",
             "Pommes de terre",
@@ -45996,13 +45968,11 @@
             "Oranges"
           ],
           "main_protein_max_meals" : 3,
-          "minimum_eur" : 33.5,
+          "minimum_eur" : 33.890000000000001,
           "pricey" : [
             "Huile d'olive",
             "Fruits rouges surgelés",
-            "Sauce soja",
             "Graines de chia",
-            "Muesli",
             "Miel",
             "Beurre de cacahuète",
             "Graines de courge",
@@ -46016,7 +45986,7 @@
             "Confiture",
             "Graines de lin"
           ],
-          "protein_ceiling_eur_per_100g_protein" : 10.5,
+          "protein_ceiling_eur_per_100g_protein" : 10.51,
           "proteins" : [
             {
               "eur_per_100g_protein" : 1.52,

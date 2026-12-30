@@ -256,7 +256,7 @@ public enum PromptBuilder {
     public static func replaceMealInput(
         targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int,
         existingDayMeals: [MealDTO], mealTypeToReplace: MealType, avoidMealNames: [String], costLimitEur: Double,
-        feedback: String? = nil, cravings: [Craving] = []
+        feedback: String? = nil, cravings: [Craving] = [], budgetDays: Int = 7
     ) -> String {
         let remaining = targets - Totals.planned(existingDayMeals)
         let summaries = existingDayMeals.map {
@@ -270,7 +270,7 @@ public enum PromptBuilder {
             dayOffset: dayOffset, existingDayMeals: summaries, mealTypeToReplace: mealTypeToReplace,
             remainingTargets: TargetsPayload(remaining), avoidMealNames: avoidMealNames,
             costLimitEur: BudgetMath.cents(costLimitEur), previousAttemptFeedback: feedback,
-            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / 7),
+            budgetGuide: guidePayload(targets: targets, preferences: preferences, days: nil, dailyBudgetEur: preferences.weeklyBudgetEur / Double(max(budgetDays, 1))),
             cravings: cravings.isEmpty ? nil : cravings
         ))
     }

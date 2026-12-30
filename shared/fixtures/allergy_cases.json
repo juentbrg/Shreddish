@@ -273,6 +273,138 @@
       ],
       "expected": "Sauce de soja",
       "note": "Signalé par le produit acheté (« Sauce soja » au catalogue de prix), pas par le nom de l'ingrédient."
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Merlan, frit"
+      ],
+      "steps": [],
+      "allergies": [
+        "Poisson"
+      ],
+      "expected": "Merlan, frit"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Fruits de mer, mélange ou cocktail, surgelés, cuits"
+      ],
+      "steps": [],
+      "allergies": [
+        "Crustacés"
+      ],
+      "expected": "Fruits de mer, mélange ou cocktail, surgelés, cuits"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Fruits de mer, mélange ou cocktail, surgelés, cuits"
+      ],
+      "steps": [],
+      "allergies": [
+        "Mollusques"
+      ],
+      "expected": "Fruits de mer, mélange ou cocktail, surgelés, cuits"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Moules"
+      ],
+      "steps": [],
+      "allergies": [
+        "Coquillages"
+      ],
+      "expected": "Moules"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Beurre de cacahuète"
+      ],
+      "steps": [],
+      "allergies": [
+        "Erdnüsse"
+      ],
+      "expected": "Beurre de cacahuète"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Amandes"
+      ],
+      "steps": [],
+      "allergies": [
+        "Oléagineux"
+      ],
+      "expected": "Amandes"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Amandes"
+      ],
+      "steps": [],
+      "allergies": [
+        "Fruits secs"
+      ],
+      "expected": "Amandes"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Crevettes"
+      ],
+      "steps": [],
+      "allergies": [
+        "Prawns"
+      ],
+      "expected": "Crevettes"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Emmental"
+      ],
+      "steps": [],
+      "allergies": [
+        "Cheese"
+      ],
+      "expected": "Emmental"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Coquillettes"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": "Coquillettes"
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Sucre roux"
+      ],
+      "steps": [],
+      "allergies": [
+        "Gluten"
+      ],
+      "expected": null
+    },
+    {
+      "dish": "Plat",
+      "ingredients": [
+        "Pâtes complètes"
+      ],
+      "steps": [],
+      "allergies": [
+        "Œufs (oeuf, omelette, mayonnaise, aioli, meringue, quiche, flan, brioche, crepe, gaufre, etc.)"
+      ],
+      "expected": null
     }
   ],
   "family_cases": [

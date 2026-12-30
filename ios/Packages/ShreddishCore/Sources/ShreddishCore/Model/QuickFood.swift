@@ -77,8 +77,13 @@ public enum QuickLog {
         food.lastGrams = grams
         food.lastUsedAt = date
         food.useCount += 1
+        // Valeurs affichées au moment de l'ajout, pas celles d'un aliment du même nom.
+        let factor = grams / 100
+        let portion = MacroTotals(
+            kcal: per100g.kcal * factor, proteinG: per100g.proteinG * factor, carbsG: per100g.carbsG * factor, fatG: per100g.fatG * factor
+        )
         let extra = ExtraEntry(
-            name: name, quantityLabel: "\(Int(grams.rounded())) g", macros: food.macros(grams: grams).rounded, loggedAt: date
+            name: name, quantityLabel: "\(Int(grams.rounded())) g", macros: portion.rounded, loggedAt: date
         )
         day.extras.append(extra)
         try? context.save()
@@ -89,8 +94,9 @@ public enum QuickLog {
         let foods = (try? context.fetch(FetchDescriptor<QuickFood>())) ?? []
         if let barcode, let match = foods.first(where: { $0.barcode == barcode }) { return match }
         if let foodCode, let match = foods.first(where: { $0.foodCode == foodCode }) { return match }
+        // Même nom mais autre code-barres : un autre produit, avec ses calories et ses allergènes.
         let key = TextNormalizer.singular(name)
-        return foods.first { TextNormalizer.singular($0.name) == key }
+        return foods.first { TextNormalizer.singular($0.name) == key && (barcode == nil || $0.barcode == nil) }
     }
 
     /// Favoris d'abord, puis les plus récents.

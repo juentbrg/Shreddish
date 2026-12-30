@@ -166,7 +166,7 @@ object PromptBuilder {
     fun replaceMealInput(
         targets: MacroTotals, goal: Goal, preferences: PromptPreferences, dayOffset: Int, existingDayMeals: List<MealDTO>,
         mealTypeToReplace: MealType, avoidMealNames: List<String>, costLimitEur: Double, feedback: String? = null,
-        cravings: List<Craving> = emptyList(),
+        cravings: List<Craving> = emptyList(), budgetDays: Int = 7,
     ): String {
         val remaining = targets - Totals.planned(existingDayMeals)
         val summaries = existingDayMeals.map {
@@ -177,7 +177,7 @@ object PromptBuilder {
             "replace_meal", Targets.of(targets), goal, preferences, dayOffset = dayOffset, existingDayMeals = summaries,
             mealTypeToReplace = mealTypeToReplace, remainingTargets = Targets.of(remaining), avoidMealNames = avoidMealNames,
             costLimitEur = BudgetMath.cents(costLimitEur), previousAttemptFeedback = feedback,
-            budgetGuide = guide(targets, preferences, null, preferences.weeklyBudgetEur / 7), cravings = cravings.ifEmpty { null },
+            budgetGuide = guide(targets, preferences, null, preferences.weeklyBudgetEur / maxOf(budgetDays, 1)), cravings = cravings.ifEmpty { null },
         ))
     }
 
