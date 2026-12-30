@@ -1,0 +1,39 @@
+Shreddish compose ta semaine de repas à partir de tes calories et de tes macros, rédige les recettes et prépare la liste de courses chiffrée.
+
+TES MENUS, CALÉS SUR TOI
+• Sèche, maintien ou prise de masse : ta cible est calculée à partir de ton profil et de ton activité, et chaque étape du calcul est affichée avec ses sources.
+• Une semaine complète, composée selon tes goûts, ton budget, ton matériel et le temps que tu as pour cuisiner.
+• Allergies et régimes pris en compte dans chaque repas, pour toi et pour ton foyer.
+• Un plat ne te plaît pas ? Remplace-le en gardant l'équilibre de ta journée.
+
+TES COURSES, DÉJÀ PRÊTES
+• Liste rangée par rayon, en paquets entiers, avec une estimation du total et de ton budget.
+• Ce que tu as déjà dans tes placards sort de la liste.
+
+EN CUISINE
+• Recettes courtes, étape par étape, avec un mode cuisine en grand.
+• Batch cooking : prépare plusieurs repas en une seule séance.
+
+TON SUIVI
+• Mangé, moitié ou sauté : un toucher suffit, et ce qu'il te reste pour la journée se met à jour.
+• Écarts ajoutés par recherche ou code-barres.
+• Tes pesées affinent ta cible au fil des semaines.
+• Eau, mensurations et photos de progression, si tu le souhaites.
+
+SUR TON POIGNET ET TON ÉCRAN D'ACCUEIL
+• Apple Watch : repas du jour, repas mangé ou sauté, pesée et complications.
+• Widgets pour ta journée et ton prochain repas.
+
+APPLE SANTÉ (FACULTATIF)
+Si tu l'actives, Shreddish lit ton poids, ta dépense active et l'eau que tu bois dans l'app Santé, et y enregistre les apports de ton journal et l'eau que tu saisis.
+
+TES DONNÉES
+Aucun compte à créer, aucune publicité, aucun traceur. Les menus et les recettes sont composés par une intelligence artificielle (OpenAI), seulement après ton accord : ton âge, ton poids, ta taille, ton journal, tes photos et tes données Apple Santé ne lui sont jamais envoyés.
+
+ABONNEMENT
+Shreddish fonctionne avec un abonnement, mensuel ou annuel, valable pour tout le foyer. L'essai gratuit de 7 jours est proposé une fois par identifiant Apple. Le prix est affiché dans l'app avant tout achat. Le paiement est débité sur ton compte Apple ; l'abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Tu peux le gérer ou le résilier à tout moment dans les réglages de ton compte Apple.
+
+Conditions d'utilisation : https://shreddish.julien-server.top/conditions
+Politique de confidentialité : https://shreddish.julien-server.top/confidentialite
+
+Shreddish est réservée aux adultes. Les calories, les macros et les prix sont des estimations. Shreddish n'est pas un dispositif médical et ne remplace pas un avis médical : consulte un médecin avant de changer ton alimentation, en particulier en cas de grossesse, de maladie, de traitement ou de trouble du comportement alimentaire. Vérifie toujours les étiquettes en cas d'allergie.

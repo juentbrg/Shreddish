@@ -89,6 +89,27 @@ enum DemoData {
         })
     }
 
+    /// `-uitest-cale` : portions de chaque jour ajustées à la cible, comme une vraie semaine (captures de la fiche App Store).
+    private static func fitted(_ week: WeekPlanDTO, to targets: NutritionTargets) -> WeekPlanDTO {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-cale") else { return week }
+        var week = week
+        for day in week.days.indices {
+            let factor = Double(targets.targetKcal) / week.days[day].meals.reduce(0) { $0 + $1.kcal }
+            for index in week.days[day].meals.indices {
+                week.days[day].meals[index].kcal *= factor
+                week.days[day].meals[index].proteinG *= factor
+                week.days[day].meals[index].carbsG *= factor
+                week.days[day].meals[index].fatG *= factor
+                week.days[day].meals[index].costEur *= factor
+                for food in week.days[day].meals[index].ingredients.indices where week.days[day].meals[index].ingredients[food].unit != "piece" {
+                    let exact = week.days[day].meals[index].ingredients[food].quantity * factor
+                    week.days[day].meals[index].ingredients[food].quantity = exact < 20 ? exact.rounded() : (exact / 10).rounded() * 10
+                }
+            }
+        }
+        return week
+    }
+
     /// Une fois, base vide : profil, semaine passée suivie, semaine en cours, pesées, eau, écarts, recettes, foyer.
     /// `-uitest-foyer` : deux personnes, des compléments, des allergies ; planche des réglages remplis.
     private static func seedHousehold(in context: ModelContext) {
@@ -121,13 +142,13 @@ enum DemoData {
         seedHousehold(in: context)
         guard let targets = profile.targets(clock: model.clock) else { return }
         _ = try? PlanStore.saveWeek(
-            week(batch: false), startDay: today.adding(days: -7), targets: targets, createdAt: now.addingTimeInterval(-7 * 86_400),
+            fitted(week(batch: false), to: targets), startDay: today.adding(days: -7), targets: targets, createdAt: now.addingTimeInterval(-7 * 86_400),
             today: today.adding(days: -7), in: context
         )
         for day in (try? context.fetch(FetchDescriptor<DayPlan>())) ?? [] {
             for meal in day.sortedMeals { meal.setStatus(day.offset == 4 && meal.type == .snack ? .skipped : .eaten, at: now) }
         }
-        _ = try? PlanStore.saveWeek(week(batch: true), startDay: today, targets: targets, createdAt: now, today: today, in: context)
+        _ = try? PlanStore.saveWeek(fitted(week(batch: true), to: targets), startDay: today, targets: targets, createdAt: now, today: today, in: context)
         for (offset, kg) in [(-42, 82.1), (-35, 81.6), (-28, 80.9), (-21, 80.2), (-14, 79.5), (-9, 79.1), (-5, 78.7), (-1, 78.4)] {
             context.insert(WeightEntry(day: today.adding(days: offset), weightKg: kg, recordedAt: now))
         }

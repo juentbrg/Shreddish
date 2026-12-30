@@ -9,12 +9,24 @@ struct ShreddishWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TodayView()
-                .environment(delegate.store)
+            root.environment(delegate.store)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { delegate.store.refreshDay() }
         }
+    }
+
+    @ViewBuilder private var root: some View {
+        #if DEBUG
+        // Capture de la fiche App Store : pesée ouverte.
+        if ProcessInfo.processInfo.arguments.contains("-demo-pesee") {
+            NavigationStack { WeightEntryView(start: 78.4) }
+        } else {
+            TodayView()
+        }
+        #else
+        TodayView()
+        #endif
     }
 }
 

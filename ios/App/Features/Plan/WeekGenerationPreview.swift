@@ -20,7 +20,7 @@ struct WeekGenerationPreview: View {
                     try? await Task.sleep(for: .milliseconds(350))
                     let (type, time) = slots[index % 4]
                     meals.append(LiveMeal(day: index / 4, type: type, name: Self.names[index % Self.names.count],
-                                          kcal: [650, 600, 300, 250][index % 4], time: time))
+                                          kcal: [700, 650, 400, 450][index % 4], time: time))
                 }
                 try? await Task.sleep(for: .milliseconds(300))
                 ready = true

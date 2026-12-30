@@ -8,13 +8,21 @@ import SwiftUI
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var selected: String = SubscriptionStore.productIDs[0]
+    @State private var selected: String = Self.initialPlan
     @State private var buying = false
     @State private var isReloading = false
     @State private var redeemingStoreCode = false
     @State private var showsError = false
     /// « Restaurer mes achats » sans abonnement trouvé : message sous les actions.
     @State private var restoreMessage: String?
+
+    /// Annuel présélectionné ; mensuel pour la capture de vérification App Store (`-uitest-mensuel`, Debug seulement).
+    private static var initialPlan: String {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uitest-mensuel") { return SubscriptionStore.productIDs[1] }
+        #endif
+        return SubscriptionStore.productIDs[0]
+    }
 
     private struct Benefit {
         let art: String
