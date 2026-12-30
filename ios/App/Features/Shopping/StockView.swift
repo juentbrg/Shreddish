@@ -160,12 +160,18 @@ struct StockView: View {
         }
     }
 
+    /// Reste d'un planning pas encore commencé : épuisé à partir de son premier jour, pas d'aujourd'hui (sans effet sinon).
+    private var removalDay: Int {
+        let source = plan.flatMap { PlanStore.previousPlan(before: $0, in: context)?.startDay } ?? today
+        return max(today, source).julianDayNumber
+    }
+
     /// Article ajouté supprimé ; reste calculé déclaré épuisé aujourd'hui.
     private func remove(_ row: StockRow) {
         if let manual = row.manual {
             ManualStock.save(ManualStock.items().filter { $0.id != manual.id })
         } else if let key = row.key {
-            ManualStock.remove(key: key, on: today.julianDayNumber)
+            ManualStock.remove(key: key, on: removalDay)
         }
         refresh()
     }
@@ -176,7 +182,7 @@ struct StockView: View {
         if let manual = row?.manual {
             items.removeAll { $0.id == manual.id }
         } else if let key = row?.key {
-            ManualStock.remove(key: key, on: today.julianDayNumber)
+            ManualStock.remove(key: key, on: removalDay)
         }
         var item = item
         // Quantité saisie = quantité montrée : la part déjà prise par les repas mangés, retirée à l'affichage, est

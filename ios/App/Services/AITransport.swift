@@ -10,8 +10,9 @@ struct URLSessionTransport: AITransport {
 
     init(timeout: TimeInterval = 90) {
         let configuration = URLSessionConfiguration.ephemeral
+        // Silence de 90 s : abandon. Flux qui avance : laissé finir, une semaine demande parfois plus de 90 s.
         configuration.timeoutIntervalForRequest = timeout
-        configuration.timeoutIntervalForResource = timeout
+        configuration.timeoutIntervalForResource = max(timeout, 300)
         configuration.urlCache = nil
         session = URLSession(configuration: configuration)
     }

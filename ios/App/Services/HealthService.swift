@@ -11,6 +11,8 @@ import SwiftData
 @Observable
 final class HealthService {
     static let enabledKey = "healthEnabled"
+    /// Jours dont l'utilisateur a supprimé la pesée : jamais réimportés de Santé.
+    static let ignoredDaysKey = "healthIgnoredWeightDays"
 
     private let store: HKHealthStore?
     private let defaults: UserDefaults
@@ -96,6 +98,7 @@ final class HealthService {
     /// Pesées importées, dépense active lue, apports des 7 derniers jours écrits.
     func sync(container: ModelContainer, clock: any AppClock) async {
         guard isEnabled, let store else { return }
+        lastError = nil
         let context = container.mainContext
         await importWeights(store: store, context: context, clock: clock)
         averageActiveKcal = await activeEnergy(store: store, clock: clock)
@@ -158,12 +161,19 @@ final class HealthService {
         _ = try? await store.deleteObjects(of: Self.water, predicate: predicate)
     }
 
+    /// Pesée supprimée dans l'app : celle de Santé, laissée en place, ne revient pas à la prochaine synchro.
+    func ignoreWeight(on day: LocalDay) {
+        let days = Set(defaults.array(forKey: Self.ignoredDaysKey) as? [Int] ?? []).union([day.key])
+        defaults.set(days.sorted().suffix(120).map { $0 }, forKey: Self.ignoredDaysKey)
+    }
+
     private func importWeights(store: HKHealthStore, context: ModelContext, clock: any AppClock) async {
         let since = clock.calendar.date(byAdding: .day, value: -60, to: clock.now) ?? clock.now
         let samples = await quantitySamples(.bodyMass, since: since, store: store)
             .filter { $0.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier }
             .map { (date: $0.endDate, kg: $0.quantity.doubleValue(for: .gramUnit(with: .kilo))) }
         let existing = Set(((try? context.fetch(FetchDescriptor<WeightEntry>())) ?? []).map(\.day))
+            .union((defaults.array(forKey: Self.ignoredDaysKey) as? [Int] ?? []).map(LocalDay.init(key:)))
         let points = HealthImport.newWeights(samples: samples, existing: existing, calendar: clock.calendar)
         for point in points {
             context.insert(WeightEntry(day: point.day, weightKg: point.weightKg, recordedAt: clock.now))
@@ -187,6 +197,10 @@ final class HealthService {
         let covered = Set(planned.map(\.dayKey))
         let days = (planned + PlanStore.freeDays(in: context).filter { !covered.contains($0.dayKey) })
             .filter { $0.day <= today && $0.day >= today.adding(days: -6) }
+        // Types refusés dans Santé laissés de côté : un refus partiel n'empêche pas d'écrire le reste.
+        let nutrients = Self.nutrients.filter { store.authorizationStatus(for: HKQuantityType($0.id)) == .sharingAuthorized }
+        guard !nutrients.isEmpty else { return }
+        await clearEmptyDays(days.filter { $0.actualTotals.kcal <= 0 }.map(\.day), nutrients: nutrients, store: store)
         var samples: [HKQuantitySample] = []
         let version = Int(clock.now.timeIntervalSince1970)
         for day in days {
@@ -194,7 +208,7 @@ final class HealthService {
             guard totals.kcal > 0 else { continue }
             let start = day.day.startDate(calendar: clock.calendar)
             let end = min(clock.now, clock.calendar.date(byAdding: .day, value: 1, to: start) ?? start)
-            for nutrient in Self.nutrients {
+            for nutrient in nutrients {
                 let metadata: [String: Any] = [
                     HKMetadataKeySyncIdentifier: HealthImport.syncIdentifier(day: day.day, nutrient: nutrient.key),
                     HKMetadataKeySyncVersion: version,
@@ -207,6 +221,18 @@ final class HealthService {
         }
         guard !samples.isEmpty else { return }
         do { try await store.save(samples) } catch { lastError = String(localized: "Écriture dans Santé impossible.") }
+    }
+
+    /// Journal vidé (repas décoché, écart supprimé) : le total déjà écrit ce jour-là est retiré de Santé.
+    private func clearEmptyDays(_ days: [LocalDay], nutrients: [Nutrient], store: HKHealthStore) async {
+        guard !days.isEmpty else { return }
+        for nutrient in nutrients {
+            let written = HKQuery.predicateForObjects(
+                withMetadataKey: HKMetadataKeySyncIdentifier,
+                allowedValues: days.map { HealthImport.syncIdentifier(day: $0, nutrient: nutrient.key) }
+            )
+            _ = try? await store.deleteObjects(of: HKQuantityType(nutrient.id), predicate: written)
+        }
     }
 
     /// Dépense active par jour, calculée par Santé : iPhone et Apple Watch portés ensemble ne comptent qu'une fois.

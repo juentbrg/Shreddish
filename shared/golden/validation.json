@@ -4151,7 +4151,7 @@
           {
             "args" : [
               "",
-              "lait entier",
+              "Tarte aux noix de Saint-Jacques  préemballée",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -8584,7 +8584,7 @@
           {
             "args" : [
               "Plat 7-6-2",
-              "Porc  rôti cuit",
+              "Cervelas",
               "pescatarian"
             ],
             "case" : "dietViolation"
@@ -11316,6 +11316,14 @@
               "Saumon fumé"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Salade composée",
+              "Céréales pour petit déjeuner fourrées au lait ou à la vanille  non enrichies en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -11524,6 +11532,14 @@
               "Saumon fumé"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Salade composée",
+              "Céréales pour petit déjeuner fourrées au lait ou à la vanille  non enrichies en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -14734,6 +14750,14 @@
           },
           {
             "args" : [
+              "Plat 15-1-2",
+              "Muesli (aliment moyen)",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Pâtes au thon",
               "Pâtes au thon",
               "gluten_free"
@@ -14745,6 +14769,14 @@
               "  "
             ],
             "case" : "incompleteMeal"
+          },
+          {
+            "args" : [
+              "Plat 15-2-3",
+              "Merlan  pané",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -16923,7 +16955,7 @@
             "args" : [
               "Omelette",
               "Sandwich baguette  salami beurre",
-              "lactose_free"
+              "halal"
             ],
             "case" : "dietViolation"
           },
@@ -17029,14 +17061,6 @@
               "Poivre de Cayenne ou piment de Cayenne  poudre"
             ],
             "case" : "implausiblePrice"
-          },
-          {
-            "args" : [
-              "Plat 17-6-1",
-              "Huile ou beurre de cacao",
-              "lactose_free"
-            ],
-            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -19038,7 +19062,7 @@
           {
             "args" : [
               "Plat 19-3-2",
-              "Coquille Saint-Jacques  noix et corail"
+              "Muesli croustillant aux fruits à coque et/ou graines uniquement  enrichi en vitamines et minéraux"
             ],
             "case" : "allergen"
           },
@@ -19098,6 +19122,13 @@
             "args" : [
               "Plat 19-5-1",
               "Coquille Saint-Jacques  noix et corail"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 19-5-2",
+              "Muesli"
             ],
             "case" : "allergen"
           },
@@ -23080,6 +23111,14 @@
           },
           {
             "args" : [
+              "Omelette",
+              "Omelette",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Poulet riz brocolis",
               "Gâteau de semoule aux raisins et caramel  rayon frais"
             ],
@@ -23182,6 +23221,14 @@
               200
             ],
             "case" : "prepTooLong"
+          },
+          {
+            "args" : [
+              "Plat 23-5-0",
+              "Andouille de Vire",
+              "vegan"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -25764,6 +25811,14 @@
               "vegetarian"
             ],
             "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Plat 25-2-2",
+              "Sole  bouillie/cuite à l'eau",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -27139,6 +27194,14 @@
               "Sandwich baguette  salami beurre"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 27-0-2",
+              "Sandwich baguette  salami beurre",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -27610,6 +27673,14 @@
               "Sandwich baguette  salami beurre"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 27-0-2",
+              "Sandwich baguette  salami beurre",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -30665,6 +30736,14 @@
           },
           {
             "args" : [
+              "Chili sin carne",
+              "Escalope panée  viennoise ou milanaise",
+              "pescatarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -33027,12 +33106,6 @@
           },
           {
             "args" : [
-              1
-            ],
-            "case" : "mealTimesFitted"
-          },
-          {
-            "args" : [
               "Bowl saumon"
             ],
             "case" : "kcalRecomputed"
@@ -33183,6 +33256,13 @@
               "Céréales pour petit déjeuner très riches en fibres  nature"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 33-1-0",
+              "Far breton aux pruneaux"
+            ],
+            "case" : "allergen"
           },
           {
             "args" : [
@@ -36945,6 +37025,14 @@
           },
           {
             "args" : [
+              "Plat 37-6-1",
+              "Tarte aux noix de Saint-Jacques  préemballée",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Plat 37-6-2",
               "Thon en conserve",
               "vegetarian"
@@ -38221,6 +38309,14 @@
               "Muesli croustillant au chocolat  non enrichi en vitamines et minéraux"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 39-0-3",
+              "Muesli croustillant au chocolat  non enrichi en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -39245,6 +39341,14 @@
           },
           {
             "args" : [
+              "Plat 39-0-3",
+              "Muesli croustillant au chocolat  non enrichi en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Sandwich pain de mie complet  jambon",
               "tasse"
             ],
@@ -39298,6 +39402,14 @@
               "Baguette"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 39-2-1",
+              "Baguette",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -47344,6 +47456,14 @@
               "Rôti ou côtes de porc"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 51-0-3",
+              "Céréales pour petit déjeuner fourrées au lait ou à la vanille  non enrichies en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -47920,6 +48040,14 @@
           },
           {
             "args" : [
+              "Plat 51-0-3",
+              "Céréales pour petit déjeuner fourrées au lait ou à la vanille  non enrichies en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Basilic  séché",
               "tasse"
             ],
@@ -47975,7 +48103,7 @@
           {
             "args" : [
               "Plat 51-2-2",
-              "semoule",
+              "Sauce soja",
               "gluten_free"
             ],
             "case" : "dietViolation"
@@ -48968,7 +49096,7 @@
           {
             "args" : [
               "Plat 53-0-0",
-              "Base de pizza (pâte et sauce à la tomate)  crue",
+              "Biscuit sec  avec matière grasse végétale",
               "gluten_free"
             ],
             "case" : "dietViolation"
@@ -49025,7 +49153,7 @@
           {
             "args" : [
               "Plat 53-0-0",
-              "Base de pizza (pâte et sauce à la tomate)  crue",
+              "Biscuit sec  avec matière grasse végétale",
               "gluten_free"
             ],
             "case" : "dietViolation"
@@ -49611,7 +49739,7 @@
           {
             "args" : [
               "Plat 53-0-0",
-              "Base de pizza (pâte et sauce à la tomate)  crue",
+              "Biscuit sec  avec matière grasse végétale",
               "gluten_free"
             ],
             "case" : "dietViolation"
@@ -52160,6 +52288,14 @@
           },
           {
             "args" : [
+              "Plat 57-0-2",
+              "Biscuit sec à teneur garantie en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Foie gras  canard"
             ],
             "case" : "implausibleQuantity"
@@ -52858,12 +52994,6 @@
           },
           {
             "args" : [
-              1
-            ],
-            "case" : "mealTimesFitted"
-          },
-          {
-            "args" : [
               "Maquereau  filet sauce moutarde"
             ],
             "case" : "unitConverted"
@@ -52982,6 +53112,14 @@
           },
           {
             "args" : [
+              "Plat 57-0-2",
+              "Biscuit sec à teneur garantie en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Foie gras  canard"
             ],
             "case" : "implausibleQuantity"
@@ -52997,6 +53135,14 @@
             "args" : [
               "Salade composée",
               "flocons avoine",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Plat 57-1-0",
+              "Céréales pour petit déjeuner fourrées au lait ou à la vanille  enrichies en vitamines et minéraux",
               "gluten_free"
             ],
             "case" : "dietViolation"
@@ -53026,6 +53172,14 @@
               "citron"
             ],
             "case" : "implausibleQuantity"
+          },
+          {
+            "args" : [
+              "",
+              "Tarte aux noix de Saint-Jacques  préemballée",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -53068,6 +53222,14 @@
           },
           {
             "args" : [
+              "Plat 57-3-1",
+              "Biscuit sec ou galette à l'avoine  nappée de chocolat",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Sardine  à l'huile d'olive"
             ],
             "case" : "implausiblePrice"
@@ -53096,6 +53258,14 @@
               "Biscuit sec sans chocolat  allégé en matière grasse"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 57-4-1",
+              "Biscuit sec sans chocolat  allégé en matière grasse",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -55547,6 +55717,14 @@
           },
           {
             "args" : [
+              "Pâtes au thon",
+              "Écrevisse  cuite",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Poulet  pilon cru",
               "tasse"
             ],
@@ -56336,14 +56514,6 @@
               "  "
             ],
             "case" : "incompleteMeal"
-          },
-          {
-            "args" : [
-              "",
-              "Mousse à la crème de marrons  rayon frais",
-              "vegan"
-            ],
-            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -56890,14 +57060,6 @@
           },
           {
             "args" : [
-              "",
-              "Mousse à la crème de marrons  rayon frais",
-              "vegan"
-            ],
-            "case" : "dietViolation"
-          },
-          {
-            "args" : [
               "Samoussa ou samossa ou brick garni  fait maison"
             ],
             "case" : "implausibleQuantity"
@@ -56946,6 +57108,14 @@
             "args" : [
               "Plat 63-1-3",
               "Fromage frais",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Plat 63-2-2",
+              "Anguille  cuite (aliment moyen)",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -66255,6 +66425,14 @@
           },
           {
             "args" : [
+              "Plat 73-1-2",
+              "Andouille de Vire",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Plat 73-1-3",
               "Biscuit sec aux oeufs à la cuillère (cuiller) ou boudoir",
               "vegan"
@@ -66373,7 +66551,7 @@
           {
             "args" : [
               "Salade composée",
-              "saumon fume",
+              "Baudroie rousse ou Lotte  crue",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -66398,6 +66576,14 @@
               "Plat 73-3-3"
             ],
             "case" : "incompleteMeal"
+          },
+          {
+            "args" : [
+              "Plat 73-4-1",
+              "Andouille de Vire",
+              "vegan"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -82942,6 +83128,14 @@
           },
           {
             "args" : [
+              "Plat 91-2-0",
+              "Coquille Saint-Jacques  noix",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Kouign amann  préemballé",
               "tasse"
             ],
@@ -85128,6 +85322,14 @@
           },
           {
             "args" : [
+              "Plat 95-0-1",
+              "Sandwich baguette  salami beurre",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Pois mange-tout ou pois gourmand  bouilli/cuit à l'eau",
               "tasse"
             ],
@@ -86136,6 +86338,14 @@
           },
           {
             "args" : [
+              "Plat 95-0-1",
+              "Sandwich baguette  salami beurre",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Pois mange-tout ou pois gourmand  bouilli/cuit à l'eau",
               "tasse"
             ],
@@ -86161,6 +86371,14 @@
               4
             ],
             "case" : "wrongMealCount"
+          },
+          {
+            "args" : [
+              "Plat 95-2-1",
+              "Feuilleté ou friand au poisson et/ou fruits de mer  préemballé",
+              "kosher"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -86207,6 +86425,14 @@
             "args" : [
               "Plat 95-3-1",
               "Wrap jambon crudités",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Salade composée",
+              "Tarte aux noix de Saint-Jacques  préemballée",
               "kosher"
             ],
             "case" : "dietViolation"
@@ -86300,7 +86526,7 @@
           {
             "args" : [
               "Plat 95-6-2",
-              "Veau  noix rôtie/cuite au four + Crème dessert au chocolat  rayon frais",
+              "Tarte aux noix de Saint-Jacques  préemballée",
               "kosher"
             ],
             "case" : "dietViolation"
@@ -94498,7 +94724,7 @@
           {
             "args" : [
               "Plat 105-3-1",
-              "Lait écrémé"
+              "Toast ou pain grillé brioché aux raisins secs  tranches"
             ],
             "case" : "allergen"
           },
@@ -96507,6 +96733,14 @@
               "tasse"
             ],
             "case" : "invalidUnit"
+          },
+          {
+            "args" : [
+              "Omelette",
+              "Omelette",
+              "vegan"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -99691,6 +99925,14 @@
           },
           {
             "args" : [
+              "Plat 111-1-2",
+              "Roussette ou petite roussette ou saumonette  cuite",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "yaourt nature 0",
               "tasse"
             ],
@@ -99699,7 +99941,7 @@
           {
             "args" : [
               "Omelette",
-              "yaourt nature 0",
+              "Omelette",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -99771,8 +100013,16 @@
           },
           {
             "args" : [
+              "Plat 111-4-1",
+              "Soupe à la volaille et aux légumes  déshydratée reconstituée",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Omelette",
-              "Fromage blanc fondu en portion (carré)  non enrichi en vitamines",
+              "Omelette",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -100869,6 +101119,13 @@
             "args" : [
               "Plat 113-1-1",
               "Cacahuètes"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Omelette",
+              "muesli"
             ],
             "case" : "allergen"
           },
@@ -102314,6 +102571,13 @@
               "Praline"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 115-1-0",
+              "Chinchard gras  cru"
+            ],
+            "case" : "allergen"
           },
           {
             "args" : [
@@ -107717,14 +107981,6 @@
           },
           {
             "args" : [
-              "",
-              "Mousse à la crème de marrons  rayon frais",
-              "lactose_free"
-            ],
-            "case" : "dietViolation"
-          },
-          {
-            "args" : [
               "Plat 121-1-1",
               200
             ],
@@ -110162,6 +110418,14 @@
               "Saindoux"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 125-2-3",
+              "Saindoux",
+              "halal"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
@@ -111828,6 +112092,14 @@
           },
           {
             "args" : [
+              "Plat 127-4-0",
+              "Andouille de Vire",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -111850,16 +112122,18 @@
               "Yaourt ou lait fermenté  aromatisé ou aux fruits"
             ],
             "case" : "invalidQuantity"
+          },
+          {
+            "args" : [
+              "Plat 127-5-2",
+              "Julienne ou brunoise de légumes  surgelée",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
           }
         ],
         "warnings" : [
-          {
-            "args" : [
-              5,
-              -0.48996733551096594
-            ],
-            "case" : "dayOffTarget"
-          }
+
         ]
       }
     },
@@ -117220,6 +117494,14 @@
           },
           {
             "args" : [
+              "Plat 133-2-0",
+              "Soupe à la volaille et aux légumes  déshydratée reconstituée",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Bowl saumon",
               "Bowl saumon",
               "vegetarian"
@@ -121245,10 +121527,26 @@
           },
           {
             "args" : [
+              "Salade composée",
+              "Sandwich baguette  salami beurre",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Plat 137-2-2",
               "Noix de cajou"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 137-2-2",
+              "Foie  lapin",
+              "kosher"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -124851,7 +125149,7 @@
             "args" : [
               "Plat 141-5-1",
               "Sandwich baguette  salami beurre",
-              "lactose_free"
+              "halal"
             ],
             "case" : "dietViolation"
           },
@@ -132473,9 +132771,32 @@
           },
           {
             "args" : [
+              "Plat 149-3-0",
+              "Crêpe  nature"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 149-3-0",
+              "Sole  bouillie/cuite à l'eau",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
+          },
+          {
+            "args" : [
+              "",
+              "Sole  bouillie/cuite à l'eau",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -135050,12 +135371,6 @@
           },
           {
             "args" : [
-              "Plat 151-3-1"
-            ],
-            "case" : "prepSessionRefCleared"
-          },
-          {
-            "args" : [
               "Sardine  à l'huile d'olive"
             ],
             "case" : "unitConverted"
@@ -135102,6 +135417,14 @@
               "Pain de mie"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 151-1-0",
+              "Marsala",
+              "halal"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -135165,6 +135488,14 @@
               "tasse"
             ],
             "case" : "invalidUnit"
+          },
+          {
+            "args" : [
+              "Plat 151-3-1",
+              "Tartiflette (pommes de terre  reblochon",
+              "lactose_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -136715,6 +137046,21 @@
           },
           {
             "args" : [
+              "",
+              "Roussette ou petite roussette ou saumonette  cuite"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
+              "",
+              "Roussette ou petite roussette ou saumonette  cuite",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Omelette",
               200
             ],
@@ -138178,6 +138524,14 @@
           },
           {
             "args" : [
+              "Salade composée",
+              "Sandwich baguette  salami beurre",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Plat 155-1-3",
               "pain complet",
               "gluten_free"
@@ -138246,6 +138600,14 @@
           },
           {
             "args" : [
+              "Plat 155-3-0",
+              "Gaufre fine fourrée au miel  au caramel ou à la vergeoise",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Oeuf  blanc (blanc d'oeuf)",
               "tasse"
             ],
@@ -138271,6 +138633,14 @@
               "Tiramisu au café  rayon frais"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 155-3-2",
+              "Pétales de céréales aux fruits à coque  enrichis en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -141318,6 +141688,14 @@
           },
           {
             "args" : [
+              "Plat 159-1-3",
+              "Flammenkueche ou tarte flambée aux lardons  préemballée",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Frites de pommes de terre  surgelées",
               "tasse"
             ],
@@ -141329,6 +141707,14 @@
               "Muesli croustillant au chocolat  non enrichi en vitamines et minéraux"
             ],
             "case" : "allergen"
+          },
+          {
+            "args" : [
+              "Plat 159-2-1",
+              "Muesli croustillant au chocolat  non enrichi en vitamines et minéraux",
+              "gluten_free"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -144221,6 +144607,21 @@
           },
           {
             "args" : [
+              "",
+              "Chinchard gras  cru"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
+              "",
+              "Chinchard gras  cru",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Jus de raisin  pur jus"
             ],
             "case" : "implausiblePrice"
@@ -146987,7 +147388,7 @@
           {
             "args" : [
               "Omelette",
-              "petit suisse",
+              "Omelette",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -150282,6 +150683,13 @@
           },
           {
             "args" : [
+              "Plat 171-1-2",
+              "Mahi-mahi  chair"
+            ],
+            "case" : "allergen"
+          },
+          {
+            "args" : [
               "Poivron jaune  sauté/poêlé"
             ],
             "case" : "implausiblePrice"
@@ -152637,6 +153045,14 @@
           },
           {
             "args" : [
+              "Poulet riz brocolis",
+              "Poulet riz brocolis + Mimolette  sans précision",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Salade composée",
               "Sandwich pain de mie complet  saucisson ou rosette",
               "kosher"
@@ -152648,6 +153064,14 @@
               "Plat 173-3-4"
             ],
             "case" : "negativeValue"
+          },
+          {
+            "args" : [
+              "Plat 173-3-4",
+              "Foie  lapin",
+              "kosher"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -152718,6 +153142,13 @@
               "muesli"
             ],
             "case" : "implausibleQuantity"
+          },
+          {
+            "args" : [
+              "Plat 173-6-1",
+              "muesli"
+            ],
+            "case" : "allergen"
           },
           {
             "args" : [
@@ -159162,6 +159593,14 @@
           },
           {
             "args" : [
+              "Plat 179-1-2",
+              "Fruits de mer  mélange ou cocktail",
+              "vegetarian"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -160625,6 +161064,14 @@
             "args" : [
               "Bowl saumon",
               "Bowl saumon",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Plat 181-1-0",
+              "Chinchard gras  cru",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -162489,12 +162936,6 @@
               "Plat 183-2-3"
             ],
             "case" : "invalidTimeCleared"
-          },
-          {
-            "args" : [
-              2
-            ],
-            "case" : "mealTimesFitted"
           }
         ],
         "fatal" : [
@@ -162589,6 +163030,14 @@
             "args" : [
               "Plat 183-2-1",
               "Fromage de tête",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
+              "Plat 183-2-2",
+              "Salami type danois",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -164478,7 +164927,7 @@
           {
             "args" : [
               "Omelette",
-              "Maquereau  rôti/cuit au four",
+              "Omelette",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -164633,6 +165082,14 @@
               "pois chiches conserve"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Omelette",
+              "Omelette",
+              "vegan"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -168380,6 +168837,14 @@
           },
           {
             "args" : [
+              "Plat 189-5-0",
+              "Andouille de Vire",
+              "kosher"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Potatoes ou wedges ou quartiers de pommes de terre épicés  surgelées"
             ],
             "case" : "implausiblePrice"
@@ -171176,6 +171641,14 @@
           },
           {
             "args" : [
+              "Omelette",
+              "Omelette",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -172219,6 +172692,14 @@
           },
           {
             "args" : [
+              "Plat 195-0-1",
+              "Baudroie rousse ou Lotte  crue",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -173238,6 +173719,14 @@
           },
           {
             "args" : [
+              "Plat 195-0-1",
+              "Baudroie rousse ou Lotte  crue",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "  "
             ],
             "case" : "incompleteMeal"
@@ -173392,6 +173881,14 @@
           },
           {
             "args" : [
+              "",
+              "Roussette ou petite roussette ou saumonette  cuite",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Espadon  cru",
               "tasse"
             ],
@@ -173413,9 +173910,25 @@
           },
           {
             "args" : [
+              "Plat 195-4-2",
+              "Espadon  cru",
+              "vegan"
+            ],
+            "case" : "dietViolation"
+          },
+          {
+            "args" : [
               "Fruits de mer  mélange ou cocktail"
             ],
             "case" : "implausiblePrice"
+          },
+          {
+            "args" : [
+              "Plat 195-4-3",
+              "Fruits de mer  mélange ou cocktail",
+              "vegan"
+            ],
+            "case" : "dietViolation"
           },
           {
             "args" : [
@@ -173439,7 +173952,7 @@
           {
             "args" : [
               "",
-              "Fromage frais ou spécialité fromagère non affinée  nature",
+              "Sprat  cru",
               "vegan"
             ],
             "case" : "dietViolation"
@@ -174638,7 +175151,7 @@
           {
             "args" : [
               "Plat 197-1-2",
-              "Cheval  viande rôtie/cuite au four",
+              "Soupe à la volaille et aux légumes  déshydratée reconstituée",
               "pescatarian"
             ],
             "case" : "dietViolation"
@@ -174656,6 +175169,13 @@
               "tasse"
             ],
             "case" : "invalidUnit"
+          },
+          {
+            "args" : [
+              "Plat 197-2-0",
+              "Pancake (petite crêpe épaisse)  fourrée à la pâte à tartiner chocolat noisette"
+            ],
+            "case" : "allergen"
           },
           {
             "args" : [

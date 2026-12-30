@@ -37,7 +37,7 @@ Le dépôt est public : aucune donnée personnelle ici. Les cases ci-dessous se 
 - Sous-titre : `textes/fr-FR/sous-titre.txt`.
 - Catégorie principale : Forme et santé. Secondaire : Cuisine et boissons.
 - Droits sur le contenu : oui, l'app utilise du contenu de tiers et en a les droits (table Ciqual de l'ANSES sous Licence Ouverte, Open Food Facts sous licence ODbL).
-- Contrat de licence : garder celui d'Apple.
+- Contrat de licence : garder celui d'Apple. Nos conditions d'utilisation le complètent ; leur adresse figure dans la description et dans l'app.
 - Dispositif médical réglementé : **non**.
 - Biens et services numériques : achats intégrés d'Apple uniquement. Pour l'Union européenne, ce choix est figé 12 mois.
 - Notifications du serveur App Store, version 2, production et bac à sable : `https://shreddish.julien-server.top/v1/appstore/notifications`.
@@ -65,9 +65,9 @@ Le dépôt est public : aucune donnée personnelle ici. Les cases ci-dessous se 
   - Historique des achats
   - Interaction avec le produit (nombre d'actions d'IA par jour)
   - Autre contenu de l'utilisateur (repas signalés, préférences alimentaires)
-- Données non liées à l'identité :
   - Santé (allergies, cibles nutritionnelles envoyées pour composer les menus)
   - Forme (séances par semaine)
+- Données non liées à l'identité : aucune. Santé et forme ne sont pas gardées par notre serveur, mais y passent avec l'identifiant d'installation : déclarées liées, par prudence.
 
 Ces réponses suivent `ios/App/Resources/PrivacyInfo.xcprivacy` et la politique de confidentialité : modifier les trois ensemble.
 
@@ -105,6 +105,7 @@ Le client n'a droit qu'à une seule offre de lancement, déjà prise par l'essai
   - iPhone 6,3 pouces : `captures/iphone-6.3` (obligatoire) ; grand iPhone : `captures/iphone-6.9` (conseillé)
   - iPad 13 pouces : `captures/ipad-13` (obligatoire)
   - Apple Watch : `captures/montre` (obligatoire)
+  - iPhone Duo : pas encore demandé. À prévoir pour les envois à partir d'avril 2027 faits avec le SDK iOS 27.1 ou plus récent.
 - Texte promotionnel, description, mots-clés, adresses d'assistance et marketing : `textes/fr-FR`.
 - Copyright : année de l'envoi suivie du nom de l'éditeur (par exemple `2027 Prénom Nom`).
 - Contact pour la revue : nom, téléphone au format +33, e-mail. Connexion requise : **non**.

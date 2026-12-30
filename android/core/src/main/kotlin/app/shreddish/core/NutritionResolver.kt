@@ -109,10 +109,7 @@ class NutritionResolver(
         return Pricing.withUnitPrice(ingredient.copy(unitPriceEur = price))
     }
 
-    fun supplement(name: String): OwnedSupplement? {
-        val haystack = key(name)
-        return supplements.firstOrNull { val needle = key(it.name); needle.isNotEmpty() && haystack.contains(needle) }
-    }
+    fun supplement(name: String): OwnedSupplement? = supplements.firstOrNull { AIOutputValidator.isSupplement(name, it.name) }
 
     /** Macros par g d'un ingrédient rapproché (complément compris) ; null si inconnu. */
     fun macrosPerGram(ingredient: IngredientDTO): MacroTotals? {

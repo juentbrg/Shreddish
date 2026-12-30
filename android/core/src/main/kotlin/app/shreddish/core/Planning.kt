@@ -166,7 +166,8 @@ object DayStructure {
         val span = (window.endMinutes - window.startMinutes).toDouble()
         return types.mapIndexed { index, type ->
             val raw = window.startMinutes + span * index / (count - 1)
-            DaySlot(type, (raw / 15).roundedSwift().toInt() * 15)
+            // Dernier repas à 23:53 : 23:45, jamais « 24:00 ».
+            DaySlot(type, minOf((raw / 15).roundedSwift().toInt() * 15, 23 * 60 + 45))
         }
     }
 

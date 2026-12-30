@@ -147,6 +147,8 @@ public struct CloudMirror {
                 try applyDay(key, meals.enumerated().map { Self.dto($1, cost: costs.indices.contains($0) ? costs[$0] : nil) }, to: plan)
             }
             for day in plan.days { day.offset = day.day.days(since: plan.startDay) }
+            // Première synchro : tous ses jours déjà pris par une semaine plus récente ici, rien à afficher.
+            if plan.isCurrent, plan.days.isEmpty, fields.keys.contains(where: { $0.hasPrefix("day:") }) { plan.isCurrent = false }
         }
         for (plan, fields, changed) in plans.sorted(by: { $0.plan.startDayKey < $1.plan.startDayKey }) {
             rebuildList(of: plan)

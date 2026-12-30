@@ -11,7 +11,10 @@ struct MacroSettingsView: View {
         SubPage("Macros", palette: Theme.carbs, spacing: 14) {
             if let profile = profiles.first {
                 let budgetProtein = profile.budgetProteinPerKg(clock: model.clock)
-                if let targets = profile.targets(clock: model.clock) { TargetFigure(targets: targets).marketCard() }
+                if let targets = profile.targets(clock: model.clock) {
+                    TargetFigure(targets: targets).marketCard()
+                    TargetWarnings(targets: targets)
+                }
                 MacroOverrideCard(
                     title: "Protéines", value: Binding(get: { profile.proteinPerKg }, set: { profile.proteinPerKg = $0 }),
                     defaultValue: profile.goal.defaultProteinPerKg, range: NutritionCalculator.proteinPerKgRange, step: 0.1,

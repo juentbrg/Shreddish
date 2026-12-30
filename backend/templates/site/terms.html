@@ -39,7 +39,7 @@
       <p>L'application, son nom, son logo et ses contenus sont protégés. Les menus et recettes générés pour toi peuvent être utilisés librement pour ton usage personnel.</p>
 
       <h2>Modification et droit applicable</h2>
-      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au médiateur de la consommation, {% include "site/mediator.html" %}, ou saisir les tribunaux compétents.</p>
+      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en tête de page. Elles sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité ; {% if page.site.mediator_name.is_some() %}à défaut, tu peux recourir gratuitement au médiateur de la consommation, {% include "site/mediator.html" %}, ou saisir les tribunaux compétents.{% else %}à défaut, tu peux saisir les tribunaux compétents.{% endif %}</p>
 
       <h2>Contact</h2>
       <p>{% include "site/contact.html" %}</p>

@@ -32,6 +32,7 @@ enum DataEraser {
         // Accès gratuit déjà utilisé gardé : pas de nouvel essai en effaçant ses données.
         AIConsent.revoke()
         model.health.isEnabled = false
+        UserDefaults.standard.removeObject(forKey: HealthService.ignoredDaysKey)
         model.notifications.settings = NotificationSettings()
         model.hydration.reset()
         UserDefaults.standard.removeObject(forKey: NotificationService.settingsKey)
@@ -40,6 +41,11 @@ enum DataEraser {
         DayStructure.store(nil)
         UserDefaults.standard.removeObject(forKey: SmartBuyChoices.storageKey)
         ManualStock.clear()
+        UserDefaults.standard.removeObject(forKey: ShoppingHabits.storeKey)
+        UserDefaults.standard.removeObject(forKey: ShoppingHabits.rangeKey)
+        // Export préparé dans Confidentialité et rappels déjà affichés : noms de plats, profil, pesées.
+        DataExportFile.remove()
+        NotificationService.removeDelivered()
         UserDefaults.standard.removeObject(forKey: PlanHacks.storageKey)
         UserDefaults.standard.removeObject(forKey: BudgetNotice.storageKey)
         UserDefaults.standard.removeObject(forKey: Variety.storageKey)
@@ -89,7 +95,7 @@ struct EraseButton: View {
                     glyph: .icon("trash"), title: Text("Supprimer toutes tes données ?"),
                     message: Text("""
                         Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur et ta copie dans iCloud. Ton \
-                        abonnement à la boutique n'est pas touché.
+                        abonnement à la boutique et ce qui est déjà écrit dans Apple Santé ne sont pas touchés.
                         """),
                     confirm: "Tout supprimer", confirmID: "confirmErase"
                 ) { DataEraser.eraseAll(model: model, context: context) }

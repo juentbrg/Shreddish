@@ -10,6 +10,8 @@ struct HouseholdView: View {
     @Query var profiles: [Profile]
     @State private var editing: HouseholdMember?
     @State private var adding = false
+    /// Retiré une fois sa fiche fermée : elle le lit encore pendant l'animation.
+    @State private var leaving: HouseholdMember?
 
     private var mainKcal: Int { profiles.first?.targets(clock: model.clock)?.targetKcal ?? 0 }
 
@@ -44,9 +46,13 @@ struct HouseholdView: View {
                 saveAndRebuild()
             }
         }
-        .sheet(item: $editing) { member in
-            MemberSheet(member: member, mainKcal: mainKcal, remove: { remove(member) }) { _ in saveAndRebuild() }
-        }
+        .sheet(item: $editing, onDismiss: {
+            guard let member = leaving else { return }
+            leaving = nil
+            remove(member)
+        }, content: { member in
+            MemberSheet(member: member, mainKcal: mainKcal, remove: { leaving = member }) { _ in saveAndRebuild() }
+        })
         .onAppear {
             for member in members { member.refreshPortion(mainKcal: mainKcal, clock: model.clock) }
         }

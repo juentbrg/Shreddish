@@ -3,7 +3,7 @@
 //! refus répétés. Jamais le contenu des requêtes dans les traces ni en base : des compteurs seulement.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -57,6 +57,8 @@ impl Tokens {
 pub struct StreamUsage {
     line: Vec<u8>,
     pub bytes: usize,
+    /// Texte de la réponse déjà reçu, sans l'habillage des événements (environ 200 octets par token).
+    pub text: usize,
     pub tokens: Option<Tokens>,
 }
 
@@ -84,6 +86,9 @@ impl StreamUsage {
         let Ok(event) = serde_json::from_slice::<Value>(data.trim_ascii()) else {
             return;
         };
+        if let Some(delta) = event.get("delta").and_then(Value::as_str) {
+            self.text += delta.len();
+        }
         if matches!(
             event.get("type").and_then(Value::as_str),
             Some("response.completed" | "response.incomplete" | "response.failed")
@@ -101,6 +106,34 @@ pub struct AiGuard {
     pub policy: AiPolicy,
     strikes: Mutex<HashMap<Uuid, Vec<Instant>>>,
     alerted: Mutex<Option<NaiveDate>>,
+    /// Appels en cours par installation.
+    active: Mutex<HashMap<Uuid, usize>>,
+}
+
+/// Appels simultanés d'une installation, au plus : l'app en ouvre une quinzaine au pire (7 journées refaites et leurs repas répétés,
+/// recettes 4 par 4) ; une app modifiée ne prend pas toutes les places d'OpenAI.
+const MAX_ACTIVE: usize = 32;
+
+/// Appel en cours d'une installation, décompté à sa fin quoi qu'il arrive.
+pub struct ActiveCall {
+    guard: Arc<AiGuard>,
+    install_id: Uuid,
+}
+
+impl Drop for ActiveCall {
+    fn drop(&mut self) {
+        let mut active = self
+            .guard
+            .active
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(count) = active.get_mut(&self.install_id) {
+            *count -= 1;
+            if *count == 0 {
+                active.remove(&self.install_id);
+            }
+        }
+    }
 }
 
 /// Un refus compte au plus une fois par minute : une file de recettes qui se vide d'un coup ne fait qu'un refus.
@@ -113,7 +146,25 @@ impl AiGuard {
             policy,
             strikes: Mutex::default(),
             alerted: Mutex::default(),
+            active: Mutex::default(),
         }
+    }
+
+    /// Place parmi les appels simultanés de l'installation ; `None` : trop d'appels déjà ouverts.
+    pub fn enter(self: &Arc<Self>, install_id: Uuid) -> Option<ActiveCall> {
+        let mut active = self
+            .active
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let count = active.entry(install_id).or_default();
+        if *count >= MAX_ACTIVE {
+            return None;
+        }
+        *count += 1;
+        Some(ActiveCall {
+            guard: self.clone(),
+            install_id,
+        })
     }
 
     /// Installation signalée : IA refusée jusqu'à la fin du signalement.
@@ -322,6 +373,7 @@ mod tests {
         reader.feed(b);
         assert_eq!(reader.tokens.map(|t| t.output), Some(800));
         assert_eq!(reader.bytes, stream.len());
+        assert_eq!(reader.text, 1);
     }
 
     #[test]
@@ -330,6 +382,21 @@ mod tests {
         // 1 M tokens d'entrée dont 0,5 M en cache, 1 M de sortie : 0,05 + 0,005 + 0,50 $.
         let micro = policy.cost_micro_usd(1_000_000, 500_000, 1_000_000);
         assert!((micro / 1e6 - 0.555).abs() < 1e-9);
+    }
+
+    #[test]
+    fn calls_in_progress_are_limited_per_install() {
+        let guard = Arc::new(AiGuard::new(AiPolicy::default()));
+        let (one, other) = (Uuid::new_v4(), Uuid::new_v4());
+        let mut held: Vec<_> = (0..MAX_ACTIVE)
+            .map(|_| guard.enter(one).expect("place libre"))
+            .collect();
+        assert!(guard.enter(one).is_none());
+        assert!(guard.enter(other).is_some());
+        held.pop();
+        assert!(guard.enter(one).is_some());
+        held.clear();
+        assert!(guard.active.lock().unwrap().is_empty());
     }
 
     #[test]

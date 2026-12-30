@@ -1,7 +1,7 @@
 Shreddish compose ta semaine de repas à partir de tes calories et de tes macros, rédige les recettes et prépare la liste de courses chiffrée.
 
 TES MENUS, CALÉS SUR TOI
-• Sèche, recomposition, maintien ou prise de masse : ta cible est calculée à partir de ton profil et de ton activité, et chaque étape du calcul est affichée avec ses sources.
+• Sèche, recomposition, maintien ou prise de masse : ta cible est calculée à partir de ton profil et de ton activité ; le calcul et ses sources sont détaillés dans l'app.
 • Une semaine complète, composée selon tes goûts, ton budget, ton matériel et le temps que tu as pour cuisiner.
 • Allergies et régimes pris en compte dans chaque repas, pour toi et pour ton foyer.
 • Un plat ne te plaît pas ? Remplace-le en gardant l'équilibre de ta journée.
@@ -28,10 +28,10 @@ APPLE SANTÉ (FACULTATIF)
 Si tu l'actives, Shreddish lit ton poids, ta dépense active et l'eau que tu bois dans l'app Santé, et y enregistre les apports de ton journal et l'eau que tu saisis.
 
 TES DONNÉES
-Aucun compte à créer, aucune publicité, aucun traceur. Les menus et les recettes sont composés par une intelligence artificielle (OpenAI), seulement après ton accord : ton âge, ton poids, ta taille, ton journal, tes photos et tes données Apple Santé ne lui sont jamais envoyés.
+Aucun compte à créer, aucune publicité, aucun traceur. Les menus et les recettes sont composés par une intelligence artificielle (OpenAI), seulement après ton accord : ton âge, ton poids, ta taille, ton journal, tes photos et tes mesures Apple Santé ne lui sont jamais envoyés. Elle reçoit tes cibles (calories et macros), tes préférences et tes repas.
 
 ABONNEMENT
-Shreddish fonctionne avec un abonnement, mensuel ou annuel, valable pour tout le foyer. L'essai gratuit de 7 jours est proposé une fois par identifiant Apple. Le prix est affiché dans l'app avant tout achat. Le paiement est débité sur ton compte Apple ; l'abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Tu peux le gérer ou le résilier à tout moment dans les réglages de ton compte Apple.
+Shreddish fonctionne avec un abonnement, mensuel ou annuel, valable pour tout le foyer. L'essai gratuit de 7 jours est proposé une fois par compte Apple. Le prix est affiché dans l'app avant tout achat. Le paiement est débité sur ton compte Apple ; l'abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Tu peux le gérer ou le résilier à tout moment dans les réglages de ton compte Apple.
 
 Conditions d'utilisation : https://shreddish.julien-server.top/conditions
 Politique de confidentialité : https://shreddish.julien-server.top/confidentialite

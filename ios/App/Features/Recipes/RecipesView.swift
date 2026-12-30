@@ -206,6 +206,7 @@ struct RecipesView: View {
             createButton.padding(.top, 6)
         }
         .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 14)
     }
 

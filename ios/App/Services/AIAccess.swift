@@ -53,6 +53,9 @@ actor ServerAccess: AIAccessProvider {
     private let transport: any AITransport
     private let tokens: any InstallTokenStore
     private let attestor: AppAttestor
+    /// Dernier ticket d'une action (recettes exclues), repris si l'action a été coupée avant la réponse.
+    private var last: (kind: AIActionKind, ticket: ServerTicket, at: Date)?
+    private var kept: (kind: AIActionKind, ticket: ServerTicket, at: Date)?
 
     init(baseURL: URL, transport: any AITransport, tokens: any InstallTokenStore, attestor: AppAttestor = AppAttestor()) {
         self.attestor = attestor
@@ -74,13 +77,26 @@ actor ServerAccess: AIAccessProvider {
 
     nonisolated var isConfigured: Bool { true }
 
+    /// Action coupée par le réseau ou par iOS : la prochaine du même type reprend son ticket, sans reprendre une unité
+    /// du quota du jour. Une seule fois, et avant son expiration (15 min).
+    func keepLastTicket() {
+        kept = last
+        last = nil
+    }
+
     func access(for kind: AIActionKind) async throws(AIError) -> AIAccess {
+        if let kept, kept.kind == kind {
+            self.kept = nil
+            if Date.now.timeIntervalSince(kept.at) < 13 * 60 { return .ticket(kept.ticket) }
+        }
         let (status, data, token) = try await consume(kind)
         guard (200..<300).contains(status) else { throw Self.error(status: status, body: data) }
         guard let consumed = try? JSONDecoder().decode(Consumed.self, from: data) else {
             throw .unexpected("Réponse du serveur illisible")
         }
-        return .ticket(ServerTicket(baseURL: baseURL, installToken: token, id: consumed.ticket.id))
+        let ticket = ServerTicket(baseURL: baseURL, installToken: token, id: consumed.ticket.id)
+        if kind != .recipe { last = (kind, ticket, .now) }
+        return .ticket(ticket)
     }
 
     /// Quota consommé ; signature App Attest dès que le serveur la demande (spec 038), une clé neuve au plus par action.
@@ -144,8 +160,10 @@ actor ServerAccess: AIAccessProvider {
         return status == 201
     }
 
-    /// Fin de l'accès actuel (abonnement ou code), `nil` sans accès ; erreur hors réseau.
-    func accessUntil() async throws(AIError) -> Date? {
+    /// Fin de l'accès actuel (abonnement ou code), `nil` sans accès ; erreur hors réseau. `registers` faux : appareil
+    /// inconnu du serveur laissé inconnu (rien n'est envoyé avant une action de l'utilisateur).
+    func accessUntil(registers: Bool = true) async throws(AIError) -> Date? {
+        if !registers, tokens.read() == nil { return nil }
         let result = try await authorized("v1/quota", method: "GET", body: nil)
         guard (200..<300).contains(result.0), let snapshot = try? Self.decoder.decode(Snapshot.self, from: result.1) else {
             throw .serviceUnavailable
@@ -158,6 +176,8 @@ actor ServerAccess: AIAccessProvider {
     /// jeton part avec la purge du serveur (spec 028 FR-2815).
     func eraseInstall() async {
         await attestor.forget()
+        last = nil
+        kept = nil
         guard let token = tokens.read() else { return }
         tokens.delete()
         var request = URLRequest(url: baseURL.appending(path: "v1/installs/me"))

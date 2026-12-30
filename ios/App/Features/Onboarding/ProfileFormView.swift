@@ -75,6 +75,8 @@ struct ProfileDraft: Equatable {
             profile.dailyActivity = dailyActivity
             profile.training = training
         }
+        // Ajustement choisi pour l'ancien objectif : −30 % de sèche n'a pas de sens en maintien.
+        if profile.goal != goal { profile.calorieAdjustment = nil }
         profile.goal = goal
     }
 }

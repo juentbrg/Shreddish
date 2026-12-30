@@ -70,7 +70,7 @@ public extension ReceiptSample {
         let plans = Dictionary(((try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []).map { ($0.id, $0) }) { first, _ in first }
         return receipts.compactMap { receipt in
             plans[receipt.planID].map {
-                ReceiptSample(planID: receipt.planID, paid: receipt.amountEUR, estimatedFrance: $0.shoppingSummary.checkoutEur)
+                ReceiptSample(planID: receipt.planID, paid: receipt.amountEUR, estimatedFrance: PlanStore.receiptEstimate(for: $0, in: context))
             }
         }
     }

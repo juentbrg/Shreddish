@@ -127,10 +127,11 @@ public enum NutritionCalculator {
         formulaTdee(input) + clampedAdjustment(input)
     }
 
-    /// Plancher calorique : 1500 kcal homme, 1200 kcal femme ; en sèche, jamais sous le BMR.
+    /// Plancher calorique : 1500 kcal homme, 1200 kcal femme ; en sèche ou avec un déficit choisi à la main, jamais
+    /// sous le BMR.
     public static func floorKcal(_ input: ProfileInput) -> Double {
         let base: Double = input.sex == .male ? 1500 : 1200
-        return input.goal == .cut ? max(base, bmr(input)) : base
+        return input.goal == .cut || (input.calorieAdjustment ?? 0) < 0 ? max(base, bmr(input)) : base
     }
 
     public static func targets(for input: ProfileInput) throws(ProfileValidationError) -> NutritionTargets {

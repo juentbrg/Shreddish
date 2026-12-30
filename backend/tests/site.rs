@@ -103,9 +103,10 @@ async fn missing_legal_details_are_flagged() {
     let (_, _, body) = get(&app, "/mentions-legales").await;
     assert!(body.contains("identité de l'éditeur à compléter"));
     assert!(body.contains("hébergeur à compléter"));
-    assert!(body.contains("médiateur de la consommation à compléter"));
+    // Médiateur : section absente tant qu'aucun n'est choisi, jamais « à compléter ».
+    assert!(!body.contains("médiateur") && !body.contains("Médiation"));
     let (_, _, terms) = get(&app, "/conditions").await;
-    assert!(terms.contains("médiateur de la consommation à compléter"));
+    assert!(!terms.contains("médiateur") && terms.contains("tribunaux compétents"));
     assert!(terms.contains("Droit de rétractation") && terms.contains("Google Play"));
     // Commentaires de relecture (askama) jamais servis.
     assert!(!terms.contains("juriste"));
@@ -150,7 +151,9 @@ async fn home_is_structured_for_search_and_promotes_the_trial() {
         node(kind);
     }
     let app_node = node("MobileApplication");
-    assert_eq!(app_node["operatingSystem"], "iOS, Android");
+    // Sans fiche Google Play : Android jamais annoncé comme disponible.
+    assert_eq!(app_node["operatingSystem"], "iOS");
+    assert!(home.contains("La version Android suivra."));
     assert!(app_node.get("aggregateRating").is_none() && app_node.get("review").is_none());
     let offers = app_node["offers"].as_array().unwrap();
     assert_eq!(offers[0]["price"], "0");
@@ -169,6 +172,7 @@ async fn home_is_structured_for_search_and_promotes_the_trial() {
     assert!(headers["content-type"].to_str().unwrap().starts_with("text/plain"));
     assert!(llms.starts_with("# Shreddish") && llms.contains("essai gratuit de 7 jours"));
     assert!(llms.contains("(https://shreddish.test/aide)"));
+    assert!(!llms.contains("Android") && !llms.contains("Google Play"));
     let (status, headers, _) = get(&app, "/static/DMSans.woff").await;
     assert_eq!((status, &headers["content-type"]), (StatusCode::OK, &"font/woff".parse().unwrap()));
 }
@@ -188,5 +192,33 @@ async fn shared_list_page_never_sees_the_list() {
     assert_eq!(status, StatusCode::OK);
     for forbidden in ["fetch(", "innerHTML", "insertAdjacent", "document.write", "XMLHttp", "sendBeacon", "eval("] {
         assert!(!script.contains(forbidden), "{forbidden}");
+    }
+}
+
+/// Adresse inconnue : page lisible dans un navigateur, JSON pour l'API.
+#[tokio::test]
+async fn unknown_addresses_answer_with_a_page_or_json() {
+    let (app, _) = common::setup().await;
+    let ask = |path: &'static str| {
+        let app = app.clone();
+        async move {
+            let request = Request::get(path)
+                .header("accept", "text/html,application/xhtml+xml")
+                .body(Body::empty())
+                .unwrap();
+            let response = app.oneshot(request).await.unwrap();
+            let (status, headers) = (response.status(), response.headers().clone());
+            let body = response.into_body().collect().await.unwrap().to_bytes();
+            (status, headers, String::from_utf8_lossy(&body).into_owned())
+        }
+    };
+    let (status, headers, body) = ask("/tarif").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(headers.contains_key("content-security-policy"));
+    assert!(body.contains("Cette page n'existe pas") && body.contains("noindex"));
+    for path in ["/v1/inconnu", "/admin/inconnu"] {
+        let (status, _, body) = ask(path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body.contains("not_found"), "{path}");
     }
 }

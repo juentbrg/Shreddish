@@ -481,7 +481,8 @@ class PlanGenerator(private val client: AIClient) {
         val meal = day.meals[index]
         val others = day.meals.filterIndexed { i, _ -> i != index }
         val constraints = ctx.constraints.copy(costLimitEur = limit)
-        val input = PromptBuilder.replaceMealInput(ctx.targets, ctx.goal, ctx.preferences, day.dayOffset, others, meal.type, avoid, limit, feedback)
+        val input = PromptBuilder.replaceMealInput(ctx.targets, ctx.goal, ctx.preferences, day.dayOffset, others, meal.type, avoid, limit, feedback,
+            budgetDays = ctx.constraints.dayCount)
         val decoded = attempt { AIResponseDecoder.decodeMeal(client.generate(ResponseKind.MEAL_DRAFT, PromptBuilder.systemInstructions, input, null)) } ?: return null
         return AIOutputValidator.validate(decoded, constraints, meal.type).sanitized?.copy(prepSessionRef = null, time = meal.time)
     }

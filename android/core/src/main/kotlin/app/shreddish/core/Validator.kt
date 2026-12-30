@@ -267,9 +267,25 @@ object AIOutputValidator {
         return meal.copy(ingredients = ingredients, costEur = maxOf(0.0, meal.costEur - removed))
     }
 
-    fun isOwnedSupplement(ingredient: String, owned: List<String>): Boolean {
+    fun isOwnedSupplement(ingredient: String, owned: List<String>): Boolean = owned.any { isSupplement(ingredient, it) }
+
+    /**
+     * Mots avant le complément qui font de l'ingrédient un aliment ordinaire : « lait enrichi en vitamine D », « cola sans
+     * caféine », « jus multivitaminé ».
+     */
+    private val foodMarkers = setOf(
+        "sans", "enrichi", "enrichie", "source", "riche", "jus", "nectar", "lait", "cola", "soda", "yaourt", "cereale", "margarine",
+    )
+
+    /** L'ingrédient est le complément `supplement` (« Whey vanille » pour « Whey »), pas un aliment qui le mentionne. */
+    fun isSupplement(ingredient: String, supplement: String): Boolean {
         val haystack = TextNormalizer.singular(ingredient)
-        return owned.any { val needle = TextNormalizer.singular(it); needle.isNotEmpty() && haystack.contains(needle) }
+        val needle = TextNormalizer.singular(supplement)
+        val start = if (needle.isEmpty()) -1 else haystack.indexOf(needle)
+        if (start < 0) return false
+        // « Protéines végétales texturées » : aliment, pas la poudre « Protéine végétale ».
+        val after = TextNormalizer.words(haystack.substring(start + needle.length)).firstOrNull()
+        return TextNormalizer.words(haystack.substring(0, start)).none { it in foodMarkers } && after != "texturee"
     }
 
     /** « HH:mm » 00:00 à 23:59 (« 7:30 » accepté). */

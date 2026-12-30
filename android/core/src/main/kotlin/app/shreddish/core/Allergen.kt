@@ -77,8 +77,13 @@ object Allergens {
         return all.firstOrNull { bare in it.openFoodFactsTags }
     }
 
+    /** « Œufs (oeuf, quiche, etc.) » envoyé à l'IA → « Œufs » : les exemples ne sont pas d'autres allergies. */
+    private fun withoutExamples(allergy: String) =
+        if (allergy.endsWith(", etc.)")) allergy.substringBefore(" (") else allergy
+
     /** Familles visées par une allergie saisie ; vide pour un aliment hors des 14 (comparé mot à mot). */
     fun families(allergy: String): Set<AllergenFamily> {
+        val allergy = withoutExamples(allergy)
         val text = key(allergy)
         if (text.isEmpty()) return emptySet()
         val found = linkedSetOf<AllergenFamily>()

@@ -135,11 +135,7 @@ public struct NutritionResolver: Sendable {
     }
 
     func supplement(for name: String) -> OwnedSupplement? {
-        let haystack = Self.key(name)
-        return supplements.first { supplement in
-            let needle = Self.key(supplement.name)
-            return !needle.isEmpty && haystack.contains(needle)
-        }
+        supplements.first { AIOutputValidator.isSupplement(name, named: $0.name) }
     }
 
     /// Macros par g d'un ingrédient rapproché (complément compris) ; `nil` si inconnu.

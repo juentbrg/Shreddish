@@ -403,11 +403,23 @@ public enum AIOutputValidator {
     }
 
     public static func isOwnedSupplement(_ ingredient: String, owned: [String]) -> Bool {
-        let haystack = TextNormalizer.singular(ingredient)
-        return owned.contains { item in
-            let needle = TextNormalizer.singular(item)
-            return !needle.isEmpty && haystack.contains(needle)
-        }
+        owned.contains { isSupplement(ingredient, named: $0) }
+    }
+
+    /// Mots avant le complément qui font de l'ingrédient un aliment ordinaire : « lait enrichi en vitamine D »,
+    /// « cola sans caféine », « jus multivitaminé ».
+    static let foodMarkers: Set<String> = [
+        "sans", "enrichi", "enrichie", "source", "riche", "jus", "nectar", "lait", "cola", "soda", "yaourt", "cereale", "margarine",
+    ]
+
+    /// L'ingrédient est le complément `supplement` (« Whey vanille » pour « Whey »), pas un aliment qui le mentionne.
+    static func isSupplement(_ ingredient: String, named supplement: String) -> Bool {
+        let haystack = TextNormalizer.singular(ingredient), needle = TextNormalizer.singular(supplement)
+        guard !needle.isEmpty, let found = haystack.range(of: needle) else { return false }
+        let before = TextNormalizer.words(String(haystack[..<found.lowerBound]))
+        // « Protéines végétales texturées » : aliment, pas la poudre « Protéine végétale ».
+        let after = TextNormalizer.words(String(haystack[found.upperBound...]))
+        return foodMarkers.isDisjoint(with: before) && after.first != "texturee"
     }
 
     /// « HH:mm » 00:00 à 23:59 (« 7:30 » accepté).

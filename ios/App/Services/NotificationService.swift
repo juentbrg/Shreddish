@@ -66,6 +66,9 @@ final class NotificationService: NSObject {
         authorization = await center.notificationSettings().authorizationStatus
     }
 
+    /// Rappels déjà affichés dans le centre de notifications.
+    static func removeDelivered() { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
+
     /// Remplace tous les rappels en attente par ceux calculés depuis la base.
     func reschedule() async {
         model?.watch.push()

@@ -35,10 +35,8 @@ struct SubscriptionSettingsView: View {
             RowCard {
                 action("Restaurer mes achats", glyph: .icon("refresh"), id: "restoreSubscription") {
                     Task {
-                        await store.restore()
-                        withAnimation(Motion.snappy) {
-                            restoreMessage = store.isSubscribed ? nil : String(localized: "Aucun abonnement à restaurer.")
-                        }
+                        let message = await store.restore()
+                        withAnimation(Motion.snappy) { restoreMessage = message }
                     }
                 }
                 action("Code promo App Store", glyph: .food("ticket"), id: "redeemCode") { redeeming = true }
@@ -107,7 +105,7 @@ struct SubscriptionSettingsView: View {
 
     private func detail(_ active: ActiveSubscription?) -> String {
         guard let active else {
-            return String(localized: "Menus de la semaine, recettes, courses au prix réel, suivi : un abonnement pour tout le foyer.")
+            return String(localized: "Menus de la semaine, recettes, courses chiffrées, suivi : un abonnement pour tout le foyer.")
         }
         guard let date = active.expiresAt?.formatted(date: .long, time: .omitted) else { return String(localized: "Un abonnement couvre tout le foyer.") }
         if !active.willRenew { return String(localized: "Accès complet jusqu'au \(date).") }

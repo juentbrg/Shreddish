@@ -113,6 +113,7 @@ public enum PlanStore {
             plan.isCurrent = false
             return
         }
+        dropCancelledSessions(of: plan, covered: covered, today: today)
         let coveredIDs = Set(covered.map(\.persistentModelID))
         plan.days.removeAll { coveredIDs.contains($0.persistentModelID) }
         let started = covered.filter { $0.day <= today }
@@ -147,8 +148,21 @@ public enum PlanStore {
     private static func sibling(of plan: WeeklyPlan, in context: ModelContext) -> WeeklyPlan {
         let sibling = WeeklyPlan(startDay: plan.startDay, createdAt: plan.createdAt, targetsData: plan.targetsData)
         sibling.prepSessions = plan.prepSessions
+        PlanHacks.store(PlanHacks.uses(planId: plan.id), planId: sibling.id)
         context.insert(sibling)
         return sibling
+    }
+
+    /// Jour de cuisine remplacé avant d'avoir eu lieu : ses repas des autres jours ne sont plus à réchauffer, leur recette
+    /// complète est à réécrire.
+    private static func dropCancelledSessions(of plan: WeeklyPlan, covered: [DayPlan], today: LocalDay) {
+        let days = Set(covered.map(\.day).filter { $0 > today })
+        let cancelled = Set(plan.prepSessions.filter { days.contains(plan.startDay.adding(days: $0.dayOffset)) }.map(\.index))
+        guard !cancelled.isEmpty else { return }
+        for meal in plan.days.flatMap(\.meals) where meal.status == .planned && meal.prepSessionRef.map(cancelled.contains) == true {
+            meal.prepSessionRef = nil
+            meal.steps = []
+        }
     }
 
     /// Planning découpé : chaque session de batch cooking reste dans le planning qui contient son jour de cuisine
@@ -209,6 +223,7 @@ public enum PlanStore {
     /// Repas modifié par l'utilisateur (spec 017) : contenu remplacé, courses recalculées.
     public static func updateMeal(_ meal: Meal, with dto: MealDTO, in context: ModelContext) throws {
         meal.apply(dto)
+        meal.typeRaw = dto.type.rawValue
         if let plan = meal.day?.plan { rebuildShoppingList(for: plan, in: context) }
         try context.save()
     }
@@ -297,7 +312,15 @@ public enum PlanStore {
         return summary
     }
 
-    private static let summaryMemo = Memo<Int, ShoppingSummary>(capacity: 8)
+    /// Montant comparé au ticket de caisse. Courses validées : la liste telle qu'achetée. Sinon tous les repas : la liste
+    /// affichée se vide au fil des repas mangés, un ticket saisi en fin de semaine paraîtrait bien trop cher.
+    public static func receiptEstimate(for plan: WeeklyPlan, in context: ModelContext) -> Double {
+        let listed = plan.shoppingSummary.checkoutEur
+        guard !isShoppingValidated(plan, in: context) else { return listed }
+        return max(listed, fullShoppingSummary(for: plan, in: context).checkoutEur)
+    }
+
+    private static let summaryMemo = Memo<Int, ShoppingSummary>(capacity: 16)
 
     /// Empreinte des entrées du ticket, sans lecture en base : ingrédients de tous les repas, et articles de la
     /// liste (quantités, prix). La liste est reconstruite à chaque changement du foyer, des compléments

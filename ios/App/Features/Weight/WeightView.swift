@@ -3,6 +3,26 @@ import ShreddishCore
 import SwiftData
 import SwiftUI
 
+/// Couleur d'une variation de poids selon l'objectif : bonne nouvelle en sèche si elle baisse, en prise de masse si elle monte,
+/// neutre en recomposition et en maintien.
+extension Goal? {
+    private func isProgress(_ delta: Double) -> Bool? {
+        switch self {
+        case .cut: delta <= 0
+        case .bulk: delta >= 0
+        case .recomp, .maintain, nil: nil
+        }
+    }
+
+    func tint(forChange delta: Double) -> Color {
+        isProgress(delta).map { $0 ? Theme.success : Theme.wheatInk } ?? Theme.muted
+    }
+
+    func palette(forChange delta: Double) -> MacroPalette {
+        isProgress(delta).map { $0 ? Theme.leaf : Theme.budget } ?? Theme.neutral
+    }
+}
+
 /// Toutes les pesées, ouvert depuis le Suivi : évolution, rythme, courbe, historique (US6, FR-016, FR-017).
 struct WeightView: View {
     @Environment(AppModel.self) private var model
@@ -136,7 +156,7 @@ struct WeightView: View {
             if let previous {
                 let delta = entry.weightKg - previous.weightKg
                 Text(verbatim: Format.signed(delta, digits: 1)).font(Theme.text(.footnote, .semibold))
-                    .foregroundStyle(delta <= 0 ? Theme.success : Theme.wheatInk)
+                    .foregroundStyle((profiles.first?.goal).tint(forChange: delta))
             }
             Text(verbatim: "\(Format.number(entry.weightKg)) kg").font(Theme.display(19, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
                 .monospacedDigit()
@@ -156,6 +176,7 @@ struct WeightView: View {
     }
 
     private func delete(_ entry: WeightEntry) {
+        if model.health.isEnabled { model.health.ignoreWeight(on: entry.day) }
         withAnimation(Motion.snappy) { context.delete(entry) }
         try? context.save()
     }

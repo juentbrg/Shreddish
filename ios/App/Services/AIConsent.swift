@@ -27,6 +27,6 @@ enum AIConsent {
     static let neverSent = [
         String(localized: "Ton âge, ton sexe, ta taille, ton poids"),
         String(localized: "Ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer"),
-        String(localized: "Tes données Apple Santé"),
+        String(localized: "Tes mesures Apple Santé ; seule ta cible calorique, que l'app peut ajuster d'après elles, est envoyée"),
     ]
 }

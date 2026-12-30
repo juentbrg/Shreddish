@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Base locale illisible au lancement (spec 032 S-13) : réessayer, exporter le fichier brut, ou réinitialiser
 /// après confirmation. Remplace l'ancien `fatalError`.
@@ -58,6 +59,9 @@ struct StoreErrorView: View {
     private func reset() {
         do {
             try ModelContainerFactory.deleteStore()
+            // Rappels de l'ancien planning : plus rien ne les recalcule avant la fin de l'accueil.
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            NotificationService.removeDelivered()
             resetFailed = false
             retry()
         } catch {

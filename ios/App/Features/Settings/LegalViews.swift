@@ -5,6 +5,7 @@ import SwiftUI
 /// Accord avant le premier envoi à OpenAI (spec 017, FR-1714), demandé au moment d'une action IA.
 struct AIConsentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -16,6 +17,7 @@ struct AIConsentView: View {
                 dismiss()
                 // Action qui attendait l'accord relancée (ex. première génération).
                 Task { await model.resumeAfterConsent() }
+                model.recipes.fillMissing(in: context)
             } later: { later() }
         }
     }
@@ -66,7 +68,7 @@ struct PrivacySettingsView: View {
             HStack(alignment: .top, spacing: 14) {
                 Ico("lock", size: 27).foregroundStyle(Theme.leaf.soft).frame(width: 60, height: 60).background(Theme.leaf.ink, in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Tes données sont sur ton iPhone").font(Theme.display(21, .bold, relativeTo: .title3)).tracking(-0.4)
+                    Text("Tes données sont sur ton appareil").font(Theme.display(21, .bold, relativeTo: .title3)).tracking(-0.4)
                         .foregroundStyle(Theme.ink)
                     Text("""
                         Et dans sa sauvegarde iCloud si elle est activée. Synchronisation iCloud en option, sans donnée de santé. \
@@ -103,7 +105,7 @@ struct PrivacySettingsView: View {
                 }
                 NoteText("""
                     Fichier lisible par d'autres apps : profil, préférences, plannings (repas, ingrédients, macros), journal, \
-                    pesées, mensurations, recettes, foyer. Les photos restent sur ton iPhone.
+                    pesées, mensurations, recettes, foyer. Les photos restent sur ton appareil.
                     """)
                     .padding(.horizontal, 4)
             }
@@ -114,6 +116,8 @@ struct PrivacySettingsView: View {
             EraseButton()
         }
         .task { exportURL = try? DataExportFile.write(from: context) }
+        // Fichier en clair (profil, pesées, journal) : gardé le temps de la page seulement.
+        .onDisappear { DataExportFile.remove() }
         .sheet(isPresented: $showsSharing) {
             MarketSheet("Tes données et l'IA") { AIDataLists() }
         }
@@ -206,9 +210,12 @@ struct AIDataLists: View {
 
 /// Export RGPD : écrit le JSON de `DataExport` (ShreddishCore) dans un fichier partageable.
 enum DataExportFile {
+    private static var url: URL { FileManager.default.temporaryDirectory.appending(path: "shreddish-export.json") }
+
+    static func remove() { try? FileManager.default.removeItem(at: url) }
+
     @MainActor
     static func write(from context: ModelContext) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: "shreddish-export.json")
         try DataExport.data(in: context, prices: Prices.shared.level).write(to: url)
         return url
     }
@@ -217,11 +224,11 @@ enum DataExportFile {
 /// Textes juridiques. À faire relire par un juriste avant publication.
 enum LegalTexts {
     static let privacy = String(localized: """
-    Shreddish enregistre tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.
+    Shreddish enregistre tes données sur ton appareil. Aucun compte, aucune publicité, aucun traceur.
 
-    Sur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, \
-    tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud \
-    de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. \
+    Sur ton appareil : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, \
+    tes pesées, tes mensurations et tes photos de progrès y sont enregistrés. Si la sauvegarde iCloud \
+    de ton appareil est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. \
     Nous n'y avons pas accès.
 
     Synchronisation iCloud : désactivée par défaut. Une fois activée, tes menus, tes recettes enregistrées, ta liste de \
@@ -272,8 +279,9 @@ enum LegalTexts {
 
     Apple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les \
     apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde \
-    connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton iPhone ; rien \
-    n'est envoyé à OpenAI ni à notre serveur.
+    connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton appareil ; aucune \
+    de ces mesures n'est envoyée à OpenAI ni à notre serveur. Seule ta cible calorique, que l'app peut ajuster d'après \
+    elles, est envoyée à OpenAI avec tes autres cibles quand tu composes un menu.
 
     Tes droits (RGPD) : exporter tes données (Profil → Confidentialité), les supprimer (Profil → Supprimer toutes \
     mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). \
@@ -314,8 +322,8 @@ enum LegalTexts {
 
     Responsabilité et droit applicable : nous faisons notre possible pour que le service soit disponible et \
     fiable, sans pouvoir le garantir en permanence. Ces conditions sont soumises au droit français. En cas de \
-    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux recourir gratuitement au \
-    médiateur de la consommation indiqué dans les mentions légales du site de Shreddish, ou saisir les tribunaux \
-    compétents.
+    litige, une solution amiable est recherchée en priorité ; à défaut, tu peux saisir les tribunaux \
+    compétents ou, gratuitement, le médiateur de la consommation lorsque les mentions légales du site de Shreddish en \
+    indiquent un.
     """)
 }

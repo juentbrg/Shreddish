@@ -46,7 +46,7 @@ struct OnboardingView: View {
                 GoalPicker(goal: draft.goal)
             }
         case .body:
-            page("Parle-moi de toi", String(localized: "Reste sur ton iPhone, jamais envoyé."), Theme.fat, isValid: isValid(draft.wrappedValue)) {
+            page("Parle-moi de toi", String(localized: "Reste sur ton appareil, jamais envoyé."), Theme.fat, isValid: isValid(draft.wrappedValue)) {
                 BodyStep(draft: draft, clock: model.clock)
             }
         case .activity:
@@ -80,10 +80,15 @@ struct OnboardingView: View {
         _ title: LocalizedStringKey, _ subtitle: String?, _ palette: MacroPalette, isValid: Bool = true, id: String = "profileNext",
         note: LocalizedStringKey? = nil, @ViewBuilder content: () -> some View
     ) -> some View {
-        StepPage(title: title, subtitle: subtitle, palette: palette, index: (steps.firstIndex(of: step) ?? 0) + 1, count: steps.count, back: back) {
+        // Page qui s'en va encore touchable : second appui sans effet, pas d'étape sautée.
+        let shown = step
+        return StepPage(
+            title: title, subtitle: subtitle, palette: palette, index: (steps.firstIndex(of: step) ?? 0) + 1, count: steps.count,
+            back: { if step == shown { back() } }
+        ) {
             content()
         } footer: {
-            Button("Continuer", action: next).buttonStyle(.market).disabled(!isValid).accessibilityIdentifier(id)
+            Button("Continuer") { if step == shown { next() } }.buttonStyle(.market).disabled(!isValid).accessibilityIdentifier(id)
             if let note { NoteText(note).multilineTextAlignment(.center) }
         }
     }
@@ -125,7 +130,7 @@ struct OnboardingView: View {
     }
 
     private func finish() {
-        guard let draft, let input = draft.input(clock: model.clock) else { return }
+        guard step != .target, let draft, let input = draft.input(clock: model.clock) else { return }
         model.isRevealingTarget = true
         draft.store(input, preferences: preferences, clock: model.clock, in: context)
         go(.target)
@@ -305,6 +310,7 @@ private struct TargetReveal: View {
     let compose: () -> Void
     let later: () -> Void
     @State private var progress = 0.0
+    @State private var showsDetail = false
 
     var body: some View {
         let targets = profiles.first?.targets(clock: model.clock)
@@ -331,6 +337,12 @@ private struct TargetReveal: View {
                         }
                         Text([profiles.first?.goal.label ?? "", String(localized: "L'app l'ajuste avec tes pesées.")].joined(separator: ". "))
                             .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                        TargetWarnings(targets: targets)
+                        // Calcul et sources à portée dès la première cible (règle App Store 1.4.1).
+                        Button("D'où vient ta cible") { showsDetail = true }
+                            .font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                            .buttonStyle(PressableStyle())
+                            .accessibilityIdentifier("targetSources")
                     }
                     .marketColumn(520)
                     .padding(.vertical, 22)
@@ -346,6 +358,16 @@ private struct TargetReveal: View {
             .frame(maxWidth: 480)
         }
         .sensoryFeedback(.success, trigger: progress) { _, now in now == 1 }
+        .sheet(isPresented: $showsDetail) {
+            NavigationStack {
+                TargetDetailView().toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { showsDetail = false } label: { BarLabel(title: "Fermer", icon: "x") }.tint(Theme.ink)
+                            .accessibilityIdentifier("closeTargetSources")
+                    }
+                }
+            }
+        }
         .task {
             if reduceMotion { progress = 1 } else {
                 try? await Task.sleep(for: .milliseconds(350))

@@ -49430,6 +49430,15 @@
       ]
     },
     {
+      "basic" : "aiglefin",
+      "input" : "aiglefin",
+      "singular" : "aiglefin",
+      "without_dashes" : "aiglefin",
+      "words" : [
+        "aiglefin"
+      ]
+    },
+    {
       "basic" : "ail",
       "input" : "ail",
       "singular" : "ail",
@@ -49466,6 +49475,51 @@
       ]
     },
     {
+      "basic" : "almeja",
+      "input" : "almeja",
+      "singular" : "almeja",
+      "without_dashes" : "almeja",
+      "words" : [
+        "almeja"
+      ]
+    },
+    {
+      "basic" : "almendra",
+      "input" : "almendra",
+      "singular" : "almendra",
+      "without_dashes" : "almendra",
+      "words" : [
+        "almendra"
+      ]
+    },
+    {
+      "basic" : "almond",
+      "input" : "almond",
+      "singular" : "almond",
+      "without_dashes" : "almond",
+      "words" : [
+        "almond"
+      ]
+    },
+    {
+      "basic" : "alose",
+      "input" : "alose",
+      "singular" : "alose",
+      "without_dashes" : "alose",
+      "words" : [
+        "alose"
+      ]
+    },
+    {
+      "basic" : "altramuces",
+      "input" : "altramuces",
+      "singular" : "altramuce",
+      "without_dashes" : "altramuces",
+      "words" : [
+        "altramuce"
+      ]
+    },
+    {
       "basic" : "altramuz",
       "input" : "altramuz",
       "singular" : "altramuz",
@@ -49481,6 +49535,17 @@
       "without_dashes" : "amande",
       "words" : [
         "amande"
+      ]
+    },
+    {
+      "basic" : "amande de mer",
+      "input" : "amande de mer",
+      "singular" : "amande de mer",
+      "without_dashes" : "amande de mer",
+      "words" : [
+        "amande",
+        "de",
+        "mer"
       ]
     },
     {
@@ -49502,6 +49567,15 @@
       ]
     },
     {
+      "basic" : "anacardo",
+      "input" : "anacardo",
+      "singular" : "anacardo",
+      "without_dashes" : "anacardo",
+      "words" : [
+        "anacardo"
+      ]
+    },
+    {
       "basic" : "ananas",
       "input" : "ananas",
       "singular" : "anana",
@@ -49511,12 +49585,48 @@
       ]
     },
     {
+      "basic" : "anchoiade",
+      "input" : "anchoiade",
+      "singular" : "anchoiade",
+      "without_dashes" : "anchoiade",
+      "words" : [
+        "anchoiade"
+      ]
+    },
+    {
       "basic" : "anchois",
       "input" : "anchois",
       "singular" : "anchoi",
       "without_dashes" : "anchois",
       "words" : [
         "anchoi"
+      ]
+    },
+    {
+      "basic" : "andouille",
+      "input" : "andouille",
+      "singular" : "andouille",
+      "without_dashes" : "andouille",
+      "words" : [
+        "andouille"
+      ]
+    },
+    {
+      "basic" : "andouillette",
+      "input" : "andouillette",
+      "singular" : "andouillette",
+      "without_dashes" : "andouillette",
+      "words" : [
+        "andouillette"
+      ]
+    },
+    {
+      "basic" : "anguille",
+      "input" : "anguille",
+      "singular" : "anguille",
+      "without_dashes" : "anguille",
+      "words" : [
+        "anguille"
       ]
     },
     {
@@ -49566,6 +49676,15 @@
       ]
     },
     {
+      "basic" : "aragosta",
+      "input" : "aragosta",
+      "singular" : "aragosta",
+      "without_dashes" : "aragosta",
+      "words" : [
+        "aragosta"
+      ]
+    },
+    {
       "basic" : "araignee de mer",
       "input" : "araignee de mer",
       "singular" : "araignee de mer",
@@ -49574,6 +49693,24 @@
         "araignee",
         "de",
         "mer"
+      ]
+    },
+    {
+      "basic" : "armagnac",
+      "input" : "armagnac",
+      "singular" : "armagnac",
+      "without_dashes" : "armagnac",
+      "words" : [
+        "armagnac"
+      ]
+    },
+    {
+      "basic" : "atun",
+      "input" : "atun",
+      "singular" : "atun",
+      "without_dashes" : "atun",
+      "words" : [
+        "atun"
       ]
     },
     {
@@ -49594,6 +49731,33 @@
       "without_dashes" : "aubergine",
       "words" : [
         "aubergine"
+      ]
+    },
+    {
+      "basic" : "auster",
+      "input" : "auster",
+      "singular" : "auster",
+      "without_dashes" : "auster",
+      "words" : [
+        "auster"
+      ]
+    },
+    {
+      "basic" : "austern",
+      "input" : "austern",
+      "singular" : "austern",
+      "without_dashes" : "austern",
+      "words" : [
+        "austern"
+      ]
+    },
+    {
+      "basic" : "avellana",
+      "input" : "avellana",
+      "singular" : "avellana",
+      "without_dashes" : "avellana",
+      "words" : [
+        "avellana"
       ]
     },
     {
@@ -49634,6 +49798,15 @@
       ]
     },
     {
+      "basic" : "bacalao",
+      "input" : "bacalao",
+      "singular" : "bacalao",
+      "without_dashes" : "bacalao",
+      "words" : [
+        "bacalao"
+      ]
+    },
+    {
       "basic" : "bacon",
       "input" : "bacon",
       "singular" : "bacon",
@@ -49661,6 +49834,15 @@
       ]
     },
     {
+      "basic" : "baklava",
+      "input" : "baklava",
+      "singular" : "baklava",
+      "without_dashes" : "baklava",
+      "words" : [
+        "baklava"
+      ]
+    },
+    {
       "basic" : "banane",
       "input" : "banane",
       "singular" : "banane",
@@ -49676,6 +49858,24 @@
       "without_dashes" : "bar",
       "words" : [
         "bar"
+      ]
+    },
+    {
+      "basic" : "barracuda",
+      "input" : "barracuda",
+      "singular" : "barracuda",
+      "without_dashes" : "barracuda",
+      "words" : [
+        "barracuda"
+      ]
+    },
+    {
+      "basic" : "bavette",
+      "input" : "bavette",
+      "singular" : "bavette",
+      "without_dashes" : "bavette",
+      "words" : [
+        "bavette"
       ]
     },
     {
@@ -49799,6 +49999,15 @@
       ]
     },
     {
+      "basic" : "biche",
+      "input" : "biche",
+      "singular" : "biche",
+      "without_dashes" : "biche",
+      "words" : [
+        "biche"
+      ]
+    },
+    {
       "basic" : "biere",
       "input" : "biere",
       "singular" : "biere",
@@ -49887,6 +50096,17 @@
       ]
     },
     {
+      "basic" : "bleu d'auvergne",
+      "input" : "bleu d'auvergne",
+      "singular" : "bleu d'auvergne",
+      "without_dashes" : "bleu d'auvergne",
+      "words" : [
+        "bleu",
+        "d",
+        "auvergne"
+      ]
+    },
+    {
       "basic" : "blini",
       "input" : "blini",
       "singular" : "blini",
@@ -49956,12 +50176,39 @@
       ]
     },
     {
+      "basic" : "boudin",
+      "input" : "boudin",
+      "singular" : "boudin",
+      "without_dashes" : "boudin",
+      "words" : [
+        "boudin"
+      ]
+    },
+    {
+      "basic" : "bouillabaisse",
+      "input" : "bouillabaisse",
+      "singular" : "bouillabaisse",
+      "without_dashes" : "bouillabaisse",
+      "words" : [
+        "bouillabaisse"
+      ]
+    },
+    {
       "basic" : "bouillon",
       "input" : "bouillon",
       "singular" : "bouillon",
       "without_dashes" : "bouillon",
       "words" : [
         "bouillon"
+      ]
+    },
+    {
+      "basic" : "boulghour",
+      "input" : "boulghour",
+      "singular" : "boulghour",
+      "without_dashes" : "boulghour",
+      "words" : [
+        "boulghour"
       ]
     },
     {
@@ -49983,12 +50230,48 @@
       ]
     },
     {
+      "basic" : "brandade",
+      "input" : "brandade",
+      "singular" : "brandade",
+      "without_dashes" : "brandade",
+      "words" : [
+        "brandade"
+      ]
+    },
+    {
       "basic" : "brebis",
       "input" : "brebis",
       "singular" : "brebi",
       "without_dashes" : "brebis",
       "words" : [
         "brebi"
+      ]
+    },
+    {
+      "basic" : "breme",
+      "input" : "breme",
+      "singular" : "breme",
+      "without_dashes" : "breme",
+      "words" : [
+        "breme"
+      ]
+    },
+    {
+      "basic" : "bresaola",
+      "input" : "bresaola",
+      "singular" : "bresaola",
+      "without_dashes" : "bresaola",
+      "words" : [
+        "bresaola"
+      ]
+    },
+    {
+      "basic" : "bretzel",
+      "input" : "bretzel",
+      "singular" : "bretzel",
+      "without_dashes" : "bretzel",
+      "words" : [
+        "bretzel"
       ]
     },
     {
@@ -50028,6 +50311,15 @@
       ]
     },
     {
+      "basic" : "brownie",
+      "input" : "brownie",
+      "singular" : "brownie",
+      "without_dashes" : "brownie",
+      "words" : [
+        "brownie"
+      ]
+    },
+    {
       "basic" : "bulot",
       "input" : "bulot",
       "singular" : "bulot",
@@ -50055,6 +50347,24 @@
       ]
     },
     {
+      "basic" : "burro",
+      "input" : "burro",
+      "singular" : "burro",
+      "without_dashes" : "burro",
+      "words" : [
+        "burro"
+      ]
+    },
+    {
+      "basic" : "butter",
+      "input" : "butter",
+      "singular" : "butter",
+      "without_dashes" : "butter",
+      "words" : [
+        "butter"
+      ]
+    },
+    {
       "basic" : "cabillaud",
       "input" : "cabillaud",
       "singular" : "cabillaud",
@@ -50070,6 +50380,15 @@
       "without_dashes" : "cacahouete",
       "words" : [
         "cacahouete"
+      ]
+    },
+    {
+      "basic" : "cacahuate",
+      "input" : "cacahuate",
+      "singular" : "cacahuate",
+      "without_dashes" : "cacahuate",
+      "words" : [
+        "cacahuate"
       ]
     },
     {
@@ -50154,6 +50473,33 @@
       ]
     },
     {
+      "basic" : "calvados",
+      "input" : "calvados",
+      "singular" : "calvado",
+      "without_dashes" : "calvados",
+      "words" : [
+        "calvado"
+      ]
+    },
+    {
+      "basic" : "camaron",
+      "input" : "camaron",
+      "singular" : "camaron",
+      "without_dashes" : "camaron",
+      "words" : [
+        "camaron"
+      ]
+    },
+    {
+      "basic" : "camarones",
+      "input" : "camarones",
+      "singular" : "camarone",
+      "without_dashes" : "camarones",
+      "words" : [
+        "camarone"
+      ]
+    },
+    {
       "basic" : "camembert",
       "input" : "camembert",
       "singular" : "camembert",
@@ -50181,12 +50527,57 @@
       ]
     },
     {
+      "basic" : "cangrejo",
+      "input" : "cangrejo",
+      "singular" : "cangrejo",
+      "without_dashes" : "cangrejo",
+      "words" : [
+        "cangrejo"
+      ]
+    },
+    {
+      "basic" : "cannele",
+      "input" : "cannele",
+      "singular" : "cannele",
+      "without_dashes" : "cannele",
+      "words" : [
+        "cannele"
+      ]
+    },
+    {
+      "basic" : "cannelloni",
+      "input" : "cannelloni",
+      "singular" : "cannelloni",
+      "without_dashes" : "cannelloni",
+      "words" : [
+        "cannelloni"
+      ]
+    },
+    {
       "basic" : "cantal",
       "input" : "cantal",
       "singular" : "cantal",
       "without_dashes" : "cantal",
       "words" : [
         "cantal"
+      ]
+    },
+    {
+      "basic" : "capelan",
+      "input" : "capelan",
+      "singular" : "capelan",
+      "without_dashes" : "capelan",
+      "words" : [
+        "capelan"
+      ]
+    },
+    {
+      "basic" : "carangue",
+      "input" : "carangue",
+      "singular" : "carangue",
+      "without_dashes" : "carangue",
+      "words" : [
+        "carangue"
       ]
     },
     {
@@ -50217,12 +50608,30 @@
       ]
     },
     {
+      "basic" : "carrelet",
+      "input" : "carrelet",
+      "singular" : "carrelet",
+      "without_dashes" : "carrelet",
+      "words" : [
+        "carrelet"
+      ]
+    },
+    {
       "basic" : "caseine",
       "input" : "caseine",
       "singular" : "caseine",
       "without_dashes" : "caseine",
       "words" : [
         "caseine"
+      ]
+    },
+    {
+      "basic" : "cashew",
+      "input" : "cashew",
+      "singular" : "cashew",
+      "without_dashes" : "cashew",
+      "words" : [
+        "cashew"
       ]
     },
     {
@@ -50264,6 +50673,15 @@
       ]
     },
     {
+      "basic" : "celeriac",
+      "input" : "celeriac",
+      "singular" : "celeriac",
+      "without_dashes" : "celeriac",
+      "words" : [
+        "celeriac"
+      ]
+    },
+    {
       "basic" : "celery",
       "input" : "celery",
       "singular" : "celery",
@@ -50282,6 +50700,15 @@
       ]
     },
     {
+      "basic" : "celiachia",
+      "input" : "celiachia",
+      "singular" : "celiachia",
+      "without_dashes" : "celiachia",
+      "words" : [
+        "celiachia"
+      ]
+    },
+    {
       "basic" : "celiaque",
       "input" : "celiaque",
       "singular" : "celiaque",
@@ -50291,12 +50718,39 @@
       ]
     },
     {
+      "basic" : "celiaquia",
+      "input" : "celiaquia",
+      "singular" : "celiaquia",
+      "without_dashes" : "celiaquia",
+      "words" : [
+        "celiaquia"
+      ]
+    },
+    {
       "basic" : "cereale",
       "input" : "cereale",
       "singular" : "cereale",
       "without_dashes" : "cereale",
       "words" : [
         "cereale"
+      ]
+    },
+    {
+      "basic" : "cervelas",
+      "input" : "cervelas",
+      "singular" : "cervela",
+      "without_dashes" : "cervelas",
+      "words" : [
+        "cervela"
+      ]
+    },
+    {
+      "basic" : "champagne",
+      "input" : "champagne",
+      "singular" : "champagne",
+      "without_dashes" : "champagne",
+      "words" : [
+        "champagne"
       ]
     },
     {
@@ -50327,12 +50781,39 @@
       ]
     },
     {
+      "basic" : "chapon",
+      "input" : "chapon",
+      "singular" : "chapon",
+      "without_dashes" : "chapon",
+      "words" : [
+        "chapon"
+      ]
+    },
+    {
       "basic" : "cheddar",
       "input" : "cheddar",
       "singular" : "cheddar",
       "without_dashes" : "cheddar",
       "words" : [
         "cheddar"
+      ]
+    },
+    {
+      "basic" : "cheese",
+      "input" : "cheese",
+      "singular" : "cheese",
+      "without_dashes" : "cheese",
+      "words" : [
+        "cheese"
+      ]
+    },
+    {
+      "basic" : "cheesecake",
+      "input" : "cheesecake",
+      "singular" : "cheesecake",
+      "without_dashes" : "cheesecake",
+      "words" : [
+        "cheesecake"
       ]
     },
     {
@@ -50345,12 +50826,48 @@
       ]
     },
     {
+      "basic" : "chevreuil",
+      "input" : "chevreuil",
+      "singular" : "chevreuil",
+      "without_dashes" : "chevreuil",
+      "words" : [
+        "chevreuil"
+      ]
+    },
+    {
       "basic" : "chia",
       "input" : "chia",
       "singular" : "chia",
       "without_dashes" : "chia",
       "words" : [
         "chia"
+      ]
+    },
+    {
+      "basic" : "chinchard",
+      "input" : "chinchard",
+      "singular" : "chinchard",
+      "without_dashes" : "chinchard",
+      "words" : [
+        "chinchard"
+      ]
+    },
+    {
+      "basic" : "chipiron",
+      "input" : "chipiron",
+      "singular" : "chipiron",
+      "without_dashes" : "chipiron",
+      "words" : [
+        "chipiron"
+      ]
+    },
+    {
+      "basic" : "chipolata",
+      "input" : "chipolata",
+      "singular" : "chipolata",
+      "without_dashes" : "chipolata",
+      "words" : [
+        "chipolata"
       ]
     },
     {
@@ -50392,12 +50909,32 @@
       ]
     },
     {
+      "basic" : "ciabatta",
+      "input" : "ciabatta",
+      "singular" : "ciabatta",
+      "without_dashes" : "ciabatta",
+      "words" : [
+        "ciabatta"
+      ]
+    },
+    {
       "basic" : "cidre",
       "input" : "cidre",
       "singular" : "cidre",
       "without_dashes" : "cidre",
       "words" : [
         "cidre"
+      ]
+    },
+    {
+      "basic" : "cigale de mer",
+      "input" : "cigale de mer",
+      "singular" : "cigale de mer",
+      "without_dashes" : "cigale de mer",
+      "words" : [
+        "cigale",
+        "de",
+        "mer"
       ]
     },
     {
@@ -50434,6 +50971,15 @@
       "without_dashes" : "clementine",
       "words" : [
         "clementine"
+      ]
+    },
+    {
+      "basic" : "cod",
+      "input" : "cod",
+      "singular" : "cod",
+      "without_dashes" : "cod",
+      "words" : [
+        "cod"
       ]
     },
     {
@@ -50501,6 +51047,15 @@
       ]
     },
     {
+      "basic" : "conchiglie",
+      "input" : "conchiglie",
+      "singular" : "conchiglie",
+      "without_dashes" : "conchiglie",
+      "words" : [
+        "conchiglie"
+      ]
+    },
+    {
       "basic" : "concombre",
       "input" : "concombre",
       "singular" : "concombre",
@@ -50519,12 +51074,30 @@
       ]
     },
     {
+      "basic" : "congre",
+      "input" : "congre",
+      "singular" : "congre",
+      "without_dashes" : "congre",
+      "words" : [
+        "congre"
+      ]
+    },
+    {
       "basic" : "cookie",
       "input" : "cookie",
       "singular" : "cookie",
       "without_dashes" : "cookie",
       "words" : [
         "cookie"
+      ]
+    },
+    {
+      "basic" : "coppa",
+      "input" : "coppa",
+      "singular" : "coppa",
+      "without_dashes" : "coppa",
+      "words" : [
+        "coppa"
       ]
     },
     {
@@ -50537,12 +51110,59 @@
       ]
     },
     {
+      "basic" : "coquillage",
+      "input" : "coquillage",
+      "singular" : "coquillage",
+      "without_dashes" : "coquillage",
+      "words" : [
+        "coquillage"
+      ]
+    },
+    {
+      "basic" : "coquillette",
+      "input" : "coquillette",
+      "singular" : "coquillette",
+      "without_dashes" : "coquillette",
+      "words" : [
+        "coquillette"
+      ]
+    },
+    {
+      "basic" : "cordon bleu",
+      "input" : "cordon bleu",
+      "singular" : "cordon bleu",
+      "without_dashes" : "cordon bleu",
+      "words" : [
+        "cordon",
+        "bleu"
+      ]
+    },
+    {
+      "basic" : "corned beef",
+      "input" : "corned beef",
+      "singular" : "corned beef",
+      "without_dashes" : "corned beef",
+      "words" : [
+        "corned",
+        "beef"
+      ]
+    },
+    {
       "basic" : "cornichon",
       "input" : "cornichon",
       "singular" : "cornichon",
       "without_dashes" : "cornichon",
       "words" : [
         "cornichon"
+      ]
+    },
+    {
+      "basic" : "cotelette",
+      "input" : "cotelette",
+      "singular" : "cotelette",
+      "without_dashes" : "cotelette",
+      "words" : [
+        "cotelette"
       ]
     },
     {
@@ -50562,6 +51182,15 @@
       "words" : [
         "couli",
         "tomate"
+      ]
+    },
+    {
+      "basic" : "coulommiers",
+      "input" : "coulommiers",
+      "singular" : "coulommier",
+      "without_dashes" : "coulommiers",
+      "words" : [
+        "coulommier"
       ]
     },
     {
@@ -50612,6 +51241,33 @@
       ]
     },
     {
+      "basic" : "cozza",
+      "input" : "cozza",
+      "singular" : "cozza",
+      "without_dashes" : "cozza",
+      "words" : [
+        "cozza"
+      ]
+    },
+    {
+      "basic" : "cozze",
+      "input" : "cozze",
+      "singular" : "cozze",
+      "without_dashes" : "cozze",
+      "words" : [
+        "cozze"
+      ]
+    },
+    {
+      "basic" : "crab",
+      "input" : "crab",
+      "singular" : "crab",
+      "without_dashes" : "crab",
+      "words" : [
+        "crab"
+      ]
+    },
+    {
       "basic" : "crabe",
       "input" : "crabe",
       "singular" : "crabe",
@@ -50627,6 +51283,15 @@
       "without_dashes" : "cracker",
       "words" : [
         "cracker"
+      ]
+    },
+    {
+      "basic" : "cream",
+      "input" : "cream",
+      "singular" : "cream",
+      "without_dashes" : "cream",
+      "words" : [
+        "cream"
       ]
     },
     {
@@ -50828,6 +51493,15 @@
       ]
     },
     {
+      "basic" : "crouton",
+      "input" : "crouton",
+      "singular" : "crouton",
+      "without_dashes" : "crouton",
+      "words" : [
+        "crouton"
+      ]
+    },
+    {
       "basic" : "crustace",
       "input" : "crustace",
       "singular" : "crustace",
@@ -50861,6 +51535,15 @@
       "without_dashes" : "dairy",
       "words" : [
         "dairy"
+      ]
+    },
+    {
+      "basic" : "dashi",
+      "input" : "dashi",
+      "singular" : "dashi",
+      "without_dashes" : "dashi",
+      "words" : [
+        "dashi"
       ]
     },
     {
@@ -50916,6 +51599,24 @@
       "words" : [
         "dinde",
         "escalope"
+      ]
+    },
+    {
+      "basic" : "dindon",
+      "input" : "dindon",
+      "singular" : "dindon",
+      "without_dashes" : "dindon",
+      "words" : [
+        "dindon"
+      ]
+    },
+    {
+      "basic" : "dindonneau",
+      "input" : "dindonneau",
+      "singular" : "dindonneau",
+      "without_dashes" : "dindonneau",
+      "words" : [
+        "dindonneau"
       ]
     },
     {
@@ -50993,6 +51694,15 @@
       ]
     },
     {
+      "basic" : "ei",
+      "input" : "ei",
+      "singular" : "ei",
+      "without_dashes" : "ei",
+      "words" : [
+        "ei"
+      ]
+    },
+    {
       "basic" : "eier",
       "input" : "eier",
       "singular" : "eier",
@@ -51008,6 +51718,24 @@
       "without_dashes" : "emmental",
       "words" : [
         "emmental"
+      ]
+    },
+    {
+      "basic" : "empanada",
+      "input" : "empanada",
+      "singular" : "empanada",
+      "without_dashes" : "empanada",
+      "words" : [
+        "empanada"
+      ]
+    },
+    {
+      "basic" : "empereur",
+      "input" : "empereur",
+      "singular" : "empereur",
+      "without_dashes" : "empereur",
+      "words" : [
+        "empereur"
       ]
     },
     {
@@ -51027,6 +51755,15 @@
       "without_dashes" : "encornet",
       "words" : [
         "encornet"
+      ]
+    },
+    {
+      "basic" : "entrecote",
+      "input" : "entrecote",
+      "singular" : "entrecote",
+      "without_dashes" : "entrecote",
+      "words" : [
+        "entrecote"
       ]
     },
     {
@@ -51075,6 +51812,35 @@
       ]
     },
     {
+      "basic" : "erdnusse",
+      "input" : "erdnusse",
+      "singular" : "erdnusse",
+      "without_dashes" : "erdnusse",
+      "words" : [
+        "erdnusse"
+      ]
+    },
+    {
+      "basic" : "escalope",
+      "input" : "escalope",
+      "singular" : "escalope",
+      "without_dashes" : "escalope",
+      "words" : [
+        "escalope"
+      ]
+    },
+    {
+      "basic" : "escalope de soja",
+      "input" : "escalope de soja",
+      "singular" : "escalope de soja",
+      "without_dashes" : "escalope de soja",
+      "words" : [
+        "escalope",
+        "de",
+        "soja"
+      ]
+    },
+    {
       "basic" : "escargot",
       "input" : "escargot",
       "singular" : "escargot",
@@ -51093,12 +51859,49 @@
       ]
     },
     {
+      "basic" : "esturgeon",
+      "input" : "esturgeon",
+      "singular" : "esturgeon",
+      "without_dashes" : "esturgeon",
+      "words" : [
+        "esturgeon"
+      ]
+    },
+    {
+      "basic" : "faisan",
+      "input" : "faisan",
+      "singular" : "faisan",
+      "without_dashes" : "faisan",
+      "words" : [
+        "faisan"
+      ]
+    },
+    {
       "basic" : "faisselle",
       "input" : "faisselle",
       "singular" : "faisselle",
       "without_dashes" : "faisselle",
       "words" : [
         "faisselle"
+      ]
+    },
+    {
+      "basic" : "far breton",
+      "input" : "far breton",
+      "singular" : "far breton",
+      "without_dashes" : "far breton",
+      "words" : [
+        "far",
+        "breton"
+      ]
+    },
+    {
+      "basic" : "farfalle",
+      "input" : "farfalle",
+      "singular" : "farfalle",
+      "without_dashes" : "farfalle",
+      "words" : [
+        "farfalle"
       ]
     },
     {
@@ -51189,12 +51992,33 @@
       ]
     },
     {
+      "basic" : "faux filet",
+      "input" : "faux filet",
+      "singular" : "fau filet",
+      "without_dashes" : "faux filet",
+      "words" : [
+        "fau",
+        "filet"
+      ]
+    },
+    {
       "basic" : "feta",
       "input" : "feta",
       "singular" : "feta",
       "without_dashes" : "feta",
       "words" : [
         "feta"
+      ]
+    },
+    {
+      "basic" : "feuille de brick",
+      "input" : "feuille de brick",
+      "singular" : "feuille de brick",
+      "without_dashes" : "feuille de brick",
+      "words" : [
+        "feuille",
+        "de",
+        "brick"
       ]
     },
     {
@@ -51217,6 +52041,16 @@
       ]
     },
     {
+      "basic" : "filet mignon",
+      "input" : "filet mignon",
+      "singular" : "filet mignon",
+      "without_dashes" : "filet mignon",
+      "words" : [
+        "filet",
+        "mignon"
+      ]
+    },
+    {
       "basic" : "financier",
       "input" : "financier",
       "singular" : "financier",
@@ -51235,6 +52069,15 @@
       ]
     },
     {
+      "basic" : "fische",
+      "input" : "fische",
+      "singular" : "fische",
+      "without_dashes" : "fische",
+      "words" : [
+        "fische"
+      ]
+    },
+    {
       "basic" : "fish",
       "input" : "fish",
       "singular" : "fish",
@@ -51250,6 +52093,15 @@
       "without_dashes" : "flan",
       "words" : [
         "flan"
+      ]
+    },
+    {
+      "basic" : "flet",
+      "input" : "flet",
+      "singular" : "flet",
+      "without_dashes" : "flet",
+      "words" : [
+        "flet"
       ]
     },
     {
@@ -51283,6 +52135,15 @@
       ]
     },
     {
+      "basic" : "focaccia",
+      "input" : "focaccia",
+      "singular" : "focaccia",
+      "without_dashes" : "focaccia",
+      "words" : [
+        "focaccia"
+      ]
+    },
+    {
       "basic" : "foie",
       "input" : "foie",
       "singular" : "foie",
@@ -51298,6 +52159,51 @@
       "without_dashes" : "fondue",
       "words" : [
         "fondue"
+      ]
+    },
+    {
+      "basic" : "forelle",
+      "input" : "forelle",
+      "singular" : "forelle",
+      "without_dashes" : "forelle",
+      "words" : [
+        "forelle"
+      ]
+    },
+    {
+      "basic" : "formaggi",
+      "input" : "formaggi",
+      "singular" : "formaggi",
+      "without_dashes" : "formaggi",
+      "words" : [
+        "formaggi"
+      ]
+    },
+    {
+      "basic" : "formaggio",
+      "input" : "formaggio",
+      "singular" : "formaggio",
+      "without_dashes" : "formaggio",
+      "words" : [
+        "formaggio"
+      ]
+    },
+    {
+      "basic" : "fougasse",
+      "input" : "fougasse",
+      "singular" : "fougasse",
+      "without_dashes" : "fougasse",
+      "words" : [
+        "fougasse"
+      ]
+    },
+    {
+      "basic" : "fourme",
+      "input" : "fourme",
+      "singular" : "fourme",
+      "without_dashes" : "fourme",
+      "words" : [
+        "fourme"
       ]
     },
     {
@@ -51385,6 +52291,17 @@
         "fruit",
         "a",
         "coque"
+      ]
+    },
+    {
+      "basic" : "fruit de mer",
+      "input" : "fruit de mer",
+      "singular" : "fruit de mer",
+      "without_dashes" : "fruit de mer",
+      "words" : [
+        "fruit",
+        "de",
+        "mer"
       ]
     },
     {
@@ -51538,12 +52455,57 @@
       ]
     },
     {
+      "basic" : "gamberetti",
+      "input" : "gamberetti",
+      "singular" : "gamberetti",
+      "without_dashes" : "gamberetti",
+      "words" : [
+        "gamberetti"
+      ]
+    },
+    {
+      "basic" : "gamberi",
+      "input" : "gamberi",
+      "singular" : "gamberi",
+      "without_dashes" : "gamberi",
+      "words" : [
+        "gamberi"
+      ]
+    },
+    {
+      "basic" : "gambero",
+      "input" : "gambero",
+      "singular" : "gambero",
+      "without_dashes" : "gambero",
+      "words" : [
+        "gambero"
+      ]
+    },
+    {
       "basic" : "ganache",
       "input" : "ganache",
       "singular" : "ganache",
       "without_dashes" : "ganache",
       "words" : [
         "ganache"
+      ]
+    },
+    {
+      "basic" : "garnele",
+      "input" : "garnele",
+      "singular" : "garnele",
+      "without_dashes" : "garnele",
+      "words" : [
+        "garnele"
+      ]
+    },
+    {
+      "basic" : "garnelen",
+      "input" : "garnelen",
+      "singular" : "garnelen",
+      "without_dashes" : "garnelen",
+      "words" : [
+        "garnelen"
       ]
     },
     {
@@ -51583,6 +52545,15 @@
       ]
     },
     {
+      "basic" : "gesier",
+      "input" : "gesier",
+      "singular" : "gesier",
+      "without_dashes" : "gesier",
+      "words" : [
+        "gesier"
+      ]
+    },
+    {
       "basic" : "ghee",
       "input" : "ghee",
       "singular" : "ghee",
@@ -51598,6 +52569,15 @@
       "without_dashes" : "gianduja",
       "words" : [
         "gianduja"
+      ]
+    },
+    {
+      "basic" : "gigot",
+      "input" : "gigot",
+      "singular" : "gigot",
+      "without_dashes" : "gigot",
+      "words" : [
+        "gigot"
       ]
     },
     {
@@ -51668,6 +52648,15 @@
       ]
     },
     {
+      "basic" : "gorgonzola",
+      "input" : "gorgonzola",
+      "singular" : "gorgonzola",
+      "without_dashes" : "gorgonzola",
+      "words" : [
+        "gorgonzola"
+      ]
+    },
+    {
       "basic" : "gouda",
       "input" : "gouda",
       "singular" : "gouda",
@@ -51684,6 +52673,15 @@
       "words" : [
         "grana",
         "padano"
+      ]
+    },
+    {
+      "basic" : "granchio",
+      "input" : "granchio",
+      "singular" : "granchio",
+      "without_dashes" : "granchio",
+      "words" : [
+        "granchio"
       ]
     },
     {
@@ -51714,6 +52712,24 @@
       ]
     },
     {
+      "basic" : "grenadier",
+      "input" : "grenadier",
+      "singular" : "grenadier",
+      "without_dashes" : "grenadier",
+      "words" : [
+        "grenadier"
+      ]
+    },
+    {
+      "basic" : "grondin",
+      "input" : "grondin",
+      "singular" : "grondin",
+      "without_dashes" : "grondin",
+      "words" : [
+        "grondin"
+      ]
+    },
+    {
       "basic" : "groundnut",
       "input" : "groundnut",
       "singular" : "groundnut",
@@ -51729,6 +52745,15 @@
       "without_dashes" : "gruyere",
       "words" : [
         "gruyere"
+      ]
+    },
+    {
+      "basic" : "guanciale",
+      "input" : "guanciale",
+      "singular" : "guanciale",
+      "without_dashes" : "guanciale",
+      "words" : [
+        "guanciale"
       ]
     },
     {
@@ -51819,6 +52844,51 @@
       ]
     },
     {
+      "basic" : "haselnuss",
+      "input" : "haselnuss",
+      "singular" : "haselnuss",
+      "without_dashes" : "haselnuss",
+      "words" : [
+        "haselnuss"
+      ]
+    },
+    {
+      "basic" : "haselnusse",
+      "input" : "haselnusse",
+      "singular" : "haselnusse",
+      "without_dashes" : "haselnusse",
+      "words" : [
+        "haselnusse"
+      ]
+    },
+    {
+      "basic" : "hazelnut",
+      "input" : "hazelnut",
+      "singular" : "hazelnut",
+      "without_dashes" : "hazelnut",
+      "words" : [
+        "hazelnut"
+      ]
+    },
+    {
+      "basic" : "hoisin",
+      "input" : "hoisin",
+      "singular" : "hoisin",
+      "without_dashes" : "hoisin",
+      "words" : [
+        "hoisin"
+      ]
+    },
+    {
+      "basic" : "hoki",
+      "input" : "hoki",
+      "singular" : "hoki",
+      "without_dashes" : "hoki",
+      "words" : [
+        "hoki"
+      ]
+    },
+    {
       "basic" : "hollandaise",
       "input" : "hollandaise",
       "singular" : "hollandaise",
@@ -51852,6 +52922,24 @@
       "without_dashes" : "huevo",
       "words" : [
         "huevo"
+      ]
+    },
+    {
+      "basic" : "huhnerei",
+      "input" : "huhnerei",
+      "singular" : "huhnerei",
+      "without_dashes" : "huhnerei",
+      "words" : [
+        "huhnerei"
+      ]
+    },
+    {
+      "basic" : "huhnereier",
+      "input" : "huhnereier",
+      "singular" : "huhnereier",
+      "without_dashes" : "huhnereier",
+      "words" : [
+        "huhnereier"
       ]
     },
     {
@@ -51894,12 +52982,31 @@
       ]
     },
     {
+      "basic" : "hummer",
+      "input" : "hummer",
+      "singular" : "hummer",
+      "without_dashes" : "hummer",
+      "words" : [
+        "hummer"
+      ]
+    },
+    {
       "basic" : "hummus",
       "input" : "hummus",
       "singular" : "hummu",
       "without_dashes" : "hummus",
       "words" : [
         "hummu"
+      ]
+    },
+    {
+      "basic" : "ile flottante",
+      "input" : "ile flottante",
+      "singular" : "ile flottante",
+      "without_dashes" : "ile flottante",
+      "words" : [
+        "ile",
+        "flottante"
       ]
     },
     {
@@ -51922,6 +53029,15 @@
       ]
     },
     {
+      "basic" : "jarret",
+      "input" : "jarret",
+      "singular" : "jarret",
+      "without_dashes" : "jarret",
+      "words" : [
+        "jarret"
+      ]
+    },
+    {
       "basic" : "jaune d'oeuf",
       "input" : "jaune d'oeuf",
       "singular" : "jaune d'oeuf",
@@ -51930,6 +53046,15 @@
         "jaune",
         "d",
         "oeuf"
+      ]
+    },
+    {
+      "basic" : "joghurt",
+      "input" : "joghurt",
+      "singular" : "joghurt",
+      "without_dashes" : "joghurt",
+      "words" : [
+        "joghurt"
       ]
     },
     {
@@ -51962,12 +53087,30 @@
       ]
     },
     {
+      "basic" : "kabeljau",
+      "input" : "kabeljau",
+      "singular" : "kabeljau",
+      "without_dashes" : "kabeljau",
+      "words" : [
+        "kabeljau"
+      ]
+    },
+    {
       "basic" : "kamut",
       "input" : "kamut",
       "singular" : "kamut",
       "without_dashes" : "kamut",
       "words" : [
         "kamut"
+      ]
+    },
+    {
+      "basic" : "kase",
+      "input" : "kase",
+      "singular" : "kase",
+      "without_dashes" : "kase",
+      "words" : [
+        "kase"
       ]
     },
     {
@@ -51980,6 +53123,15 @@
       ]
     },
     {
+      "basic" : "kirsch",
+      "input" : "kirsch",
+      "singular" : "kirsch",
+      "without_dashes" : "kirsch",
+      "words" : [
+        "kirsch"
+      ]
+    },
+    {
       "basic" : "kiwi",
       "input" : "kiwi",
       "singular" : "kiwi",
@@ -51989,12 +53141,39 @@
       ]
     },
     {
+      "basic" : "krabbe",
+      "input" : "krabbe",
+      "singular" : "krabbe",
+      "without_dashes" : "krabbe",
+      "words" : [
+        "krabbe"
+      ]
+    },
+    {
+      "basic" : "krabben",
+      "input" : "krabben",
+      "singular" : "krabben",
+      "without_dashes" : "krabben",
+      "words" : [
+        "krabben"
+      ]
+    },
+    {
       "basic" : "krebstier",
       "input" : "krebstier",
       "singular" : "krebstier",
       "without_dashes" : "krebstier",
       "words" : [
         "krebstier"
+      ]
+    },
+    {
+      "basic" : "krebstiere",
+      "input" : "krebstiere",
+      "singular" : "krebstiere",
+      "without_dashes" : "krebstiere",
+      "words" : [
+        "krebstiere"
       ]
     },
     {
@@ -52013,6 +53192,33 @@
       "without_dashes" : "krustentier",
       "words" : [
         "krustentier"
+      ]
+    },
+    {
+      "basic" : "krustentiere",
+      "input" : "krustentiere",
+      "singular" : "krustentiere",
+      "without_dashes" : "krustentiere",
+      "words" : [
+        "krustentiere"
+      ]
+    },
+    {
+      "basic" : "labneh",
+      "input" : "labneh",
+      "singular" : "labneh",
+      "without_dashes" : "labneh",
+      "words" : [
+        "labneh"
+      ]
+    },
+    {
+      "basic" : "lachs",
+      "input" : "lachs",
+      "singular" : "lach",
+      "without_dashes" : "lachs",
+      "words" : [
+        "lach"
       ]
     },
     {
@@ -52196,6 +53402,15 @@
       ]
     },
     {
+      "basic" : "langosta",
+      "input" : "langosta",
+      "singular" : "langosta",
+      "without_dashes" : "langosta",
+      "words" : [
+        "langosta"
+      ]
+    },
+    {
       "basic" : "langouste",
       "input" : "langouste",
       "singular" : "langouste",
@@ -52360,6 +53575,51 @@
       ]
     },
     {
+      "basic" : "lingue",
+      "input" : "lingue",
+      "singular" : "lingue",
+      "without_dashes" : "lingue",
+      "words" : [
+        "lingue"
+      ]
+    },
+    {
+      "basic" : "linguine",
+      "input" : "linguine",
+      "singular" : "linguine",
+      "without_dashes" : "linguine",
+      "words" : [
+        "linguine"
+      ]
+    },
+    {
+      "basic" : "liqueur",
+      "input" : "liqueur",
+      "singular" : "liqueur",
+      "without_dashes" : "liqueur",
+      "words" : [
+        "liqueur"
+      ]
+    },
+    {
+      "basic" : "lobster",
+      "input" : "lobster",
+      "singular" : "lobster",
+      "without_dashes" : "lobster",
+      "words" : [
+        "lobster"
+      ]
+    },
+    {
+      "basic" : "lompe",
+      "input" : "lompe",
+      "singular" : "lompe",
+      "without_dashes" : "lompe",
+      "words" : [
+        "lompe"
+      ]
+    },
+    {
       "basic" : "lotte",
       "input" : "lotte",
       "singular" : "lotte",
@@ -52441,12 +53701,30 @@
       ]
     },
     {
+      "basic" : "macaron",
+      "input" : "macaron",
+      "singular" : "macaron",
+      "without_dashes" : "macaron",
+      "words" : [
+        "macaron"
+      ]
+    },
+    {
       "basic" : "macaroni",
       "input" : "macaroni",
       "singular" : "macaroni",
       "without_dashes" : "macaroni",
       "words" : [
         "macaroni"
+      ]
+    },
+    {
+      "basic" : "macreuse",
+      "input" : "macreuse",
+      "singular" : "macreuse",
+      "without_dashes" : "macreuse",
+      "words" : [
+        "macreuse"
       ]
     },
     {
@@ -52474,6 +53752,25 @@
       "without_dashes" : "mafe",
       "words" : [
         "mafe"
+      ]
+    },
+    {
+      "basic" : "magret",
+      "input" : "magret",
+      "singular" : "magret",
+      "without_dashes" : "magret",
+      "words" : [
+        "magret"
+      ]
+    },
+    {
+      "basic" : "mahi mahi",
+      "input" : "mahi mahi",
+      "singular" : "mahi mahi",
+      "without_dashes" : "mahi mahi",
+      "words" : [
+        "mahi",
+        "mahi"
       ]
     },
     {
@@ -52505,6 +53802,42 @@
       ]
     },
     {
+      "basic" : "mandel",
+      "input" : "mandel",
+      "singular" : "mandel",
+      "without_dashes" : "mandel",
+      "words" : [
+        "mandel"
+      ]
+    },
+    {
+      "basic" : "mandeln",
+      "input" : "mandeln",
+      "singular" : "mandeln",
+      "without_dashes" : "mandeln",
+      "words" : [
+        "mandeln"
+      ]
+    },
+    {
+      "basic" : "mandorla",
+      "input" : "mandorla",
+      "singular" : "mandorla",
+      "without_dashes" : "mandorla",
+      "words" : [
+        "mandorla"
+      ]
+    },
+    {
+      "basic" : "mandorle",
+      "input" : "mandorle",
+      "singular" : "mandorle",
+      "without_dashes" : "mandorle",
+      "words" : [
+        "mandorle"
+      ]
+    },
+    {
       "basic" : "mani",
       "input" : "mani",
       "singular" : "mani",
@@ -52514,12 +53847,39 @@
       ]
     },
     {
+      "basic" : "mantequilla",
+      "input" : "mantequilla",
+      "singular" : "mantequilla",
+      "without_dashes" : "mantequilla",
+      "words" : [
+        "mantequilla"
+      ]
+    },
+    {
       "basic" : "maquereau",
       "input" : "maquereau",
       "singular" : "maquereau",
       "without_dashes" : "maquereau",
       "words" : [
         "maquereau"
+      ]
+    },
+    {
+      "basic" : "maroilles",
+      "input" : "maroilles",
+      "singular" : "maroille",
+      "without_dashes" : "maroilles",
+      "words" : [
+        "maroille"
+      ]
+    },
+    {
+      "basic" : "marsala",
+      "input" : "marsala",
+      "singular" : "marsala",
+      "without_dashes" : "marsala",
+      "words" : [
+        "marsala"
       ]
     },
     {
@@ -52559,6 +53919,33 @@
       ]
     },
     {
+      "basic" : "mejillon",
+      "input" : "mejillon",
+      "singular" : "mejillon",
+      "without_dashes" : "mejillon",
+      "words" : [
+        "mejillon"
+      ]
+    },
+    {
+      "basic" : "mejillones",
+      "input" : "mejillones",
+      "singular" : "mejillone",
+      "without_dashes" : "mejillones",
+      "words" : [
+        "mejillone"
+      ]
+    },
+    {
+      "basic" : "mendiant",
+      "input" : "mendiant",
+      "singular" : "mendiant",
+      "without_dashes" : "mendiant",
+      "words" : [
+        "mendiant"
+      ]
+    },
+    {
       "basic" : "merguez",
       "input" : "merguez",
       "singular" : "merguez",
@@ -52577,12 +53964,39 @@
       ]
     },
     {
+      "basic" : "merlan",
+      "input" : "merlan",
+      "singular" : "merlan",
+      "without_dashes" : "merlan",
+      "words" : [
+        "merlan"
+      ]
+    },
+    {
       "basic" : "merlu",
       "input" : "merlu",
       "singular" : "merlu",
       "without_dashes" : "merlu",
       "words" : [
         "merlu"
+      ]
+    },
+    {
+      "basic" : "merluzzo",
+      "input" : "merluzzo",
+      "singular" : "merluzzo",
+      "without_dashes" : "merluzzo",
+      "words" : [
+        "merluzzo"
+      ]
+    },
+    {
+      "basic" : "merou",
+      "input" : "merou",
+      "singular" : "merou",
+      "without_dashes" : "merou",
+      "words" : [
+        "merou"
       ]
     },
     {
@@ -52613,6 +54027,24 @@
       ]
     },
     {
+      "basic" : "milchprodukt",
+      "input" : "milchprodukt",
+      "singular" : "milchprodukt",
+      "without_dashes" : "milchprodukt",
+      "words" : [
+        "milchprodukt"
+      ]
+    },
+    {
+      "basic" : "milchprodukte",
+      "input" : "milchprodukte",
+      "singular" : "milchprodukte",
+      "without_dashes" : "milchprodukte",
+      "words" : [
+        "milchprodukte"
+      ]
+    },
+    {
       "basic" : "milk",
       "input" : "milk",
       "singular" : "milk",
@@ -52637,6 +54069,15 @@
       "without_dashes" : "mirepoix",
       "words" : [
         "mirepoix"
+      ]
+    },
+    {
+      "basic" : "mirin",
+      "input" : "mirin",
+      "singular" : "mirin",
+      "without_dashes" : "mirin",
+      "words" : [
+        "mirin"
       ]
     },
     {
@@ -52700,6 +54141,24 @@
       "without_dashes" : "molusco",
       "words" : [
         "molusco"
+      ]
+    },
+    {
+      "basic" : "morbier",
+      "input" : "morbier",
+      "singular" : "morbier",
+      "without_dashes" : "morbier",
+      "words" : [
+        "morbier"
+      ]
+    },
+    {
+      "basic" : "mortadelle",
+      "input" : "mortadelle",
+      "singular" : "mortadelle",
+      "without_dashes" : "mortadelle",
+      "words" : [
+        "mortadelle"
       ]
     },
     {
@@ -52872,6 +54331,42 @@
       ]
     },
     {
+      "basic" : "munster",
+      "input" : "munster",
+      "singular" : "munster",
+      "without_dashes" : "munster",
+      "words" : [
+        "munster"
+      ]
+    },
+    {
+      "basic" : "muschel",
+      "input" : "muschel",
+      "singular" : "muschel",
+      "without_dashes" : "muschel",
+      "words" : [
+        "muschel"
+      ]
+    },
+    {
+      "basic" : "muscheln",
+      "input" : "muscheln",
+      "singular" : "muscheln",
+      "without_dashes" : "muscheln",
+      "words" : [
+        "muscheln"
+      ]
+    },
+    {
+      "basic" : "mussel",
+      "input" : "mussel",
+      "singular" : "mussel",
+      "without_dashes" : "mussel",
+      "words" : [
+        "mussel"
+      ]
+    },
+    {
       "basic" : "mustard",
       "input" : "mustard",
       "singular" : "mustard",
@@ -52887,6 +54382,15 @@
       "without_dashes" : "naan",
       "words" : [
         "naan"
+      ]
+    },
+    {
+      "basic" : "nata",
+      "input" : "nata",
+      "singular" : "nata",
+      "without_dashes" : "nata",
+      "words" : [
+        "nata"
       ]
     },
     {
@@ -52908,6 +54412,24 @@
       ]
     },
     {
+      "basic" : "nocciola",
+      "input" : "nocciola",
+      "singular" : "nocciola",
+      "without_dashes" : "nocciola",
+      "words" : [
+        "nocciola"
+      ]
+    },
+    {
+      "basic" : "nocciole",
+      "input" : "nocciole",
+      "singular" : "nocciole",
+      "without_dashes" : "nocciole",
+      "words" : [
+        "nocciole"
+      ]
+    },
+    {
       "basic" : "nocciolina",
       "input" : "nocciolina",
       "singular" : "nocciolina",
@@ -52923,6 +54445,24 @@
       "without_dashes" : "noccioline",
       "words" : [
         "noccioline"
+      ]
+    },
+    {
+      "basic" : "noce",
+      "input" : "noce",
+      "singular" : "noce",
+      "without_dashes" : "noce",
+      "words" : [
+        "noce"
+      ]
+    },
+    {
+      "basic" : "noci",
+      "input" : "noci",
+      "singular" : "noci",
+      "without_dashes" : "noci",
+      "words" : [
+        "noci"
       ]
     },
     {
@@ -53093,6 +54633,24 @@
       ]
     },
     {
+      "basic" : "nueces",
+      "input" : "nueces",
+      "singular" : "nuece",
+      "without_dashes" : "nueces",
+      "words" : [
+        "nuece"
+      ]
+    },
+    {
+      "basic" : "nuez",
+      "input" : "nuez",
+      "singular" : "nuez",
+      "without_dashes" : "nuez",
+      "words" : [
+        "nuez"
+      ]
+    },
+    {
       "basic" : "nugget",
       "input" : "nugget",
       "singular" : "nugget",
@@ -53121,6 +54679,15 @@
       ]
     },
     {
+      "basic" : "nusse",
+      "input" : "nusse",
+      "singular" : "nusse",
+      "without_dashes" : "nusse",
+      "words" : [
+        "nusse"
+      ]
+    },
+    {
       "basic" : "nut",
       "input" : "nut",
       "singular" : "nut",
@@ -53136,6 +54703,15 @@
       "without_dashes" : "nutella",
       "words" : [
         "nutella"
+      ]
+    },
+    {
+      "basic" : "octopus",
+      "input" : "octopus",
+      "singular" : "octopu",
+      "without_dashes" : "octopus",
+      "words" : [
+        "octopu"
       ]
     },
     {
@@ -53180,6 +54756,15 @@
       ]
     },
     {
+      "basic" : "oleagineux",
+      "input" : "oleagineux",
+      "singular" : "oleagineu",
+      "without_dashes" : "oleagineux",
+      "words" : [
+        "oleagineu"
+      ]
+    },
+    {
       "basic" : "omble",
       "input" : "omble",
       "singular" : "omble",
@@ -53195,6 +54780,15 @@
       "without_dashes" : "omelette",
       "words" : [
         "omelette"
+      ]
+    },
+    {
+      "basic" : "onglet",
+      "input" : "onglet",
+      "singular" : "onglet",
+      "without_dashes" : "onglet",
+      "words" : [
+        "onglet"
       ]
     },
     {
@@ -53240,6 +54834,60 @@
       "without_dashes" : "orzo",
       "words" : [
         "orzo"
+      ]
+    },
+    {
+      "basic" : "ostra",
+      "input" : "ostra",
+      "singular" : "ostra",
+      "without_dashes" : "ostra",
+      "words" : [
+        "ostra"
+      ]
+    },
+    {
+      "basic" : "ostrica",
+      "input" : "ostrica",
+      "singular" : "ostrica",
+      "without_dashes" : "ostrica",
+      "words" : [
+        "ostrica"
+      ]
+    },
+    {
+      "basic" : "ostriche",
+      "input" : "ostriche",
+      "singular" : "ostriche",
+      "without_dashes" : "ostriche",
+      "words" : [
+        "ostriche"
+      ]
+    },
+    {
+      "basic" : "oyster",
+      "input" : "oyster",
+      "singular" : "oyster",
+      "without_dashes" : "oyster",
+      "words" : [
+        "oyster"
+      ]
+    },
+    {
+      "basic" : "pageot",
+      "input" : "pageot",
+      "singular" : "pageot",
+      "without_dashes" : "pageot",
+      "words" : [
+        "pageot"
+      ]
+    },
+    {
+      "basic" : "pagre",
+      "input" : "pagre",
+      "singular" : "pagre",
+      "without_dashes" : "pagre",
+      "words" : [
+        "pagre"
       ]
     },
     {
@@ -53296,6 +54944,15 @@
       ]
     },
     {
+      "basic" : "paleron",
+      "input" : "paleron",
+      "singular" : "paleron",
+      "without_dashes" : "paleron",
+      "words" : [
+        "paleron"
+      ]
+    },
+    {
       "basic" : "palourde",
       "input" : "palourde",
       "singular" : "palourde",
@@ -53341,6 +54998,15 @@
       ]
     },
     {
+      "basic" : "panga",
+      "input" : "panga",
+      "singular" : "panga",
+      "without_dashes" : "panga",
+      "words" : [
+        "panga"
+      ]
+    },
+    {
       "basic" : "pangasius",
       "input" : "pangasius",
       "singular" : "pangasiu",
@@ -53356,6 +55022,15 @@
       "without_dashes" : "panko",
       "words" : [
         "panko"
+      ]
+    },
+    {
+      "basic" : "panna",
+      "input" : "panna",
+      "singular" : "panna",
+      "without_dashes" : "panna",
+      "words" : [
+        "panna"
       ]
     },
     {
@@ -53387,12 +55062,21 @@
       ]
     },
     {
-      "basic" : "patate",
-      "input" : "patate",
-      "singular" : "patate",
-      "without_dashes" : "patate",
+      "basic" : "pastis",
+      "input" : "pastis",
+      "singular" : "pasti",
+      "without_dashes" : "pastis",
       "words" : [
-        "patate"
+        "pasti"
+      ]
+    },
+    {
+      "basic" : "pastrami",
+      "input" : "pastrami",
+      "singular" : "pastrami",
+      "without_dashes" : "pastrami",
+      "words" : [
+        "pastrami"
       ]
     },
     {
@@ -53541,6 +55225,16 @@
       ]
     },
     {
+      "basic" : "peanut butter",
+      "input" : "peanut butter",
+      "singular" : "peanut butter",
+      "without_dashes" : "peanut butter",
+      "words" : [
+        "peanut",
+        "butter"
+      ]
+    },
+    {
       "basic" : "pecan",
       "input" : "pecan",
       "singular" : "pecan",
@@ -53586,12 +55280,30 @@
       ]
     },
     {
+      "basic" : "pescados",
+      "input" : "pescados",
+      "singular" : "pescado",
+      "without_dashes" : "pescados",
+      "words" : [
+        "pescado"
+      ]
+    },
+    {
       "basic" : "pesce",
       "input" : "pesce",
       "singular" : "pesce",
       "without_dashes" : "pesce",
       "words" : [
         "pesce"
+      ]
+    },
+    {
+      "basic" : "pesci",
+      "input" : "pesci",
+      "singular" : "pesci",
+      "without_dashes" : "pesci",
+      "words" : [
+        "pesci"
       ]
     },
     {
@@ -53624,6 +55336,15 @@
       ]
     },
     {
+      "basic" : "petoncle",
+      "input" : "petoncle",
+      "singular" : "petoncle",
+      "without_dashes" : "petoncle",
+      "words" : [
+        "petoncle"
+      ]
+    },
+    {
       "basic" : "pieuvre",
       "input" : "pieuvre",
       "singular" : "pieuvre",
@@ -53642,12 +55363,84 @@
       ]
     },
     {
+      "basic" : "pilchard",
+      "input" : "pilchard",
+      "singular" : "pilchard",
+      "without_dashes" : "pilchard",
+      "words" : [
+        "pilchard"
+      ]
+    },
+    {
+      "basic" : "pintade",
+      "input" : "pintade",
+      "singular" : "pintade",
+      "without_dashes" : "pintade",
+      "words" : [
+        "pintade"
+      ]
+    },
+    {
+      "basic" : "pistacchi",
+      "input" : "pistacchi",
+      "singular" : "pistacchi",
+      "without_dashes" : "pistacchi",
+      "words" : [
+        "pistacchi"
+      ]
+    },
+    {
+      "basic" : "pistacchio",
+      "input" : "pistacchio",
+      "singular" : "pistacchio",
+      "without_dashes" : "pistacchio",
+      "words" : [
+        "pistacchio"
+      ]
+    },
+    {
       "basic" : "pistache",
       "input" : "pistache",
       "singular" : "pistache",
       "without_dashes" : "pistache",
       "words" : [
         "pistache"
+      ]
+    },
+    {
+      "basic" : "pistachio",
+      "input" : "pistachio",
+      "singular" : "pistachio",
+      "without_dashes" : "pistachio",
+      "words" : [
+        "pistachio"
+      ]
+    },
+    {
+      "basic" : "pistacho",
+      "input" : "pistacho",
+      "singular" : "pistacho",
+      "without_dashes" : "pistacho",
+      "words" : [
+        "pistacho"
+      ]
+    },
+    {
+      "basic" : "pistazie",
+      "input" : "pistazie",
+      "singular" : "pistazie",
+      "without_dashes" : "pistazie",
+      "words" : [
+        "pistazie"
+      ]
+    },
+    {
+      "basic" : "pistazien",
+      "input" : "pistazien",
+      "singular" : "pistazien",
+      "without_dashes" : "pistazien",
+      "words" : [
+        "pistazien"
       ]
     },
     {
@@ -53666,6 +55459,15 @@
       "without_dashes" : "pizza",
       "words" : [
         "pizza"
+      ]
+    },
+    {
+      "basic" : "plie",
+      "input" : "plie",
+      "singular" : "plie",
+      "without_dashes" : "plie",
+      "words" : [
+        "plie"
       ]
     },
     {
@@ -53745,6 +55547,15 @@
       ]
     },
     {
+      "basic" : "polpo",
+      "input" : "polpo",
+      "singular" : "polpo",
+      "without_dashes" : "polpo",
+      "words" : [
+        "polpo"
+      ]
+    },
+    {
       "basic" : "pomme",
       "input" : "pomme",
       "singular" : "pomme",
@@ -53762,6 +55573,15 @@
         "pomme",
         "de",
         "terre"
+      ]
+    },
+    {
+      "basic" : "ponzu",
+      "input" : "ponzu",
+      "singular" : "ponzu",
+      "without_dashes" : "ponzu",
+      "words" : [
+        "ponzu"
       ]
     },
     {
@@ -53880,6 +55700,15 @@
       ]
     },
     {
+      "basic" : "poutargue",
+      "input" : "poutargue",
+      "singular" : "poutargue",
+      "without_dashes" : "poutargue",
+      "words" : [
+        "poutargue"
+      ]
+    },
+    {
       "basic" : "praire",
       "input" : "praire",
       "singular" : "praire",
@@ -53895,6 +55724,24 @@
       "without_dashes" : "praline",
       "words" : [
         "praline"
+      ]
+    },
+    {
+      "basic" : "prawn",
+      "input" : "prawn",
+      "singular" : "prawn",
+      "without_dashes" : "prawn",
+      "words" : [
+        "prawn"
+      ]
+    },
+    {
+      "basic" : "prosciutto",
+      "input" : "prosciutto",
+      "singular" : "prosciutto",
+      "without_dashes" : "prosciutto",
+      "words" : [
+        "prosciutto"
       ]
     },
     {
@@ -53920,12 +55767,30 @@
       ]
     },
     {
+      "basic" : "provolone",
+      "input" : "provolone",
+      "singular" : "provolone",
+      "without_dashes" : "provolone",
+      "words" : [
+        "provolone"
+      ]
+    },
+    {
       "basic" : "pruneau",
       "input" : "pruneau",
       "singular" : "pruneau",
       "without_dashes" : "pruneau",
       "words" : [
         "pruneau"
+      ]
+    },
+    {
+      "basic" : "pulpo",
+      "input" : "pulpo",
+      "singular" : "pulpo",
+      "without_dashes" : "pulpo",
+      "words" : [
+        "pulpo"
       ]
     },
     {
@@ -53944,6 +55809,15 @@
       "without_dashes" : "quark",
       "words" : [
         "quark"
+      ]
+    },
+    {
+      "basic" : "queso",
+      "input" : "queso",
+      "singular" : "queso",
+      "without_dashes" : "queso",
+      "words" : [
+        "queso"
       ]
     },
     {
@@ -54003,12 +55877,30 @@
       ]
     },
     {
+      "basic" : "raita",
+      "input" : "raita",
+      "singular" : "raita",
+      "without_dashes" : "raita",
+      "words" : [
+        "raita"
+      ]
+    },
+    {
       "basic" : "ramen",
       "input" : "ramen",
       "singular" : "ramen",
       "without_dashes" : "ramen",
       "words" : [
         "ramen"
+      ]
+    },
+    {
+      "basic" : "rascasse",
+      "input" : "rascasse",
+      "singular" : "rascasse",
+      "without_dashes" : "rascasse",
+      "words" : [
+        "rascasse"
       ]
     },
     {
@@ -54039,6 +55931,15 @@
       ]
     },
     {
+      "basic" : "requin",
+      "input" : "requin",
+      "singular" : "requin",
+      "without_dashes" : "requin",
+      "words" : [
+        "requin"
+      ]
+    },
+    {
       "basic" : "rhum",
       "input" : "rhum",
       "singular" : "rhum",
@@ -54054,6 +55955,15 @@
       "without_dashes" : "ricotta",
       "words" : [
         "ricotta"
+      ]
+    },
+    {
+      "basic" : "rigatoni",
+      "input" : "rigatoni",
+      "singular" : "rigatoni",
+      "without_dashes" : "rigatoni",
+      "words" : [
+        "rigatoni"
       ]
     },
     {
@@ -54095,6 +56005,25 @@
       ]
     },
     {
+      "basic" : "riz roux",
+      "input" : "riz roux",
+      "singular" : "riz rou",
+      "without_dashes" : "riz roux",
+      "words" : [
+        "riz",
+        "rou"
+      ]
+    },
+    {
+      "basic" : "rognon",
+      "input" : "rognon",
+      "singular" : "rognon",
+      "without_dashes" : "rognon",
+      "words" : [
+        "rognon"
+      ]
+    },
+    {
       "basic" : "roquefort",
       "input" : "roquefort",
       "singular" : "roquefort",
@@ -54113,12 +56042,57 @@
       ]
     },
     {
+      "basic" : "roussette",
+      "input" : "roussette",
+      "singular" : "roussette",
+      "without_dashes" : "roussette",
+      "words" : [
+        "roussette"
+      ]
+    },
+    {
       "basic" : "roux",
       "input" : "roux",
       "singular" : "rou",
       "without_dashes" : "roux",
       "words" : [
         "rou"
+      ]
+    },
+    {
+      "basic" : "rumsteck",
+      "input" : "rumsteck",
+      "singular" : "rumsteck",
+      "without_dashes" : "rumsteck",
+      "words" : [
+        "rumsteck"
+      ]
+    },
+    {
+      "basic" : "sabre",
+      "input" : "sabre",
+      "singular" : "sabre",
+      "without_dashes" : "sabre",
+      "words" : [
+        "sabre"
+      ]
+    },
+    {
+      "basic" : "sahne",
+      "input" : "sahne",
+      "singular" : "sahne",
+      "without_dashes" : "sahne",
+      "words" : [
+        "sahne"
+      ]
+    },
+    {
+      "basic" : "saindoux",
+      "input" : "saindoux",
+      "singular" : "saindou",
+      "without_dashes" : "saindoux",
+      "words" : [
+        "saindou"
       ]
     },
     {
@@ -54152,12 +56126,57 @@
       ]
     },
     {
+      "basic" : "sake",
+      "input" : "sake",
+      "singular" : "sake",
+      "without_dashes" : "sake",
+      "words" : [
+        "sake"
+      ]
+    },
+    {
       "basic" : "salade",
       "input" : "salade",
       "singular" : "salade",
       "without_dashes" : "salade",
       "words" : [
         "salade"
+      ]
+    },
+    {
+      "basic" : "salami",
+      "input" : "salami",
+      "singular" : "salami",
+      "without_dashes" : "salami",
+      "words" : [
+        "salami"
+      ]
+    },
+    {
+      "basic" : "salmon",
+      "input" : "salmon",
+      "singular" : "salmon",
+      "without_dashes" : "salmon",
+      "words" : [
+        "salmon"
+      ]
+    },
+    {
+      "basic" : "salmone",
+      "input" : "salmone",
+      "singular" : "salmone",
+      "without_dashes" : "salmone",
+      "words" : [
+        "salmone"
+      ]
+    },
+    {
+      "basic" : "samoussa",
+      "input" : "samoussa",
+      "singular" : "samoussa",
+      "without_dashes" : "samoussa",
+      "words" : [
+        "samoussa"
       ]
     },
     {
@@ -54176,6 +56195,15 @@
       "without_dashes" : "sandwich",
       "words" : [
         "sandwich"
+      ]
+    },
+    {
+      "basic" : "sanglier",
+      "input" : "sanglier",
+      "singular" : "sanglier",
+      "without_dashes" : "sanglier",
+      "words" : [
+        "sanglier"
       ]
     },
     {
@@ -54267,6 +56295,28 @@
       ]
     },
     {
+      "basic" : "saucisse de soja",
+      "input" : "saucisse de soja",
+      "singular" : "saucisse de soja",
+      "without_dashes" : "saucisse de soja",
+      "words" : [
+        "saucisse",
+        "de",
+        "soja"
+      ]
+    },
+    {
+      "basic" : "saucisse de tofu",
+      "input" : "saucisse de tofu",
+      "singular" : "saucisse de tofu",
+      "without_dashes" : "saucisse de tofu",
+      "words" : [
+        "saucisse",
+        "de",
+        "tofu"
+      ]
+    },
+    {
       "basic" : "saucisson",
       "input" : "saucisson",
       "singular" : "saucisson",
@@ -54295,6 +56345,15 @@
       ]
     },
     {
+      "basic" : "scallop",
+      "input" : "scallop",
+      "singular" : "scallop",
+      "without_dashes" : "scallop",
+      "words" : [
+        "scallop"
+      ]
+    },
+    {
       "basic" : "scampi",
       "input" : "scampi",
       "singular" : "scampi",
@@ -54313,12 +56372,30 @@
       ]
     },
     {
+      "basic" : "schalenfruchte",
+      "input" : "schalenfruchte",
+      "singular" : "schalenfruchte",
+      "without_dashes" : "schalenfruchte",
+      "words" : [
+        "schalenfruchte"
+      ]
+    },
+    {
       "basic" : "schwefeldioxid",
       "input" : "schwefeldioxid",
       "singular" : "schwefeldioxid",
       "without_dashes" : "schwefeldioxid",
       "words" : [
         "schwefeldioxid"
+      ]
+    },
+    {
+      "basic" : "sebaste",
+      "input" : "sebaste",
+      "singular" : "sebaste",
+      "without_dashes" : "sebaste",
+      "words" : [
+        "sebaste"
       ]
     },
     {
@@ -54414,6 +56491,15 @@
       ]
     },
     {
+      "basic" : "seppia",
+      "input" : "seppia",
+      "singular" : "seppia",
+      "without_dashes" : "seppia",
+      "words" : [
+        "seppia"
+      ]
+    },
+    {
       "basic" : "sesam",
       "input" : "sesam",
       "singular" : "sesam",
@@ -54438,6 +56524,33 @@
       "without_dashes" : "sesamo",
       "words" : [
         "sesamo"
+      ]
+    },
+    {
+      "basic" : "shoyu",
+      "input" : "shoyu",
+      "singular" : "shoyu",
+      "without_dashes" : "shoyu",
+      "words" : [
+        "shoyu"
+      ]
+    },
+    {
+      "basic" : "shrimp",
+      "input" : "shrimp",
+      "singular" : "shrimp",
+      "without_dashes" : "shrimp",
+      "words" : [
+        "shrimp"
+      ]
+    },
+    {
+      "basic" : "silure",
+      "input" : "silure",
+      "singular" : "silure",
+      "without_dashes" : "silure",
+      "words" : [
+        "silure"
       ]
     },
     {
@@ -54475,6 +56588,24 @@
       "words" : [
         "soja",
         "texture"
+      ]
+    },
+    {
+      "basic" : "sojabohne",
+      "input" : "sojabohne",
+      "singular" : "sojabohne",
+      "without_dashes" : "sojabohne",
+      "words" : [
+        "sojabohne"
+      ]
+    },
+    {
+      "basic" : "sojabohnen",
+      "input" : "sojabohnen",
+      "singular" : "sojabohnen",
+      "without_dashes" : "sojabohnen",
+      "words" : [
+        "sojabohnen"
       ]
     },
     {
@@ -54523,12 +56654,48 @@
       ]
     },
     {
+      "basic" : "soybean",
+      "input" : "soybean",
+      "singular" : "soybean",
+      "without_dashes" : "soybean",
+      "words" : [
+        "soybean"
+      ]
+    },
+    {
       "basic" : "spaghetti",
       "input" : "spaghetti",
       "singular" : "spaghetti",
       "without_dashes" : "spaghetti",
       "words" : [
         "spaghetti"
+      ]
+    },
+    {
+      "basic" : "spatzle",
+      "input" : "spatzle",
+      "singular" : "spatzle",
+      "without_dashes" : "spatzle",
+      "words" : [
+        "spatzle"
+      ]
+    },
+    {
+      "basic" : "speck",
+      "input" : "speck",
+      "singular" : "speck",
+      "without_dashes" : "speck",
+      "words" : [
+        "speck"
+      ]
+    },
+    {
+      "basic" : "speculoos",
+      "input" : "speculoos",
+      "singular" : "speculoo",
+      "without_dashes" : "speculoos",
+      "words" : [
+        "speculoo"
       ]
     },
     {
@@ -54541,12 +56708,52 @@
       ]
     },
     {
+      "basic" : "squid",
+      "input" : "squid",
+      "singular" : "squid",
+      "without_dashes" : "squid",
+      "words" : [
+        "squid"
+      ]
+    },
+    {
       "basic" : "steak",
       "input" : "steak",
       "singular" : "steak",
       "without_dashes" : "steak",
       "words" : [
         "steak"
+      ]
+    },
+    {
+      "basic" : "steak de legume",
+      "input" : "steak de legume",
+      "singular" : "steak de legume",
+      "without_dashes" : "steak de legume",
+      "words" : [
+        "steak",
+        "de",
+        "legume"
+      ]
+    },
+    {
+      "basic" : "steak de soja",
+      "input" : "steak de soja",
+      "singular" : "steak de soja",
+      "without_dashes" : "steak de soja",
+      "words" : [
+        "steak",
+        "de",
+        "soja"
+      ]
+    },
+    {
+      "basic" : "stracciatella",
+      "input" : "stracciatella",
+      "singular" : "stracciatella",
+      "without_dashes" : "stracciatella",
+      "words" : [
+        "stracciatella"
       ]
     },
     {
@@ -54566,6 +56773,16 @@
       "words" : [
         "sucre",
         "glace"
+      ]
+    },
+    {
+      "basic" : "sucre roux",
+      "input" : "sucre roux",
+      "singular" : "sucre rou",
+      "without_dashes" : "sucre roux",
+      "words" : [
+        "sucre",
+        "rou"
       ]
     },
     {
@@ -54615,12 +56832,30 @@
       ]
     },
     {
+      "basic" : "supion",
+      "input" : "supion",
+      "singular" : "supion",
+      "without_dashes" : "supion",
+      "words" : [
+        "supion"
+      ]
+    },
+    {
       "basic" : "surimi",
       "input" : "surimi",
       "singular" : "surimi",
       "without_dashes" : "surimi",
       "words" : [
         "surimi"
+      ]
+    },
+    {
+      "basic" : "tacaud",
+      "input" : "tacaud",
+      "singular" : "tacaud",
+      "without_dashes" : "tacaud",
+      "words" : [
+        "tacaud"
       ]
     },
     {
@@ -54669,6 +56904,24 @@
       ]
     },
     {
+      "basic" : "tanche",
+      "input" : "tanche",
+      "singular" : "tanche",
+      "without_dashes" : "tanche",
+      "words" : [
+        "tanche"
+      ]
+    },
+    {
+      "basic" : "tapenade",
+      "input" : "tapenade",
+      "singular" : "tapenade",
+      "without_dashes" : "tapenade",
+      "words" : [
+        "tapenade"
+      ]
+    },
+    {
       "basic" : "tarama",
       "input" : "tarama",
       "singular" : "tarama",
@@ -54693,6 +56946,33 @@
       "without_dashes" : "tempeh",
       "words" : [
         "tempeh"
+      ]
+    },
+    {
+      "basic" : "tequila",
+      "input" : "tequila",
+      "singular" : "tequila",
+      "without_dashes" : "tequila",
+      "words" : [
+        "tequila"
+      ]
+    },
+    {
+      "basic" : "teriyaki",
+      "input" : "teriyaki",
+      "singular" : "teriyaki",
+      "without_dashes" : "teriyaki",
+      "words" : [
+        "teriyaki"
+      ]
+    },
+    {
+      "basic" : "thazard",
+      "input" : "thazard",
+      "singular" : "thazard",
+      "without_dashes" : "thazard",
+      "words" : [
+        "thazard"
       ]
     },
     {
@@ -54725,12 +57005,30 @@
       ]
     },
     {
+      "basic" : "thunfisch",
+      "input" : "thunfisch",
+      "singular" : "thunfisch",
+      "without_dashes" : "thunfisch",
+      "words" : [
+        "thunfisch"
+      ]
+    },
+    {
       "basic" : "tilapia",
       "input" : "tilapia",
       "singular" : "tilapia",
       "without_dashes" : "tilapia",
       "words" : [
         "tilapia"
+      ]
+    },
+    {
+      "basic" : "tintenfisch",
+      "input" : "tintenfisch",
+      "singular" : "tintenfisch",
+      "without_dashes" : "tintenfisch",
+      "words" : [
+        "tintenfisch"
       ]
     },
     {
@@ -54780,6 +57078,15 @@
       ]
     },
     {
+      "basic" : "tonno",
+      "input" : "tonno",
+      "singular" : "tonno",
+      "without_dashes" : "tonno",
+      "words" : [
+        "tonno"
+      ]
+    },
+    {
       "basic" : "tortellini",
       "input" : "tortellini",
       "singular" : "tortellini",
@@ -54809,6 +57116,15 @@
       ]
     },
     {
+      "basic" : "tournedos",
+      "input" : "tournedos",
+      "singular" : "tournedo",
+      "without_dashes" : "tournedos",
+      "words" : [
+        "tournedo"
+      ]
+    },
+    {
       "basic" : "tournesol graines",
       "input" : "tournesol graines",
       "singular" : "tournesol graine",
@@ -54816,6 +57132,15 @@
       "words" : [
         "tournesol",
         "graine"
+      ]
+    },
+    {
+      "basic" : "touron",
+      "input" : "touron",
+      "singular" : "touron",
+      "without_dashes" : "touron",
+      "words" : [
+        "touron"
       ]
     },
     {
@@ -54847,12 +57172,30 @@
       ]
     },
     {
+      "basic" : "tripe",
+      "input" : "tripe",
+      "singular" : "tripe",
+      "without_dashes" : "tripe",
+      "words" : [
+        "tripe"
+      ]
+    },
+    {
       "basic" : "triticale",
       "input" : "triticale",
       "singular" : "triticale",
       "without_dashes" : "triticale",
       "words" : [
         "triticale"
+      ]
+    },
+    {
+      "basic" : "trout",
+      "input" : "trout",
+      "singular" : "trout",
+      "without_dashes" : "trout",
+      "words" : [
+        "trout"
       ]
     },
     {
@@ -54865,12 +57208,30 @@
       ]
     },
     {
+      "basic" : "tuna",
+      "input" : "tuna",
+      "singular" : "tuna",
+      "without_dashes" : "tuna",
+      "words" : [
+        "tuna"
+      ]
+    },
+    {
       "basic" : "turbot",
       "input" : "turbot",
       "singular" : "turbot",
       "without_dashes" : "turbot",
       "words" : [
         "turbot"
+      ]
+    },
+    {
+      "basic" : "tzatziki",
+      "input" : "tzatziki",
+      "singular" : "tzatziki",
+      "without_dashes" : "tzatziki",
+      "words" : [
+        "tzatziki"
       ]
     },
     {
@@ -54930,12 +57291,30 @@
       ]
     },
     {
+      "basic" : "vermouth",
+      "input" : "vermouth",
+      "singular" : "vermouth",
+      "without_dashes" : "vermouth",
+      "words" : [
+        "vermouth"
+      ]
+    },
+    {
       "basic" : "viande",
       "input" : "viande",
       "singular" : "viande",
       "without_dashes" : "viande",
       "words" : [
         "viande"
+      ]
+    },
+    {
+      "basic" : "viennoiserie",
+      "input" : "viennoiserie",
+      "singular" : "viennoiserie",
+      "without_dashes" : "viennoiserie",
+      "words" : [
+        "viennoiserie"
       ]
     },
     {
@@ -54957,12 +57336,59 @@
       ]
     },
     {
+      "basic" : "vinaigre de cidre",
+      "input" : "vinaigre de cidre",
+      "singular" : "vinaigre de cidre",
+      "without_dashes" : "vinaigre de cidre",
+      "words" : [
+        "vinaigre",
+        "de",
+        "cidre"
+      ]
+    },
+    {
       "basic" : "vinaigrette",
       "input" : "vinaigrette",
       "singular" : "vinaigrette",
       "without_dashes" : "vinaigrette",
       "words" : [
         "vinaigrette"
+      ]
+    },
+    {
+      "basic" : "vivaneau",
+      "input" : "vivaneau",
+      "singular" : "vivaneau",
+      "without_dashes" : "vivaneau",
+      "words" : [
+        "vivaneau"
+      ]
+    },
+    {
+      "basic" : "vodka",
+      "input" : "vodka",
+      "singular" : "vodka",
+      "without_dashes" : "vodka",
+      "words" : [
+        "vodka"
+      ]
+    },
+    {
+      "basic" : "volaille",
+      "input" : "volaille",
+      "singular" : "volaille",
+      "without_dashes" : "volaille",
+      "words" : [
+        "volaille"
+      ]
+    },
+    {
+      "basic" : "vongola",
+      "input" : "vongola",
+      "singular" : "vongola",
+      "without_dashes" : "vongola",
+      "words" : [
+        "vongola"
       ]
     },
     {
@@ -54975,12 +57401,48 @@
       ]
     },
     {
+      "basic" : "walnuss",
+      "input" : "walnuss",
+      "singular" : "walnuss",
+      "without_dashes" : "walnuss",
+      "words" : [
+        "walnuss"
+      ]
+    },
+    {
+      "basic" : "walnusse",
+      "input" : "walnusse",
+      "singular" : "walnusse",
+      "without_dashes" : "walnusse",
+      "words" : [
+        "walnusse"
+      ]
+    },
+    {
+      "basic" : "walnut",
+      "input" : "walnut",
+      "singular" : "walnut",
+      "without_dashes" : "walnut",
+      "words" : [
+        "walnut"
+      ]
+    },
+    {
       "basic" : "weichtier",
       "input" : "weichtier",
       "singular" : "weichtier",
       "without_dashes" : "weichtier",
       "words" : [
         "weichtier"
+      ]
+    },
+    {
+      "basic" : "weichtiere",
+      "input" : "weichtiere",
+      "singular" : "weichtiere",
+      "without_dashes" : "weichtiere",
+      "words" : [
+        "weichtiere"
       ]
     },
     {
@@ -55008,6 +57470,15 @@
       "without_dashes" : "whey",
       "words" : [
         "whey"
+      ]
+    },
+    {
+      "basic" : "whisky",
+      "input" : "whisky",
+      "singular" : "whisky",
+      "without_dashes" : "whisky",
+      "words" : [
+        "whisky"
       ]
     },
     {
@@ -55122,12 +57593,39 @@
       ]
     },
     {
+      "basic" : "yoghurt",
+      "input" : "yoghurt",
+      "singular" : "yoghurt",
+      "without_dashes" : "yoghurt",
+      "words" : [
+        "yoghurt"
+      ]
+    },
+    {
       "basic" : "yogourt",
       "input" : "yogourt",
       "singular" : "yogourt",
       "without_dashes" : "yogourt",
       "words" : [
         "yogourt"
+      ]
+    },
+    {
+      "basic" : "yogur",
+      "input" : "yogur",
+      "singular" : "yogur",
+      "without_dashes" : "yogur",
+      "words" : [
+        "yogur"
+      ]
+    },
+    {
+      "basic" : "yogurt",
+      "input" : "yogurt",
+      "singular" : "yogurt",
+      "without_dashes" : "yogurt",
+      "words" : [
+        "yogurt"
       ]
     },
     {
@@ -55146,6 +57644,15 @@
       "without_dashes" : "zaatar",
       "words" : [
         "zaatar"
+      ]
+    },
+    {
+      "basic" : "zoliakie",
+      "input" : "zoliakie",
+      "singular" : "zoliakie",
+      "without_dashes" : "zoliakie",
+      "words" : [
+        "zoliakie"
       ]
     },
     {

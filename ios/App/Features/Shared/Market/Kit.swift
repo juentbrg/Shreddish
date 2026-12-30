@@ -6,13 +6,15 @@ import SwiftUI
 struct Scallops: Shape {
     /// Largeur visée d'un feston.
     var pitch: CGFloat = 27
+    /// Festons ajoutés de chaque côté, hors du cadre : le bord continue sous une colonne d'état latérale (iPhone pliant).
+    var overhang = 0
 
     func path(in rect: CGRect) -> Path {
         let count = max(1, Int((rect.width / pitch).rounded()))
         let step = rect.width / CGFloat(count)
         var path = Path()
-        path.move(to: rect.origin)
-        for index in 0..<count {
+        path.move(to: CGPoint(x: rect.minX - CGFloat(overhang) * step, y: rect.minY))
+        for index in -overhang..<(count + overhang) {
             let x = rect.minX + CGFloat(index) * step
             path.addQuadCurve(to: CGPoint(x: x + step, y: rect.minY), control: CGPoint(x: x + step / 2, y: rect.minY + rect.height * 2))
         }
@@ -25,17 +27,21 @@ struct Scallops: Shape {
 struct Awning: View {
     var pitch: CGFloat = 26
     var height: CGFloat = 25
+    /// Dépassement de chaque côté, sous une colonne d'état latérale (iPhone pliant).
+    static let overhang: CGFloat = 264
 
     var body: some View {
         Canvas { context, size in
-            let count = max(2, Int((size.width / pitch).rounded()) / 2 * 2 + 1)
-            let step = size.width / CGFloat(count)
-            for index in 0..<count {
-                let rect = CGRect(x: CGFloat(index) * step, y: 0, width: step + 0.5, height: size.height)
+            let width = size.width - Self.overhang * 2
+            let count = max(2, Int((width / pitch).rounded()) / 2 * 2 + 1)
+            let step = width / CGFloat(count), extra = Int((Self.overhang / step).rounded(.up))
+            for index in -extra..<(count + extra) {
+                let rect = CGRect(x: Self.overhang + CGFloat(index) * step, y: 0, width: step + 0.5, height: size.height)
                 let shape = UnevenRoundedRectangle(bottomLeadingRadius: step / 2, bottomTrailingRadius: step / 2)
                 context.fill(shape.path(in: rect), with: .color(index.isMultiple(of: 2) ? Theme.awning : Theme.awningStripe))
             }
         }
+        .padding(.horizontal, -Self.overhang)
         .frame(height: height)
         .accessibilityHidden(true)
     }

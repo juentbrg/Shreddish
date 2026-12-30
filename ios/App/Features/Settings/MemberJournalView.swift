@@ -22,13 +22,16 @@ struct MemberJournalView: View {
     private var dayEntries: [MemberIntake] { entries.filter { $0.dayKey == shownDay.key } }
     private var total: MacroTotals { dayEntries.reduce(.zero) { $0 + $1.macros } }
 
-    /// Repas prévus ce jour-là dans un planning actif.
+    /// Repas prévus ce jour-là, semaines passées comprises.
     private var plannedMeals: [Meal] {
-        PlanStore.activePlans(in: context).flatMap(\.days).first { $0.day == shownDay }?.sortedMeals ?? []
+        let plans = (try? context.fetch(FetchDescriptor<WeeklyPlan>())) ?? []
+        let weeks = PlanStore.browsableWeeks(active: plans.filter(\.isCurrent), history: plans.filter { !$0.isCurrent })
+        return weeks.flatMap(\.days).first { $0.day == shownDay }?.sortedMeals ?? []
     }
 
     var body: some View {
-        SubPage(verbatim: String(localized: "Journal de \(member.name)"), palette: Theme.leaf, spacing: 24) {
+        let plannedMeals = plannedMeals
+        return SubPage(verbatim: String(localized: "Journal de \(member.name)"), palette: Theme.leaf, spacing: 24) {
             dayPicker
             total(member.targets(clock: model.clock)?.targetKcal)
             if !plannedMeals.isEmpty {
@@ -38,7 +41,7 @@ struct MemberJournalView: View {
                     NoteText("À sa portion : \(Format.portion(member.portion)).").padding(.horizontal, 4)
                 }
             }
-            extras
+            extras(planned: plannedMeals)
         }
         .sheet(isPresented: $addingExtra) {
             MemberExtraSheet(member: member.name) { name, macros in
@@ -105,10 +108,11 @@ struct MemberJournalView: View {
         .accessibilityIdentifier("memberMeal-\(meal.order)")
     }
 
-    private var extras: some View {
+    private func extras(planned: [Meal]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHead("Écarts")
-            let extras = dayEntries.filter { $0.mealOrder == nil }
+            // Repas noté puis retiré du planning : montré ici, son total reste expliqué.
+            let extras = dayEntries.filter { entry in entry.mealOrder == nil || !planned.contains { $0.order == entry.mealOrder } }
             if !extras.isEmpty {
                 RowCard {
                     ForEach(extras) { entry in

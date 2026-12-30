@@ -9,6 +9,7 @@
     "coque",
     "couteau",
     "creme",
+    "crepe",
     "croquette",
     "croute",
     "datte",
@@ -26,8 +27,10 @@
     "pane",
     "pate",
     "perche",
+    "plie",
     "raie",
     "roux",
+    "sabre",
     "sole",
     "tarte",
     "vin"
@@ -68,7 +71,9 @@
         "moule a tarte",
         "moule a gateau",
         "moule a muffin",
-        "moule a pizza"
+        "moule a pizza",
+        "sucre roux",
+        "riz roux"
       ],
       "exempting_qualifiers" : [
         "sans gluten"
@@ -90,7 +95,10 @@
         "trigo",
         "grano",
         "frumento",
-        "glutine"
+        "glutine",
+        "zoliakie",
+        "celiachia",
+        "celiaquia"
       ],
       "words" : [
         "ble",
@@ -167,7 +175,29 @@
         "orzo",
         "udon",
         "ramen",
-        "gyoza"
+        "gyoza",
+        "coquillette",
+        "farfalle",
+        "linguine",
+        "rigatoni",
+        "cannelloni",
+        "conchiglie",
+        "boulghour",
+        "crouton",
+        "surimi",
+        "feuille de brick",
+        "focaccia",
+        "ciabatta",
+        "fougasse",
+        "bretzel",
+        "viennoiserie",
+        "speculoos",
+        "brownie",
+        "samoussa",
+        "empanada",
+        "cordon bleu",
+        "spatzle",
+        "teriyaki"
       ]
     },
     {
@@ -188,7 +218,27 @@
         "krustentier",
         "crustaceo",
         "crostaceo",
-        "crostacei"
+        "crostacei",
+        "krebstiere",
+        "krustentiere",
+        "shrimp",
+        "prawn",
+        "crab",
+        "lobster",
+        "garnele",
+        "garnelen",
+        "krabbe",
+        "krabben",
+        "hummer",
+        "camaron",
+        "camarones",
+        "langosta",
+        "cangrejo",
+        "gambero",
+        "gamberi",
+        "gamberetti",
+        "granchio",
+        "aragosta"
       ],
       "words" : [
         "crevette",
@@ -204,7 +254,10 @@
         "surimi",
         "bisque",
         "scampi",
-        "krill"
+        "krill",
+        "fruit de mer",
+        "cigale de mer",
+        "bouillabaisse"
       ]
     },
     {
@@ -226,7 +279,10 @@
         "eier",
         "huevo",
         "uovo",
-        "uova"
+        "uova",
+        "ei",
+        "huhnerei",
+        "huhnereier"
       ],
       "words" : [
         "oeuf",
@@ -262,7 +318,13 @@
         "pate fraiche",
         "nouille aux oeufs",
         "blanc d'oeuf",
-        "jaune d'oeuf"
+        "jaune d'oeuf",
+        "surimi",
+        "macaron",
+        "ile flottante",
+        "cannele",
+        "far breton",
+        "viennoiserie"
       ]
     },
     {
@@ -283,7 +345,23 @@
         "fish",
         "fisch",
         "pescado",
-        "pesce"
+        "pesce",
+        "fische",
+        "pescados",
+        "pesci",
+        "salmon",
+        "tuna",
+        "cod",
+        "trout",
+        "lachs",
+        "thunfisch",
+        "kabeljau",
+        "forelle",
+        "atun",
+        "bacalao",
+        "tonno",
+        "salmone",
+        "merluzzo"
       ],
       "words" : [
         "poisson",
@@ -334,7 +412,49 @@
         "turbot",
         "lotte",
         "sandre",
-        "omble"
+        "omble",
+        "merlan",
+        "anguille",
+        "breme",
+        "capelan",
+        "carangue",
+        "carrelet",
+        "chinchard",
+        "congre",
+        "empereur",
+        "esturgeon",
+        "grenadier",
+        "grondin",
+        "hoki",
+        "lingue",
+        "mahi mahi",
+        "merou",
+        "pilchard",
+        "rascasse",
+        "requin",
+        "roussette",
+        "sabre",
+        "tacaud",
+        "vivaneau",
+        "aiglefin",
+        "alose",
+        "barracuda",
+        "flet",
+        "plie",
+        "pagre",
+        "pageot",
+        "sebaste",
+        "silure",
+        "tanche",
+        "thazard",
+        "panga",
+        "lompe",
+        "poutargue",
+        "brandade",
+        "bouillabaisse",
+        "anchoiade",
+        "tapenade",
+        "dashi"
       ]
     },
     {
@@ -358,7 +478,9 @@
         "mani",
         "arachidi",
         "nocciolina",
-        "noccioline"
+        "noccioline",
+        "erdnusse",
+        "cacahuate"
       ],
       "words" : [
         "arachide",
@@ -384,7 +506,10 @@
         "soja",
         "soy",
         "soya",
-        "soia"
+        "soia",
+        "sojabohne",
+        "sojabohnen",
+        "soybean"
       ],
       "words" : [
         "soja",
@@ -397,7 +522,11 @@
         "yuba",
         "proteine vegetale texturee",
         "pvt",
-        "lecithine"
+        "lecithine",
+        "teriyaki",
+        "hoisin",
+        "shoyu",
+        "ponzu"
       ]
     },
     {
@@ -426,7 +555,8 @@
         "yaourt au lait de coco",
         "glace a l'eau",
         "sucre glace",
-        "creme de balsamique"
+        "creme de balsamique",
+        "peanut butter"
       ],
       "exempting_qualifiers" : [
         "sans lait",
@@ -452,7 +582,25 @@
         "latticini",
         "lattosio",
         "plv",
-        "aplv"
+        "aplv",
+        "cheese",
+        "butter",
+        "yogurt",
+        "yoghurt",
+        "cream",
+        "kase",
+        "joghurt",
+        "sahne",
+        "milchprodukt",
+        "milchprodukte",
+        "queso",
+        "mantequilla",
+        "nata",
+        "yogur",
+        "formaggio",
+        "formaggi",
+        "burro",
+        "panna"
       ],
       "words" : [
         "lait",
@@ -518,7 +666,30 @@
         "dulce de leche",
         "creme dessert",
         "tiramisu",
-        "proteine de lait"
+        "proteine de lait",
+        "brioche",
+        "croissant",
+        "crepe",
+        "pancake",
+        "gaufre",
+        "quiche",
+        "madeleine",
+        "viennoiserie",
+        "cheesecake",
+        "pesto",
+        "carbonara",
+        "gorgonzola",
+        "munster",
+        "maroilles",
+        "morbier",
+        "coulommiers",
+        "bleu d'auvergne",
+        "fourme",
+        "provolone",
+        "tzatziki",
+        "raita",
+        "labneh",
+        "stracciatella"
       ]
     },
     {
@@ -533,7 +704,8 @@
         "noisette de creme",
         "lait de coco",
         "creme de coco",
-        "farine de coco"
+        "farine de coco",
+        "amande de mer"
       ],
       "exempting_qualifiers" : [
 
@@ -553,7 +725,37 @@
         "fruto seco",
         "frutos seco",
         "frutta a guscio",
-        "frutta secca"
+        "frutta secca",
+        "oleagineux",
+        "nusse",
+        "schalenfruchte",
+        "almond",
+        "hazelnut",
+        "walnut",
+        "cashew",
+        "pistachio",
+        "mandel",
+        "mandeln",
+        "haselnuss",
+        "haselnusse",
+        "walnuss",
+        "walnusse",
+        "pistazie",
+        "pistazien",
+        "nuez",
+        "nueces",
+        "almendra",
+        "avellana",
+        "anacardo",
+        "pistacho",
+        "mandorla",
+        "mandorle",
+        "nocciola",
+        "nocciole",
+        "noce",
+        "noci",
+        "pistacchio",
+        "pistacchi"
       ],
       "words" : [
         "amande",
@@ -578,7 +780,15 @@
         "orgeat",
         "pignon",
         "nutella",
-        "dukkah"
+        "dukkah",
+        "fruit sec",
+        "oleagineux",
+        "muesli",
+        "granola",
+        "macaron",
+        "baklava",
+        "touron",
+        "mendiant"
       ]
     },
     {
@@ -595,6 +805,7 @@
       "synonyms" : [
         "celeri",
         "celery",
+        "celeriac",
         "sellerie",
         "apio",
         "sedano"
@@ -720,6 +931,7 @@
         "lupine",
         "lupinen",
         "altramuz",
+        "altramuces",
         "lupino",
         "lupini"
       ],
@@ -752,7 +964,30 @@
         "weichtier",
         "molusco",
         "mollusco",
-        "molluschi"
+        "molluschi",
+        "weichtiere",
+        "mussel",
+        "oyster",
+        "squid",
+        "octopus",
+        "scallop",
+        "muschel",
+        "muscheln",
+        "auster",
+        "austern",
+        "tintenfisch",
+        "mejillon",
+        "mejillones",
+        "almeja",
+        "ostra",
+        "pulpo",
+        "cozza",
+        "cozze",
+        "vongola",
+        "ostrica",
+        "ostriche",
+        "polpo",
+        "seppia"
       ],
       "words" : [
         "moule",
@@ -775,7 +1010,14 @@
         "ormeau",
         "clam",
         "vongole",
-        "sauce d'huitre"
+        "sauce d'huitre",
+        "fruit de mer",
+        "coquillage",
+        "petoncle",
+        "chipiron",
+        "supion",
+        "amande de mer",
+        "bouillabaisse"
       ]
     }
   ],
@@ -785,8 +1027,10 @@
     "seafood",
     "shellfish",
     "meeresfrucht",
+    "meeresfruchte",
     "marisco",
-    "frutti di mare"
+    "frutti di mare",
+    "frutto di mare"
   ],
   "version" : 1
 }

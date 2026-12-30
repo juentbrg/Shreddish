@@ -26,7 +26,7 @@ struct TargetSection: View {
         if let message = model.calibrationMessage {
             NoticeCard(palette: Theme.leaf, icon: "check", message: message).accessibilityIdentifier("calibrationMessage")
         }
-        ForEach(targets.warnings, id: \.self) { NoticeCard(palette: Theme.action, icon: "alert", message: $0.message) }
+        TargetWarnings(targets: targets)
         if profile.dailyActivity == nil {
             NavigationLink { ProfileEditView() } label: {
                 MarketRow(
@@ -287,7 +287,7 @@ struct Stripes: Shape {
 }
 
 /// Sources des formules utilisées par le calcul (règle App Store 1.4.1, spec 032 S-13). Ne citer que ce que fait
-/// `NutritionCalculator` : Mifflin-St Jeor, MET nets, protéines par défaut ; `HydrationGoal` (spec 034) : eau ; le
+/// `NutritionCalculator` et `EnergyCalibration` : Mifflin-St Jeor, MET nets, protéines par défaut, 7 700 kcal/kg ; `HydrationGoal` (spec 034) : eau ; le
 /// reste est un choix de l'app.
 struct CalculationSources: View {
     @State private var expanded = false
@@ -321,6 +321,11 @@ struct CalculationSources: View {
                     "Protéines : 1,6 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).",
                     citation: "Jäger R et al. ISSN position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.",
                     url: "https://doi.org/10.1186/s12970-017-0177-8"
+                )
+                source(
+                    "Pesées : 1 kg de poids perdu ou pris compte pour 7 700 kcal.",
+                    citation: "Wishnofsky M. Caloric equivalents of gained or lost weight. Am J Clin Nutr 1958;6(5):542-546.",
+                    url: "https://doi.org/10.1093/ajcn/6.5.542"
                 )
                 source("Lipides, plancher calorique et écart selon l'objectif : choix de l'app, pas une norme publiée.")
                 source(

@@ -48,6 +48,17 @@ struct WatchBridgeTests {
         #expect(day.weighedToday)
     }
 
+    /// Pesée faite hors de portée du téléphone, livrée le lendemain : gardée au jour de la montre.
+    @Test func lateWeighInsKeepTheirDay() throws {
+        let yesterday = model.clock.today.adding(days: -1)
+        model.watch.apply(.weight(kg: 79.4, dayKey: yesterday.key))
+        model.watch.apply(.weight(kg: 79.1, dayKey: model.clock.today.adding(days: 3).key))
+        let weights = try container.mainContext.fetch(FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.dayKey)]))
+        #expect(weights.map(\.dayKey) == [yesterday.key, model.clock.today.key])
+        let old = try JSONDecoder().decode(WatchAction.self, from: Data(#"{"weight":{"kg":80}}"#.utf8))
+        #expect(old == .weight(kg: 80))
+    }
+
     /// Sept jours d'avance (spec 036) : le jour d'après a ses repas, un jour sans planning est envoyé vide.
     @Test func nextDaysAreSentToo() throws {
         let day = WatchBridge.days(in: container.mainContext, clock: model.clock)

@@ -86,7 +86,7 @@ final class WatchStore: NSObject {
             day.lastWeightKg = kg
             day.weighedToday = true
         }
-        send(.weight(kg: kg))
+        send(.weight(kg: kg, dayKey: today?.dayKey))
     }
 
     private func update(_ change: (inout WatchDay) -> Void) {

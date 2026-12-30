@@ -103,6 +103,7 @@ final class SubscriptionStore {
     func refresh() async {
         let (current, proof) = await currentEntitlement()
         isSubscribed = current != nil
+        if isSubscribed { isPurchasePending = false }
         guard let current else {
             active = nil
             return
@@ -164,8 +165,12 @@ final class SubscriptionStore {
         return !digits(displayPrice).isEmpty && digits(price.formatted(format)) == digits(displayPrice)
     }
 
+    /// Achat soumis à l'accord d'un parent (« Demander l'autorisation d'acheter ») ou à une vérification de la banque.
+    private(set) var isPurchasePending = false
+
     func purchase(_ product: Product) async {
         purchaseError = nil
+        isPurchasePending = false
         do {
             switch try await product.purchase(options: [.appAccountToken(accountToken)]) {
             case let .success(.verified(transaction)):
@@ -173,7 +178,9 @@ final class SubscriptionStore {
                 await refresh()
             case .success(.unverified):
                 purchaseError = String(localized: "Achat non vérifié par Apple.")
-            case .pending, .userCancelled:
+            case .pending:
+                isPurchasePending = true
+            case .userCancelled:
                 break
             @unknown default:
                 break
@@ -183,9 +190,19 @@ final class SubscriptionStore {
         }
     }
 
-    func restore() async {
-        try? await AppStore.sync()
+    /// Message à afficher si rien n'est retrouvé ; `nil` : abonnement retrouvé, ou demande annulée par l'utilisateur.
+    func restore() async -> String? {
+        var failure: String?
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            await refresh()
+            return nil
+        } catch {
+            failure = String(localized: "Restauration impossible : vérifie ta connexion et réessaie.")
+        }
         await refresh()
+        return isSubscribed ? nil : failure ?? String(localized: "Aucun abonnement à restaurer.")
     }
 }
 

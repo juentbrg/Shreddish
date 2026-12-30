@@ -19,17 +19,25 @@ struct AddItemSheet: View {
 
     private var matches: [String] {
         let query = TextNormalizer.singular(query), added = Set(added.map(TextNormalizer.singular))
-        return suggestions
+        let found = suggestions
             .filter { !added.contains(TextNormalizer.singular($0)) }
             .filter { query.isEmpty || TextNormalizer.singular($0).contains(query) || TextNormalizer.singular(FoodNames.label($0)).contains(query) }
-            .prefix(24).map { $0 }
+        // Nom exact d'abord : « lait » avant « chocolat au lait ».
+        return Array((found.filter(isExact) + found.filter { !isExact($0) }).prefix(24))
+    }
+
+    /// Même nom, dans la langue enregistrée ou affichée, au singulier comme au pluriel.
+    private func isExact(_ item: String) -> Bool {
+        let query = TextNormalizer.singular(trimmed)
+        return !query.isEmpty && (TextNormalizer.singular(item) == query || TextNormalizer.singular(FoodNames.label(item)) == query)
     }
 
     /// Nom libre, sauf s'il figure déjà dans les propositions ou dans la liste.
-    private var isNew: Bool {
-        !trimmed.isEmpty && !(matches + added).contains {
-            TextNormalizer.basic($0) == TextNormalizer.basic(trimmed) || TextNormalizer.basic(FoodNames.label($0)) == TextNormalizer.basic(trimmed)
-        }
+    private var isNew: Bool { !trimmed.isEmpty && !(suggestions + added).contains(where: isExact) }
+
+    /// Touche « OK » : le nom tapé, jamais une proposition qui ne fait que le contenir (allergie « lait », pas « lait de coco »).
+    private func submit() {
+        if let exact = matches.first(where: isExact) { choose(exact) } else if isNew { choose(trimmed) }
     }
 
     var body: some View {
@@ -38,7 +46,7 @@ struct AddItemSheet: View {
                 TextField(placeholder, text: $query)
                     .focused($isTyping)
                     .submitLabel(.done)
-                    .onSubmit { if let first = isNew ? trimmed : matches.first { choose(first) } }
+                    .onSubmit(submit)
                     .accessibilityIdentifier("addItemField")
             }
             WrapLayout(spacing: 8) {
@@ -70,7 +78,24 @@ struct AllergyPicker: View {
         Suggestions.allergens + items.filter { item in !Suggestions.allergens.contains { TextNormalizer.basic($0) == TextNormalizer.basic(item) } }
     }
 
+    /// Allergies hors des 14 familles : l'app ne connaît que leur nom.
+    private var unknown: [String] { items.filter { Allergen.families(for: $0).isEmpty } }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            chips
+            if !unknown.isEmpty {
+                NoteText("""
+                    \(unknown.map(FoodNames.label).formatted(.list(type: .and))) : reconnu à son nom seulement. Vérifie les étiquettes \
+                    des produits composés.
+                    """)
+                    .padding(.horizontal, 4)
+                    .accessibilityIdentifier("freeAllergyNote")
+            }
+        }
+    }
+
+    private var chips: some View {
         WrapLayout(spacing: 8) {
             ForEach(shown, id: \.self) { item in
                 let isOn = contains(item)

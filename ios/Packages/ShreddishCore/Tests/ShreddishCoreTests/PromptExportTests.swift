@@ -127,6 +127,21 @@ struct PromptExportTests {
         (try? JSONSerialization.data(withJSONObject: Craving.allCases.map(\.rawValue), options: [.prettyPrinted])) ?? Data()
     }
 
+    /// Schémas de réponse, copiés dans `backend/prompts/schemas.json` : le serveur impose les siens.
+    static var schemas: Data {
+        let kinds: [ResponseSchemas.Kind] = [.week, .day, .meal, .mealDraft, .recipe, .foodMatch, .prepSession]
+        let object = Dictionary(uniqueKeysWithValues: kinds.map { ($0.rawValue, ResponseSchemas.schema($0)) })
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])) ?? Data()
+    }
+
+    @Test func backendSchemasMatchTheApp() throws {
+        let file = Self.directory.appending(path: "schemas.json")
+        if ProcessInfo.processInfo.environment["SHREDDISH_WRITE_PROMPTS"] == "1" {
+            try Self.schemas.write(to: file)
+        }
+        #expect(try Data(contentsOf: file) == Self.schemas, "backend/prompts/schemas.json périmé")
+    }
+
     @Test func backendCravingsMatchTheApp() throws {
         let file = Self.directory.appending(path: "cravings.json")
         if ProcessInfo.processInfo.environment["SHREDDISH_WRITE_PROMPTS"] == "1" {

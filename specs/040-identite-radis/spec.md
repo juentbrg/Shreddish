@@ -15,6 +15,7 @@ et la jauge du jour.
   (`tools/identity`). Aucune copie retouchée à la main.
 - FR-4002 Icônes : iPhone (claire, sombre, teintée), Apple Watch, site, Android (adaptative, à thème, notifications, Google Play).
   Radis centré dans les deux sens, regard au milieu ; sur l'icône seule, fanes réduites à 82 % pour garder le visage grand. PNG sans transparence pour la claire et la teintée.
+  Fond jaune aussi en thème sombre, comme en clair (décision du 2026-12-30, essai d'une icône de nuit abandonné).
   Radis souriant : tranche du milieu plus haute et visage plus grand que dans l'app, lisible en petit. Racine coupée par le bord
   sur l'icône ; radis entier sur la montre et au lancement.
 - FR-4003 Couleur de marque : rose radis. Rose vif `E23F4F` pour les dessins et bordures seulement ; boutons, liens et textes en rose

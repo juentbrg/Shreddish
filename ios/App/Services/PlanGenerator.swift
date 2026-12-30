@@ -302,6 +302,11 @@ final class PlanGenerator {
            let cheaper = await cheaperDay(than: newDay, limit: limit, avoid: avoid, ctx: ctx) {
             newDay = cheaper
         }
+        // Restes choisis pour ce jour : déduits aussi des courses de la semaine.
+        for item in ctx.pantry where !pantry.isEmpty {
+            let same = plan.pantry.firstIndex { $0.unit == item.unit && TextNormalizer.singular($0.name) == TextNormalizer.singular(item.name) }
+            if let same { plan.pantry[same].quantity = max(plan.pantry[same].quantity, item.quantity) } else { plan.pantry.append(item) }
+        }
         do { try PlanStore.replaceDay(day, with: newDay, in: store) } catch { throw .unexpected("Enregistrement impossible") }
         let warnings = Self.finalWarnings(
             result.warnings, days: [newDay], constraints: ctx.constraints, unverified: finished.unverified
@@ -405,6 +410,8 @@ final class PlanGenerator {
             model: ctx.model, resolver: ctx.resolver, oil: ctx.oil, pantry: plan.pantry,
             carried: PlanStore.carriedStock(for: plan, in: store)
         )
+        // Recettes sauvegardées : jamais remplacées (FR-2703).
+        ctx.recipes = ((try? store.fetch(FetchDescriptor<SavedRecipe>())) ?? []).map(\.dto)
         applyHacks(PlanHacks.uses(planId: plan.id), to: &ctx)
         let days = plan.sortedDays
         let today = clock.today

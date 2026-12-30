@@ -514,6 +514,11 @@ extension OnboardingUITests {
                 // sur captures ; l'audit agrandit la version à une ligne.
                 let titles = ["Mon programme", "Hydratation", "Mon foyer", "Préférences repas", "Cette semaine", "Semaine dernière"]
                 if issue.compactDescription == "Text clipped", titles.contains(issue.element?.label ?? "") { return true }
+                // Recettes vide : signalé un passage sur deux, page encore en train de se poser ; entier à la taille maximale,
+                // vérifié sur captures (2026-12-30).
+                let empty = ["Tes plats à refaire", "Garde tes préférés", "Un repas t'a plu", "Créer une recette"]
+                if issue.compactDescription == "Text clipped", tab == "Recettes",
+                   empty.contains(where: { (issue.element?.label ?? "").hasPrefix($0) }) { return true }
                 // Petites légendes (jours, « cible ») : agrandies mais plafonnées par le système. Suivi à part.
                 return issue.compactDescription == "Dynamic Type font sizes are partially unsupported"
             }

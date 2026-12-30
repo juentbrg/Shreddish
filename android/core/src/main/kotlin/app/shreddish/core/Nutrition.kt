@@ -136,7 +136,7 @@ object NutritionCalculator {
     /** Plancher : 1500 kcal homme, 1200 kcal femme ; en sèche, jamais sous le BMR. */
     fun floorKcal(input: ProfileInput): Double {
         val base = if (input.sex == Sex.MALE) 1500.0 else 1200.0
-        return if (input.goal == Goal.CUT) maxOf(base, bmr(input)) else base
+        return if (input.goal == Goal.CUT || (input.calorieAdjustment ?: 0.0) < 0) maxOf(base, bmr(input)) else base
     }
 
     fun targets(input: ProfileInput): NutritionTargets {

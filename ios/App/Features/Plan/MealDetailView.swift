@@ -131,9 +131,9 @@ struct MealDetailView: View {
         }
     }
 
-    /// Même règle partout : planning en cours, jour d'aujourd'hui ou à venir.
+    /// Même règle partout : pas encore mangé ni sauté, planning en cours, jour d'aujourd'hui ou à venir.
     private var canReplace: Bool {
-        guard meal.day?.plan?.isCurrent == true, let day = meal.day?.day else { return false }
+        guard meal.status == .planned, meal.day?.plan?.isCurrent == true, let day = meal.day?.day else { return false }
         return day >= model.today
     }
 
@@ -245,7 +245,10 @@ struct MealDetailView: View {
             } else {
                 FoodImage("casserole", size: 92)
                 Text("Recette indisponible pour l'instant.").font(Theme.display(20, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
-                Button { model.recipes.prioritize(meal, in: context) } label: { IconText("Réessayer", icon: "refresh") }
+                Button {
+                    // Accord retiré : redemandé, la recette part ensuite.
+                    if AIConsent.isGranted { model.recipes.prioritize(meal, in: context) } else { model.needsAIConsent = true }
+                } label: { IconText("Réessayer", icon: "refresh") }
                     .buttonStyle(.market(.calm))
                     .padding(.top, 8)
             }

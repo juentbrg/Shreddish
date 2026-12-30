@@ -188,7 +188,8 @@ pub async fn redeem(
     let hint: String = row.try_get("", "hint")?;
     txn.execute(sql(
         "INSERT INTO install_grants (install_id, expires_at, reason) VALUES ($1, $2, $3)
-         ON CONFLICT (install_id) DO UPDATE SET expires_at = EXCLUDED.expires_at, reason = EXCLUDED.reason",
+         ON CONFLICT (install_id) DO UPDATE SET
+            expires_at = GREATEST(install_grants.expires_at, EXCLUDED.expires_at), reason = EXCLUDED.reason",
         vec![
             install_id.into(),
             until.into(),

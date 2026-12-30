@@ -135,7 +135,7 @@ extension PlanGenerator {
         let input = PromptBuilder.replaceMealInput(
             targets: ctx.targets.macros, goal: ctx.goal, preferences: ctx.preferences, dayOffset: day.dayOffset,
             existingDayMeals: others, mealTypeToReplace: meal.type, avoidMealNames: avoid, costLimitEur: limit,
-            feedback: feedback
+            feedback: feedback, budgetDays: ctx.constraints.dayCount
         )
         guard let data = try? await client.generate(
             kind: .mealDraft, instructions: PromptBuilder.systemInstructions(), input: input, model: ctx.model, access: ctx.access

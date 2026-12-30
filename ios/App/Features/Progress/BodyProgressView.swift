@@ -27,6 +27,10 @@ struct BodyProgressView: View {
     @Query var profiles: [Profile]
     @State private var addingMeasurement = false
     @State private var pickedPhoto: PhotosPickerItem?
+    @State private var photoFailed = false
+    /// Photo comparée à la dernière ; la première par défaut.
+    @State private var comparedID: PersistentIdentifier?
+    @State private var deletingPhoto: ProgressPhoto?
     @State private var choosingShare = false
     @State private var shared: ProgressShare?
     @State private var isEditing = false
@@ -59,12 +63,23 @@ struct BodyProgressView: View {
         .sheet(item: $shared) { choice in
             ShareCardSheet(title: String(localized: "Mes progrès"), card: ProgressShareCard(
                 report: report, goal: profiles.first?.goal, today: model.today,
-                before: choice == .photos ? shot(photos.first) : nil, after: choice == .photos ? shot(photos.last) : nil,
+                before: choice == .photos ? shot(compared) : nil, after: choice == .photos ? shot(photos.last) : nil,
                 showNumbers: choice == .numbers
             ))
         }
         .onChange(of: pickedPhoto) { Task { await savePhoto() } }
+        .sheet(item: $deletingPhoto) { photo in
+            ConfirmSheet(
+                glyph: .icon("trash"), title: Text("Supprimer cette photo ?"), message: Text("Irréversible."), confirm: "Supprimer",
+                confirmID: "confirmDeletePhoto"
+            ) {
+                withAnimation(Motion.snappy) { context.delete(photo) }
+                try? context.save()
+            }
+        }
     }
+
+    private var compared: ProgressPhoto? { photos.dropLast().first { $0.persistentModelID == comparedID } ?? photos.first }
 
     private func shot(_ photo: ProgressPhoto?) -> ShareShot? {
         guard let photo, let image = photo.imageData.flatMap(UIImage.init(data:)) else { return nil }
@@ -99,17 +114,23 @@ struct BodyProgressView: View {
             SectionHead("Photos") {
                 HStack(spacing: 5) { Ico("lock", size: 16); Text("Privées") }.font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
             }
-            if let first = photos.first {
+            if let first = compared {
                 HStack(spacing: 12) {
                     photoTile(first, label: photos.count > 1 ? "Avant" : nil, fill: Theme.well)
                     if photos.count > 1, let last = photos.last { photoTile(last, label: "Maintenant", fill: Theme.leaf.soft) }
                 }
             }
+            if photos.count > 2 { photoStrip }
+            if photoFailed {
+                NoticeCard(palette: Theme.action, icon: "alert", message: String(localized: """
+                    Photo illisible ou pas encore téléchargée d'iCloud. Ouvre-la dans Photos, puis réessaie.
+                    """), dismiss: { withAnimation(Motion.snappy) { photoFailed = false } })
+            }
             PhotosPicker(selection: $pickedPhoto, matching: .images) { IconText("Ajouter une photo", icon: "cam") }
                 .buttonStyle(.market(.card))
                 .accessibilityIdentifier("addProgressPhoto")
             NoteText("""
-                Privées : gardées sur ton iPhone (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
+                Privées : gardées sur ton appareil (et sa sauvegarde iCloud si elle est activée), jamais envoyées à \
                 l'IA. Même lumière et même pose à chaque fois.
                 """)
                 .padding(.horizontal, 4)
@@ -127,13 +148,46 @@ struct BodyProgressView: View {
             .overlay(alignment: .bottomLeading) { caption(Text(Format.shortDate(photo.day))) }
             .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .contextMenu {
-                Button("Supprimer la photo", systemImage: "trash", role: .destructive) {
-                    withAnimation(Motion.snappy) { context.delete(photo) }
-                    try? context.save()
-                }
+                Button("Supprimer la photo", systemImage: "trash", role: .destructive) { deletingPhoto = photo }
             }
             .accessibilityElement()
             .accessibilityLabel("Photo du \(Format.day(photo.day, calendar: model.clock.calendar))")
+    }
+
+    /// Toutes les photos sauf la dernière : toucher pour comparer, appui long pour supprimer.
+    private var photoStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(photos.dropLast()) { photo in
+                    let isOn = photo.persistentModelID == compared?.persistentModelID
+                    Button { withAnimation(Motion.snappy) { comparedID = photo.persistentModelID } } label: {
+                        VStack(spacing: 4) {
+                            Theme.well
+                                .overlay {
+                                    if let data = photo.imageData, let image = UIImage(data: data) {
+                                        Image(uiImage: image).resizable().scaledToFill()
+                                    }
+                                }
+                                .frame(width: 62, height: 82)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay {
+                                    if isOn { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.accent, lineWidth: 3) }
+                                }
+                            Text(Format.shortDate(photo.day)).font(Theme.text(.caption)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .buttonStyle(PressableStyle())
+                    .contextMenu {
+                        Button("Supprimer la photo", systemImage: "trash", role: .destructive) { deletingPhoto = photo }
+                    }
+                    .accessibilityLabel("Photo du \(Format.day(photo.day, calendar: model.clock.calendar))")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, -20)
     }
 
     private func caption(_ text: Text) -> some View {
@@ -142,8 +196,13 @@ struct BodyProgressView: View {
     }
 
     private func savePhoto() async {
-        guard let item = pickedPhoto, let data = try? await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data) else { return }
+        guard let item = pickedPhoto else { return }
+        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            pickedPhoto = nil
+            withAnimation(Motion.snappy) { photoFailed = true }
+            return
+        }
+        photoFailed = false
         // Réduite à 1600 px : assez pour comparer, légère pour iCloud.
         let jpeg = image.scaled(maxSide: 1600).jpegData(compressionQuality: 0.8) ?? data
         context.insert(ProgressPhoto(day: model.today, pose: "front", imageData: jpeg, createdAt: model.clock.now))
@@ -176,7 +235,7 @@ struct BodyProgressView: View {
         return HStack(spacing: 10) {
             Text(measure.label).font(Theme.text(.body, .semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
             if values.count > 1, abs(values[0] - values[1]) >= 0.05 {
-                Text(verbatim: Format.signed(values[0] - values[1], digits: 1)).font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.success)
+                Text(verbatim: Format.signed(values[0] - values[1], digits: 1)).font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.muted)
             }
             Text(verbatim: "\(Format.number(values[0])) cm").font(Theme.display(19, .bold, relativeTo: .headline)).foregroundStyle(Theme.ink)
         }

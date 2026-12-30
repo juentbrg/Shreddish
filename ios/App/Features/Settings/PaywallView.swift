@@ -31,7 +31,7 @@ struct PaywallView: View {
 
     private let benefits = [
         Benefit(art: "riz", text: "Une semaine de menus calés sur tes cibles, chaque semaine"),
-        Benefit(art: "ticket", text: "Courses au prix réel, paquets entiers, sans gaspillage"),
+        Benefit(art: "ticket", text: "Courses chiffrées, paquets entiers, sans gaspillage"),
         Benefit(art: "panier", text: "Tout le foyer avec un seul abonnement"),
         Benefit(art: "balance", text: "Calibration sur tes pesées, suivi de tes progrès"),
     ]
@@ -42,6 +42,12 @@ struct PaywallView: View {
             SubPage("Ta semaine de repas, calée sur tes macros", palette: Theme.action, mood: .happy, spacing: 18) {
                 benefitList
                 plans
+                if store.isPurchasePending {
+                    NoticeCard(palette: Theme.neutral, icon: "info", message: String(localized: """
+                        Achat en attente d'approbation. L'accès s'ouvrira dès qu'il sera accepté.
+                        """))
+                        .accessibilityIdentifier("purchasePending")
+                }
                 if offersTrial { trialSteps }
                 otherActions
                 legalFooter
@@ -61,6 +67,8 @@ struct PaywallView: View {
             }
             .task { await store.load() }
             .onChange(of: store.hasServerAccess) { _, granted in if granted { dismiss() } }
+            // Achat approuvé par un parent, ou fait sur un autre appareil, écran encore ouvert.
+            .onChange(of: store.isSubscribed) { _, subscribed in if subscribed { dismiss() } }
             // Code d'offre App Store (partenaires, promotions : spec 028), saisi dans la feuille d'Apple.
             .offerCodeRedemption(isPresented: $redeemingStoreCode) { _ in
                 Task {
@@ -78,7 +86,11 @@ struct PaywallView: View {
     }
 
     private var offersTrial: Bool { model.subscriptions.isEligibleForTrial && !model.subscriptions.products.isEmpty }
-    private var selectedProduct: Product? { model.subscriptions.products.first { $0.id == selected } }
+    /// Formule choisie ; la première disponible si l'App Store n'a pas renvoyé celle-là.
+    private var selectedProduct: Product? {
+        let products = model.subscriptions.products
+        return products.first { $0.id == selected } ?? products.first
+    }
 
     // MARK: - Niveau 1 : promesse, formules, achat
 
@@ -153,7 +165,7 @@ struct PaywallView: View {
 
     private func planCard(_ product: Product) -> some View {
         let store = model.subscriptions
-        let isSelected = selected == product.id
+        let isSelected = selectedProduct?.id == product.id
         let yearly = product.subscription?.subscriptionPeriod.unit == .year
         return Button {
             withAnimation(.snappy(duration: 0.25)) { selected = product.id }
@@ -216,8 +228,8 @@ struct PaywallView: View {
     private var priceAfterTrial: String {
         guard let product = selectedProduct else { return "" }
         return product.subscription?.subscriptionPeriod.unit == .year
-            ? String(localized: "Premier paiement de \(product.displayPrice) par an, sauf si tu résilies avant")
-            : String(localized: "Premier paiement de \(product.displayPrice) par mois, sauf si tu résilies avant")
+            ? String(localized: "Premier paiement de \(product.displayPrice) par an, sauf si tu résilies au moins 24 h avant")
+            : String(localized: "Premier paiement de \(product.displayPrice) par mois, sauf si tu résilies au moins 24 h avant")
     }
 
     @ViewBuilder private var purchaseBar: some View {
@@ -233,7 +245,24 @@ struct PaywallView: View {
             .disabled(buying)
             .accessibilityIdentifier("startTrial")
             NoteText(Self.billingLine(product, trial: offersTrial)).multilineTextAlignment(.center)
+            legalLinks
         }
+    }
+
+    /// Toujours visibles sous le prix (règle App Store 3.1.2).
+    private var legalLinks: some View {
+        HStack(spacing: 18) {
+            NavigationLink("Conditions d'utilisation") {
+                LegalText(title: "Conditions", text: LegalTexts.terms)
+            }
+            NavigationLink("Confidentialité") {
+                LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
+            }
+        }
+        .font(Theme.text(.footnote, .semibold))
+        .tint(Theme.accent)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("paywallLegal")
     }
 
     private func buy() {
@@ -254,10 +283,10 @@ struct PaywallView: View {
             RowCard {
                 actionRow("Restaurer mes achats", glyph: .icon("refresh"), id: "restorePurchases") {
                     Task {
-                        await model.subscriptions.restore()
+                        let message = await model.subscriptions.restore()
                         // Abonnement retrouvé : feuille fermée ; sinon, un retour visible.
                         if model.subscriptions.isSubscribed { dismiss() } else {
-                            withAnimation(Motion.snappy) { restoreMessage = String(localized: "Aucun abonnement à restaurer.") }
+                            withAnimation(Motion.snappy) { restoreMessage = message }
                         }
                     }
                 }
@@ -289,17 +318,7 @@ struct PaywallView: View {
                 Renouvellement automatique. Sans engagement : résilie à tout moment dans les réglages de ton \
                 identifiant Apple, au moins 24 h avant la fin de la période en cours.
                 """))
-            HStack(spacing: 18) {
-                NavigationLink("Conditions d'utilisation") {
-                    LegalText(title: "Conditions", text: LegalTexts.terms)
-                }
-                NavigationLink("Politique de confidentialité") {
-                    LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)
-                }
-            }
-            .font(Theme.text(.footnote, .semibold))
-            .tint(Theme.accent)
-            .accessibilityIdentifier("paywallLegal")
+            if selectedProduct == nil { legalLinks }
         }
         .padding(.horizontal, 4)
     }

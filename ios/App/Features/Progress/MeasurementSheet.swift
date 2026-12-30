@@ -62,6 +62,9 @@ struct MeasurementSheet: View {
                 .background(Theme.budget.soft, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             figure
+            if isTyping, !input.isEmpty, values[current] == nil {
+                Text("De 10 à 250 cm.").font(Theme.text(.footnote, .semibold)).foregroundStyle(Theme.radishInk).frame(maxWidth: .infinity)
+            }
             WrapLayout(spacing: 8) {
                 ForEach(Measure.allCases, id: \.self) { measure in
                     ChipButton(verbatim: measure.label, isOn: measure == current, icon: values[measure] == nil ? nil : "check") { select(measure) }
@@ -126,9 +129,11 @@ struct MeasurementSheet: View {
 
     private func save() {
         guard !values.isEmpty else { return }
-        let entry = BodyMeasurement(day: model.today, recordedAt: model.clock.now)
+        // Une fiche par jour : les mesures oubliées complètent celle du matin.
+        let known = last.first { $0.dayKey == model.today.key }
+        let entry = known ?? BodyMeasurement(day: model.today, recordedAt: model.clock.now)
         for (measure, value) in values { entry[keyPath: measure.path] = value }
-        context.insert(entry)
+        if known == nil { context.insert(entry) }
         try? context.save()
         dismiss()
     }

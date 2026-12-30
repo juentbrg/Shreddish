@@ -176,7 +176,7 @@ let night = Tint(leaf: 0x8CCB9C, leafDeep: 0x5BAA72)
 let grey = Tint(skin: 0xE6E6E6, skinShade: 0xB4B4B4, flesh: 0xFFFFFF, fleshShade: 0xDCDCDC, leaf: 0xC8C8C8, leafDeep: 0x8C8C8C, shine: 0xFFFFFF)
 let icon = "ios/App/Resources/Assets.xcassets/AppIcon.appiconset/"
 png(icon + "AppIcon.png", side: 1024, background: gold)
-png(icon + "AppIcon-dark.png", side: 1024, background: nil, tint: night)
+png(icon + "AppIcon-dark.png", side: 1024, background: gold) // Jaune aussi en thème sombre (FR-4002).
 png(icon + "AppIcon-tinted.png", side: 1024, background: 0x000000, tint: grey)
 png("ios/Watch/Assets.xcassets/AppIcon.appiconset/AppIcon.png", side: 1024, background: gold, framing: .watch)
 png("backend/static/icon-192.png", side: 192, background: gold)
