@@ -69,7 +69,8 @@ struct PrivacySettingsView: View {
                     Text("Tes données sont sur ton iPhone").font(Theme.display(21, .bold, relativeTo: .title3)).tracking(-0.4)
                         .foregroundStyle(Theme.ink)
                     Text("""
-                        Et dans sa sauvegarde iCloud si elle est activée. Avec ton accord, seuls tes cibles, tes \
+                        Et dans sa sauvegarde iCloud si elle est activée. Synchronisation iCloud en option, sans donnée de santé. \
+                        Avec ton accord, seuls tes cibles, tes \
                         préférences, tes repas et ton stock partent à OpenAI. Aucun compte, aucun traceur.
                         """)
                         .font(Theme.text(.subheadline)).foregroundStyle(Theme.leaf.ink)
@@ -223,6 +224,16 @@ enum LegalTexts {
     de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. \
     Nous n'y avons pas accès.
 
+    Synchronisation iCloud : désactivée par défaut. Une fois activée, tes menus, tes recettes enregistrées, ta liste de \
+    courses, ton stock et tes réglages de cuisine (budget, goûts, équipement, temps de préparation) sont copiés, \
+    chiffrés, dans ton espace iCloud privé, conservé par Apple sous ton compte, pour les retrouver sur tes autres \
+    appareils. Ton profil, tes cibles, tes pesées, tes mensurations, tes photos, ton hydratation, ton journal, tes \
+    allergies, tes régimes, tes compléments et ton foyer n'y sont jamais copiés. Nous n'avons pas accès à cet espace. \
+    Pour l'effacer : Profil → iCloud → Effacer d'iCloud, ou Profil → Supprimer toutes mes données.
+
+    Liste partagée par lien : si tu partages ta liste de courses par lien, la liste est contenue dans le lien lui-même ; \
+    elle n'est ni envoyée à notre serveur ni enregistrée par lui. Toute personne qui a le lien peut la lire.
+
     Menus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton \
     objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, \
     aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de \
@@ -249,7 +260,9 @@ enum LegalTexts {
     sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le \
     cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant \
     d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu \
-    ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée \
+    ; ces compteurs sont effacés après 90 jours. Il enregistre aussi une clé publique créée par ton appareil et un \
+    compteur, qui prouvent que la demande vient bien de l'app (service App Attest d'Apple), sans lien avec ton identité. \
+    Ton adresse IP sert uniquement à limiter les abus ; elle est gardée \
     en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont \
     effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.
 

@@ -6,6 +6,9 @@ import SwiftUI
 @MainActor
 enum DataEraser {
     static func eraseAll(model: AppModel, context: ModelContext) {
+        // Copie iCloud effacée aussi (spec 039) ; synchronisation arrêtée avant de toucher à la base.
+        model.cloud.disable()
+        Task { await model.cloud.erase() }
         try? context.delete(model: ShoppingItem.self)
         try? context.delete(model: ExtraEntry.self)
         try? context.delete(model: Meal.self)
@@ -85,8 +88,8 @@ struct EraseButton: View {
                 ConfirmSheet(
                     glyph: .icon("trash"), title: Text("Supprimer toutes tes données ?"),
                     message: Text("""
-                        Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur. Ton abonnement à la \
-                        boutique n'est pas touché.
+                        Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur et ta copie dans iCloud. Ton \
+                        abonnement à la boutique n'est pas touché.
                         """),
                     confirm: "Tout supprimer", confirmID: "confirmErase"
                 ) { DataEraser.eraseAll(model: model, context: context) }

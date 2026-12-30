@@ -154,7 +154,7 @@ extension OnboardingUITests {
             app.back()
         }
         app.openProfile()
-        for id in ["profileSettings", "budgetSettings", "householdSettings", "hydrationSettings", "notificationSettings", "healthSettings",
+        for id in ["profileSettings", "budgetSettings", "householdSettings", "hydrationSettings", "notificationSettings", "healthSettings", "cloudSettings",
                    "subscriptionSettings", "privacySettings"] {
             let row = app.buttons[id]
             app.reveal(row)

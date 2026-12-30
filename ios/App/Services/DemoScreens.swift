@@ -138,6 +138,7 @@ struct DemoScreens: ViewModifier {
         case "dose": SupplementSheet(name: "Créatine", preferences: Preferences())
         case "allergie": AddItemSheet(title: "Autre allergie", placeholder: "ex. kiwi", suggestions: Suggestions.foods) { _ in }
         case "accord": AIConsentView()
+        case "icloud": CloudAllergySheet(allergies: ["Lait", "Kiwi"]) {}
         case "carte": WeekShareSheet(plan: plan, summary: PlanStore.fullShoppingSummary(for: plan, in: context), budget: 60, goal: .cut)
         case "offre": PaywallView()
         default: Text(verbatim: name)
@@ -182,6 +183,7 @@ struct DemoScreens: ViewModifier {
         case "hydratation": HydrationSettingsView()
         case "rappels": NotificationSettingsView()
         case "sante": HealthSettingsView()
+        case "icloud": CloudSettingsView()
         case "abonnement": SubscriptionSettingsView()
         case "confidentialite": PrivacySettingsView()
         case "legal": LegalText(title: "Politique de confidentialité", text: LegalTexts.privacy)

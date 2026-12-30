@@ -15657,40 +15657,6 @@
         }
       }
     },
-    "Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schätzungen, keine medizinische Beratung. Deine Daten werden auf diesem Gerät gespeichert und, falls aktiviert, in seinem iCloud-Backup. Mit deiner Zustimmung gehen nur deine Ziele, Vorlieben, Mahlzeiten und dein Vorrat an OpenAI."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimates, not medical advice. Your data is stored on this device and in its iCloud backup if turned on. With your consent, only your targets, preferences, meals and pantry go to OpenAI."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimaciones, no un consejo médico. Tus datos se guardan en este dispositivo y en su copia de iCloud si está activada. Con tu consentimiento, solo tus objetivos, preferencias, comidas y reservas van a OpenAI."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimations, pas un avis médical. Tes données sont enregistrées sur cet appareil et dans sa sauvegarde iCloud si elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stime, non un parere medico. I tuoi dati sono salvati su questo dispositivo e nel suo backup iCloud, se attivo. Con il tuo consenso, solo obiettivi, preferenze, pasti e scorte vanno a OpenAI."
-          }
-        }
-      }
-    },
     "Estimé par l'app": {
       "localizations": {
         "de": {
@@ -16523,40 +16489,6 @@
       },
       "comment": "Nom d'aliment, de complément ou d'équipement : valeur enregistrée en français, traduite à l'affichage.",
       "extractionState": "manual"
-    },
-    "Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur. Ton abonnement à la boutique n'est pas touché.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This can't be undone. It also erases this device's identifier on our server. Your store subscription is not affected."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es irreversible. También borra el identificador de este dispositivo en nuestro servidor. Tu suscripción en la tienda no se ve afectada."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht umkehrbar. Löscht auch die Kennung dieses Geräts auf unserem Server. Dein Abo im Store bleibt unberührt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Irreversibile. Cancella anche l'identificativo di questo dispositivo sul nostro server. Il tuo abbonamento allo store non viene toccato."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur. Ton abonnement à la boutique n'est pas touché."
-          }
-        }
-      }
     },
     "Lait": {
       "localizations": {
@@ -26931,34 +26863,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambia solo questa giornata."
-          }
-        }
-      }
-    },
-    "Et dans sa sauvegarde iCloud si elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI. Aucun compte, aucun traceur.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Und, falls aktiviert, in seinem iCloud-Backup. Mit deiner Zustimmung gehen nur deine Ziele, Vorlieben, Mahlzeiten und dein Vorrat an OpenAI. Kein Konto, keine Tracker."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "And in its iCloud backup if turned on. With your consent, only your targets, preferences, meals and pantry go to OpenAI. No account, no trackers."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Y en su copia de iCloud si está activada. Con tu consentimiento, solo tus objetivos, preferencias, comidas y reservas van a OpenAI. Sin cuenta, sin rastreadores."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "E nel suo backup iCloud, se attivo. Con il tuo consenso, solo obiettivi, preferenze, pasti e scorte vanno a OpenAI. Nessun account, nessun tracker."
           }
         }
       }
@@ -39062,40 +38966,6 @@
         }
       }
     },
-    "Shreddish enregistre tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton iPhone ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish speichert deine Daten auf deinem Gerät. Kein Konto, keine Werbung, keine Tracker.\n\nAuf deinem Gerät: Dein Profil (Alter, Größe, Gewicht, Aktivität, Ziel), deine Vorlieben, deine Pläne, dein Tagebuch, deine Gewichtsmessungen, deine Körpermaße und deine Fortschrittsfotos werden auf deinem Gerät gespeichert. Ist das iCloud-Backup deines Geräts aktiviert, sind diese Daten auch in diesem Backup enthalten, das Apple unter deinem Account aufbewahrt. Wir haben keinen Zugriff darauf.\n\nMenüs und Rezepte: Nur mit deiner Zustimmung sendet Shreddish an OpenAI deine Nährwertziele und dein Ziel; deine Vorlieben (Budget und Obergrenze, Allergien, auch die der Personen deines Haushalts, Ernährungsweisen, gemochte oder ausgeschlossene Lebensmittel, Ausstattung, vorhandene Supplements, Zubereitungszeit, Essens- und Trainingszeiten, Einheiten pro Woche); die Namen der Gerichte und ihrer Zutaten mit Mengen (geplante oder zu schreibende Mahlzeiten, Artikel aus deinem Vorrat, gespeicherte Rezepte); die Wünsche, die du auswählst. Niemals dein Alter, Geschlecht, deine Größe, dein Gewicht, dein Tagebuch, deine Gewichtsmessungen, Körpermaße, Fotos, die Vornamen deines Haushalts oder Gesundheitsdaten. OpenAI (USA) handelt als Auftragsverarbeiter: Die Übermittlung ist durch die Standardvertragsklauseln der Europäischen Kommission abgesichert; Anfragen werden nie zum Training der Modelle genutzt, höchstens 30 Tage zur Missbrauchserkennung aufbewahrt und dann gelöscht.\n\nAbo: Die Zahlung wickelt Apple ab; wir erhalten weder deinen Namen noch deine E-Mail-Adresse noch deine Bankdaten. Zur Prüfung deines Abos erhält unser Server von Apple die Transaktionsdaten (Kennungen, Tarif, Kauf- und Ablaufdatum, Verlängerung, genutztes Angebot, Preis und Währung) und seine Mitteilungen (Verlängerung, Kündigung, Erstattung), verknüpft mit einer zufälligen Installationskennung. Sie werden aufbewahrt, solange das Abo besteht, danach 25 Monate für die Buchhaltung und die Bearbeitung von Erstattungen.\n\nEine Mahlzeit melden: Wenn du eine von der künstlichen Intelligenz erstellte Mahlzeit meldest, erhält und speichert unser Server den gewählten Grund, den Inhalt der Mahlzeit (Name, Zutaten, Rezept) und deinen etwaigen Kommentar, verknüpft mit deiner zufälligen Installationskennung. Sie dienen nur dazu, die Menüs zu prüfen und zu korrigieren, und werden nach 12 Monaten gelöscht, oder sobald du deine Daten löschst.\n\nUnser Server: Die Verbindung ist verschlüsselt. Sie läuft über das Netzwerk von Cloudflare, Inc. (USA), unserem Auftragsverarbeiter für den Schutz vor Angriffen, der deine IP-Adresse verarbeitet und die Daten weiterleitet, auf Grundlage der Standardvertragsklauseln der Europäischen Kommission. Unser Server speichert deine zufällige Installationskennung, die Plattform (iOS) und für die Nutzungsgrenzen die Anzahl der KI-Aktionen pro Tag und Art, nie deren Inhalt; diese Zähler werden nach 90 Tagen gelöscht. Deine IP-Adresse dient nur zur Missbrauchsbegrenzung; sie wird höchstens eine Stunde im Arbeitsspeicher gehalten und nie gespeichert. Deine Installationskennung und alles, was damit verknüpft ist, werden nach 24 Monaten ohne Aktivität gelöscht, jedoch nicht, solange noch Abo-Informationen aufbewahrt werden.\n\nBarcode: Nur der gescannte Code wird an Open Food Facts gesendet, um das Produkt zu finden.\n\nApple Health: Standardmäßig deaktiviert. Nach der Aktivierung liest Shreddish dein Gewicht und deinen Aktivitätsumsatz und speichert dort die Zufuhr aus deinem Tagebuch; mit aktiviertem Trinkplan liest es auch das von anderen Apps oder einer smarten Flasche erfasste Wasser und speichert das Wasser, das du einträgst. Die Daten bleiben zwischen Shreddish und Health auf deinem Gerät; nichts wird an OpenAI oder unseren Server gesendet.\n\nDeine Rechte (DSGVO): Daten exportieren (Einstellungen → Datenschutz), löschen (Einstellungen → Alle meine Daten löschen), deine Zustimmung zum Senden an OpenAI jederzeit widerrufen und Beschwerde bei der CNIL (cnil.fr) einlegen. Das Löschen entfernt auch die Installationskennung deines Geräts auf unserem Server und alles, was damit verknüpft ist (Zähler, Meldungen); die Abo-Informationen bleiben losgelöst für die oben genannte Dauer gespeichert. Verantwortlicher: der im Impressum der Shreddish-Website genannte Herausgeber."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish stores your data on your device. No account, no ads, no trackers.\n\nOn your device: your profile (age, height, weight, activity, goal), your preferences, your plans, your log, your weigh-ins, your measurements and your progress photos are stored on your device. If iCloud Backup is turned on for your device, this data is also included in that backup, kept by Apple under your account. We have no access to it.\n\nMenus and recipes: only with your consent, Shreddish sends OpenAI your nutrition targets and goal; your preferences (budget and cap, allergies, including those of the people in your household, diets, liked or excluded foods, equipment, supplements you own, prep time, meal and training times, sessions per week); the names of dishes and their ingredients, with quantities (planned meals or meals to write up, items in your pantry, saved recipes); and the cravings you pick. Never your age, sex, height, weight, log, weigh-ins, measurements, photos, the first names in your household or your health data. OpenAI (United States) acts as a processor: transfers are covered by the European Commission's standard contractual clauses; requests are never used to train its models, kept for 30 days at most for abuse detection, then deleted.\n\nSubscription: payment is handled by Apple; we never receive your name, email address or bank details. To check your subscription, our server receives transaction information from Apple (identifiers, plan, purchase and expiry dates, renewal, offer used, price and currency) and its notifications (renewal, cancellation, refund), linked to a random installation identifier. It is kept while the subscription exists, then for 25 months for accounting and refund handling.\n\nReporting a meal: if you report a meal composed by artificial intelligence, our server receives and keeps the reason you chose, the meal's content (name, ingredients, recipe) and your comment, if any, linked to your random installation identifier. They are only used to check and correct the menus, and are deleted after 12 months, or as soon as you delete your data.\n\nOur server: all exchanges are encrypted. They go through the network of Cloudflare, Inc. (United States), our processor for protection against attacks, which handles your IP address and relays the exchanges, under the European Commission's standard contractual clauses. Our server stores your random installation identifier, the platform (iOS) and, for usage limits, the number of AI actions per day and per type, never their content; these counters are deleted after 90 days. Your IP address is only used to limit abuse; it is kept in memory for one hour at most and never stored. Your installation identifier and what is linked to it are deleted after 24 months without activity, but not while subscription information is still being kept.\n\nBarcodes: only the scanned code is sent to Open Food Facts to look up the product.\n\nApple Health: off by default. Once enabled, Shreddish reads your weight and active energy and saves your log's intake there; with hydration on, it also reads water logged by other apps or a smart bottle and saves the water you log. Data stays between Shreddish and Health, on your device; nothing is sent to OpenAI or to our server.\n\nYour rights (GDPR): export your data (Settings → Privacy), delete it (Settings → Delete all my data), withdraw your consent to sending data to OpenAI at any time, and lodge a complaint with the CNIL (cnil.fr). Deleting your data also erases your device's installation identifier on our server and everything linked to it (counters, reports); subscription information is kept, detached, for the period stated above. Data controller: the publisher named in the legal notice on the Shreddish website."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish guarda tus datos en tu dispositivo. Sin cuenta, sin publicidad, sin rastreadores.\n\nEn tu dispositivo: tu perfil (edad, altura, peso, actividad, objetivo), tus preferencias, tus planes, tu diario, tus pesajes, tus medidas y tus fotos de progreso se guardan en tu dispositivo. Si la copia de seguridad de iCloud de tu dispositivo está activada, estos datos también figuran en esa copia, que Apple conserva en tu cuenta. No tenemos acceso a ellos.\n\nMenús y recetas: solo con tu consentimiento, Shreddish envía a OpenAI tus objetivos nutricionales y tu meta; tus preferencias (presupuesto y tope, alergias, también las de las personas de tu hogar, dietas, alimentos que te gustan o excluyes, equipamiento, suplementos que tienes, tiempo de preparación, horarios de comidas y de entrenamiento, sesiones por semana); los nombres de los platos y de sus ingredientes, con las cantidades (comidas previstas o por redactar, artículos de tus reservas, recetas guardadas); y los antojos que eliges. Nunca tu edad, tu sexo, tu altura, tu peso, tu diario, tus pesajes, tus medidas, tus fotos, los nombres de tu hogar ni tus datos de salud. OpenAI (Estados Unidos) actúa como encargado del tratamiento: transferencia amparada por las cláusulas contractuales tipo de la Comisión Europea; las solicitudes nunca se usan para entrenar sus modelos, se conservan 30 días como máximo para detectar abusos y después se borran.\n\nSuscripción: el pago lo gestiona Apple; no recibimos ni tu nombre, ni tu correo electrónico, ni tus datos bancarios. Para comprobar tu suscripción, nuestro servidor recibe de Apple la información de la transacción (identificadores, plan, fechas de compra y de vencimiento, renovación, oferta usada, precio y moneda) y sus notificaciones (renovación, cancelación, reembolso), todo ello vinculado a un identificador de instalación aleatorio. Se conserva mientras exista la suscripción y después 25 meses para la contabilidad y la gestión de reembolsos.\n\nDenunciar una comida: si denuncias una comida creada por la inteligencia artificial, nuestro servidor recibe y guarda el motivo elegido, el contenido de la comida (nombre, ingredientes, receta) y tu comentario, si lo hay, vinculados a tu identificador de instalación aleatorio. Solo sirven para comprobar y corregir los menús, y se borran a los 12 meses, o en cuanto borras tus datos.\n\nNuestro servidor: los intercambios están cifrados. Pasan por la red de Cloudflare, Inc. (Estados Unidos), nuestro encargado del tratamiento para la protección contra ataques, que trata tu dirección IP y retransmite los intercambios, en el marco de las cláusulas contractuales tipo de la Comisión Europea. Nuestro servidor registra tu identificador de instalación aleatorio, la plataforma (iOS) y, para los límites de uso, el número de acciones de IA por día y por tipo, nunca su contenido; estos contadores se borran a los 90 días. Tu dirección IP solo sirve para limitar abusos; se guarda en memoria una hora como máximo y nunca se registra. Tu identificador de instalación y lo que está vinculado a él se borran tras 24 meses sin actividad, pero no mientras se siga conservando información de la suscripción.\n\nCódigo de barras: solo se envía el código escaneado a Open Food Facts para encontrar el producto.\n\nApple Salud: desactivado por defecto. Una vez activado, Shreddish lee tu peso y tu gasto activo y guarda allí los aportes de tu diario; con la hidratación activada, también lee el agua registrada por otras apps o una botella conectada y guarda el agua que registras. Los datos se quedan entre Shreddish y Salud, en tu dispositivo; no se envía nada a OpenAI ni a nuestro servidor.\n\nTus derechos (RGPD): exportar tus datos (Ajustes → Privacidad), borrarlos (Ajustes → Borrar todos mis datos), retirar en cualquier momento tu consentimiento al envío a OpenAI y presentar una reclamación ante la CNIL (cnil.fr). El borrado elimina también el identificador de instalación de tu dispositivo en nuestro servidor y todo lo vinculado a él (contadores, denuncias); la información de suscripción se conserva, desvinculada, durante el plazo indicado más arriba. Responsable del tratamiento: el editor indicado en el aviso legal del sitio web de Shreddish."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish enregistre tes données sur ton appareil. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton appareil : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton appareil est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton appareil ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Réglages → Confidentialité), les supprimer (Réglages → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish conserva i tuoi dati sul tuo dispositivo. Nessun account, nessuna pubblicità, nessun tracker.\n\nSul tuo dispositivo: il tuo profilo (età, altezza, peso, attività, obiettivo), le tue preferenze, i tuoi piani, il tuo diario, le tue pesate, le tue misure e le tue foto dei progressi sono salvati sul dispositivo. Se il backup iCloud del tuo dispositivo è attivo, questi dati sono inclusi anche in quel backup, conservato da Apple nel tuo account. Non abbiamo accesso a questi dati.\n\nMenù e ricette: solo con il tuo consenso, Shreddish invia a OpenAI i tuoi obiettivi nutrizionali e il tuo traguardo; le tue preferenze (budget e tetto, allergie, comprese quelle delle persone della tua famiglia, regimi, alimenti preferiti o esclusi, attrezzatura, integratori che possiedi, tempo di preparazione, orari dei pasti e dell'allenamento, sedute a settimana); i nomi dei piatti e dei loro ingredienti, con le quantità (pasti previsti o da scrivere, articoli delle tue scorte, ricette salvate); le voglie che scegli. Mai la tua età, il tuo sesso, la tua altezza, il tuo peso, il tuo diario, le tue pesate, le tue misure, le tue foto, i nomi della tua famiglia o i tuoi dati sanitari. OpenAI (Stati Uniti) agisce come responsabile del trattamento: il trasferimento è regolato dalle clausole contrattuali tipo della Commissione europea; le richieste non vengono mai usate per addestrare i suoi modelli, sono conservate al massimo 30 giorni per rilevare gli abusi, poi cancellate.\n\nAbbonamento: il pagamento è gestito da Apple; non riceviamo né il tuo nome, né il tuo indirizzo e-mail, né i tuoi dati bancari. Per verificare il tuo abbonamento, il nostro server riceve da Apple le informazioni sulla transazione (identificativi, piano, date di acquisto e di scadenza, rinnovo, offerta usata, prezzo e valuta) e le sue notifiche (rinnovo, disdetta, rimborso), collegate a un identificativo di installazione casuale. Sono conservate finché l'abbonamento esiste, poi per 25 mesi per la contabilità e la gestione dei rimborsi.\n\nSegnalare un pasto: se segnali un pasto creato dall'intelligenza artificiale, il nostro server riceve e conserva il motivo scelto, il contenuto del pasto (nome, ingredienti, ricetta) e il tuo eventuale commento, collegati al tuo identificativo di installazione casuale. Servono solo a verificare e correggere i menu, e vengono cancellati dopo 12 mesi, o appena elimini i tuoi dati.\n\nIl nostro server: gli scambi sono cifrati. Passano attraverso la rete di Cloudflare, Inc. (Stati Uniti), nostro responsabile del trattamento per la protezione dagli attacchi, che tratta il tuo indirizzo IP e inoltra gli scambi, nel quadro delle clausole contrattuali tipo della Commissione europea. Il nostro server registra il tuo identificativo di installazione casuale, la piattaforma (iOS) e, per i limiti d'uso, il numero di azioni di IA al giorno e per tipo, mai il loro contenuto; questi contatori vengono cancellati dopo 90 giorni. Il tuo indirizzo IP serve solo a limitare gli abusi; è tenuto in memoria al massimo un'ora e mai registrato. Il tuo identificativo di installazione e ciò che vi è collegato vengono cancellati dopo 24 mesi di inattività, ma non finché sono ancora conservate informazioni sull'abbonamento.\n\nCodice a barre: solo il codice scansionato viene inviato a Open Food Facts per trovare il prodotto.\n\nApple Salute: disattivato per impostazione predefinita. Una volta attivato, Shreddish legge il tuo peso e il dispendio attivo e vi salva gli apporti del diario; con l'idratazione attiva, legge anche l'acqua registrata da altre app o da una borraccia smart e vi salva l'acqua che registri. I dati restano tra Shreddish e Salute, sul tuo dispositivo; nulla viene inviato a OpenAI o al nostro server.\n\nI tuoi diritti (GDPR): esportare i tuoi dati (Impostazioni → Privacy), cancellarli (Impostazioni → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI e presentare un reclamo alla CNIL (cnil.fr). La cancellazione elimina anche l'identificativo di installazione del tuo dispositivo sul nostro server e tutto ciò che vi è collegato (contatori, segnalazioni); le informazioni sull'abbonamento restano conservate, scollegate, per la durata indicata sopra. Titolare del trattamento: l'editore indicato nelle note legali del sito di Shreddish."
-          }
-        }
-      }
-    },
     "Signaler ce repas": {
       "localizations": {
         "de": {
@@ -41411,7 +41281,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear"
+            "value": "Erase"
           }
         },
         "es": {
@@ -43534,40 +43404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza consenso l'app funziona, tranne la generazione di menù e ricette. Revocabile in Profilo → Privacy."
-          }
-        }
-      }
-    },
-    "Shreddish enregistre tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton iPhone ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Profil → Confidentialité), les supprimer (Profil → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish speichert deine Daten auf deinem Gerät. Kein Konto, keine Werbung, keine Tracker.\n\nAuf deinem Gerät: Dein Profil (Alter, Größe, Gewicht, Aktivität, Ziel), deine Vorlieben, deine Pläne, dein Tagebuch, deine Gewichtsmessungen, deine Körpermaße und deine Fortschrittsfotos werden auf deinem Gerät gespeichert. Ist das iCloud-Backup deines Geräts aktiviert, sind diese Daten auch in diesem Backup enthalten, das Apple unter deinem Account aufbewahrt. Wir haben keinen Zugriff darauf.\n\nMenüs und Rezepte: Nur mit deiner Zustimmung sendet Shreddish an OpenAI deine Nährwertziele und dein Ziel; deine Vorlieben (Budget und Obergrenze, Allergien, auch die der Personen deines Haushalts, Ernährungsweisen, gemochte oder ausgeschlossene Lebensmittel, Ausstattung, vorhandene Supplements, Zubereitungszeit, Essens- und Trainingszeiten, Einheiten pro Woche); die Namen der Gerichte und ihrer Zutaten mit Mengen (geplante oder zu schreibende Mahlzeiten, Artikel aus deinem Vorrat, gespeicherte Rezepte); die Wünsche, die du auswählst. Niemals dein Alter, Geschlecht, deine Größe, dein Gewicht, dein Tagebuch, deine Gewichtsmessungen, Körpermaße, Fotos, die Vornamen deines Haushalts oder Gesundheitsdaten. OpenAI (USA) handelt als Auftragsverarbeiter: Die Übermittlung ist durch die Standardvertragsklauseln der Europäischen Kommission abgesichert; Anfragen werden nie zum Training der Modelle genutzt, höchstens 30 Tage zur Missbrauchserkennung aufbewahrt und dann gelöscht.\n\nAbo: Die Zahlung wickelt Apple ab; wir erhalten weder deinen Namen noch deine E-Mail-Adresse noch deine Bankdaten. Zur Prüfung deines Abos erhält unser Server von Apple die Transaktionsdaten (Kennungen, Tarif, Kauf- und Ablaufdatum, Verlängerung, genutztes Angebot, Preis und Währung) und seine Mitteilungen (Verlängerung, Kündigung, Erstattung), verknüpft mit einer zufälligen Installationskennung. Sie werden aufbewahrt, solange das Abo besteht, danach 25 Monate für die Buchhaltung und die Bearbeitung von Erstattungen.\n\nEine Mahlzeit melden: Wenn du eine von der künstlichen Intelligenz erstellte Mahlzeit meldest, erhält und speichert unser Server den gewählten Grund, den Inhalt der Mahlzeit (Name, Zutaten, Rezept) und deinen etwaigen Kommentar, verknüpft mit deiner zufälligen Installationskennung. Sie dienen nur dazu, die Menüs zu prüfen und zu korrigieren, und werden nach 12 Monaten gelöscht, oder sobald du deine Daten löschst.\n\nUnser Server: Die Verbindung ist verschlüsselt. Sie läuft über das Netzwerk von Cloudflare, Inc. (USA), unserem Auftragsverarbeiter für den Schutz vor Angriffen, der deine IP-Adresse verarbeitet und die Daten weiterleitet, auf Grundlage der Standardvertragsklauseln der Europäischen Kommission. Unser Server speichert deine zufällige Installationskennung, die Plattform (iOS) und für die Nutzungsgrenzen die Anzahl der KI-Aktionen pro Tag und Art, nie deren Inhalt; diese Zähler werden nach 90 Tagen gelöscht. Deine IP-Adresse dient nur zur Missbrauchsbegrenzung; sie wird höchstens eine Stunde im Arbeitsspeicher gehalten und nie gespeichert. Deine Installationskennung und alles, was damit verknüpft ist, werden nach 24 Monaten ohne Aktivität gelöscht, jedoch nicht, solange noch Abo-Informationen aufbewahrt werden.\n\nBarcode: Nur der gescannte Code wird an Open Food Facts gesendet, um das Produkt zu finden.\n\nApple Health: Standardmäßig deaktiviert. Nach der Aktivierung liest Shreddish dein Gewicht und deinen Aktivitätsumsatz und speichert dort die Zufuhr aus deinem Tagebuch; mit aktiviertem Trinkplan liest es auch das von anderen Apps oder einer smarten Flasche erfasste Wasser und speichert das Wasser, das du einträgst. Die Daten bleiben zwischen Shreddish und Health auf deinem Gerät; nichts wird an OpenAI oder unseren Server gesendet.\n\nDeine Rechte (DSGVO): Daten exportieren (Profil → Datenschutz), löschen (Profil → Alle meine Daten löschen), deine Zustimmung zum Senden an OpenAI jederzeit widerrufen und Beschwerde bei der CNIL (cnil.fr) einlegen. Das Löschen entfernt auch die Installationskennung deines Geräts auf unserem Server und alles, was damit verknüpft ist (Zähler, Meldungen); die Abo-Informationen bleiben losgelöst für die oben genannte Dauer gespeichert. Verantwortlicher: der im Impressum der Shreddish-Website genannte Herausgeber."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish stores your data on your device. No account, no ads, no trackers.\n\nOn your device: your profile (age, height, weight, activity, goal), your preferences, your plans, your log, your weigh-ins, your measurements and your progress photos are stored on your device. If iCloud Backup is turned on for your device, this data is also included in that backup, kept by Apple under your account. We have no access to it.\n\nMenus and recipes: only with your consent, Shreddish sends OpenAI your nutrition targets and goal; your preferences (budget and cap, allergies, including those of the people in your household, diets, liked or excluded foods, equipment, supplements you own, prep time, meal and training times, sessions per week); the names of dishes and their ingredients, with quantities (planned meals or meals to write up, items in your pantry, saved recipes); and the cravings you pick. Never your age, sex, height, weight, log, weigh-ins, measurements, photos, the first names in your household or your health data. OpenAI (United States) acts as a processor: transfers are covered by the European Commission's standard contractual clauses; requests are never used to train its models, kept for 30 days at most for abuse detection, then deleted.\n\nSubscription: payment is handled by Apple; we never receive your name, email address or bank details. To check your subscription, our server receives transaction information from Apple (identifiers, plan, purchase and expiry dates, renewal, offer used, price and currency) and its notifications (renewal, cancellation, refund), linked to a random installation identifier. It is kept while the subscription exists, then for 25 months for accounting and refund handling.\n\nReporting a meal: if you report a meal composed by artificial intelligence, our server receives and keeps the reason you chose, the meal's content (name, ingredients, recipe) and your comment, if any, linked to your random installation identifier. They are only used to check and correct the menus, and are deleted after 12 months, or as soon as you delete your data.\n\nOur server: all exchanges are encrypted. They go through the network of Cloudflare, Inc. (United States), our processor for protection against attacks, which handles your IP address and relays the exchanges, under the European Commission's standard contractual clauses. Our server stores your random installation identifier, the platform (iOS) and, for usage limits, the number of AI actions per day and per type, never their content; these counters are deleted after 90 days. Your IP address is only used to limit abuse; it is kept in memory for one hour at most and never stored. Your installation identifier and what is linked to it are deleted after 24 months without activity, but not while subscription information is still being kept.\n\nBarcodes: only the scanned code is sent to Open Food Facts to look up the product.\n\nApple Health: off by default. Once enabled, Shreddish reads your weight and active energy and saves your log's intake there; with hydration on, it also reads water logged by other apps or a smart bottle and saves the water you log. Data stays between Shreddish and Health, on your device; nothing is sent to OpenAI or to our server.\n\nYour rights (GDPR): export your data (Profile → Privacy), delete it (Profile → Delete all my data), withdraw your consent to sending data to OpenAI at any time, and lodge a complaint with the CNIL (cnil.fr). Deleting your data also erases your device's installation identifier on our server and everything linked to it (counters, reports); subscription information is kept, detached, for the period stated above. Data controller: the publisher named in the legal notice on the Shreddish website."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish guarda tus datos en tu dispositivo. Sin cuenta, sin publicidad, sin rastreadores.\n\nEn tu dispositivo: tu perfil (edad, altura, peso, actividad, objetivo), tus preferencias, tus planes, tu diario, tus pesajes, tus medidas y tus fotos de progreso se guardan en tu dispositivo. Si la copia de seguridad de iCloud de tu dispositivo está activada, estos datos también figuran en esa copia, que Apple conserva en tu cuenta. No tenemos acceso a ellos.\n\nMenús y recetas: solo con tu consentimiento, Shreddish envía a OpenAI tus objetivos nutricionales y tu meta; tus preferencias (presupuesto y tope, alergias, también las de las personas de tu hogar, dietas, alimentos que te gustan o excluyes, equipamiento, suplementos que tienes, tiempo de preparación, horarios de comidas y de entrenamiento, sesiones por semana); los nombres de los platos y de sus ingredientes, con las cantidades (comidas previstas o por redactar, artículos de tus reservas, recetas guardadas); y los antojos que eliges. Nunca tu edad, tu sexo, tu altura, tu peso, tu diario, tus pesajes, tus medidas, tus fotos, los nombres de tu hogar ni tus datos de salud. OpenAI (Estados Unidos) actúa como encargado del tratamiento: transferencia amparada por las cláusulas contractuales tipo de la Comisión Europea; las solicitudes nunca se usan para entrenar sus modelos, se conservan 30 días como máximo para detectar abusos y después se borran.\n\nSuscripción: el pago lo gestiona Apple; no recibimos ni tu nombre, ni tu correo electrónico, ni tus datos bancarios. Para comprobar tu suscripción, nuestro servidor recibe de Apple la información de la transacción (identificadores, plan, fechas de compra y de vencimiento, renovación, oferta usada, precio y moneda) y sus notificaciones (renovación, cancelación, reembolso), todo ello vinculado a un identificador de instalación aleatorio. Se conserva mientras exista la suscripción y después 25 meses para la contabilidad y la gestión de reembolsos.\n\nDenunciar una comida: si denuncias una comida creada por la inteligencia artificial, nuestro servidor recibe y guarda el motivo elegido, el contenido de la comida (nombre, ingredientes, receta) y tu comentario, si lo hay, vinculados a tu identificador de instalación aleatorio. Solo sirven para comprobar y corregir los menús, y se borran a los 12 meses, o en cuanto borras tus datos.\n\nNuestro servidor: los intercambios están cifrados. Pasan por la red de Cloudflare, Inc. (Estados Unidos), nuestro encargado del tratamiento para la protección contra ataques, que trata tu dirección IP y retransmite los intercambios, en el marco de las cláusulas contractuales tipo de la Comisión Europea. Nuestro servidor registra tu identificador de instalación aleatorio, la plataforma (iOS) y, para los límites de uso, el número de acciones de IA por día y por tipo, nunca su contenido; estos contadores se borran a los 90 días. Tu dirección IP solo sirve para limitar abusos; se guarda en memoria una hora como máximo y nunca se registra. Tu identificador de instalación y lo que está vinculado a él se borran tras 24 meses sin actividad, pero no mientras se siga conservando información de la suscripción.\n\nCódigo de barras: solo se envía el código escaneado a Open Food Facts para encontrar el producto.\n\nApple Salud: desactivado por defecto. Una vez activado, Shreddish lee tu peso y tu gasto activo y guarda allí los aportes de tu diario; con la hidratación activada, también lee el agua registrada por otras apps o una botella conectada y guarda el agua que registras. Los datos se quedan entre Shreddish y Salud, en tu dispositivo; no se envía nada a OpenAI ni a nuestro servidor.\n\nTus derechos (RGPD): exportar tus datos (Perfil → Privacidad), borrarlos (Perfil → Borrar todos mis datos), retirar en cualquier momento tu consentimiento al envío a OpenAI y presentar una reclamación ante la CNIL (cnil.fr). El borrado elimina también el identificador de instalación de tu dispositivo en nuestro servidor y todo lo vinculado a él (contadores, denuncias); la información de suscripción se conserva, desvinculada, durante el plazo indicado más arriba. Responsable del tratamiento: el editor indicado en el aviso legal del sitio web de Shreddish."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish enregistre tes données sur ton appareil. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton appareil : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton appareil est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton appareil ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Profil → Confidentialité), les supprimer (Profil → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shreddish conserva i tuoi dati sul tuo dispositivo. Nessun account, nessuna pubblicità, nessun tracker.\n\nSul tuo dispositivo: il tuo profilo (età, altezza, peso, attività, obiettivo), le tue preferenze, i tuoi piani, il tuo diario, le tue pesate, le tue misure e le tue foto dei progressi sono salvati sul dispositivo. Se il backup iCloud del tuo dispositivo è attivo, questi dati sono inclusi anche in quel backup, conservato da Apple nel tuo account. Non abbiamo accesso a questi dati.\n\nMenù e ricette: solo con il tuo consenso, Shreddish invia a OpenAI i tuoi obiettivi nutrizionali e il tuo traguardo; le tue preferenze (budget e tetto, allergie, comprese quelle delle persone della tua famiglia, regimi, alimenti preferiti o esclusi, attrezzatura, integratori che possiedi, tempo di preparazione, orari dei pasti e dell'allenamento, sedute a settimana); i nomi dei piatti e dei loro ingredienti, con le quantità (pasti previsti o da scrivere, articoli delle tue scorte, ricette salvate); le voglie che scegli. Mai la tua età, il tuo sesso, la tua altezza, il tuo peso, il tuo diario, le tue pesate, le tue misure, le tue foto, i nomi della tua famiglia o i tuoi dati sanitari. OpenAI (Stati Uniti) agisce come responsabile del trattamento: il trasferimento è regolato dalle clausole contrattuali tipo della Commissione europea; le richieste non vengono mai usate per addestrare i suoi modelli, sono conservate al massimo 30 giorni per rilevare gli abusi, poi cancellate.\n\nAbbonamento: il pagamento è gestito da Apple; non riceviamo né il tuo nome, né il tuo indirizzo e-mail, né i tuoi dati bancari. Per verificare il tuo abbonamento, il nostro server riceve da Apple le informazioni sulla transazione (identificativi, piano, date di acquisto e di scadenza, rinnovo, offerta usata, prezzo e valuta) e le sue notifiche (rinnovo, disdetta, rimborso), collegate a un identificativo di installazione casuale. Sono conservate finché l'abbonamento esiste, poi per 25 mesi per la contabilità e la gestione dei rimborsi.\n\nSegnalare un pasto: se segnali un pasto creato dall'intelligenza artificiale, il nostro server riceve e conserva il motivo scelto, il contenuto del pasto (nome, ingredienti, ricetta) e il tuo eventuale commento, collegati al tuo identificativo di installazione casuale. Servono solo a verificare e correggere i menu, e vengono cancellati dopo 12 mesi, o appena elimini i tuoi dati.\n\nIl nostro server: gli scambi sono cifrati. Passano attraverso la rete di Cloudflare, Inc. (Stati Uniti), nostro responsabile del trattamento per la protezione dagli attacchi, che tratta il tuo indirizzo IP e inoltra gli scambi, nel quadro delle clausole contrattuali tipo della Commissione europea. Il nostro server registra il tuo identificativo di installazione casuale, la piattaforma (iOS) e, per i limiti d'uso, il numero di azioni di IA al giorno e per tipo, mai il loro contenuto; questi contatori vengono cancellati dopo 90 giorni. Il tuo indirizzo IP serve solo a limitare gli abusi; è tenuto in memoria al massimo un'ora e mai registrato. Il tuo identificativo di installazione e ciò che vi è collegato vengono cancellati dopo 24 mesi di inattività, ma non finché sono ancora conservate informazioni sull'abbonamento.\n\nCodice a barre: solo il codice scansionato viene inviato a Open Food Facts per trovare il prodotto.\n\nApple Salute: disattivato per impostazione predefinita. Una volta attivato, Shreddish legge il tuo peso e il dispendio attivo e vi salva gli apporti del diario; con l'idratazione attiva, legge anche l'acqua registrata da altre app o da una borraccia smart e vi salva l'acqua che registri. I dati restano tra Shreddish e Salute, sul tuo dispositivo; nulla viene inviato a OpenAI o al nostro server.\n\nI tuoi diritti (GDPR): esportare i tuoi dati (Profilo → Privacy), cancellarli (Profilo → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI e presentare un reclamo alla CNIL (cnil.fr). La cancellazione elimina anche l'identificativo di installazione del tuo dispositivo sul nostro server e tutto ciò che vi è collegato (contatori, segnalazioni); le informazioni sull'abbonamento restano conservate, scollegate, per la durata indicata sopra. Titolare del trattamento: l'editore indicato nelle note legali del sito di Shreddish."
           }
         }
       }
@@ -52096,6 +51932,1138 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si apre senza l'app. Se la lista cambia, invia un nuovo link."
+          }
+        }
+      }
+    },
+    "Tes menus et tes courses sur tous tes appareils.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Menüs und Einkäufe auf all deinen Geräten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your menus and groceries on all your devices."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus menús y tu compra en todos tus dispositivos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi menu e la tua spesa su tutti i tuoi dispositivi."
+          }
+        }
+      }
+    },
+    "Passe par iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft über iCloud"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes through iCloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasa por iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passa da iCloud"
+          }
+        }
+      }
+    },
+    "Menus et recettes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüs und Rezepte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menus and recipes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menús y recetas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu e ricette"
+          }
+        }
+      }
+    },
+    "Semaines en cours et à venir": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufende und kommende Wochen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current and upcoming weeks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semanas en curso y próximas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settimane in corso e future"
+          }
+        }
+      }
+    },
+    "Courses et stock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkäufe und Vorrat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groceries and stock"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra y despensa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spesa e scorte"
+          }
+        }
+      }
+    },
+    "Articles cochés compris": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakte Artikel inklusive"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked items included"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artículos marcados incluidos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Articoli spuntati compresi"
+          }
+        }
+      }
+    },
+    "Budget et cuisine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget und Küche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget and kitchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presupuesto y cocina"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget e cucina"
+          }
+        }
+      }
+    },
+    "Goûts, équipement, temps de préparation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlieben, Ausstattung, Zubereitungszeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastes, equipment, prep time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gustos, equipo, tiempo de preparación"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gusti, attrezzatura, tempo di preparazione"
+          }
+        }
+      }
+    },
+    "Reste sur cet appareil": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt auf diesem Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays on this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda en este dispositivo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resta su questo dispositivo"
+          }
+        }
+      }
+    },
+    "Corps et santé": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körper und Gesundheit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body and health"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo y salud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo e salute"
+          }
+        }
+      }
+    },
+    "Profil, cibles, pesées, mensurations, photos, eau": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil, Ziele, Gewicht, Körpermaße, Fotos, Wasser"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile, targets, weigh-ins, measurements, photos, water"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil, objetivos, pesajes, medidas, fotos, agua"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profilo, obiettivi, pesate, misure, foto, acqua"
+          }
+        }
+      }
+    },
+    "Repas mangés, écarts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gegessene Mahlzeiten, Extras"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals eaten, extras"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas hechas, extras"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasti mangiati, extra"
+          }
+        }
+      }
+    },
+    "Allergies et foyer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergien und Haushalt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergies and household"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alergias y hogar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergie e nucleo familiare"
+          }
+        }
+      }
+    },
+    "Régimes, compléments et horaires compris": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ernährungsweisen, Supplemente und Zeiten inklusive"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diets, supplements and schedule included"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dietas, suplementos y horarios incluidos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diete, integratori e orari compresi"
+          }
+        }
+      }
+    },
+    "À remplir sur chaque appareil. Nous n'avons accès à rien de ce qui passe par ton iCloud.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf jedem Gerät auszufüllen. Wir haben keinen Zugriff auf das, was über deine iCloud läuft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill these in on each device. We have no access to anything that goes through your iCloud."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellénalo en cada dispositivo. No tenemos acceso a nada de lo que pasa por tu iCloud."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da compilare su ogni dispositivo. Non abbiamo accesso a nulla di ciò che passa dal tuo iCloud."
+          }
+        }
+      }
+    },
+    "Synchroniser avec iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit iCloud synchronisieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync with iCloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar con iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizza con iCloud"
+          }
+        }
+      }
+    },
+    "Effacer d'iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus iCloud löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase from iCloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar de iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancella da iCloud"
+          }
+        }
+      }
+    },
+    "Effacer d'iCloud ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus iCloud löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase from iCloud?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar de iCloud?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancellare da iCloud?"
+          }
+        }
+      }
+    },
+    "Tes menus, tes courses et tes recettes y sont effacés. Chaque appareil garde les siens et arrête sa synchronisation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Menüs, Einkäufe und Rezepte werden dort gelöscht. Jedes Gerät behält seine eigenen und beendet die Synchronisierung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your menus, groceries and recipes are erased there. Each device keeps its own and stops syncing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus menús, tu compra y tus recetas se borran allí. Cada dispositivo conserva los suyos y deja de sincronizar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi menu, la tua spesa e le tue ricette vengono cancellati da lì. Ogni dispositivo conserva i propri e smette di sincronizzare."
+          }
+        }
+      }
+    },
+    "iCloud n'est pas disponible sur cet appareil.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud ist auf diesem Gerät nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud isn't available on this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud no está disponible en este dispositivo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud non è disponibile su questo dispositivo."
+          }
+        }
+      }
+    },
+    "Synchronisation en cours…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisierung läuft…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizando…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione in corso…"
+          }
+        }
+      }
+    },
+    "À jour à %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuell um %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date at %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al día a las %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiornato alle %@."
+          }
+        }
+      }
+    },
+    "En attente du réseau.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Netzverbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the network."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A la espera de conexión."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa della rete."
+          }
+        }
+      }
+    },
+    "Connecte cet appareil à iCloud dans Réglages.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dieses Gerät in den Einstellungen bei iCloud an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to iCloud on this device in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta este dispositivo a iCloud en Ajustes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega questo dispositivo a iCloud in Impostazioni."
+          }
+        }
+      }
+    },
+    "Ton espace iCloud est plein : les derniers changements attendent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein iCloud-Speicher ist voll: Die letzten Änderungen warten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iCloud storage is full: the latest changes are waiting."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu espacio de iCloud está lleno: los últimos cambios están en espera."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo spazio iCloud è pieno: le ultime modifiche sono in attesa."
+          }
+        }
+      }
+    },
+    "Synchronisation interrompue. Elle reprendra à la prochaine ouverture.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisierung unterbrochen. Sie wird beim nächsten Öffnen fortgesetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing was interrupted. It will resume next time you open the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización interrumpida. Se reanudará la próxima vez que abras la app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione interrotta. Riprenderà alla prossima apertura."
+          }
+        }
+      }
+    },
+    "Données effacées d'iCloud. Cet appareil garde les siennes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten aus iCloud gelöscht. Dieses Gerät behält seine eigenen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data erased from iCloud. This device keeps its own."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos borrados de iCloud. Este dispositivo conserva los suyos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dati cancellati da iCloud. Questo dispositivo conserva i propri."
+          }
+        }
+      }
+    },
+    "Données effacées d'iCloud dès le retour du réseau.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten werden aus iCloud gelöscht, sobald wieder Netz da ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data will be erased from iCloud once the network is back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los datos se borrarán de iCloud en cuanto vuelva la conexión."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dati saranno cancellati da iCloud appena torna la rete."
+          }
+        }
+      }
+    },
+    "Compte iCloud changé : synchronisation arrêtée, données gardées sur cet appareil.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Account geändert: Synchronisierung beendet, Daten bleiben auf diesem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud account changed: syncing stopped, data kept on this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta de iCloud cambiada: sincronización detenida, datos conservados en este dispositivo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account iCloud cambiato: sincronizzazione interrotta, dati conservati su questo dispositivo."
+          }
+        }
+      }
+    },
+    "Vérifie tes allergies": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe deine Allergien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your allergies"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba tus alergias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla le tue allergie"
+          }
+        }
+      }
+    },
+    "Aucune n'est notée sur cet appareil. Elles ne passent pas par iCloud : note-les sur chaque appareil avant d'y créer des menus.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät ist keine eingetragen. Sie laufen nicht über iCloud: Trage sie auf jedem Gerät ein, bevor du dort Menüs erstellst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None are noted on this device. They don't go through iCloud: note them on each device before creating menus there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna anotada en este dispositivo. No pasan por iCloud: anótalas en cada dispositivo antes de crear menús en él."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna è annotata su questo dispositivo. Non passano da iCloud: annotale su ogni dispositivo prima di crearvi dei menu."
+          }
+        }
+      }
+    },
+    "Notées sur cet appareil : %@. Elles ne passent pas par iCloud : note-les sur chaque appareil avant d'y créer des menus.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät eingetragen: %@. Sie laufen nicht über iCloud: Trage sie auf jedem Gerät ein, bevor du dort Menüs erstellst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noted on this device: %@. They don't go through iCloud: note them on each device before creating menus there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotadas en este dispositivo: %@. No pasan por iCloud: anótalas en cada dispositivo antes de crear menús en él."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annotate su questo dispositivo: %@. Non passano da iCloud: annotale su ogni dispositivo prima di crearvi dei menu."
+          }
+        }
+      }
+    },
+    "C'est bon, activer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt, aktivieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All good, turn on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo bien, activar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto a posto, attiva"
+          }
+        }
+      }
+    },
+    "Menus et courses sur tous tes appareils": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüs und Einkäufe auf all deinen Geräten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menus and groceries on all your devices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menús y compra en todos tus dispositivos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu e spesa su tutti i tuoi dispositivi"
+          }
+        }
+      }
+    },
+    "Elles ne passent pas par iCloud : note-les aussi sur tes autres appareils.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie laufen nicht über iCloud: Trage sie auch auf deinen anderen Geräten ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They don't go through iCloud: note them on your other devices too."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pasan por iCloud: anótalas también en tus otros dispositivos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non passano da iCloud: annotale anche sugli altri tuoi dispositivi."
+          }
+        }
+      }
+    },
+    "Ton foyer ne passe pas par iCloud : ajoute-le aussi sur tes autres appareils, les courses en dépendent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Haushalt läuft nicht über iCloud: Füge ihn auch auf deinen anderen Geräten hinzu, die Einkäufe hängen davon ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your household doesn't go through iCloud: add it on your other devices too, the groceries depend on it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu hogar no pasa por iCloud: añádelo también en tus otros dispositivos, la compra depende de él."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo nucleo familiare non passa da iCloud: aggiungilo anche sugli altri tuoi dispositivi, la spesa dipende da questo."
+          }
+        }
+      }
+    },
+    "Irréversible. Efface aussi l'identifiant de cet appareil sur notre serveur et ta copie dans iCloud. Ton abonnement à la boutique n'est pas touché.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unwiderruflich. Löscht auch die Kennung dieses Geräts auf unserem Server und deine Kopie in iCloud. Dein Store-Abo bleibt unberührt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can't be undone. Also erases this device's identifier on our server and your copy in iCloud. Your store subscription isn't affected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irreversible. También borra el identificador de este dispositivo en nuestro servidor y tu copia en iCloud. Tu suscripción de la tienda no se ve afectada."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irreversibile. Cancella anche l'identificativo di questo dispositivo sul nostro server e la tua copia in iCloud. Il tuo abbonamento allo store non viene toccato."
+          }
+        }
+      }
+    },
+    "Shreddish enregistre tes données sur ton iPhone. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton iPhone : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton iPhone est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nSynchronisation iCloud : désactivée par défaut. Une fois activée, tes menus, tes recettes enregistrées, ta liste de courses, ton stock et tes réglages de cuisine (budget, goûts, équipement, temps de préparation) sont copiés, chiffrés, dans ton espace iCloud privé, conservé par Apple sous ton compte, pour les retrouver sur tes autres appareils. Ton profil, tes cibles, tes pesées, tes mensurations, tes photos, ton hydratation, ton journal, tes allergies, tes régimes, tes compléments et ton foyer n'y sont jamais copiés. Nous n'avons pas accès à cet espace. Pour l'effacer : Profil → iCloud → Effacer d'iCloud, ou Profil → Supprimer toutes mes données.\n\nListe partagée par lien : si tu partages ta liste de courses par lien, la liste est contenue dans le lien lui-même ; elle n'est ni envoyée à notre serveur ni enregistrée par lui. Toute personne qui a le lien peut la lire.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Il enregistre aussi une clé publique créée par ton appareil et un compteur, qui prouvent que la demande vient bien de l'app (service App Attest d'Apple), sans lien avec ton identité. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton iPhone ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Profil → Confidentialité), les supprimer (Profil → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish speichert deine Daten auf deinem Gerät. Kein Konto, keine Werbung, keine Tracker.\n\nAuf deinem Gerät: Dein Profil (Alter, Größe, Gewicht, Aktivität, Ziel), deine Vorlieben, deine Pläne, dein Tagebuch, deine Gewichtsmessungen, deine Körpermaße und deine Fortschrittsfotos werden auf deinem Gerät gespeichert. Ist das iCloud-Backup deines Geräts aktiviert, sind diese Daten auch in diesem Backup enthalten, das Apple unter deinem Account aufbewahrt. Wir haben keinen Zugriff darauf.\n\niCloud-Synchronisierung: standardmäßig deaktiviert. Nach der Aktivierung werden deine Menüs, deine gespeicherten Rezepte, deine Einkaufsliste, dein Vorrat und deine Kücheneinstellungen (Budget, Vorlieben, Ausstattung, Zubereitungszeit) verschlüsselt in deinen privaten iCloud-Bereich kopiert, den Apple unter deinem Account aufbewahrt, damit du sie auf deinen anderen Geräten wiederfindest. Dein Profil, deine Zielwerte, deine Gewichtsmessungen, deine Körpermaße, deine Fotos, deine Flüssigkeitszufuhr, dein Tagebuch, deine Allergien, deine Ernährungsweisen, deine Supplemente und dein Haushalt werden dort nie gespeichert. Wir haben keinen Zugriff auf diesen Bereich. Zum Löschen: Profil → iCloud → Aus iCloud löschen oder Profil → Alle meine Daten löschen.\n\nPer Link geteilte Liste: Wenn du deine Einkaufsliste per Link teilst, ist die Liste im Link selbst enthalten; sie wird weder an unseren Server gesendet noch von ihm gespeichert. Jede Person, die den Link hat, kann sie lesen.\n\nMenüs und Rezepte: Nur mit deiner Zustimmung sendet Shreddish an OpenAI deine Nährwertziele und dein Ziel; deine Vorlieben (Budget und Obergrenze, Allergien, auch die der Personen deines Haushalts, Ernährungsweisen, gemochte oder ausgeschlossene Lebensmittel, Ausstattung, vorhandene Supplements, Zubereitungszeit, Essens- und Trainingszeiten, Einheiten pro Woche); die Namen der Gerichte und ihrer Zutaten mit Mengen (geplante oder zu schreibende Mahlzeiten, Artikel aus deinem Vorrat, gespeicherte Rezepte); die Wünsche, die du auswählst. Niemals dein Alter, Geschlecht, deine Größe, dein Gewicht, dein Tagebuch, deine Gewichtsmessungen, Körpermaße, Fotos, die Vornamen deines Haushalts oder Gesundheitsdaten. OpenAI (USA) handelt als Auftragsverarbeiter: Die Übermittlung ist durch die Standardvertragsklauseln der Europäischen Kommission abgesichert; Anfragen werden nie zum Training der Modelle genutzt, höchstens 30 Tage zur Missbrauchserkennung aufbewahrt und dann gelöscht.\n\nAbo: Die Zahlung wickelt Apple ab; wir erhalten weder deinen Namen noch deine E-Mail-Adresse noch deine Bankdaten. Zur Prüfung deines Abos erhält unser Server von Apple die Transaktionsdaten (Kennungen, Tarif, Kauf- und Ablaufdatum, Verlängerung, genutztes Angebot, Preis und Währung) und seine Mitteilungen (Verlängerung, Kündigung, Erstattung), verknüpft mit einer zufälligen Installationskennung. Sie werden aufbewahrt, solange das Abo besteht, danach 25 Monate für die Buchhaltung und die Bearbeitung von Erstattungen.\n\nEine Mahlzeit melden: Wenn du eine von der künstlichen Intelligenz erstellte Mahlzeit meldest, erhält und speichert unser Server den gewählten Grund, den Inhalt der Mahlzeit (Name, Zutaten, Rezept) und deinen etwaigen Kommentar, verknüpft mit deiner zufälligen Installationskennung. Sie dienen nur dazu, die Menüs zu prüfen und zu korrigieren, und werden nach 12 Monaten gelöscht, oder sobald du deine Daten löschst.\n\nUnser Server: Die Verbindung ist verschlüsselt. Sie läuft über das Netzwerk von Cloudflare, Inc. (USA), unserem Auftragsverarbeiter für den Schutz vor Angriffen, der deine IP-Adresse verarbeitet und die Daten weiterleitet, auf Grundlage der Standardvertragsklauseln der Europäischen Kommission. Unser Server speichert deine zufällige Installationskennung, die Plattform (iOS) und für die Nutzungsgrenzen die Anzahl der KI-Aktionen pro Tag und Art, nie deren Inhalt; diese Zähler werden nach 90 Tagen gelöscht. Er speichert außerdem einen von deinem Gerät erzeugten öffentlichen Schlüssel und einen Zähler, die belegen, dass die Anfrage wirklich von der App kommt (Apples Dienst App Attest), ohne Bezug zu deiner Identität. Deine IP-Adresse dient nur zur Missbrauchsbegrenzung; sie wird höchstens eine Stunde im Arbeitsspeicher gehalten und nie gespeichert. Deine Installationskennung und alles, was damit verknüpft ist, werden nach 24 Monaten ohne Aktivität gelöscht, jedoch nicht, solange noch Abo-Informationen aufbewahrt werden.\n\nBarcode: Nur der gescannte Code wird an Open Food Facts gesendet, um das Produkt zu finden.\n\nApple Health: Standardmäßig deaktiviert. Nach der Aktivierung liest Shreddish dein Gewicht und deinen Aktivitätsumsatz und speichert dort die Zufuhr aus deinem Tagebuch; mit aktiviertem Trinkplan liest es auch das von anderen Apps oder einer smarten Flasche erfasste Wasser und speichert das Wasser, das du einträgst. Die Daten bleiben zwischen Shreddish und Health auf deinem Gerät; nichts wird an OpenAI oder unseren Server gesendet.\n\nDeine Rechte (DSGVO): Daten exportieren (Profil → Datenschutz), löschen (Profil → Alle meine Daten löschen), deine Zustimmung zum Senden an OpenAI jederzeit widerrufen und Beschwerde bei der CNIL (cnil.fr) einlegen. Das Löschen entfernt auch die Installationskennung deines Geräts auf unserem Server und alles, was damit verknüpft ist (Zähler, Meldungen); die Abo-Informationen bleiben losgelöst für die oben genannte Dauer gespeichert. Verantwortlicher: der im Impressum der Shreddish-Website genannte Herausgeber."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish stores your data on your device. No account, no ads, no trackers.\n\nOn your device: your profile (age, height, weight, activity, goal), your preferences, your plans, your log, your weigh-ins, your measurements and your progress photos are stored on your device. If iCloud Backup is turned on for your device, this data is also included in that backup, kept by Apple under your account. We have no access to it.\n\niCloud sync: off by default. Once turned on, your menus, your saved recipes, your shopping list, your stock and your kitchen settings (budget, tastes, equipment, prep time) are copied, encrypted, to your private iCloud space, kept by Apple under your account, so you can find them on your other devices. Your profile, your targets, your weigh-ins, your measurements, your photos, your hydration, your log, your allergies, your diets, your supplements and your household are never copied there. We have no access to that space. To erase it: Profile → iCloud → Erase from iCloud, or Profile → Delete all my data.\n\nList shared by link: if you share your shopping list by link, the list is contained in the link itself; it is neither sent to our server nor stored by it. Anyone who has the link can read it.\n\nMenus and recipes: only with your consent, Shreddish sends OpenAI your nutrition targets and goal; your preferences (budget and cap, allergies, including those of the people in your household, diets, liked or excluded foods, equipment, supplements you own, prep time, meal and training times, sessions per week); the names of dishes and their ingredients, with quantities (planned meals or meals to write up, items in your pantry, saved recipes); and the cravings you pick. Never your age, sex, height, weight, log, weigh-ins, measurements, photos, the first names in your household or your health data. OpenAI (United States) acts as a processor: transfers are covered by the European Commission's standard contractual clauses; requests are never used to train its models, kept for 30 days at most for abuse detection, then deleted.\n\nSubscription: payment is handled by Apple; we never receive your name, email address or bank details. To check your subscription, our server receives transaction information from Apple (identifiers, plan, purchase and expiry dates, renewal, offer used, price and currency) and its notifications (renewal, cancellation, refund), linked to a random installation identifier. It is kept while the subscription exists, then for 25 months for accounting and refund handling.\n\nReporting a meal: if you report a meal composed by artificial intelligence, our server receives and keeps the reason you chose, the meal's content (name, ingredients, recipe) and your comment, if any, linked to your random installation identifier. They are only used to check and correct the menus, and are deleted after 12 months, or as soon as you delete your data.\n\nOur server: all exchanges are encrypted. They go through the network of Cloudflare, Inc. (United States), our processor for protection against attacks, which handles your IP address and relays the exchanges, under the European Commission's standard contractual clauses. Our server stores your random installation identifier, the platform (iOS) and, for usage limits, the number of AI actions per day and per type, never their content; these counters are deleted after 90 days. It also stores a public key created by your device and a counter, which prove that the request really comes from the app (Apple's App Attest service), with no link to your identity. Your IP address is only used to limit abuse; it is kept in memory for one hour at most and never stored. Your installation identifier and what is linked to it are deleted after 24 months without activity, but not while subscription information is still being kept.\n\nBarcodes: only the scanned code is sent to Open Food Facts to look up the product.\n\nApple Health: off by default. Once enabled, Shreddish reads your weight and active energy and saves your log's intake there; with hydration on, it also reads water logged by other apps or a smart bottle and saves the water you log. Data stays between Shreddish and Health, on your device; nothing is sent to OpenAI or to our server.\n\nYour rights (GDPR): export your data (Profile → Privacy), delete it (Profile → Delete all my data), withdraw your consent to sending data to OpenAI at any time, and lodge a complaint with the CNIL (cnil.fr). Deleting your data also erases your device's installation identifier on our server and everything linked to it (counters, reports); subscription information is kept, detached, for the period stated above. Data controller: the publisher named in the legal notice on the Shreddish website."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish guarda tus datos en tu dispositivo. Sin cuenta, sin publicidad, sin rastreadores.\n\nEn tu dispositivo: tu perfil (edad, altura, peso, actividad, objetivo), tus preferencias, tus planes, tu diario, tus pesajes, tus medidas y tus fotos de progreso se guardan en tu dispositivo. Si la copia de seguridad de iCloud de tu dispositivo está activada, estos datos también figuran en esa copia, que Apple conserva en tu cuenta. No tenemos acceso a ellos.\n\nSincronización con iCloud: desactivada por defecto. Una vez activada, tus menús, tus recetas guardadas, tu lista de la compra, tu despensa y tus ajustes de cocina (presupuesto, gustos, equipo, tiempo de preparación) se copian, cifrados, en tu espacio privado de iCloud, que Apple conserva en tu cuenta, para encontrarlos en tus otros dispositivos. Tu perfil, tus objetivos, tus pesajes, tus medidas, tus fotos, tu hidratación, tu diario, tus alergias, tus dietas, tus suplementos y tu hogar nunca se copian allí. No tenemos acceso a ese espacio. Para borrarlo: Perfil → iCloud → Borrar de iCloud, o Perfil → Eliminar todos mis datos.\n\nLista compartida por enlace: si compartes tu lista de la compra por enlace, la lista está contenida en el propio enlace; ni se envía a nuestro servidor ni este la guarda. Cualquier persona que tenga el enlace puede leerla.\n\nMenús y recetas: solo con tu consentimiento, Shreddish envía a OpenAI tus objetivos nutricionales y tu meta; tus preferencias (presupuesto y tope, alergias, también las de las personas de tu hogar, dietas, alimentos que te gustan o excluyes, equipamiento, suplementos que tienes, tiempo de preparación, horarios de comidas y de entrenamiento, sesiones por semana); los nombres de los platos y de sus ingredientes, con las cantidades (comidas previstas o por redactar, artículos de tus reservas, recetas guardadas); y los antojos que eliges. Nunca tu edad, tu sexo, tu altura, tu peso, tu diario, tus pesajes, tus medidas, tus fotos, los nombres de tu hogar ni tus datos de salud. OpenAI (Estados Unidos) actúa como encargado del tratamiento: transferencia amparada por las cláusulas contractuales tipo de la Comisión Europea; las solicitudes nunca se usan para entrenar sus modelos, se conservan 30 días como máximo para detectar abusos y después se borran.\n\nSuscripción: el pago lo gestiona Apple; no recibimos ni tu nombre, ni tu correo electrónico, ni tus datos bancarios. Para comprobar tu suscripción, nuestro servidor recibe de Apple la información de la transacción (identificadores, plan, fechas de compra y de vencimiento, renovación, oferta usada, precio y moneda) y sus notificaciones (renovación, cancelación, reembolso), todo ello vinculado a un identificador de instalación aleatorio. Se conserva mientras exista la suscripción y después 25 meses para la contabilidad y la gestión de reembolsos.\n\nDenunciar una comida: si denuncias una comida creada por la inteligencia artificial, nuestro servidor recibe y guarda el motivo elegido, el contenido de la comida (nombre, ingredientes, receta) y tu comentario, si lo hay, vinculados a tu identificador de instalación aleatorio. Solo sirven para comprobar y corregir los menús, y se borran a los 12 meses, o en cuanto borras tus datos.\n\nNuestro servidor: los intercambios están cifrados. Pasan por la red de Cloudflare, Inc. (Estados Unidos), nuestro encargado del tratamiento para la protección contra ataques, que trata tu dirección IP y retransmite los intercambios, en el marco de las cláusulas contractuales tipo de la Comisión Europea. Nuestro servidor registra tu identificador de instalación aleatorio, la plataforma (iOS) y, para los límites de uso, el número de acciones de IA por día y por tipo, nunca su contenido; estos contadores se borran a los 90 días. También registra una clave pública creada por tu dispositivo y un contador, que demuestran que la solicitud viene realmente de la app (servicio App Attest de Apple), sin relación con tu identidad. Tu dirección IP solo sirve para limitar abusos; se guarda en memoria una hora como máximo y nunca se registra. Tu identificador de instalación y lo que está vinculado a él se borran tras 24 meses sin actividad, pero no mientras se siga conservando información de la suscripción.\n\nCódigo de barras: solo se envía el código escaneado a Open Food Facts para encontrar el producto.\n\nApple Salud: desactivado por defecto. Una vez activado, Shreddish lee tu peso y tu gasto activo y guarda allí los aportes de tu diario; con la hidratación activada, también lee el agua registrada por otras apps o una botella conectada y guarda el agua que registras. Los datos se quedan entre Shreddish y Salud, en tu dispositivo; no se envía nada a OpenAI ni a nuestro servidor.\n\nTus derechos (RGPD): exportar tus datos (Perfil → Privacidad), borrarlos (Perfil → Borrar todos mis datos), retirar en cualquier momento tu consentimiento al envío a OpenAI y presentar una reclamación ante la CNIL (cnil.fr). El borrado elimina también el identificador de instalación de tu dispositivo en nuestro servidor y todo lo vinculado a él (contadores, denuncias); la información de suscripción se conserva, desvinculada, durante el plazo indicado más arriba. Responsable del tratamiento: el editor indicado en el aviso legal del sitio web de Shreddish."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish enregistre tes données sur ton appareil. Aucun compte, aucune publicité, aucun traceur.\n\nSur ton appareil : ton profil (âge, taille, poids, activité, objectif), tes préférences, tes plannings, ton journal, tes pesées, tes mensurations et tes photos de progrès sont enregistrés sur ton appareil. Si la sauvegarde iCloud de ton appareil est activée, ces données figurent aussi dans cette sauvegarde, conservée par Apple sous ton compte. Nous n'y avons pas accès.\n\nSynchronisation iCloud : désactivée par défaut. Une fois activée, tes menus, tes recettes enregistrées, ta liste de courses, ton stock et tes réglages de cuisine (budget, goûts, équipement, temps de préparation) sont copiés, chiffrés, dans ton espace iCloud privé, conservé par Apple sous ton compte, pour les retrouver sur tes autres appareils. Ton profil, tes cibles, tes pesées, tes mensurations, tes photos, ton hydratation, ton journal, tes allergies, tes régimes, tes compléments et ton foyer n'y sont jamais copiés. Nous n'avons pas accès à cet espace. Pour l'effacer : Profil → iCloud → Effacer d'iCloud, ou Profil → Supprimer toutes mes données.\n\nListe partagée par lien : si tu partages ta liste de courses par lien, la liste est contenue dans le lien lui-même ; elle n'est ni envoyée à notre serveur ni enregistrée par lui. Toute personne qui a le lien peut la lire.\n\nMenus et recettes : seulement après ton accord, Shreddish envoie à OpenAI tes cibles nutritionnelles et ton objectif ; tes préférences (budget et plafond, allergies, y compris celles des personnes de ton foyer, régimes, aliments aimés ou exclus, équipement, compléments possédés, temps de préparation, horaires des repas et de l'entraînement, séances par semaine) ; les noms des plats et de leurs ingrédients, avec les quantités (repas prévus ou à rédiger, articles de ton stock, recettes enregistrées) ; les envies que tu choisis. Jamais ton âge, ton sexe, ta taille, ton poids, ton journal, tes pesées, tes mensurations, tes photos, les prénoms de ton foyer ni tes données de santé. OpenAI (États-Unis) agit comme sous-traitant : transfert encadré par les clauses contractuelles types de la Commission européenne ; requêtes jamais utilisées pour entraîner ses modèles, conservées 30 jours au plus pour la détection des abus, puis effacées.\n\nAbonnement : le paiement est traité par Apple ; nous ne recevons ni ton nom, ni ton adresse e-mail, ni tes coordonnées bancaires. Pour vérifier ton abonnement, notre serveur reçoit d'Apple les informations de transaction (identifiants, formule, dates d'achat et d'expiration, renouvellement, offre utilisée, prix et devise) et ses notifications (renouvellement, résiliation, remboursement), rattachées à un identifiant d'installation aléatoire. Elles sont conservées tant que l'abonnement existe, puis 25 mois pour la comptabilité et le suivi des remboursements.\n\nSignaler un repas : si tu signales un repas composé par l'intelligence artificielle, notre serveur reçoit et garde le motif choisi, le contenu du repas (nom, ingrédients, recette) et ton commentaire éventuel, rattachés à ton identifiant d'installation aléatoire. Ils servent uniquement à vérifier et corriger les menus, et sont effacés après 12 mois, ou dès que tu supprimes tes données.\n\nNotre serveur : les échanges sont chiffrés. Ils passent par le réseau de Cloudflare, Inc. (États-Unis), notre sous-traitant pour la protection contre les attaques, qui traite ton adresse IP et relaie les échanges, dans le cadre des clauses contractuelles types de la Commission européenne. Notre serveur enregistre ton identifiant d'installation aléatoire, la plateforme (iOS) et, pour les limites d'usage, le nombre d'actions d'IA par jour et par type, jamais leur contenu ; ces compteurs sont effacés après 90 jours. Il enregistre aussi une clé publique créée par ton appareil et un compteur, qui prouvent que la demande vient bien de l'app (service App Attest d'Apple), sans lien avec ton identité. Ton adresse IP sert uniquement à limiter les abus ; elle est gardée en mémoire une heure au plus et jamais enregistrée. Ton identifiant d'installation et ce qui s'y rattache sont effacés après 24 mois sans activité, mais pas tant que des informations d'abonnement sont encore conservées.\n\nCode-barres : seul le code scanné est envoyé à Open Food Facts pour retrouver le produit.\n\nApple Santé : désactivé par défaut. Une fois activé, Shreddish lit ton poids et ta dépense active et y écrit les apports de ton journal ; avec l'hydratation activée, il lit aussi l'eau enregistrée par d'autres apps ou une gourde connectée et y écrit l'eau que tu saisis. Les échanges restent entre Shreddish et Santé, sur ton appareil ; rien n'est envoyé à OpenAI ni à notre serveur.\n\nTes droits (RGPD) : exporter tes données (Profil → Confidentialité), les supprimer (Profil → Supprimer toutes mes données), retirer ton accord à l'envoi à OpenAI à tout moment, adresser une réclamation à la CNIL (cnil.fr). La suppression efface aussi l'identifiant d'installation de ton appareil sur notre serveur et ce qui s'y rattache (compteurs, signalements) ; les informations d'abonnement restent conservées, détachées, pour la durée indiquée plus haut. Responsable du traitement : l'éditeur indiqué dans les mentions légales du site de Shreddish."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shreddish conserva i tuoi dati sul tuo dispositivo. Nessun account, nessuna pubblicità, nessun tracker.\n\nSul tuo dispositivo: il tuo profilo (età, altezza, peso, attività, obiettivo), le tue preferenze, i tuoi piani, il tuo diario, le tue pesate, le tue misure e le tue foto dei progressi sono salvati sul dispositivo. Se il backup iCloud del tuo dispositivo è attivo, questi dati sono inclusi anche in quel backup, conservato da Apple nel tuo account. Non abbiamo accesso a questi dati.\n\nSincronizzazione iCloud: disattivata per impostazione predefinita. Una volta attivata, i tuoi menu, le ricette salvate, la lista della spesa, le scorte e le impostazioni di cucina (budget, gusti, attrezzatura, tempo di preparazione) vengono copiati, cifrati, nel tuo spazio iCloud privato, conservato da Apple nel tuo account, per ritrovarli sugli altri tuoi dispositivi. Il tuo profilo, i tuoi obiettivi, le tue pesate, le tue misure, le tue foto, la tua idratazione, il tuo diario, le tue allergie, le tue diete, i tuoi integratori e il tuo nucleo familiare non vi vengono mai copiati. Non abbiamo accesso a questo spazio. Per cancellarlo: Profilo → iCloud → Cancella da iCloud, oppure Profilo → Elimina tutti i miei dati.\n\nLista condivisa tramite link: se condividi la tua lista della spesa tramite link, la lista è contenuta nel link stesso; non viene inviata al nostro server né registrata da esso. Chiunque abbia il link può leggerla.\n\nMenù e ricette: solo con il tuo consenso, Shreddish invia a OpenAI i tuoi obiettivi nutrizionali e il tuo traguardo; le tue preferenze (budget e tetto, allergie, comprese quelle delle persone della tua famiglia, regimi, alimenti preferiti o esclusi, attrezzatura, integratori che possiedi, tempo di preparazione, orari dei pasti e dell'allenamento, sedute a settimana); i nomi dei piatti e dei loro ingredienti, con le quantità (pasti previsti o da scrivere, articoli delle tue scorte, ricette salvate); le voglie che scegli. Mai la tua età, il tuo sesso, la tua altezza, il tuo peso, il tuo diario, le tue pesate, le tue misure, le tue foto, i nomi della tua famiglia o i tuoi dati sanitari. OpenAI (Stati Uniti) agisce come responsabile del trattamento: il trasferimento è regolato dalle clausole contrattuali tipo della Commissione europea; le richieste non vengono mai usate per addestrare i suoi modelli, sono conservate al massimo 30 giorni per rilevare gli abusi, poi cancellate.\n\nAbbonamento: il pagamento è gestito da Apple; non riceviamo né il tuo nome, né il tuo indirizzo e-mail, né i tuoi dati bancari. Per verificare il tuo abbonamento, il nostro server riceve da Apple le informazioni sulla transazione (identificativi, piano, date di acquisto e di scadenza, rinnovo, offerta usata, prezzo e valuta) e le sue notifiche (rinnovo, disdetta, rimborso), collegate a un identificativo di installazione casuale. Sono conservate finché l'abbonamento esiste, poi per 25 mesi per la contabilità e la gestione dei rimborsi.\n\nSegnalare un pasto: se segnali un pasto creato dall'intelligenza artificiale, il nostro server riceve e conserva il motivo scelto, il contenuto del pasto (nome, ingredienti, ricetta) e il tuo eventuale commento, collegati al tuo identificativo di installazione casuale. Servono solo a verificare e correggere i menu, e vengono cancellati dopo 12 mesi, o appena elimini i tuoi dati.\n\nIl nostro server: gli scambi sono cifrati. Passano attraverso la rete di Cloudflare, Inc. (Stati Uniti), nostro responsabile del trattamento per la protezione dagli attacchi, che tratta il tuo indirizzo IP e inoltra gli scambi, nel quadro delle clausole contrattuali tipo della Commissione europea. Il nostro server registra il tuo identificativo di installazione casuale, la piattaforma (iOS) e, per i limiti d'uso, il numero di azioni di IA al giorno e per tipo, mai il loro contenuto; questi contatori vengono cancellati dopo 90 giorni. Registra anche una chiave pubblica creata dal tuo dispositivo e un contatore, che dimostrano che la richiesta proviene davvero dall'app (servizio App Attest di Apple), senza alcun legame con la tua identità. Il tuo indirizzo IP serve solo a limitare gli abusi; è tenuto in memoria al massimo un'ora e mai registrato. Il tuo identificativo di installazione e ciò che vi è collegato vengono cancellati dopo 24 mesi di inattività, ma non finché sono ancora conservate informazioni sull'abbonamento.\n\nCodice a barre: solo il codice scansionato viene inviato a Open Food Facts per trovare il prodotto.\n\nApple Salute: disattivato per impostazione predefinita. Una volta attivato, Shreddish legge il tuo peso e il dispendio attivo e vi salva gli apporti del diario; con l'idratazione attiva, legge anche l'acqua registrata da altre app o da una borraccia smart e vi salva l'acqua che registri. I dati restano tra Shreddish e Salute, sul tuo dispositivo; nulla viene inviato a OpenAI o al nostro server.\n\nI tuoi diritti (GDPR): esportare i tuoi dati (Profilo → Privacy), cancellarli (Profilo → Elimina tutti i miei dati), revocare in qualsiasi momento il consenso all'invio a OpenAI e presentare un reclamo alla CNIL (cnil.fr). La cancellazione elimina anche l'identificativo di installazione del tuo dispositivo sul nostro server e tutto ciò che vi è collegato (contatori, segnalazioni); le informazioni sull'abbonamento restano conservate, scollegate, per la durata indicata sopra. Titolare del trattamento: l'editore indicato nelle note legali del sito di Shreddish."
+          }
+        }
+      }
+    },
+    "Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si elle est activée. Synchronisation iCloud en option, sans donnée de santé. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzungen, keine medizinische Beratung. Deine Daten werden auf diesem Gerät gespeichert und, falls aktiviert, in seinem iCloud-Backup. Optionale iCloud-Synchronisierung, ohne Gesundheitsdaten. Mit deiner Zustimmung gehen nur deine Ziele, Vorlieben, Mahlzeiten und dein Vorrat an OpenAI."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimates, not medical advice. Your data is stored on this device and in its iCloud backup if turned on. Optional iCloud sync, without any health data. With your consent, only your targets, preferences, meals and pantry go to OpenAI."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones, no un consejo médico. Tus datos se guardan en este dispositivo y en su copia de iCloud si está activada. Sincronización con iCloud opcional, sin datos de salud. Con tu consentimiento, solo tus objetivos, preferencias, comidas y reservas van a OpenAI."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimations, pas un avis médical. Tes données sont enregistrées sur cet appareil et dans sa sauvegarde iCloud si elle est activée. Synchronisation iCloud en option, sans donnée de santé. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stime, non un parere medico. I tuoi dati sono salvati su questo dispositivo e nel suo backup iCloud, se attivo. Sincronizzazione iCloud facoltativa, senza dati sulla salute. Con il tuo consenso, solo obiettivi, preferenze, pasti e scorte vanno a OpenAI."
+          }
+        }
+      }
+    },
+    "Et dans sa sauvegarde iCloud si elle est activée. Synchronisation iCloud en option, sans donnée de santé. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI. Aucun compte, aucun traceur.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Und, falls aktiviert, in seinem iCloud-Backup. Optionale iCloud-Synchronisierung, ohne Gesundheitsdaten. Mit deiner Zustimmung gehen nur deine Ziele, Vorlieben, Mahlzeiten und dein Vorrat an OpenAI. Kein Konto, keine Tracker."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And in its iCloud backup if turned on. Optional iCloud sync, without any health data. With your consent, only your targets, preferences, meals and pantry go to OpenAI. No account, no trackers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y en su copia de iCloud si está activada. Sincronización con iCloud opcional, sin datos de salud. Con tu consentimiento, solo tus objetivos, preferencias, comidas y reservas van a OpenAI. Sin cuenta, sin rastreadores."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E nel suo backup iCloud, se attivo. Sincronizzazione iCloud facoltativa, senza dati sulla salute. Con il tuo consenso, solo obiettivi, preferenze, pasti e scorte vanno a OpenAI. Nessun account, nessun tracker."
           }
         }
       }

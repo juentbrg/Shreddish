@@ -87,6 +87,8 @@ final class AppModel {
     /// Produits emballés par code-barres (journal rapide, spec 017).
     let packagedFoods = OpenFoodFactsClient(transport: URLSessionTransport())
     let isUITest: Bool
+    /// iCloud, désactivé par défaut (spec 039).
+    let cloud: CloudSync
 
     var selectedTab: Tab = .meals {
         didSet { if oldValue != selectedTab { arrival = TabArrival(from: oldValue, count: arrival.count + 1) } }
@@ -180,6 +182,7 @@ final class AppModel {
         hydration = HydrationService(defaults: isUITest ? Self.volatileDefaults("uitest-hydration") : .standard)
         pendingQueue = PendingAIQueue(suite: isUITest ? "uitest-pending" : nil)
         network = NetworkMonitor(enabled: !isUITest)
+        cloud = CloudSync(isAvailable: !isUITest && CloudSync.isSupported)
         #if DEBUG
         watch = WatchBridge(enabled: !isUITest, sharesDay: !isUITest || ProcessInfo.processInfo.arguments.contains("-uitest-widgets"))
         subscriptions = SubscriptionStore(enforced: false, sync: isUITest ? nil : .live())
@@ -222,6 +225,12 @@ final class AppModel {
 
     /// IA utilisable : serveur configuré ou clé présente.
     var hasAPIKey: Bool { access.isConfigured }
+
+    /// Menus ou courses reçus d'un autre appareil : rappels, widgets et montre à jour.
+    func cloudDidUpdate() {
+        watch.push()
+        Task { await notifications.reschedule() }
+    }
 
     /// Accès du serveur relu (code d'invitation activé ailleurs, révoqué, expiré) ; hors réseau : inchangé.
     func refreshServerAccess() async {

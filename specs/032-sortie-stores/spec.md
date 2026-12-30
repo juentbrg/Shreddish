@@ -235,7 +235,7 @@ Note du 2026-12-22 (Android) :
   diagnostics des bibliothèques Google Play ; invitations retirées.
 
 ## Bloqué par les comptes
-- Apple payant : produits et offre de lancement dans App Store Connect, iCloud (FR-1701), TestFlight, vérification
+- Apple payant : produits et offre de lancement dans App Store Connect, iCloud (spec 039 : conteneur, essai à deux appareils, schéma en production), TestFlight, vérification
   réelle des achats et notifications (spec 028 « Points à vérifier »), contrat de licence (EULA) dans la fiche.
 - Play Console : produits `app.shreddish.monthly` et `.yearly` avec essai de 7 jours, Play App Signing, compte de
   service et RTDN, formulaire Data safety (dont interactions), déclaration santé, classification, test fermé

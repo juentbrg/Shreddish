@@ -42,6 +42,8 @@ struct RootView: View {
                     model.calibrateIfDue(context: context)
                     if model.network.isOnline, !model.pendingQueue.isEmpty { await model.resumePending(in: context) }
                     await model.refreshServerAccess()
+                    // Après l'entretien de la base ci-dessus : prix et courses recalculés avant de comparer avec iCloud.
+                    Task { await model.cloud.sync() }
                     await model.notifications.requestAuthorizationIfNeeded()
                     // Santé d'abord : eau d'une gourde connectée comptée avant de poser les rappels pour boire.
                     await model.health.sync(container: context.container, clock: model.clock)
@@ -62,12 +64,14 @@ struct RootView: View {
                             if model.hydration.settings.enabled { await model.notifications.reschedule() }
                         }
                         Task { await model.refreshServerAccess() }
+                        Task { await model.cloud.sync() }
                     }
                     // Rappels recalculés à l'ouverture et à la sortie : plannings, coches et pesées à jour.
                     if phase != .inactive {
                         Task { await model.notifications.reschedule() }
                         model.watch.push()
                     }
+                    if phase == .background { model.cloud.enqueue() }
                 }
                 .onChange(of: model.network.isOnline) { _, online in
                     guard online else { return }

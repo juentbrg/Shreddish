@@ -30,6 +30,10 @@ struct HouseholdView: View {
                         + String(localized: "\(Format.portion(Household.portions(members))) par repas"))
                     NoteText("Tes macros restent calculées pour ta portion.").multilineTextAlignment(.center)
                 }
+                if model.cloud.isEnabled {
+                    NoteText("Ton foyer ne passe pas par iCloud : ajoute-le aussi sur tes autres appareils, les courses en dépendent.")
+                        .multilineTextAlignment(.center)
+                }
             }
             .frame(maxWidth: .infinity)
             if !members.isEmpty { journals }

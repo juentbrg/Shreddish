@@ -29,7 +29,7 @@ struct SettingsView: View {
                 NoteText([
                     String(localized: """
                         Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si \
-                        elle est activée. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
+                        elle est activée. Synchronisation iCloud en option, sans donnée de santé. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
                         """),
                     FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
                 ].joined(separator: " "))
@@ -140,6 +140,7 @@ struct SettingsView: View {
     private var application: some View {
         RowCard {
             row("Apple Santé", healthDetail, icon: "heart", palette: Theme.action, id: "healthSettings") { HealthSettingsView() }
+            row("iCloud", cloudDetail, icon: "refresh", palette: Theme.fat, id: "cloudSettings") { CloudSettingsView() }
             row("Abonnement", subscriptionDetail, icon: "card", palette: Theme.budget, id: "subscriptionSettings") { SubscriptionSettingsView() }
             row("Confidentialité", String(localized: "Export, consentement, conditions"), icon: "shield", palette: Theme.leaf,
                 id: "privacySettings") { PrivacySettingsView() }
@@ -192,6 +193,10 @@ struct SettingsView: View {
     private var healthDetail: String {
         guard model.health.isEnabled else { return String(localized: "Désactivé") }
         return model.hydration.settings.enabled ? String(localized: "Activé, eau comprise") : String(localized: "Activé")
+    }
+
+    private var cloudDetail: String {
+        model.cloud.isEnabled ? String(localized: "Activé") : String(localized: "Menus et courses sur tous tes appareils")
     }
 
     #if DEBUG

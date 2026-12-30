@@ -27,8 +27,8 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
 
 ### III. Données locales et secrets protégés
 
-- Profil, plannings, historique : stockés sur l'appareil. Synchronisation iCloud privée prévue
-  (spec 017, FR-1701), pas encore implémentée. Jamais d'autre stockage distant.
+- Profil, plannings, historique : stockés sur l'appareil. Seule copie distante : synchronisation iCloud
+  privée en option (spec 039), menus, courses et réglages de cuisine, jamais de donnée de santé.
 - Clé API OpenAI MUST venir de `ios/Config/Secrets.xcconfig` (git-ignoré), copiée dans l'app au
   build (spec 009). Jamais dans le code, le repo, les logs ni un fichier de config versionné.
 - Clé embarquée tolérée en usage perso seulement. Avant toute distribution publique : clé sur un
@@ -60,8 +60,7 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
 - Coût IA maîtrisé : appels sur action explicite de l'utilisateur, sauf deux cas bornés :
   recettes générées en arrière-plan (spec 010) et reprise d'une action interrompue par la perte
   de réseau (spec 017, FR-1702).
-- Compte Apple Developer gratuit pour l'instant : une exigence qui demande un compte payant
-  (iCloud, vente App Store) reste spécifiée mais marquée bloquée, pas abandonnée.
+- Compte Apple Developer payant depuis le 2026-12-30 : iCloud et vente App Store débloqués.
 
 ## Workflow de développement
 
@@ -80,4 +79,4 @@ d'autres via l'App Store (spec 017 : foyer, régimes, abonnement).
   (MAJOR : principe retiré ou redéfini ; MINOR : principe ou section ajouté ; PATCH : wording).
 - Chaque plan (`/speckit-plan`) MUST passer le « Constitution Check » avant implémentation.
 
-**Version**: 2.2.1 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-12-11
+**Version**: 2.2.2 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-12-30

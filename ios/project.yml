@@ -161,6 +161,10 @@ targets:
         # Service de production pour tous les builds, comme TestFlight et App Store (spec 038).
         com.apple.developer.devicecheck.appattest-environment: production
         com.apple.security.application-groups: [group.app.shreddish]
+        # Synchronisation iCloud (spec 039) : base privée de l'utilisateur, changements signalés par notification silencieuse.
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.shreddish]
+        aps-environment: development
     # Clé API locale (Config/Secrets.example.xcconfig), copiée dans l'app au build (spec 009).
     configFiles:
       Debug: Config/App.xcconfig
@@ -187,6 +191,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [remote-notification]
         # Widget touché (spec 036) : `shreddish://meal/…`, navigation seulement.
         CFBundleURLTypes:
           - CFBundleURLName: app.shreddish

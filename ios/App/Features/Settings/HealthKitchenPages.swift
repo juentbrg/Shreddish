@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Santé : régimes cumulables (spec 017, FR-1703), allergies, compléments possédés (spec 004, FR-301).
 struct HealthPreferencesPage: View {
+    @Environment(AppModel.self) private var model
     @Bindable var preferences: Preferences
     @State private var isAdding = false
     @State private var editing: Supplement?
@@ -24,6 +25,9 @@ struct HealthPreferencesPage: View {
                 AllergyPicker(items: Binding(get: { preferences.allergyList }, set: { preferences.allergyList = $0 }))
                 NoteText("Vérifiées sur chaque repas : ingrédients, recette, produits scannés. Vérifie toujours les étiquettes.")
                     .padding(.horizontal, 4)
+                if model.cloud.isEnabled {
+                    NoteText("Elles ne passent pas par iCloud : note-les aussi sur tes autres appareils.").padding(.horizontal, 4)
+                }
             }
             section("Compléments") {
                 if !preferences.supplementList.isEmpty {
