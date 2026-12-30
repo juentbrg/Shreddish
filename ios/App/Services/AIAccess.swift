@@ -52,8 +52,10 @@ actor ServerAccess: AIAccessProvider {
     let baseURL: URL
     private let transport: any AITransport
     private let tokens: any InstallTokenStore
+    private let attestor: AppAttestor
 
-    init(baseURL: URL, transport: any AITransport, tokens: any InstallTokenStore) {
+    init(baseURL: URL, transport: any AITransport, tokens: any InstallTokenStore, attestor: AppAttestor = AppAttestor()) {
+        self.attestor = attestor
         self.baseURL = baseURL
         self.transport = transport
         self.tokens = tokens
@@ -73,12 +75,44 @@ actor ServerAccess: AIAccessProvider {
     nonisolated var isConfigured: Bool { true }
 
     func access(for kind: AIActionKind) async throws(AIError) -> AIAccess {
-        let (status, data, token) = try await authorized("v1/quota/consume", body: ["kind": kind.rawValue])
+        let (status, data, token) = try await consume(kind)
         guard (200..<300).contains(status) else { throw Self.error(status: status, body: data) }
         guard let consumed = try? JSONDecoder().decode(Consumed.self, from: data) else {
             throw .unexpected("Réponse du serveur illisible")
         }
         return .ticket(ServerTicket(baseURL: baseURL, installToken: token, id: consumed.ticket.id))
+    }
+
+    /// Quota consommé ; signature App Attest dès que le serveur la demande (spec 038), une clé neuve au plus par action.
+    private func consume(_ kind: AIActionKind) async throws(AIError) -> (Int, Data, String) {
+        if await !attestor.hasKey {
+            let result = try await authorized("v1/quota/consume", body: ["kind": kind.rawValue])
+            guard Self.needsAttestation(result) else { return result }
+        }
+        guard attestor.isSupported else { throw .serviceUnavailable }
+        return try await attestor.exclusive { () async throws(AIError) -> (Int, Data, String) in
+            if await self.attestor.hasKey {
+                let result = try await self.authorized("v1/quota/consume", body: ["kind": kind.rawValue], signed: kind)
+                guard Self.needsAttestation(result) else { return result }
+            }
+            try await self.attest()
+            return try await self.authorized("v1/quota/consume", body: ["kind": kind.rawValue], signed: kind)
+        }
+    }
+
+    private static func needsAttestation(_ result: (Int, Data, String)) -> Bool {
+        result.0 == 403 && (try? JSONDecoder().decode(ErrorBody.self, from: result.1))?.error.code == "attestation_required"
+    }
+
+    /// Clé neuve attestée auprès du serveur : défi, attestation d'Apple, enregistrement.
+    private func attest() async throws(AIError) {
+        let (status, data, _) = try await authorized("v1/attest/challenge", body: [:])
+        guard status == 200, let text = try? JSONDecoder().decode(Challenge.self, from: data).challenge,
+              let challenge = Data(base64Encoded: text) else { throw Self.error(status: status, body: data) }
+        let (keyID, object) = try await attestor.attestation(challenge: challenge)
+        let sent = try await authorized("v1/attest", body: ["key_id": keyID, "attestation": object.base64EncodedString()])
+        guard sent.0 == 204 else { throw Self.error(status: sent.0, body: sent.1) }
+        await attestor.accepted(keyID)
     }
 
     #if DEBUG
@@ -123,6 +157,7 @@ actor ServerAccess: AIAccessProvider {
     /// supprimée sur le serveur, au mieux. Hors réseau ou serveur en panne : rien de plus, l'installation sans
     /// jeton part avec la purge du serveur (spec 028 FR-2815).
     func eraseInstall() async {
+        await attestor.forget()
         guard let token = tokens.read() else { return }
         tokens.delete()
         var request = URLRequest(url: baseURL.appending(path: "v1/installs/me"))
@@ -136,12 +171,14 @@ actor ServerAccess: AIAccessProvider {
 
     /// Requête authentifiée ; jeton refusé (base remise à zéro, révocation) : nouvelle installation, une fois.
     private func authorized(
-        _ path: String, method: String = "POST", body: [String: String]?
+        _ path: String, method: String = "POST", body: [String: String]?, signed kind: AIActionKind? = nil
     ) async throws(AIError) -> (Int, Data, String) {
         var refused: String?
         for attempt in 0..<2 {
             let token = try await token(refused: refused)
-            let (status, data) = try await send(path, method: method, token: token, body: body)
+            var assertion: String?
+            if let kind { assertion = await attestor.assertion(kind: kind.rawValue, token: token) }
+            let (status, data) = try await send(path, method: method, token: token, body: body, assertion: assertion)
             if status == 401, attempt == 0 {
                 refused = token
                 continue
@@ -164,12 +201,13 @@ actor ServerAccess: AIAccessProvider {
     }
 
     private func send(
-        _ path: String, method: String, token: String?, body: [String: String]?
+        _ path: String, method: String, token: String?, body: [String: String]?, assertion: String? = nil
     ) async throws(AIError) -> (Int, Data) {
         var request = URLRequest(url: baseURL.appending(path: path))
         request.httpMethod = method
         request.timeoutInterval = 30
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let assertion { request.setValue(assertion, forHTTPHeaderField: "X-Shreddish-Assertion") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONEncoder().encode(body)
@@ -227,6 +265,7 @@ actor ServerAccess: AIAccessProvider {
     }()
 
     private struct Registered: Decodable { let token: String }
+    private struct Challenge: Decodable { let challenge: String }
     private struct Consumed: Decodable {
         struct Ticket: Decodable { let id: String }
         let ticket: Ticket

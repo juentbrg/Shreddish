@@ -102,10 +102,12 @@ protocol InstallTokenStore: Sendable {
 
 /// Trousseau, appareil seulement (jamais sauvegardé ni synchronisé : une installation = un appareil).
 struct KeychainInstallTokenStore: InstallTokenStore {
+    var account = "install-token"
+
     private var query: [String: Any] { [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: "app.shreddish.backend",
-        kSecAttrAccount as String: "install-token",
+        kSecAttrAccount as String: account,
     ] }
 
     func read() -> String? {

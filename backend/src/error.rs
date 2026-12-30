@@ -32,6 +32,9 @@ pub enum AppError {
         scope: &'static str,
         resets_at: DateTime<Utc>,
     },
+    /// Clé App Attest absente ou signature refusée (spec 038) : l'app atteste une clé neuve et recommence une fois.
+    #[error("Vérification de l'app requise.")]
+    AttestationRequired,
     #[error("Ressource introuvable.")]
     NotFound,
     #[error("Trop de requêtes. Réessaie plus tard.")]
@@ -66,6 +69,7 @@ impl AppError {
             Self::InvalidRequest(_) => "invalid_request",
             Self::SubscriptionRequired => "subscription_required",
             Self::QuotaExceeded { .. } | Self::AiCapReached { .. } => "quota_exceeded",
+            Self::AttestationRequired => "attestation_required",
             Self::NotFound => "not_found",
             Self::RateLimited => "rate_limited",
             Self::InviteInvalid => "invite_invalid",
@@ -86,6 +90,7 @@ impl AppError {
             Self::InvalidRequest(_) => StatusCode::BAD_REQUEST,
             Self::SubscriptionRequired => StatusCode::PAYMENT_REQUIRED,
             Self::QuotaExceeded { .. } | Self::AiCapReached { .. } => StatusCode::TOO_MANY_REQUESTS,
+            Self::AttestationRequired => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
             Self::InviteInvalid => StatusCode::BAD_REQUEST,

@@ -169,6 +169,16 @@ pub async fn setup_play_push(
     (router(state), db)
 }
 
+/// App Attest exigé (spec 038).
+pub async fn setup_attest(
+    attest: shreddish_api::attest::AppAttest,
+) -> (Router, DatabaseConnection) {
+    let (mut state, db) =
+        state_with_limits(None, Arc::new(DevVerifier), None, relaxed_limits(), true).await;
+    state.attest = Some(Arc::new(attest));
+    (router(state), db)
+}
+
 async fn state_with_limits(
     ai: Option<AiClient>,
     verifier: Arc<dyn Verifier>,
@@ -197,6 +207,7 @@ async fn state_with_limits(
             url: "https://shreddish.test".into(),
             ..Default::default()
         }),
+        attest: None,
     };
     (state, db)
 }
