@@ -115,6 +115,8 @@ enum DemoData {
         let preferences = Preferences()
         preferences.batchCooking = true
         preferences.excludedFoods = ["Champignons"]
+        // `-uitest-budget 95` : semaine dans le budget, pour les captures du site.
+        if let budget = argument("-uitest-budget").flatMap(Double.init) { preferences.weeklyBudgetEUR = budget }
         context.insert(preferences)
         seedHousehold(in: context)
         guard let targets = profile.targets(clock: model.clock) else { return }

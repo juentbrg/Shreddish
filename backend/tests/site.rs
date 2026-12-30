@@ -82,6 +82,18 @@ async fn sitemap_robots_and_assets() {
         StatusCode::NOT_FOUND
     );
     assert_eq!(get(&app, "/favicon.ico").await.0, StatusCode::OK);
+    // Chaque fichier cité par l'accueil est servi : captures de l'app claires et sombres, nom, polices.
+    let (_, _, home) = get(&app, "/").await;
+    let files: Vec<&str> = home
+        .split("\"/static/")
+        .skip(1)
+        .filter_map(|rest| rest.split(['"', '?']).next())
+        .collect();
+    assert_eq!(files.iter().filter(|f| f.starts_with("ecran-")).count(), 8);
+    for file in files {
+        let (status, _, _) = get(&app, &format!("/static/{file}")).await;
+        assert_eq!(status, StatusCode::OK, "{file}");
+    }
 }
 
 /// Mentions absentes de la configuration : signalées sur la page, jamais inventées.

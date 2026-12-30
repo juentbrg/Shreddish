@@ -32,5 +32,5 @@ et la jauge du jour.
 ## Suivi
 - [x] iPhone, widgets, montre
 - [x] Site : nom, couleurs, icônes, image de partage
-- [ ] Site : téléphones de l'accueil, encore dessinés d'après l'ancienne app
+- [x] Site : téléphones de l'accueil, captures réelles de l'app, claires et sombres (`tools/identity/README.md`)
 - [~] Android : icônes, couleurs, composants (iOS d'abord)
