@@ -1,7 +1,7 @@
 Shreddish compose ta semaine de repas à partir de tes calories et de tes macros, rédige les recettes et prépare la liste de courses chiffrée.
 
 TES MENUS, CALÉS SUR TOI
-• Sèche, maintien ou prise de masse : ta cible est calculée à partir de ton profil et de ton activité, et chaque étape du calcul est affichée avec ses sources.
+• Sèche, recomposition, maintien ou prise de masse : ta cible est calculée à partir de ton profil et de ton activité, et chaque étape du calcul est affichée avec ses sources.
 • Une semaine complète, composée selon tes goûts, ton budget, ton matériel et le temps que tu as pour cuisiner.
 • Allergies et régimes pris en compte dans chaque repas, pour toi et pour ton foyer.
 • Un plat ne te plaît pas ? Remplace-le en gardant l'équilibre de ta journée.

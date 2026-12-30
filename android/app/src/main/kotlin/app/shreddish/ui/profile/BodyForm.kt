@@ -107,20 +107,22 @@ val draftSaver = androidx.compose.runtime.saveable.listSaver<ProfileDraft, Any>(
 val Goal.glyph: Glyph get() = when (this) {
     Goal.CUT -> Glyph.Food("balance")
     Goal.RECOMP -> Glyph.Icon("target")
+    Goal.MAINTAIN -> Glyph.Icon("shield")
     Goal.BULK -> Glyph.Food("boeuf")
 }
 
 private val Goal.tint: Tint @Composable get() = when (this) {
     Goal.CUT -> Theme.palette.action
     Goal.RECOMP -> Theme.palette.leaf
+    Goal.MAINTAIN -> Theme.palette.fat
     Goal.BULK -> Theme.palette.budget
 }
 
-/** Trois objectifs en cartes, celui choisi cerclé. */
+/** Objectifs en cartes, celui choisi cerclé. */
 @Composable
 fun GoalPicker(goal: Goal, onChange: (Goal) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val view = rememberHapticView()
-    for (option in listOf(Goal.CUT, Goal.RECOMP, Goal.BULK)) {
+    for (option in listOf(Goal.CUT, Goal.RECOMP, Goal.MAINTAIN, Goal.BULK)) {
         val on = option == goal
         val tint = option.tint
         val scale by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = 0.5f, stiffness = 400f), label = "goal")
@@ -142,6 +144,7 @@ fun GoalPicker(goal: Goal, onChange: (Goal) -> Unit) = Column(verticalArrangemen
                 NoteText(when (option) {
                     Goal.CUT -> stringResource(R.string.perdre_du_gras_garder_le_muscle)
                     Goal.RECOMP -> stringResource(R.string.meme_poids_plus_de_muscle)
+                    Goal.MAINTAIN -> stringResource(R.string.garder_son_poids_et_ses_muscles)
                     Goal.BULK -> stringResource(R.string.prendre_du_muscle)
                 })
             }

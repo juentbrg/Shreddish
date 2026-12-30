@@ -252,7 +252,7 @@ private fun CalculationSources() {
                 Source(stringResource(R.string.metabolisme_de_base_equation_de_mifflin_st), "Mifflin MD, St Jeor ST et al. Am J Clin Nutr 1990;51(2):241-247.", "https://doi.org/10.1093/ajcn/51.2.241")
                 Source(stringResource(R.string.facteurs_d_activite_multiplicateurs_usuels_du_metabolisme))
                 Source(stringResource(R.string.sport_depense_nette_met_1_poids_duree), "Ainsworth BE et al. Med Sci Sports Exerc 2011;43(8):1575-1581.", "https://doi.org/10.1249/MSS.0b013e31821ece12")
-                Source(stringResource(R.string.proteines_1_8_a_2_g_kg), "Jäger R et al. ISSN position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.", "https://doi.org/10.1186/s12970-017-0177-8")
+                Source(stringResource(R.string.proteines_1_6_a_2_g_kg), "Jäger R et al. ISSN position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.", "https://doi.org/10.1186/s12970-017-0177-8")
                 Source(stringResource(R.string.lipides_plancher_calorique_et_ecart_selon_l))
                 // Objectif d'eau (spec 034) : EFSA 2010, valeurs de référence de l'eau.
                 Source(stringResource(R.string.eau_30_ml_kg_par_jour_dont), "EFSA NDA Panel. Dietary Reference Values for water. EFSA Journal 2010;8(3):1459.", "https://doi.org/10.2903/j.efsa.2010.1459")

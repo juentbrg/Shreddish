@@ -318,7 +318,7 @@ struct CalculationSources: View {
                     url: "https://doi.org/10.1249/MSS.0b013e31821ece12"
                 )
                 source(
-                    "Protéines : 1,8 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).",
+                    "Protéines : 1,6 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).",
                     citation: "Jäger R et al. ISSN position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.",
                     url: "https://doi.org/10.1186/s12970-017-0177-8"
                 )

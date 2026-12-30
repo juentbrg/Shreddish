@@ -49,6 +49,20 @@ struct NutritionCalculatorTests {
         #expect(targets.proteinG == 160)
     }
 
+    /// Maintien : mêmes calories que la recomposition, moins de protéines, la différence en glucides.
+    @Test func maintainKeepsWeightWithLessProtein() throws {
+        var input = Self.man
+        input.goal = .recomp
+        let recomp = try NutritionCalculator.targets(for: input)
+        input.goal = .maintain
+        let targets = try NutritionCalculator.targets(for: input)
+        #expect(targets.targetKcal == targets.tdee)
+        #expect(targets.targetKcal == recomp.targetKcal)
+        #expect(targets.proteinG == 128) // 80 × 1,6
+        #expect(targets.fatG == recomp.fatG)
+        #expect(targets.carbsG == recomp.carbsG + 32)
+    }
+
     @Test func overridesApplied() throws {
         var input = Self.man
         input.proteinPerKg = 2.2

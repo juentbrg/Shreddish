@@ -304,8 +304,8 @@ public enum PromptBuilder {
     public static func systemInstructions() -> String {
         """
         Tu es un assistant de planification de repas pour une personne qui suit un objectif physique \
-        (goal : cut = sèche, bulk = prise de masse, recomp = recomposition). Tu reçois un JSON de contexte \
-        et tu réponds uniquement avec le JSON demandé par le schéma.
+        (goal : cut = sèche, bulk = prise de masse, recomp = recomposition, maintain = maintien). Tu reçois un \
+        JSON de contexte et tu réponds uniquement avec le JSON demandé par le schéma.
 
         Règles strictes :
         - Repas simples et économiques, mais copieux et bons.

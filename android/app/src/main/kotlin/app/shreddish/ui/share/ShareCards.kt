@@ -123,7 +123,7 @@ private fun StoryFigure(value: String, label: String, color: Color, modifier: Mo
 
 /** Suite de « Ma semaine » ou « 30 jours », selon l'objectif. */
 @Composable
-private fun storyLine(goal: Goal?) = stringResource(when (goal) { Goal.BULK -> R.string.de_prise_de_masse; Goal.RECOMP -> R.string.de_recomposition; else -> R.string.de_seche })
+private fun storyLine(goal: Goal?) = stringResource(when (goal) { Goal.BULK -> R.string.de_prise_de_masse; Goal.RECOMP -> R.string.de_recomposition; Goal.MAINTAIN -> R.string.de_maintien; else -> R.string.de_seche })
 
 // MARK: Semaine
 

@@ -24492,6 +24492,34 @@
         }
       }
     },
+    "Maintien": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht halten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenimiento"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenimento"
+          }
+        }
+      }
+    },
     "Remettre l'ancien repas": {
       "localizations": {
         "de": {
@@ -30390,6 +30418,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "di ricomposizione"
+          }
+        }
+      }
+    },
+    "de maintien": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht halten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maintaining"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de mantenimiento"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "di mantenimento"
           }
         }
       }
@@ -38304,36 +38360,36 @@
         }
       }
     },
-    "Protéines : 1,8 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).": {
+    "Protéines : 1,6 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg).": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein: standardmäßig 1,8 bis 2 g/kg, im für Sportler empfohlenen Bereich (1,4 bis 2 g/kg)."
+            "value": "Protein: standardmäßig 1,6 bis 2 g/kg, im für Sportler empfohlenen Bereich (1,4 bis 2 g/kg)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein: 1.8 to 2 g/kg by default, within the range recommended for athletes (1.4 to 2 g/kg)."
+            "value": "Protein: 1.6 to 2 g/kg by default, within the range recommended for athletes (1.4 to 2 g/kg)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteínas: de 1,8 a 2 g/kg por defecto, dentro del rango recomendado para deportistas (de 1,4 a 2 g/kg)."
+            "value": "Proteínas: de 1,6 a 2 g/kg por defecto, dentro del rango recomendado para deportistas (de 1,4 a 2 g/kg)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteine: da 1,8 a 2 g/kg di default, nell'intervallo consigliato agli sportivi (da 1,4 a 2 g/kg)."
+            "value": "Proteine: da 1,6 a 2 g/kg di default, nell'intervallo consigliato agli sportivi (da 1,4 a 2 g/kg)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protéines : 1,8 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg)."
+            "value": "Protéines : 1,6 à 2 g/kg par défaut, dans la fourchette conseillée aux sportifs (1,4 à 2 g/kg)."
           }
         }
       }
@@ -48020,6 +48076,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stesso peso, più muscoli"
+          }
+        }
+      }
+    },
+    "Garder son poids et ses muscles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht und Muskeln behalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your weight and your muscle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el peso y el músculo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenere peso e muscoli"
           }
         }
       }

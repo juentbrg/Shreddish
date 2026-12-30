@@ -115,10 +115,11 @@ extension XCUIApplication {
     }
 
     /// Premier lancement, une question par page. `consent` : réponse à l'accord OpenAI, demandé seulement sans accord
-    /// (`-uitest-no-consent`). `leave` : quitte la révélation de la cible pour l'onglet Suivi.
-    func onboard(consent: Bool? = nil, leave: Bool = true) {
+    /// (`-uitest-no-consent`). `leave` : quitte la révélation de la cible pour l'onglet Suivi. `goal` : objectif choisi, sèche par défaut.
+    func onboard(goal: String? = nil, consent: Bool? = nil, leave: Bool = true) {
         buttons["acceptDisclaimer"].tap()
         XCTAssertTrue(buttons["goal-cut"].appears(within: 5))
+        if let goal { buttons["goal-\(goal)"].tap() }
         nextStep(then: textFields["height"])
         fillBody()
         nextStep(then: any("activity-sedentary"))

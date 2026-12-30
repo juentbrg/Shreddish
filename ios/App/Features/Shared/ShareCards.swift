@@ -67,6 +67,7 @@ extension Goal {
         case .cut: String(localized: "de sèche")
         case .bulk: String(localized: "de prise de masse")
         case .recomp: String(localized: "de recomposition")
+        case .maintain: String(localized: "de maintien")
         }
     }
 }
