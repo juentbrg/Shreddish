@@ -1,5 +1,5 @@
 //! Site public (spec 029) : accueil, confidentialité, conditions, mentions légales, aide. Rendu par le serveur
-//! (référencement, aucune dépendance), sans traceur ni cookie, un seul script local (défilement fluide) ; mêmes
+//! (référencement, aucune dépendance), sans traceur ni cookie, scripts locaux seulement (défilement fluide, liste partagée) ; mêmes
 //! couleurs et polices que l'app.
 
 use askama::Template;
@@ -29,7 +29,7 @@ const PAGES: [(&str, &str); 5] = [
 ];
 
 /// Version des fichiers statiques (cache des navigateurs).
-const ASSETS: &str = "15";
+const ASSETS: &str = "16";
 
 /// Titre et description de l'accueil : mots-clés en tête, essai gratuit visible dans les résultats.
 const HOME_TITLE: &str = "Menus de la semaine selon tes macros, 7 jours gratuits · Shreddish";
@@ -87,6 +87,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/confidentialite", get(privacy))
         .route("/conditions", get(terms))
         .route("/mentions-legales", get(legal))
+        .route("/liste", get(shared_list))
         .route("/robots.txt", get(robots))
         .route("/sitemap.xml", get(sitemap))
         .route("/llms.txt", get(llms))
@@ -170,6 +171,13 @@ struct Terms<'a> {
 #[derive(Template)]
 #[template(path = "site/legal.html")]
 struct Legal<'a> {
+    page: Page<'a>,
+}
+
+/// Liste de courses partagée par lien (spec 037) : page vide, remplie par `liste.js` depuis la fin du lien.
+#[derive(Template)]
+#[template(path = "site/list.html")]
+struct SharedList<'a> {
     page: Page<'a>,
 }
 
@@ -345,6 +353,17 @@ async fn legal(State(state): State<AppState>) -> Response {
     })
 }
 
+async fn shared_list(State(state): State<AppState>) -> Response {
+    render(&SharedList {
+        page: Page::new(
+            &state.site,
+            "/liste",
+            "Liste de courses · Shreddish",
+            "Une liste de courses partagée depuis Shreddish, à cocher.",
+        ),
+    })
+}
+
 async fn robots(State(state): State<AppState>) -> Response {
     let body = format!(
         "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /v1/\n\nSitemap: {}/sitemap.xml\n",
@@ -389,6 +408,10 @@ async fn asset(Path(file): Path<String>) -> Response {
             "text/javascript; charset=utf-8",
             include_bytes!("../static/smooth.js"),
         ),
+        "liste.js" => (
+            "text/javascript; charset=utf-8",
+            include_bytes!("../static/liste.js"),
+        ),
         // Polices réduites au latin, axes inutiles figés (`static/fonts/README.md`).
         "DMSans.woff" => ("font/woff", include_bytes!("../static/fonts/DMSans.woff")),
         "BricolageGrotesque.woff" => (
@@ -413,7 +436,7 @@ async fn asset(Path(file): Path<String>) -> Response {
         .into_response()
 }
 
-/// En-têtes du site : aucune ressource extérieure, seul script `smooth.js` (local), pas d'affichage dans un cadre ; pages en cache
+/// En-têtes du site : aucune ressource extérieure, scripts locaux seulement, pas d'affichage dans un cadre ; pages en cache
 /// court (contenu statique, mentions modifiables par configuration).
 async fn headers(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;

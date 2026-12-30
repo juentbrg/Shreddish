@@ -1,0 +1,13 @@
+{% extends "site/base.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block head %}<script src="/static/liste.js?v={{ page.assets }}" defer></script>{% endblock %}
+{% block content %}
+    {#- Page vide : la liste est dans le lien, après le #, jamais envoyée au serveur (spec 037). Remplie par liste.js. #}
+    <article class="doc wrap-narrow list" id="liste">
+      <p class="eyebrow" id="liste-count" aria-live="polite" hidden></p>
+      <h1 id="liste-title">Liste de courses</h1>
+      <p class="lead" id="liste-note">Ouvre le lien complet reçu pour afficher la liste.</p>
+      <noscript><p>Active JavaScript pour afficher la liste.</p></noscript>
+      <div id="liste-aisles"></div>
+    </article>
+{% endblock %}

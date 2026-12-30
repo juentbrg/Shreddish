@@ -160,3 +160,21 @@ async fn home_is_structured_for_search_and_promotes_the_trial() {
     let (status, headers, _) = get(&app, "/static/DMSans.woff").await;
     assert_eq!((status, &headers["content-type"]), (StatusCode::OK, &"font/woff".parse().unwrap()));
 }
+
+/// Liste partagée par lien (spec 037) : page vide non indexée, script local sans requête ni HTML injecté.
+#[tokio::test]
+async fn shared_list_page_never_sees_the_list() {
+    let (app, _) = common::setup().await;
+    let (status, headers, body) = get(&app, "/liste").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(r#"content="noindex, nofollow""#) && !body.contains("index, follow, max"));
+    assert!(body.contains(r#"<script src="/static/liste.js?v="#));
+    let csp = headers["content-security-policy"].to_str().unwrap();
+    assert!(csp.contains("default-src 'none'") && !csp.contains("connect-src") && !csp.contains("unsafe"));
+    assert!(!get(&app, "/sitemap.xml").await.2.contains("/liste"));
+    let (status, _, script) = get(&app, "/static/liste.js").await;
+    assert_eq!(status, StatusCode::OK);
+    for forbidden in ["fetch(", "innerHTML", "insertAdjacent", "document.write", "XMLHttp", "sendBeacon", "eval("] {
+        assert!(!script.contains(forbidden), "{forbidden}");
+    }
+}

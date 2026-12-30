@@ -52043,6 +52043,62 @@
           }
         }
       }
+    },
+    "Lien à cocher": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link zum Abhaken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link to tick off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace para marcar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link da spuntare"
+          }
+        }
+      }
+    },
+    "S'ouvre sans l'app. Liste modifiée ensuite : renvoie un lien.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet ohne die App. Ändert sich die Liste, sende einen neuen Link."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens without the app. If the list changes, send a new link."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre sin la app. Si la lista cambia, envía un enlace nuevo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si apre senza l'app. Se la lista cambia, invia un nuovo link."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

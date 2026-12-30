@@ -243,6 +243,9 @@ final class AppModel {
     }
     #endif
 
+    /// Site qui affiche les listes partagées par lien (spec 037) ; `nil` sans serveur.
+    var listSite: URL? { server?.baseURL ?? (isUITest ? URL(string: "https://shreddish.test") : nil) }
+
     /// Signalement possible : serveur configuré (ou transport simulé des tests d'interface).
     var canReportMeals: Bool { server != nil || isUITest }
 

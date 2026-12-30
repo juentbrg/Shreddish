@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <meta name="description" content="{{ page.description }}">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  {% block robots %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">{% endblock %}
   <link rel="canonical" href="{{ page.canonical() }}">
   <link rel="alternate" hreflang="fr" href="{{ page.canonical() }}">
   <link rel="alternate" hreflang="x-default" href="{{ page.canonical() }}">

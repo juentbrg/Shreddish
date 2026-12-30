@@ -1,8 +1,9 @@
 import ShreddishCore
 import SwiftUI
 
-/// Partager la liste : en texte par rayon, ou vers Rappels ; le résultat de l'envoi s'affiche sur place.
+/// Partager la liste : par lien à cocher, en texte par rayon, ou vers Rappels ; le résultat de l'envoi s'affiche sur place.
 struct ShareListSheet: View {
+    @Environment(AppModel.self) private var model
     let plan: WeeklyPlan
     let denied: () -> Void
     @State private var result: (text: String, isError: Bool)?
@@ -14,6 +15,23 @@ struct ShareListSheet: View {
             "Partager la liste",
             subtitle: count == 1 ? String(localized: "1 article à acheter") : String(localized: "\(count) articles à acheter")
         ) {
+            if let link = ShoppingExport.link(plan, site: model.listSite) {
+                ShareLink(item: link, subject: Text(ShoppingExport.title(plan))) {
+                    HStack(spacing: 14) {
+                        Ico("basket", size: 22).foregroundStyle(Theme.budget.soft).frame(width: 46, height: 46).background(Theme.budget.ink, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Lien à cocher").font(Theme.text(.body, .bold)).foregroundStyle(Theme.ink)
+                            Text("S'ouvre sans l'app. Liste modifiée ensuite : renvoie un lien.")
+                                .font(Theme.text(.footnote)).foregroundStyle(Theme.muted)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .softCard(Theme.budget)
+                }
+                .buttonStyle(SpringPressStyle())
+                .accessibilityIdentifier("shareAsLink")
+            }
             TilePair {
                 ShareLink(item: ShoppingExport.text(plan)) { tile("En texte, par rayon", icon: "share", palette: Theme.leaf) }
                     .accessibilityIdentifier("shareAsText")
