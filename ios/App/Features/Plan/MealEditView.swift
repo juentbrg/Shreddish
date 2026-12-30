@@ -182,6 +182,8 @@ struct MealEditView: View {
         }
     }
 
+    private static let none = IngredientDTO(name: "", quantity: 0, unit: MeasureUnit.g.rawValue, aisle: .autre, costEur: 0)
+
     private var ingredientsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHead("Ingrédients")
@@ -203,10 +205,17 @@ struct MealEditView: View {
             if !draft.ingredients.isEmpty {
                 RowCard(padding: 14) {
                     ForEach(draft.ingredients.indices, id: \.self) { index in
-                        IngredientEditRow(ingredient: $draft.ingredients[index]) {
+                        // Ligne retirée, encore dessinée le temps de l'animation : ni lue ni écrite hors de la liste.
+                        IngredientEditRow(ingredient: Binding(
+                            get: { draft.ingredients.indices.contains(index) ? draft.ingredients[index] : Self.none },
+                            set: { if draft.ingredients.indices.contains(index) { draft.ingredients[index] = $0 } }
+                        )) {
                             replacing = index
                             searching = true
-                        } remove: { withAnimation(Motion.snappy) { _ = draft.ingredients.remove(at: index) } }
+                        } remove: {
+                            guard draft.ingredients.indices.contains(index) else { return }
+                            withAnimation(Motion.snappy) { _ = draft.ingredients.remove(at: index) }
+                        }
                     }
                 }
             }
@@ -256,6 +265,7 @@ struct MealEditView: View {
             .font(Theme.text(.body))
             .padding(.vertical, 12)
             RoundButton("Supprimer l'étape \(index + 1)", icon: "x", kind: .clear, tint: Theme.muted, side: 36) {
+                guard draft.steps.indices.contains(index) else { return }
                 withAnimation(Motion.snappy) { _ = draft.steps.remove(at: index) }
             }
             if draft.steps.count > 1 {

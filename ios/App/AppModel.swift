@@ -233,9 +233,21 @@ final class AppModel {
     }
 
     /// Accès du serveur relu (code d'invitation activé ailleurs, révoqué, expiré) ; hors réseau : inchangé.
-    func refreshServerAccess() async {
-        guard let server, let until = try? await server.accessUntil() else { return }
+    /// `registers` : appareil enregistré s'il ne l'est pas encore, seulement quand l'utilisateur lance une action IA.
+    func refreshServerAccess(registers: Bool = false) async {
+        guard let server, let until = try? await server.accessUntil(registers: registers) else { return }
         subscriptions.setServerAccess(until: until)
+    }
+
+    /// Droits relus avant une action, 4 secondes au plus : serveur lent, l'écran d'abonnement n'attend pas.
+    private func refreshAccessBriefly() async {
+        let check = Task { await refreshServerAccess(registers: true) }
+        let limit = Task {
+            try await Task.sleep(for: .seconds(4))
+            check.cancel()
+        }
+        await check.value
+        limit.cancel()
     }
 
     #if DEBUG
@@ -297,9 +309,11 @@ final class AppModel {
         // Droits relus avant de refuser : au lancement, ceux déjà acquis ne sont pas encore chargés.
         if !subscriptions.hasAccess {
             await subscriptions.refresh()
-            await refreshServerAccess()
+            if !subscriptions.hasAccess { await refreshAccessBriefly() }
         }
         guard subscriptions.hasAccess else {
+            // Relancée après l'achat (`resumeAfterPaywall`) : l'essai démarré, la semaine demandée part.
+            awaitingAccess = PendingRun(message: message, context: context, liveWeek: liveWeek, queued: queued, action: action)
             try? await Task.sleep(for: .milliseconds(700))
             needsPaywall = true
             return .deferred
@@ -322,7 +336,7 @@ final class AppModel {
             weekReady = false
         }
         do {
-            let warnings = try await withProof(action)
+            let warnings = try await resilient(action)
             if liveWeek != nil, !isUITest {
                 // FR-1717 : la semaine pleine reste à l'écran un instant, « Ta semaine est prête ».
                 weekReady = true
@@ -347,9 +361,14 @@ final class AppModel {
                 warningPlanID = nil
                 warningMessage = String(localized: "Hors ligne : « \(action) » reprendra au retour du réseau.")
                 return .deferred
+            } else if error == .accessRequired, server != nil, subscriptions.isSubscribed {
+                // Abonné d'après Apple, preuve pas encore acceptée par le serveur : panne passagère, jamais l'écran d'achat.
+                errorMessage = AIError.serviceUnavailable.userMessage
+                return .failed
             } else if error == .accessRequired, server != nil {
                 // Code révoqué ou expiré, abonnement échu : écran d'abonnement.
                 subscriptions.setServerAccess(until: nil)
+                awaitingAccess = PendingRun(message: message, context: context, liveWeek: liveWeek, queued: queued, action: action)
                 needsPaywall = true
                 return .deferred
             } else if error == .offline {
@@ -365,6 +384,27 @@ final class AppModel {
                 return .failed
             }
         }
+    }
+
+    /// App passée en arrière-plan pendant l'action en cours.
+    private var leftDuringAction = false
+
+    func didEnterBackground() { leftDuringAction = isBusy }
+
+    /// App quittée pendant la génération : iOS a coupé la requête alors que le réseau est là. Relancée une fois au retour,
+    /// sur le même ticket : ni semaine perdue, ni seconde unité de quota.
+    private func resilient(_ action: () async throws(AIError) -> [ValidationIssue]) async throws(AIError) -> [ValidationIssue] {
+        leftDuringAction = false
+        do {
+            return try await withProof(action)
+        } catch {
+            guard error == .offline || error == .timeout else { throw error }
+            await server?.keepLastTicket()
+            guard leftDuringAction, network.isOnline else { throw error }
+        }
+        while UIApplication.shared.applicationState == .background { try? await Task.sleep(for: .seconds(1)) }
+        liveMeals = []
+        return try await withProof(action)
     }
 
     /// Refus « abonnement requis » alors qu'Apple confirme l'abonnement : preuve renvoyée au serveur, action relancée
@@ -406,11 +446,23 @@ final class AppModel {
 
     func cancelAwaitingConsent() { awaitingConsent = nil }
 
+    /// Action IA arrêtée par l'écran d'abonnement : relancée une fois l'accès ouvert, oubliée si l'écran est fermé sans achat.
+    private var awaitingAccess: PendingRun?
+
+    func resumeAfterPaywall() async {
+        guard let run = awaitingAccess else { return }
+        awaitingAccess = nil
+        guard subscriptions.hasAccess else { return }
+        await self.run(run.message, recipesIn: run.context, liveWeek: run.liveWeek, queued: run.queued, run.action)
+    }
+
     /// « Tout supprimer » : actions IA en attente oubliées (file, coupure en cours, accord attendu).
     func forgetPendingWork() {
         pending = nil
         awaitingConsent = nil
+        awaitingAccess = nil
         pendingQueue.removeAll()
+        recipes.forget()
     }
 
     /// Réseau revenu ou app relancée : actions en attente relancées, dans l'ordre.

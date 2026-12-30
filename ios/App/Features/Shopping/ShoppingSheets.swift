@@ -89,7 +89,7 @@ struct RemindersDeniedSheet: View {
     var body: some View {
         ConfirmSheet(
             glyph: .icon("list"), palette: Theme.fat, title: Text("Accès à Rappels refusé"),
-            message: Text("Autorise Shreddish dans les réglages de l'iPhone, ou partage la liste en texte."),
+            message: Text("Autorise Shreddish dans les réglages de l'appareil, ou partage la liste en texte."),
             confirm: "Ouvrir les réglages", cancel: "Partager en texte"
         ) {
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

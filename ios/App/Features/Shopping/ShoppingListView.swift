@@ -59,8 +59,19 @@ struct ShoppingListView: View {
         return "\(Format.shortRange(plan)) · " + (count == 1 ? String(localized: "1 article") : String(localized: "\(count)\u{00A0}articles"))
     }
 
+    @ViewBuilder private func weekPicker(_ plan: WeeklyPlan) -> some View {
+        if activePlans.count > 1 {
+            WeekNavigator(weeks: activePlans, selected: plan, today: model.today, palette: Theme.neutral) { id in
+                withAnimation(Motion.snappy) { selectedPlanID = id }
+            }
+            .marketCard(padding: 4, radius: 30)
+        }
+    }
+
     private var empty: some View {
         VStack(spacing: 0) {
+            // Semaine sans rien à acheter : l'autre reste accessible.
+            if let shownPlan { weekPicker(shownPlan) }
             // Radis endormi dans le panier.
             RadishView(height: 210, mood: .asleep).rotationEffect(.degrees(18)).offset(x: 8, y: -62)
                 .frame(width: 180, height: 180)
@@ -89,12 +100,7 @@ struct ShoppingListView: View {
         let uses = hackRevision >= 0 ? PlanHacks.uses(planId: plan.id) : [:]
         // Grande fenêtre : budget, stock et ticket à gauche, rayons à droite.
         SideColumns(spacing: 16) {
-            if activePlans.count > 1 {
-                WeekNavigator(weeks: activePlans, selected: plan, today: model.today, palette: Theme.neutral) { id in
-                    withAnimation(Motion.snappy) { selectedPlanID = id }
-                }
-                .marketCard(padding: 4, radius: 30)
-            }
+            weekPicker(plan)
             // Coût de la semaine face au budget : tous les repas, mangés compris (spec 019).
             costs(plan, isValidated: isValidated)
             if logged > 0, !isValidated { loggedNote(logged) }

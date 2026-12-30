@@ -10,7 +10,7 @@ struct HealthSettingsView: View {
     var body: some View {
         let health = model.health
         SubPage(
-            "Apple Santé", subtitle: String(localized: "Les échanges restent sur ton iPhone."),
+            "Apple Santé", subtitle: String(localized: "Les échanges restent sur ton appareil."),
             palette: health.isEnabled ? Theme.action : Theme.neutral, spacing: 16
         ) {
             if !health.isAvailable {
@@ -38,7 +38,7 @@ struct HealthSettingsView: View {
             }
             NoteText("""
                 Importe tes pesées (balance connectée), lit ta dépense active et enregistre les apports du \
-                journal. Rien ne quitte ton appareil.
+                journal. Ces mesures ne quittent pas ton appareil ; seule ta cible calorique, que l'app peut ajuster d'après elles, sert à composer tes menus.
                 """)
                 .padding(.horizontal, 4)
         }

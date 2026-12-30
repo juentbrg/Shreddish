@@ -130,6 +130,58 @@ struct PlanStoreTests {
         #expect(tail.prepSessions.map(\.dayOffset) == [1])
     }
 
+    /// Jour de cuisine remplacé avant d'avoir eu lieu : ses repas des jours suivants retrouvent une recette complète.
+    @Test func cancelledCookingDayFreesItsMeals() throws {
+        let (container, context, targets) = try Self.setup()
+        _ = container
+        var week = try Fixture.week()
+        week.prepSessions = [
+            PrepSessionDTO(index: 0, dayOffset: 0, title: "Début", durationMinutes: 45, steps: ["Cuire"]),
+            PrepSessionDTO(index: 1, dayOffset: 3, title: "Milieu", durationMinutes: 60, steps: ["Cuire"]),
+        ]
+        for day in week.days.indices {
+            week.days[day].meals[0].prepSessionRef = day < 3 ? 0 : 1
+            week.days[day].meals[0].steps = ["Réchauffe."]
+        }
+        try PlanStore.saveWeek(week, startDay: Self.start, targets: targets, createdAt: .now, in: context)
+        var short = try Fixture.week()
+        short.days = Array(short.days.prefix(1))
+        try PlanStore.saveWeek(
+            short, startDay: Self.start.adding(days: 3), targets: targets, createdAt: .now.addingTimeInterval(60), today: Self.start, in: context
+        )
+        func prepared(_ offset: Int) -> [Meal] {
+            PlanStore.activePlans(in: context).flatMap(\.days).filter { $0.day == Self.start.adding(days: offset) }.flatMap(\.meals)
+                .filter { $0.prepSessionRef != nil }
+        }
+        #expect(prepared(1).map(\.steps) == [["Réchauffe."]])
+        #expect(prepared(4).isEmpty)
+        let freed = PlanStore.activePlans(in: context).flatMap(\.days).filter { $0.day == Self.start.adding(days: 4) }.flatMap(\.meals)
+        #expect(freed.filter(\.needsRecipe).count == 1)
+    }
+
+    /// Ticket de caisse saisi en fin de semaine : comparé à toute la semaine, pas à ce qu'il reste à acheter.
+    @Test func receiptIsComparedWithTheWholeWeek() throws {
+        let (container, context, targets) = try Self.setup()
+        _ = container
+        let plan = try PlanStore.saveWeek(Fixture.week(), startDay: Self.start, targets: targets, createdAt: .now, in: context)
+        let whole = PlanStore.receiptEstimate(for: plan, in: context)
+        for meal in plan.sortedDays.prefix(5).flatMap(\.meals) { meal.setStatus(.eaten, at: .now) }
+        PlanStore.rebuildShoppingList(for: plan, in: context)
+        #expect(plan.shoppingSummary.checkoutEur < whole)
+        #expect(abs(PlanStore.receiptEstimate(for: plan, in: context) - whole) < 0.01)
+    }
+
+    @Test func editedMealKeepsItsNewType() throws {
+        let (container, context, targets) = try Self.setup()
+        _ = container
+        let plan = try PlanStore.saveWeek(Fixture.week(), startDay: Self.start, targets: targets, createdAt: .now, in: context)
+        let meal = try #require(plan.sortedDays.first?.sortedMeals.first { $0.type == .lunch })
+        var dto = meal.dto
+        dto.type = .snack
+        try PlanStore.updateMeal(meal, with: dto, in: context)
+        #expect(meal.type == .snack)
+    }
+
     /// Sélecteur de semaine : semaines passées puis actives ; un planning remplacé le même jour n'apparaît pas.
     @Test func browsableWeeksListPastThenActive() throws {
         let (container, context, targets) = try Self.setup()

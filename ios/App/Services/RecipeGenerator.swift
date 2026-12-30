@@ -24,9 +24,12 @@ final class RecipeGenerator {
     /// repas), pour ne pas redemander sans fin.
     private var allergyRefused: Set<PersistentIdentifier> = []
 
-    init(client: OpenAIClient, access: any AIAccessProvider) {
+    private let hasConsent: () -> Bool
+
+    init(client: OpenAIClient, access: any AIAccessProvider, hasConsent: @escaping () -> Bool = { AIConsent.isGranted }) {
         self.client = client
         self.access = access
+        self.hasConsent = hasConsent
     }
 
     /// Préférences envoyées avec la langue de l'appareil (étapes traduites, spec 017).
@@ -43,6 +46,8 @@ final class RecipeGenerator {
 
     /// Met en file toutes les recettes manquantes des plannings actifs ; déroulés de session d'abord.
     func fillMissing(in context: ModelContext) {
+        // Rien n'est envoyé à OpenAI sans consentement (spec 017).
+        guard hasConsent() else { return }
         writeSessions(in: context)
         let meals = PlanStore.activePlans(in: context).flatMap(\.sortedDays).flatMap(\.sortedMeals).filter(\.needsRecipe)
         for meal in meals where !isPreparing(meal) && !awaitsSession(meal, in: context) {
@@ -53,13 +58,31 @@ final class RecipeGenerator {
 
     /// Repas ouvert : rédigé tout de suite, hors file (repas préparé : sa session).
     func prioritize(_ meal: Meal, in context: ModelContext) {
-        guard meal.needsRecipe, !inFlight.contains(meal.persistentModelID) else { return }
+        guard hasConsent(), meal.needsRecipe, !inFlight.contains(meal.persistentModelID) else { return }
         if awaitsSession(meal, in: context) {
             writeSessions(in: context)
             return
         }
         queue.removeAll { $0 == meal.persistentModelID }
         start(meal.persistentModelID, in: context)
+    }
+
+    /// « Tout supprimer » : recettes en attente oubliées.
+    func forget() {
+        queue.removeAll()
+        failedSessions.removeAll()
+        allergyRefused.removeAll()
+    }
+
+    /// Relu dans la base : lire un repas supprimé entre-temps (jour régénéré, planning effacé) arrête l'app.
+    private static func meal(_ id: PersistentIdentifier, in context: ModelContext) -> Meal? {
+        let fetch = FetchDescriptor<Meal>(predicate: #Predicate { $0.persistentModelID == id })
+        return (try? context.fetch(fetch))?.first { !$0.isDeleted }
+    }
+
+    private static func plan(_ id: UUID, in context: ModelContext) -> WeeklyPlan? {
+        let fetch = FetchDescriptor<WeeklyPlan>(predicate: #Predicate { $0.id == id })
+        return (try? context.fetch(fetch))?.first { !$0.isDeleted }
     }
 
     /// Attend la fin de la file (tests).
@@ -114,7 +137,7 @@ final class RecipeGenerator {
 
     /// Déroulés manquants ou périmés (repas liés changés) écrits, un appel par session.
     private func writeSessions(in context: ModelContext) {
-        guard AIConsent.isGranted, access.isConfigured,
+        guard hasConsent(), access.isConfigured,
               let preferences = (try? context.fetch(FetchDescriptor<Preferences>()))?.first else { return }
         let portions = Household.portions(in: context)
         let prompt = languagePreferences(preferences)
@@ -125,7 +148,7 @@ final class RecipeGenerator {
             let input = Self.sessionInput(content, portions: portions, preferences: prompt)
             let client = client
             let access = access
-            let planID = plan.persistentModelID
+            let planID = plan.id
             Task {
                 // Un ticket « recette » par déroulé (spec 031) ; refus du serveur : session en échec, comme une panne.
                 let granted = try? await access.access(for: .recipe)
@@ -137,7 +160,7 @@ final class RecipeGenerator {
                 } else { Data?.none }
                 let response = data.flatMap { try? AIResponseDecoder.decodePrepSession($0) }
                 // Planning toujours là et repas inchangés pendant l'écriture : déroulé enregistré.
-                if let response, let plan = context.model(for: planID) as? WeeklyPlan, !plan.isDeleted,
+                if let response, let plan = Self.plan(planID, in: context),
                    let session = plan.prepSessions.first(where: { $0.index == content.session.index }) {
                     let current = BatchPlan.content(of: session, in: plan, portions: Household.portions(in: context))
                     if current.signature == content.signature {
@@ -155,14 +178,14 @@ final class RecipeGenerator {
 
     private func pump(_ context: ModelContext) {
         // Rien n'est envoyé à OpenAI sans consentement (spec 017).
-        guard AIConsent.isGranted else { return }
+        guard hasConsent() else { return }
         while inFlight.count < Self.maxConcurrent, !queue.isEmpty {
             start(queue.removeFirst(), in: context)
         }
     }
 
     private func start(_ id: PersistentIdentifier, in context: ModelContext) {
-        guard let meal = context.model(for: id) as? Meal, meal.needsRecipe,
+        guard hasConsent(), let meal = Self.meal(id, in: context), meal.needsRecipe,
               let request = request(for: meal, in: context) else { return }
         inFlight.insert(id)
         let client = client
@@ -178,8 +201,7 @@ final class RecipeGenerator {
             } else { Data?.none }
             let parsed = steps.flatMap { try? AIResponseDecoder.decodeRecipe($0) }
             // Repas remplacé ou supprimé pendant la rédaction : recherché par identifiant, jamais lu supprimé.
-            let fetch = FetchDescriptor<Meal>(predicate: #Predicate { $0.persistentModelID == id })
-            if let parsed, let meal = try? context.fetch(fetch).first, !meal.isDeleted, meal.needsRecipe {
+            if let parsed, let meal = Self.meal(id, in: context), meal.needsRecipe {
                 // Étape qui ajoute un allergène du foyer (« parsème de sésame ») : recette refusée, redemandée
                 // à l'ouverture du repas ou au prochain lancement.
                 var written = meal.dto

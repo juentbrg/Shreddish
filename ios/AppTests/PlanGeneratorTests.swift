@@ -223,6 +223,16 @@ struct PlanGeneratorTests {
         let linked = plan.sortedDays.flatMap(\.meals).filter { $0.prepSessionRef != nil }
         #expect(linked.count == 12)
 
+        // Accord retiré : rien ne part, même sur un repas ouvert.
+        let refused = TaskCountingTransport()
+        let silent = RecipeGenerator(
+            client: OpenAIClient(transport: refused), access: KeyAccess(keyStore: InMemoryKeyStore(key: "sk-test")), hasConsent: { false }
+        )
+        silent.fillMissing(in: context)
+        if let meal = plan.sortedDays.first?.sortedMeals.first { silent.prioritize(meal, in: context) }
+        await silent.waitUntilIdle()
+        #expect(refused.tasks.isEmpty)
+
         // Réponses servies selon la tâche : déroulés et recettes partent en parallèle.
         let stub = TaskCountingTransport()
         let recipes = RecipeGenerator(client: OpenAIClient(transport: stub), access: KeyAccess(keyStore: InMemoryKeyStore(key: "sk-test")))

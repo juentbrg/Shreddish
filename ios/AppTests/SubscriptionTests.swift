@@ -124,7 +124,9 @@ struct StoreKitSubscriptionTests {
     @Test func trialShownUntilUsedThenActiveSubscriptionIsReported() async throws {
         let session = try session()
         // Premier chargement après création de la session : parfois vide, d'où l'amorce.
-        _ = try? await Product.products(for: SubscriptionStore.productIDs)
+        for _ in 0..<20 where ((try? await Product.products(for: SubscriptionStore.productIDs)) ?? []).count < 2 {
+            try await Task.sleep(for: .milliseconds(250))
+        }
         let store = SubscriptionStore(enforced: true, defaults: defaults)
         await store.load()
         #expect(store.products.count == 2)

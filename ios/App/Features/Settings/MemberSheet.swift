@@ -24,6 +24,8 @@ struct MemberSheet: View {
     @State private var goal = Goal.recomp
     @State private var allergies: [String] = []
     @State private var isConfirmingRemoval = false
+    /// État à l'ouverture : fiche modifiée jamais perdue d'un glissement.
+    @State private var opened: [String]?
 
     var body: some View {
         MarketSheet(
@@ -54,15 +56,20 @@ struct MemberSheet: View {
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (useProfile && draft == nil))
                 .accessibilityIdentifier("saveMember")
         }
-        .onAppear(perform: load)
+        .onAppear {
+            guard opened == nil else { return }
+            load()
+            opened = snapshot
+        }
+        .interactiveDismissDisabled(opened != nil && opened != snapshot)
         .sheet(isPresented: $isConfirmingRemoval) {
             ConfirmSheet(
                 glyph: .icon("trash"), title: Text("Retirer \(name) du foyer ?"),
                 message: Text("Son journal et ses pesées sont supprimés. Les courses sont recalculées."), confirm: "Retirer",
                 confirmID: "confirmRemoveMember"
             ) {
-                dismiss()
                 remove?()
+                dismiss()
             }
         }
     }
@@ -70,7 +77,13 @@ struct MemberSheet: View {
     /// « 1 480 kcal par jour : 0,75 portion. »
     private var calculated: String? {
         guard useProfile else { return nil }
-        guard let draft, let targets = draft.targets(clock: model.clock) else { return String(localized: "Taille et poids pour calculer sa portion.") }
+        guard let draft, let targets = draft.targets(clock: model.clock) else {
+            // Portion au choix pour un enfant : le calcul ne vaut que pour un adulte.
+            let years = Calendar.current.dateComponents([.year], from: birthDate, to: model.clock.now).year ?? 0
+            if years < 18 { return String(localized: "Calcul réservé aux adultes : choisis plutôt sa portion à la main.") }
+            guard !height.isEmpty, !weight.isEmpty else { return String(localized: "Taille et poids pour calculer sa portion.") }
+            return String(localized: "Vérifie son âge (18 à 90 ans), sa taille (120 à 230 cm) et son poids (35 à 250 kg).")
+        }
         return String(localized: "\(Format.kcal(Double(targets.targetKcal))) par jour : \(Format.portion(draftPortion(draft))).")
     }
 
@@ -154,6 +167,11 @@ struct MemberSheet: View {
         target.weightKg = weightKg
         target.activity = MemberActivity(daily: daily, training: training)
         target.goalRaw = goal.rawValue
+    }
+
+    private var snapshot: [String] {
+        [name, "\(portion)", "\(useProfile)", sex.rawValue, "\(birthDate.timeIntervalSince1970)", height, weight, "\(daily)", "\(training)",
+         goal.rawValue] + allergies
     }
 
     private func load() {

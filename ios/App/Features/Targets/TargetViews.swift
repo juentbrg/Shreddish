@@ -26,7 +26,7 @@ struct TargetSection: View {
         if let message = model.calibrationMessage {
             NoticeCard(palette: Theme.leaf, icon: "check", message: message).accessibilityIdentifier("calibrationMessage")
         }
-        ForEach(targets.warnings, id: \.self) { NoticeCard(palette: Theme.action, icon: "alert", message: $0.message) }
+        TargetWarnings(targets: targets)
         if profile.dailyActivity == nil {
             NavigationLink { ProfileEditView() } label: {
                 MarketRow(

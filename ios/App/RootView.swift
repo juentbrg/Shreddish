@@ -71,7 +71,10 @@ struct RootView: View {
                         Task { await model.notifications.reschedule() }
                         model.watch.push()
                     }
-                    if phase == .background { model.cloud.enqueue() }
+                    if phase == .background {
+                        model.didEnterBackground()
+                        model.cloud.enqueue()
+                    }
                 }
                 .onChange(of: model.network.isOnline) { _, online in
                     guard online else { return }
@@ -142,7 +145,7 @@ struct RootView: View {
             .allowsHitTesting(model.busyMessage != nil)
         }
         .sheet(isPresented: $model.needsAIConsent) { AIConsentView() }
-        .sheet(isPresented: $model.needsPaywall) { PaywallView() }
+        .sheet(isPresented: $model.needsPaywall) { Task { await model.resumeAfterPaywall() } } content: { PaywallView() }
         .sheet(isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             ConfirmSheet(
                 glyph: .food("casserole"), title: Text("Génération impossible"), message: Text(model.errorMessage ?? ""),

@@ -6,7 +6,8 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            if let day = store.today { today(day) } else { empty }
+            // Sans cible : téléphone sans profil (accueil, « Tout supprimer »).
+            if let day = store.today, day.targetKcal > 0 { today(day) } else { empty }
         }
     }
 

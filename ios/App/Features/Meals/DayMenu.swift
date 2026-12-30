@@ -36,7 +36,7 @@ struct DayMenu: View {
                     }
                     if access.isEditable {
                         RoundButton("Régénérer la journée", icon: "refresh", kind: .clear, action: regenerate)
-                            .disabled(model.isBusy)
+                            .disabled(model.isBusy || !meals.contains { $0.status == .planned })
                             .accessibilityIdentifier("regenerateDay")
                             .padding(.trailing, -10)
                     }
@@ -178,7 +178,8 @@ private struct MealRow: View {
         if meal.status != .planned {
             Button("Remettre à prévu", systemImage: "arrow.uturn.backward") { set(.planned) }
         }
-        if access.isEditable {
+        // Mangé ou sauté : déjà dans le journal, remis à prévu d'abord.
+        if access.isEditable, meal.status == .planned {
             Divider()
             Button("Remplacer ce repas", systemImage: "arrow.triangle.2.circlepath") { replace(meal) }
         }

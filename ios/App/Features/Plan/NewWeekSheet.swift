@@ -48,6 +48,13 @@ struct NewWeekSheet: View {
         activePlans.flatMap(\.days).map(\.day).filter { chosen <= $0 && $0 <= lastDay }
     }
 
+    /// Planning entièrement remplacé alors que ses courses sont faites : son stock ne passe pas au nouveau.
+    private var losesPurchases: Bool {
+        activePlans.contains { plan in
+            plan.shoppingItems.contains(where: \.isChecked) && plan.days.allSatisfy { chosen <= $0.day && $0.day <= lastDay }
+        }
+    }
+
     private var replacesActivePlan: Bool { !replacedDays.isEmpty }
 
     /// Raccourcis : suite du planning en cours, aujourd'hui, prochain lundi, puis fin le dimanche ou la veille du planning suivant.
@@ -74,6 +81,9 @@ struct NewWeekSheet: View {
             ? String(localized: "1 jour prévu remplacé, les autres restent.")
             : String(localized: "\(replaced.count) jours prévus remplacés, les autres restent.")
         if replaced.contains(today) { text += " " + String(localized: "Repas déjà cochés aujourd'hui gardés.") }
+        if losesPurchases {
+            text += " " + String(localized: "Courses déjà faites : ajoute ce qu'il te reste à ton stock, sinon la nouvelle liste le rachète.")
+        }
         return text
     }
 

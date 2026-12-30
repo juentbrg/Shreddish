@@ -76,7 +76,8 @@ struct WatchDay: Codable, Equatable, Sendable {
 /// Action faite sur la montre, appliquée par l'iPhone.
 enum WatchAction: Codable, Equatable, Sendable {
     case mealStatus(dayKey: Int, order: Int, status: String)
-    case weight(kg: Double)
+    /// `dayKey` : jour de la pesée sur la montre, livrée parfois le lendemain ; absent d'une ancienne version.
+    case weight(kg: Double, dayKey: Int? = nil)
 
     static let key = "watchAction"
 

@@ -162,7 +162,7 @@ struct TrackingView: View {
         if let first = month.first, month.count > 1 {
             let delta = current - first.weightKg, days = max(1, model.today.days(since: first.day))
             let span = days >= 7 ? String(localized: "\(days / 7) sem.") : String(localized: "\(days) j")
-            Tag(String(localized: "\(Format.signed(delta, digits: 1)) kg en \(span)"), palette: delta <= 0 ? Theme.leaf : Theme.budget)
+            Tag(String(localized: "\(Format.signed(delta, digits: 1)) kg en \(span)"), palette: (profiles.first?.goal).palette(forChange: delta))
         } else if weights.last?.day != model.today {
             Tag("Pas de pesée aujourd'hui", palette: Theme.neutral)
         }

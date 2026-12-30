@@ -14,9 +14,19 @@ extension TargetWarning {
     }
 }
 
+/// Alertes de sécurité de la cible (IMC bas, plancher, glucides à zéro), partout où elle se règle.
+struct TargetWarnings: View {
+    let targets: NutritionTargets
+
+    var body: some View {
+        ForEach(targets.warnings, id: \.self) { NoticeCard(palette: Theme.action, icon: "alert", message: $0.message) }
+    }
+}
+
 /// Fiche : genre, âge, taille, poids, activité, objectif ; nouvelle cible recalculée sous les yeux. Pesées dans l'onglet Suivi.
 struct ProfileEditView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query var profiles: [Profile]
     @State private var draft: ProfileDraft?
@@ -35,6 +45,7 @@ struct ProfileEditView: View {
                 section("Objectif") { GoalPicker(goal: binding.goal) }
                 section("Au quotidien, hors sport") { DailyActivityPicker(level: binding.dailyActivity) }
                 section("Entraînement") { TrainingCard(training: binding.training, weightKg: Format.parse(current.weight)) }
+                if let targets = preview(profile, draft: current) { TargetWarnings(targets: targets) }
             }
             .scrollDismissesKeyboard(.interactively)
             .pinnedAction { saveBar(profile, draft: current) }
@@ -62,7 +73,13 @@ struct ProfileEditView: View {
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             Button("Enregistrer") {
+                let previous = profile.weightKg
                 draft.apply(to: profile)
+                // Poids corrigé ici : pesée du jour aussi, sinon Suivi garde l'ancien et la prochaine pesée compare au mauvais.
+                if abs(profile.weightKg - previous) >= 0.05 {
+                    WeightEntry.log(profile.weightKg, on: model.today, at: model.clock.now, in: context)
+                }
+                try? context.save()
                 dismiss()
             }
             .buttonStyle(.market(.primary, hugging: true))

@@ -185,6 +185,20 @@ struct CloudSyncTests {
         }
     }
 
+    /// Deux appareils planifiés chacun de leur côté, puis reliés : la semaine perdante, sans jour, ne reste pas affichée.
+    @Test func overtakenWeekIsNeverShownEmpty() throws {
+        let (phone, tablet, cloud) = try pair()
+        try phone.week(from: Self.day)
+        try tablet.week(from: Self.day)
+        try phone.sync(cloud)
+        try tablet.sync(cloud)
+        #expect(tablet.plans.count == 1)
+        #expect(tablet.plans.allSatisfy { !$0.days.isEmpty })
+        try settle([phone, tablet], cloud)
+        #expect(phone.plans.map(\.id) == tablet.plans.map(\.id))
+        #expect(phone.plans.allSatisfy { !$0.days.isEmpty })
+    }
+
     @Test func replacedWeekFollowsOnTheOtherDevice() throws {
         let (phone, tablet, cloud) = try pair()
         try phone.week(from: Self.day, at: Date(timeIntervalSince1970: 1_000))

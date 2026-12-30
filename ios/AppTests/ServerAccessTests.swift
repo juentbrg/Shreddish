@@ -114,6 +114,31 @@ struct ServerAccessTests {
         #expect(stub.paths == ["/v1/quota/consume", "/v1/installs", "/v1/quota/consume"])
     }
 
+    /// Ouverture de l'app : appareil inconnu du serveur laissé inconnu, enregistré seulement à la première action IA.
+    @Test func launchNeverRegistersTheDevice() async throws {
+        let stub = ServerStub(["/v1/installs": [Self.installed], "/v1/installs/me": [(200, #"{"entitlement":"none","expires_at":null}"#)]])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore())
+        #expect(try await server.accessUntil(registers: false) == nil)
+        #expect(stub.paths.isEmpty)
+        _ = try? await server.accessUntil(registers: true)
+        #expect(stub.paths.first == "/v1/installs")
+    }
+
+    /// Génération coupée (app quittée) : reprise sur le même ticket, une seule fois, sans reprendre une unité de quota.
+    @Test func interruptedActionReusesItsTicketOnce() async throws {
+        let stub = ServerStub(["/v1/quota/consume": [Self.consumed]])
+        let server = ServerAccess(baseURL: url, transport: stub, tokens: InMemoryInstallTokenStore(token: "tok"))
+        func consumed() -> Int { stub.paths.filter { $0 == "/v1/quota/consume" }.count }
+        _ = try await server.access(for: .week)
+        await server.keepLastTicket()
+        _ = try await server.access(for: .day)
+        #expect(consumed() == 2)
+        _ = try await server.access(for: .week)
+        #expect(consumed() == 2)
+        _ = try await server.access(for: .week)
+        #expect(consumed() == 3)
+    }
+
     @Test func inviteCodesActivateOrExplainWhy() async throws {
         let stub = ServerStub([
             "/v1/installs": [Self.installed],

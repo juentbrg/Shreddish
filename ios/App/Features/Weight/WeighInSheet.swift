@@ -15,6 +15,8 @@ struct WeighInSheet: View {
     @State private var weight = 70.0
     @State private var input = ""
     @State private var day: LocalDay?
+    /// Jour d'avant l'ouverture du calendrier, repris par « Annuler ».
+    @State private var dayBefore: LocalDay?
     @State private var isPickingDay = false
     @State private var saved = 0
     /// Pesée enregistrée qui change le poids du profil : cibles à recalculer.
@@ -51,7 +53,10 @@ struct WeighInSheet: View {
         MarketSheet("Pesée", closeLabel: "Annuler", spacing: 14) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                Button { withAnimation(Motion.snappy) { isPickingDay = true } } label: {
+                Button {
+                    dayBefore = day
+                    withAnimation(Motion.snappy) { isPickingDay = true }
+                } label: {
                     HStack(spacing: 8) {
                         Ico("cal", size: 19)
                         Text(isPast ? Format.day(chosen, calendar: model.clock.calendar) : String(localized: "Aujourd'hui")).lineLimit(1).minimumScaleFactor(0.7)
@@ -174,7 +179,10 @@ struct WeighInSheet: View {
     private var daySheet: some View {
         MarketSheet(
             "Quel jour ?", subtitle: String(localized: "Jusqu'à un an en arrière."),
-            closeLabel: "Annuler", close: { withAnimation(Motion.snappy) { isPickingDay = false } }
+            closeLabel: "Annuler", close: {
+                day = dayBefore
+                withAnimation(Motion.snappy) { isPickingDay = false }
+            }
         ) {
             MonthCalendar(
                 selection: Binding(get: { chosen }, set: { day = $0 }), marked: Set(entries.map(\.dayKey)),

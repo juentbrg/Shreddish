@@ -175,7 +175,7 @@ extension ReceiptComparison {
     /// Estimation dans la devise locale, recalée sur les autres tickets seulement (spec 024).
     @MainActor
     static func estimate(_ plan: WeeklyPlan, context: ModelContext) -> Double {
-        Prices.shared.level(excluding: plan.id, in: context).local(plan.shoppingSummary.checkoutEur)
+        Prices.shared.level(excluding: plan.id, in: context).local(PlanStore.receiptEstimate(for: plan, in: context))
     }
 
     @MainActor

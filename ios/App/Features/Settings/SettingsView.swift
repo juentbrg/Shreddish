@@ -28,7 +28,7 @@ struct SettingsView: View {
                 EraseButton()
                 NoteText([
                     String(localized: """
-                        Estimations, pas un avis médical. Tes données sont enregistrées sur cet iPhone et dans sa sauvegarde iCloud si \
+                        Estimations, pas un avis médical. Tes données sont enregistrées sur cet appareil et dans sa sauvegarde iCloud si \
                         elle est activée. Synchronisation iCloud en option, sans donnée de santé. Avec ton accord, seuls tes cibles, tes préférences, tes repas et ton stock partent à OpenAI.
                         """),
                     FoodCatalog.attribution, PriceCatalog.attribution, OpenFoodFactsClient.attribution,
@@ -144,6 +144,15 @@ struct SettingsView: View {
             row("Abonnement", subscriptionDetail, icon: "card", palette: Theme.budget, id: "subscriptionSettings") { SubscriptionSettingsView() }
             row("Confidentialité", String(localized: "Export, consentement, conditions"), icon: "shield", palette: Theme.leaf,
                 id: "privacySettings") { PrivacySettingsView() }
+            if let help = model.listSite?.appending(path: "aide") {
+                Link(destination: help) {
+                    MarketRow(title: Text("Aide et contact"), detail: String(localized: "Questions fréquentes, nous écrire")) {
+                        ArtTile(glyph: .icon("info"), palette: Theme.neutral)
+                    } trailing: { RowChevron() }
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("help")
+            }
             #if DEBUG
             if model.server != nil {
                 row("Code d'invitation", inviteDetail, icon: "mail", palette: Theme.plum, id: "inviteSettings") { InviteCodeView() }
