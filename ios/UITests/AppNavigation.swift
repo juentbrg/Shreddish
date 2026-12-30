@@ -67,9 +67,11 @@ extension XCUIApplication {
         let done = buttons["keyboardDone"].firstMatch
         if done.exists, !done.vanishes(within: 0.7) { done.tap() }
         for _ in 0..<10 where !(element.exists && element.isHittable) { swipeUp() }
-        // Derrière la barre d'onglets : dit touchable, mais la barre prendrait le toucher.
+        // Derrière la barre d'onglets, ou dépassant à peine dessous : dit touchable, mais le toucher se perdrait. Barre latérale
+        // de l'iPad : à côté de la page, jamais concernée.
         let bar = any("tabBar")
-        if bar.exists, element.exists, bar.frame.intersects(element.frame) {
+        if bar.exists, element.exists, element.frame.maxY > bar.frame.minY, element.frame.minX < bar.frame.maxX,
+           element.frame.maxX > bar.frame.minX {
             coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(
                 forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             )

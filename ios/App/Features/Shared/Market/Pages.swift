@@ -126,7 +126,7 @@ struct RootPage<Header: View, Content: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .modifier(MarketDock(tab: tab, accessory: accessory))
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(isPresented: $showProfile) { SettingsView() }
+        .navigationDestination(isPresented: $showProfile) { ProfilePage() }
         .background {
             TabSignals(tab: tab) { withAnimation(Motion.snappy) { position.scrollTo(edge: .top) } } profile: { showProfile = true }
         }
@@ -180,11 +180,17 @@ struct RailProfile: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationDestination(isPresented: $showProfile) { SettingsView() }
+            .navigationDestination(isPresented: $showProfile) { ProfilePage() }
             .onChange(of: model.profileRequested) {
                 if model.selectedTab == tab { showProfile = true }
             }
     }
+}
+
+/// Destination du profil, sans propriété : toujours égale à elle-même. `SettingsView` porte des requêtes et des réglages que
+/// SwiftUI juge différents à chaque comparaison : cause probable d'une navigation relancée sans fin, vue une fois en test.
+private struct ProfilePage: View {
+    var body: some View { SettingsView() }
 }
 
 /// Ouvre le profil depuis l'en-tête d'un onglet.
