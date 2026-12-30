@@ -168,8 +168,8 @@ Note du 2026-12-22 (iPad, spec 021 FR-2117) :
   supprimée puis recréée, elle repart sans signalement (coût toujours plafonné par abonnement).
   À faire au déploiement : le `.env` du VPS fixe sans doute encore les anciennes valeurs (`QUOTA_MEAL=30`,
   `TICKET_CALLS_*` 150 / 15 / 8) : les retirer ou les recopier depuis `.env.example`.
-  À faire avec les comptes : attestation de l'app authentique, App Attest (iOS) et Play Integrity (Android),
-  exigée par le serveur à l'enregistrement puis sur les actions IA ; limite mensuelle stricte (hard limit) du
+  App Attest (iOS) : fait le 2026-12-30 (spec 038), contrôle à activer en production.
+  À faire avec les comptes : Play Integrity (Android), même contrôle sur les actions IA ; limite mensuelle stricte (hard limit) du
   projet dans le tableau de bord OpenAI, et alerte d'usage.
 - S-15 Essais sur appareil : retour prédictif et bord à bord (API 36), R8 et Room 2.8.4 à l'exécution, migration
   Room 1 → 2, parcours d'achat avec le fichier StoreKit.
