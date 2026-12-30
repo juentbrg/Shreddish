@@ -155,7 +155,7 @@ fun PaywallScreen(store: SubscriptionStore, close: () -> Unit) {
 @Composable
 private fun Benefits() = Column(Modifier.fillMaxWidth().receiptPaper()) {
     listOf(
-        "riz" to stringResource(R.string.une_semaine_de_menus_cales_sur_tes), "ticket" to stringResource(R.string.courses_au_prix_reel_paquets_entiers_sans),
+        "riz" to stringResource(R.string.une_semaine_de_menus_cales_sur_tes), "ticket" to stringResource(R.string.courses_chiffrees_paquets_entiers_sans_gaspillage),
         "panier" to stringResource(R.string.tout_le_foyer_avec_un_seul_abonnement), "balance" to stringResource(R.string.calibration_sur_tes_pesees_suivi_de_tes),
     ).forEachIndexed { index, (art, text) ->
         if (index > 0) DashedLine()
@@ -349,7 +349,7 @@ private fun LoyaltyCard(active: ActiveSubscription?) {
             val end = active?.trialEndsAtMillis?.takeIf { trial }?.let(::longDay)
             Text(
                 when {
-                    active == null -> stringResource(R.string.menus_de_la_semaine_recettes_courses_au)
+                    active == null -> stringResource(R.string.menus_de_la_semaine_recettes_courses_chiffrees)
                     !active.willRenew -> if (end != null) stringResource(R.string.acces_complet_jusqu_au, end) else stringResource(R.string.resilie_acces_complet_jusqu_a_la_date)
                     end != null -> stringResource(R.string.premier_paiement_le, end)
                     else -> stringResource(R.string.un_abonnement_couvre_tout_le_foyer)

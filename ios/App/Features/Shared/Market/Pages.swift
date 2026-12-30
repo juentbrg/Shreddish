@@ -64,7 +64,7 @@ struct FieldEdge: View {
     let palette: MacroPalette
 
     var body: some View {
-        Scallops().fill(palette.soft).frame(height: 16).accessibilityHidden(true)
+        Scallops(overhang: 8).fill(palette.soft).frame(height: 16).accessibilityHidden(true)
     }
 }
 
@@ -94,7 +94,7 @@ struct RootPage<Header: View, Content: View>: View {
             VStack(spacing: 0) {
                 if isStall {
                     Awning(pitch: 33, height: 28)
-                        .background(alignment: .top) { Theme.awning.frame(height: 1400).offset(y: -1400) }
+                        .background(alignment: .top) { Theme.awning.frame(height: 1400).padding(.horizontal, -Awning.overhang).offset(y: -1400) }
                     header
                         .marketColumn(Theme.contentWidth(in: width, columns: columns))
                         .padding(.top, 4)

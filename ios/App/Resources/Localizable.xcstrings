@@ -53541,6 +53541,40 @@
           }
         }
       }
+    },
+    "Pesées : 1 kg de poids perdu ou pris compte pour 7 700 kcal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiegungen: 1 kg verlorenes oder zugenommenes Gewicht zählt als 7.700 kcal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weigh-ins: 1 kg of weight lost or gained counts as 7,700 kcal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesajes: 1 kg de peso perdido o ganado cuenta como 7700 kcal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesées : 1 kg de poids perdu ou pris compte pour 7 700 kcal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesate: 1 kg di peso perso o preso vale 7.700 kcal."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -89,6 +89,8 @@ data class ProfileDraft(
             sexRaw = input.sex.raw, birthDateEpochDay = birthEpochDay, heightCm = input.heightCm, weightKg = input.weightKg, goalRaw = input.goal.raw,
             dailyActivityRaw = input.dailyActivity?.raw, trainingSessionsPerWeek = input.training?.sessionsPerWeek,
             trainingMinutes = input.training?.minutesPerSession, trainingIntensityRaw = input.training?.intensity?.raw,
+            // Ajustement choisi pour l'ancien objectif : −30 % de sèche n'a pas de sens en maintien (comme iOS).
+            calorieAdjustment = if (to.goalRaw == input.goal.raw) to.calorieAdjustment else null,
         )
     }
 }

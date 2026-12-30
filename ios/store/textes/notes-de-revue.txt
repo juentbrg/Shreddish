@@ -1,7 +1,10 @@
 Shreddish plans a week of meals from calorie and macro targets, then writes the recipes and the shopping list. The app is in French (also English, Spanish, German and Italian, following the device language).
 
 NO ACCOUNT NEEDED
-There is no sign-in. User data stays on the device (optional iCloud sync, off by default, without any health data). Our server only identifies the app by a random installation ID.
+There is no sign-in. User data stays on the device. Our server only identifies the app by a random installation ID.
+
+WHAT IT IS
+A meal planning and general wellness app for healthy adults. It does not diagnose, treat or monitor any medical condition.
 
 HOW TO TEST
 1. Open the app and answer the onboarding questions (goal, body, activity, training, shopping). Any adult values work.
@@ -14,13 +17,16 @@ SUBSCRIPTION
 Products: app.shreddish.monthly and app.shreddish.yearly. "Restore purchases" (Restaurer mes achats) and "App Store promo code" (Code promo App Store) are below the plans on the subscription screen, and in Profile > Subscription.
 
 THIRD-PARTY AI (guideline 5.1.2)
-Meal plans and recipes are created by OpenAI through our own server. The consent screen names OpenAI and lists what is sent (nutrition targets, food preferences, allergies, planned dishes) and what is never sent (age, sex, height, weight, food log, photos, Apple Health data). Consent can be withdrawn in Profile > Privacy (Confidentialité). Any AI-generated meal can be reported from its page: "Report this meal" (Signaler ce repas).
+Meal plans and recipes are created by OpenAI through our own server. The consent screen names OpenAI and lists what is sent (nutrition targets, food preferences, allergies, planned dishes) and what is never sent (age, sex, height, weight, food log, photos, Apple Health readings). Consent can be withdrawn in Profile > Privacy (Confidentialité). Any AI-generated meal can be reported from its page: "Report this meal" (Signaler ce repas).
 
 HEALTHKIT
-Optional, off by default, enabled in Profile > Apple Health (Apple Santé). Reads body mass, active energy and water; writes dietary energy, protein, carbohydrates, fat and water. Health data never leaves the device through our app and is never sent to our server or to the AI provider.
+Optional, off by default, enabled in Profile > Apple Health (Apple Santé). Reads body mass, active energy and water; writes dietary energy, protein, carbohydrates, fat and water. Health samples are only read and written on the device: they are never sent to our server, to the AI provider or to iCloud. The daily calorie target, which the app may adjust on the device from weight and active energy, is sent to the AI provider with the other nutrition targets when the user generates a menu.
+
+ICLOUD
+Optional, off by default, enabled in Profile > iCloud. Stores menus, saved recipes, the shopping list, food stock and cooking preferences in the user's private CloudKit database. No Apple Health data, weight, measurements, photos, food log or allergies.
 
 CALCULATIONS (guideline 1.4.1)
-Targets use the Mifflin-St Jeor equation. The method and its sources are shown in Tracking > "Where your target comes from" (D'où vient ta cible). The app is for adults only (18 to 90), states that values are estimates and not medical advice, and is not a medical device.
+Targets use the Mifflin-St Jeor equation. The method and its sources, with links, are one tap away: "Where your target comes from" (D'où vient ta cible) on the first target screen and in the Tracking tab. The app is for adults only (18 to 90), states that values are estimates and not medical advice, and is not a medical device.
 
 APPLE WATCH
 Install the watch app from the paired iPhone. It shows today's meals sent by the iPhone, marks a meal as eaten or skipped, and logs a weight.

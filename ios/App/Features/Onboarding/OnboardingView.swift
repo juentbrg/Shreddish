@@ -310,6 +310,7 @@ private struct TargetReveal: View {
     let compose: () -> Void
     let later: () -> Void
     @State private var progress = 0.0
+    @State private var showsDetail = false
 
     var body: some View {
         let targets = profiles.first?.targets(clock: model.clock)
@@ -337,6 +338,11 @@ private struct TargetReveal: View {
                         Text([profiles.first?.goal.label ?? "", String(localized: "L'app l'ajuste avec tes pesées.")].joined(separator: ". "))
                             .font(Theme.text(.subheadline)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         TargetWarnings(targets: targets)
+                        // Calcul et sources à portée dès la première cible (règle App Store 1.4.1).
+                        Button("D'où vient ta cible") { showsDetail = true }
+                            .font(Theme.text(.subheadline, .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                            .buttonStyle(PressableStyle())
+                            .accessibilityIdentifier("targetSources")
                     }
                     .marketColumn(520)
                     .padding(.vertical, 22)
@@ -352,6 +358,7 @@ private struct TargetReveal: View {
             .frame(maxWidth: 480)
         }
         .sensoryFeedback(.success, trigger: progress) { _, now in now == 1 }
+        .sheet(isPresented: $showsDetail) { NavigationStack { TargetDetailView() } }
         .task {
             if reduceMotion { progress = 1 } else {
                 try? await Task.sleep(for: .milliseconds(350))

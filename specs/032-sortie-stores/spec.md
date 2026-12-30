@@ -234,6 +234,22 @@ Note du 2026-12-22 (Android) :
 - Confidentialité (5 langues) : repas signalés (12 mois ou jusqu'à la suppression), Cloudflare sous-traitant,
   diagnostics des bibliothèques Google Play ; invitations retirées.
 
+## Revue avant soumission (2026-12-30, iOS)
+- Consentement : recettes et déroulés de session vérifient l'accord à chaque envoi ; « Réessayer » le redemande.
+- Installation enregistrée au serveur à la première action IA, plus au lancement.
+- Écran d'abonnement : action demandée relancée après l'achat, conditions et confidentialité sous le prix, prix des courses
+  dits « estimés », achat en attente d'approbation et échec de restauration expliqués. Abonné d'après Apple mais refusé par
+  le serveur : service indisponible, jamais l'écran d'achat.
+- App quittée pendant une génération : une reprise au retour, sur le même ticket (13 min au plus).
+- Cible : alertes de sécurité à l'accueil, dans le profil et les macros ; calcul et sources ouverts depuis la première cible.
+- Allergie saisie librement : nom gardé tel quel ; hors des 14 familles, limite de la reconnaissance affichée.
+- « Supprimer toutes mes données » : export temporaire, rappels affichés, magasin et gamme compris. Apple Santé non touchée.
+- Santé : pesée supprimée jamais réimportée, total d'un jour vidé retiré, type refusé ignoré. Mesures jamais envoyées ;
+  seule la cible calorique, ajustée d'après elles, part à OpenAI (textes alignés : app, site, fiche App Store).
+- Étiquettes de confidentialité : santé et forme déclarées « liées », la requête portant le jeton d'installation.
+- Données : pesée du profil notée au suivi, pesée de la montre gardée à son jour, une fiche de mensurations par jour, ticket
+  de caisse comparé à tous les repas de la semaine, jour de cuisine remplacé avant d'avoir eu lieu : recettes réécrites.
+
 ## Bloqué par les comptes
 - Apple payant : produits et offre de lancement dans App Store Connect, iCloud (spec 039 : conteneur, essai à deux appareils, schéma en production), TestFlight, vérification
   réelle des achats et notifications (spec 028 « Points à vérifier »), contrat de licence (EULA) dans la fiche.
