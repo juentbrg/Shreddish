@@ -389,7 +389,10 @@ final class AppModel {
     /// App passée en arrière-plan pendant l'action en cours.
     private var leftDuringAction = false
 
-    func didEnterBackground() { leftDuringAction = isBusy }
+    func didEnterBackground() {
+        leftDuringAction = isBusy
+        notifications.markSeen()
+    }
 
     /// App quittée pendant la génération : iOS a coupé la requête alors que le réseau est là. Relancée une fois au retour,
     /// sur le même ticket : ni semaine perdue, ni seconde unité de quota.

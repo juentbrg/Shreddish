@@ -168,7 +168,7 @@ public enum NotificationPlanner {
                   let date = window.upcoming(meal.day, minutes - lead) else { return nil }
             let leadText = lead > 0 ? String(localized: " dans \(lead) min", bundle: .module) : ""
             return PlannedReminder(
-                id: "meal-\(meal.day.key)-\(meal.order)", kind: .meal, date: date,
+                id: mealID(meal.day, meal.order), kind: .meal, date: date,
                 title: "\(meal.typeLabel)\(leadText) · \(meal.time ?? "")", body: meal.name,
                 dayKey: meal.day.key, order: meal.order
             )
@@ -180,7 +180,7 @@ public enum NotificationPlanner {
             let day = window.today.adding(days: offset)
             guard !weighed.contains(day), let date = window.upcoming(day, minutes) else { return nil }
             return PlannedReminder(
-                id: "weighin-\(day.key)", kind: .weighIn, date: date, title: String(localized: "Pesée du matin", bundle: .module),
+                id: weighInID(day), kind: .weighIn, date: date, title: String(localized: "Pesée du matin", bundle: .module),
                 body: String(localized: "Au réveil, à jeun, pour suivre ton rythme.", bundle: .module)
             )
         }
@@ -245,6 +245,54 @@ extension NotificationPlanner {
             )
         }
     }
+}
+
+/// Rappel déjà affiché dans le centre de notifications.
+public struct DeliveredReminder: Equatable, Sendable {
+    public var id: String
+    public var kind: ReminderKind
+    public var date: Date
+
+    public init(id: String, kind: ReminderKind, date: Date) {
+        self.id = id
+        self.kind = kind
+        self.date = date
+    }
+}
+
+/// Pastille de l'icône (FR-1615) : rappels arrivés depuis la dernière ouverture de l'app et pas encore traités.
+extension NotificationPlanner {
+    /// Chaque repas compte ; les autres natures une seule fois (cinq rappels pour boire : une chose à faire).
+    private static func badgeKey(_ kind: ReminderKind, _ id: String) -> String { kind == .meal ? id : kind.rawValue }
+
+    /// Déjà en attente : arrivés après `seenAt`, sans les repas notés ni les pesées faites depuis (montre, action).
+    public static func waiting(_ delivered: [DeliveredReminder], seenAt: Date, input: ReminderInput) -> Set<String> {
+        let planned = Set(input.meals.filter { $0.status == .planned }.map { mealID($0.day, $0.order) })
+        let weighed = Set(input.weighedDays.map(weighInID))
+        return Set(delivered.filter { reminder in
+            guard reminder.date > seenAt else { return false }
+            return switch reminder.kind {
+            case .meal: planned.contains(reminder.id)
+            case .weighIn: !weighed.contains(reminder.id)
+            default: true
+            }
+        }.map { badgeKey($0.kind, $0.id) })
+    }
+
+    /// Nombre posé par chaque rappel à son arrivée (identifiant → pastille), app fermée entre-temps.
+    public static func badges(for reminders: [PlannedReminder], waiting: Set<String>) -> [String: Int] {
+        var keys = waiting
+        var badges: [String: Int] = [:]
+        // Rappels de la même minute : même nombre, quel que soit l'ordre d'arrivée.
+        for (_, group) in Dictionary(grouping: reminders, by: \.date).sorted(by: { $0.key < $1.key }) {
+            keys.formUnion(group.map { badgeKey($0.kind, $0.id) })
+            for reminder in group { badges[reminder.id] = keys.count }
+        }
+        return badges
+    }
+
+    static func mealID(_ day: LocalDay, _ order: Int) -> String { "meal-\(day.key)-\(order)" }
+    static func weighInID(_ day: LocalDay) -> String { "weighin-\(day.key)" }
 }
 
 /// Données de l'hydratation utiles aux rappels (spec 034).

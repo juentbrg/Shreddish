@@ -74,4 +74,15 @@ struct NotificationServiceTests {
             #expect(model.deepLink == link)
         }
     }
+
+    /// Pastille de l'icône posée par le rappel à son arrivée (FR-1615).
+    @Test func reminderCarriesItsBadge() throws {
+        let reminders = NotificationPlanner.reminders(
+            settings: NotificationSettings(), input: NotificationService.input(in: container.mainContext), now: .now, calendar: .current
+        )
+        let badges = NotificationPlanner.badges(for: reminders, waiting: ["shopping"])
+        let first = try #require(reminders.first)
+        let request = NotificationService.request(first, badge: badges[first.id], calendar: .current)
+        #expect(request.content.badge == 2)
+    }
 }
