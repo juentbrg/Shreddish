@@ -30,6 +30,11 @@ Sans rappel, repas, pesées, courses et planification de la suite sont oubliés.
   courses → onglet Courses.
 - FR-1613 : rappels affichés aussi app ouverte (bannière, son) ; regroupés par nature.
 - FR-1614 : aucune demande ni rappel en tests d'interface.
+- FR-1615 (2026-12-31) : pastille sur l'icône : rappels arrivés depuis la dernière ouverture de l'app et pas
+  encore traités. Chaque repas compte ; pesée, courses, batch cooking, suite, bilan et eau comptent une fois
+  chacun, même répétés. Remise à zéro à l'ouverture. Repas noté ou pesée faite sans ouvrir l'app (action, montre) :
+  retiré du compte ; « J'ai bu » ou « Plus tard » : rappels pour boire affichés retirés. iOS seulement : Android
+  pose déjà un point sur l'icône tant qu'une notification est affichée.
 - 2026-12-08 : sans profil (accueil, après « Tout supprimer »), tous les rappels sont annulés et aucun n'est
   programmé, pesée comprise (iOS et Android). Heure des rappels calculée sur le calendrier (heure murale) :
   plus de décalage d'une heure les jours de changement d'heure (iOS ; Android l'était déjà). Courses

@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import ShreddishCore
 import SwiftData
+import UIKit
 import UserNotifications
 
 /// Rappels locaux (spec 016) : repas, pesée, suite du planning, batch cooking, courses ; eau (spec 034) dans la
@@ -11,6 +12,7 @@ import UserNotifications
 @Observable
 final class NotificationService: NSObject {
     static let settingsKey = "notificationSettings"
+    static let seenKey = "notificationsSeenAt"
     static let mealCategory = "MEAL"
     static let eatenAction = "MEAL_EATEN"
     static let skippedAction = "MEAL_SKIPPED"
@@ -22,6 +24,9 @@ final class NotificationService: NSObject {
     private let defaults: UserDefaults
     private weak var model: AppModel?
     private var container: ModelContainer?
+
+    /// Dernier calcul des rappels lancé.
+    @ObservationIgnored private var run = 0
 
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
     var settings: NotificationSettings {
@@ -66,25 +71,67 @@ final class NotificationService: NSObject {
         authorization = await center.notificationSettings().authorizationStatus
     }
 
-    /// Rappels déjà affichés dans le centre de notifications.
-    static func removeDelivered() { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
+    /// Données effacées : rappels déjà affichés dans le centre de notifications et pastille retirés.
+    static func removeDelivered() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.setBadgeCount(0)
+    }
 
-    /// Remplace tous les rappels en attente par ceux calculés depuis la base.
+    /// App à l'écran, ou quittée à l'instant : rappels arrivés jusque-là vus, la pastille repart de zéro (FR-1615).
+    func markSeen() { defaults.set(Date.now, forKey: Self.seenKey) }
+
+    /// Remplace tous les rappels en attente par ceux calculés depuis la base ; pastille de l'icône à jour.
     func reschedule() async {
         model?.watch.push()
         guard let center, let container, let model else { return }
+        // Aussi appelé app fermée (« Mangé », montre, iCloud) : la pastille garde alors les rappels non vus.
+        if UIApplication.shared.applicationState != .background { markSeen() }
+        run += 1
+        let current = run
         authorization = await center.notificationSettings().authorizationStatus
+        let delivered = await Self.delivered()
+        // Appel plus récent en cours : lui seul pose les rappels, avec la bonne pastille.
+        guard current == run else { return }
         center.removeAllPendingNotificationRequests()
         // Sans profil (accueil, après « Tout supprimer ») : aucun rappel, pesée comprise.
-        guard hasProfile, [.authorized, .provisional, .ephemeral].contains(authorization) else { return }
+        guard hasProfile, [.authorized, .provisional, .ephemeral].contains(authorization) else {
+            try? await center.setBadgeCount(0)
+            return
+        }
         let input = Self.input(in: container.mainContext)
+        let seenAt = defaults.object(forKey: Self.seenKey) as? Date ?? .distantPast
+        let waiting = NotificationPlanner.waiting(delivered, seenAt: seenAt, input: input)
         let reminders = NotificationPlanner.reminders(
             settings: settings, input: input, hydration: model.hydration.input(in: container.mainContext, clock: model.clock),
             now: model.clock.now, calendar: model.clock.calendar
         )
+        let badges = NotificationPlanner.badges(for: reminders, waiting: waiting)
+        try? await center.setBadgeCount(waiting.count)
         for reminder in reminders {
-            try? await center.add(Self.request(reminder, calendar: model.clock.calendar))
+            guard current == run else { return }
+            try? await center.add(Self.request(reminder, badge: badges[reminder.id], calendar: model.clock.calendar))
         }
+    }
+
+    /// Rappels encore dans le centre de notifications.
+    nonisolated private static func delivered() async -> [DeliveredReminder] {
+        await withCheckedContinuation { continuation in
+            UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
+                continuation.resume(returning: notifications.compactMap { notification in
+                    let content = notification.request.content
+                    guard let kind = (content.userInfo["kind"] as? String).flatMap(ReminderKind.init(rawValue:)) else { return nil }
+                    return DeliveredReminder(id: notification.request.identifier, kind: kind, date: notification.date)
+                })
+            }
+        }
+    }
+
+    /// Verre bu ou reporté : les rappels pour boire déjà affichés n'attendent plus rien.
+    private func clearDeliveredHydration() async {
+        guard let center else { return }
+        let ids = await Self.delivered().filter { $0.kind == .hydration }.map(\.id)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
     }
 
     private var hasProfile: Bool {
@@ -113,11 +160,12 @@ final class NotificationService: NSObject {
         return ReminderInput(meals: meals, plans: slots, weighedDays: weighed)
     }
 
-    static func request(_ reminder: PlannedReminder, calendar: Calendar) -> UNNotificationRequest {
+    static func request(_ reminder: PlannedReminder, badge: Int?, calendar: Calendar) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = reminder.title
         content.body = reminder.body
         content.sound = .default
+        content.badge = badge.map { NSNumber(value: $0) }
         content.threadIdentifier = reminder.kind.rawValue
         var info: [String: Any] = ["kind": reminder.kind.rawValue]
         if let day = reminder.dayKey { info["dayKey"] = day }
@@ -133,6 +181,7 @@ final class NotificationService: NSObject {
     /// Action d'un rappel : statut du repas, ou onglet ouvert au toucher.
     func handle(action: String, kind: String?, dayKey: Int?, order: Int?) async {
         guard let container, let model else { return }
+        if [Self.drankAction, Self.laterAction].contains(action) { await clearDeliveredHydration() }
         if action == Self.drankAction {
             await model.hydration.addGlass()
             return

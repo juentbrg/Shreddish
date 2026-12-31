@@ -194,3 +194,65 @@ extension NotificationPlannerTests {
         #expect(snoozed.first?.date == at(today, 10, 30))
     }
 }
+
+/// Pastille de l'icône (spec 016, FR-1615).
+struct ReminderBadgeTests {
+    let base = NotificationPlannerTests()
+
+    private func planned(_ id: String, _ kind: ReminderKind, _ hour: Int) -> PlannedReminder {
+        PlannedReminder(id: id, kind: kind, date: base.at(base.today, hour), title: "", body: "")
+    }
+
+    private func delivered(_ id: String, _ kind: ReminderKind, _ hour: Int) -> DeliveredReminder {
+        DeliveredReminder(id: id, kind: kind, date: base.at(base.today, hour))
+    }
+
+    @Test func everyArrivalRaisesTheBadge() {
+        // Ordre d'entrée quelconque : l'eau arrive après les repas dans la liste, pas dans la journée.
+        let list = [
+            planned("meal-1", .meal, 8), planned("weighin", .weighIn, 8), planned("meal-2", .meal, 13), planned("meal-3", .meal, 20),
+            planned("water-1", .hydration, 10), planned("water-2", .hydration, 15),
+        ]
+        #expect(NotificationPlanner.badges(for: list, waiting: []) == [
+            "meal-1": 2, "weighin": 2, "water-1": 3, "meal-2": 4, "water-2": 4, "meal-3": 5,
+        ])
+    }
+
+    @Test func badgesContinueFromWhatIsWaiting() {
+        let badges = NotificationPlanner.badges(
+            for: [planned("water-2", .hydration, 15), planned("meal-3", .meal, 20)], waiting: ["meal-2", "hydration"]
+        )
+        #expect(badges == ["water-2": 2, "meal-3": 3])
+    }
+
+    /// Vus à l'ouverture, repas notés et pesée faite (action, montre) : plus en attente.
+    @Test func onlyUnseenAndUnhandledRemindersWait() {
+        let day = base.today
+        let input = ReminderInput(
+            meals: [base.slot(day, 0, "08:00"), base.slot(day, 1, "12:30", status: .eaten), base.slot(day, 2, "16:00")],
+            plans: [], weighedDays: [day]
+        )
+        let list = [
+            delivered("meal-\(day.key)-0", .meal, 8), delivered("weighin-\(day.key)", .weighIn, 11),
+            delivered("meal-\(day.key)-1", .meal, 12), delivered("hydration-\(day.key)-840", .hydration, 14),
+            delivered("hydration-\(day.key)-900", .hydration, 15), delivered("meal-\(day.key)-2", .meal, 16),
+        ]
+        let waiting = NotificationPlanner.waiting(list, seenAt: base.at(day, 9), input: input)
+        #expect(waiting == ["meal-\(day.key)-2", "hydration"])
+        #expect(NotificationPlanner.waiting(list, seenAt: base.at(day, 17), input: input).isEmpty)
+    }
+
+    /// Identifiants des vrais rappels reconnus une fois arrivés.
+    @Test func realRemindersAreRecognisedOnceDelivered() throws {
+        let day = base.today
+        let meals = [base.slot(day, 1, "12:30")]
+        let all = base.reminders(meals: meals, now: base.at(day, 7))
+        let today = all.filter { $0.date < base.at(day, 23) }
+        #expect(today.map(\.kind) == [.weighIn, .meal])
+        let arrived = today.map { DeliveredReminder(id: $0.id, kind: $0.kind, date: $0.date) }
+        let input = ReminderInput(meals: meals, plans: [], weighedDays: [])
+        let waiting = NotificationPlanner.waiting(arrived, seenAt: base.at(day, 7), input: input)
+        #expect(waiting.count == 2)
+        #expect(NotificationPlanner.badges(for: all, waiting: [])[today[1].id] == waiting.count)
+    }
+}
