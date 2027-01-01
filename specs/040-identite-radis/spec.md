@@ -27,8 +27,8 @@ et la jauge du jour.
 - FR-4005 Attentes : radis qu'on tranche (génération, remplacement, recherche, batch, App Store). « Je tranche ton menu… ».
 - FR-4006 Humeurs : endormi quand rien n'est prévu, étonné quand rien n'est trouvé ou en cas d'erreur, souriant quand c'est réussi
   (semaine prête, bilan à 80 % ou plus, accueil, abonnement).
-- FR-4007 Nom dessiné : accueil, cartes à partager, site. Lu « Shreddish ». Site : icône de l'app (radis souriant) devant le nom,
-  en-tête et pied de page.
+- FR-4007 Nom dessiné : accueil, cartes à partager, site. Lu « Shreddish ». Site : nom seul en haut et en bas de page,
+  radis souriant réservé à l'onglet et à l'image de partage (décision du 2027-01-01).
 - FR-4008 Écran de lancement : radis sur champ doré, clair et sombre.
 - FR-4009 Écran verrouillé et cadrans : silhouette d'une seule couleur. Ligne unique de l'écran verrouillé : symbole système, seul
   accepté par iOS.

@@ -57,10 +57,8 @@ p { margin: 0; }
 .brand:hover { color: var(--ink); }
 .brand img { display: block; width: auto; height: 30px; }
 .foot .brand img { height: 24px; }
-.brand .mark { width: 36px; height: 36px; border-radius: 23%; }
-.foot .brand .mark { width: 30px; height: 30px; }
 .top nav { display: flex; gap: 6px; }
-.top nav a { color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
+.top nav a { color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 999px; font-size: 15px; }
 .top nav a:hover, .top nav a[aria-current="page"] { color: var(--ink); background: var(--card); }
 .top nav a.nav-trial { color: var(--on-accent); background: var(--accent); }
 .top nav a.nav-trial:hover { background: var(--accent-deep); color: var(--on-accent); }
@@ -384,11 +382,6 @@ details p { padding: 0 22px 20px; color: var(--muted); }
   .ticks { justify-items: center; }
   .calc, .chips { justify-content: center; } .spend { margin-inline: auto; text-align: left; }
   .chapter-text::before { left: 50%; translate: -50% -54%; }
-}
-/* Téléphone : radis et nom réduits, bouton d'essai sur une ligne jusqu'à 320 px. */
-@media (max-width: 440px) {
-  .top-in { gap: 12px; } .top .brand { gap: 7px; }
-  .top .brand img { height: 22px; } .top .brand .mark { width: 32px; height: 32px; }
 }
 @media (max-width: 400px) { .top nav a[href="/aide"] { display: none; } }
 @media (max-width: 620px) {
