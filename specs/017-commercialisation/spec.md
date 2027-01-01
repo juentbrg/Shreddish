@@ -86,6 +86,9 @@ mention « option » ou « à décider ».
 - FR-1718 Cartes partageables au format story (9:16) : « ma semaine » (7 jours de plats, kcal, budget),
   ticket de courses estimé contre réel, progrès (courbe, avant / après avec photos si l'utilisateur le
   choisit). Sans donnée sensible par défaut, filigrane discret de l'app.
+- FR-1719 « Noter Shreddish » (2027-01-01, iPhone et iPad) : ligne du profil, sous « Aide et contact », vers la page d'avis de
+  l'App Store. Visible seulement si l'app vient de l'App Store (numéro lu dans la preuve de téléchargement d'Apple) : rien avant
+  la sortie, en TestFlight ni pendant la revue. La demande de note d'Apple reste à part : après 5 jours suivis, tous les 4 mois.
 
 ## Statut au 2026-11-28 (audit spec ↔ code)
 Compte Apple Developer gratuit : iCloud et vente App Store bloqués tant qu'il n'y a pas de compte payant.
