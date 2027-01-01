@@ -11,6 +11,8 @@ struct SettingsView: View {
     @Query private var allPreferences: [Preferences]
     @Query(sort: \HouseholdMember.createdAt) private var members: [HouseholdMember]
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
+    /// Page d'avis de l'App Store ; `nil` tant que l'app n'en vient pas (`StoreReview`).
+    @State private var reviewPage: URL?
 
     var body: some View {
         SubPage("Profil", spacing: 26) {
@@ -35,6 +37,7 @@ struct SettingsView: View {
                 ].joined(separator: " "))
             }
         }
+        .task { reviewPage = await StoreReview.page() }
     }
 
     // MARK: Fiche
@@ -152,6 +155,15 @@ struct SettingsView: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("help")
+            }
+            if let reviewPage {
+                Link(destination: reviewPage) {
+                    MarketRow(title: Text("Noter Shreddish"), detail: String(localized: "Laisser un avis sur l'App Store")) {
+                        ArtTile(glyph: .icon("star"), palette: Theme.carbs)
+                    } trailing: { RowChevron() }
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("rateApp")
             }
             #if DEBUG
             if model.server != nil {

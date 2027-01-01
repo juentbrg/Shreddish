@@ -177,6 +177,20 @@ extension OnboardingUITests {
         }
     }
 
+    /// « Noter Shreddish » : absent hors App Store, présent une fois l'app publiée.
+    func testRateRowShownOnlyFromTheStore() {
+        var app = launchReady()
+        app.openProfile()
+        app.reveal(app.buttons["privacySettings"])
+        XCTAssertFalse(app.any("rateApp").exists)
+        app.terminate()
+        app = launchReady(["-uitest-noter"])
+        app.openProfile()
+        XCTAssertTrue(app.any("rateApp").appears(within: 5))
+        app.reveal(app.any("rateApp"))
+        Self.saveScreenshot(app, name: "noter")
+    }
+
     /// Menu « Ta semaine » : bilan, historique (captures).
     func testRedesignedSubPages() {
         let app = launchReady()

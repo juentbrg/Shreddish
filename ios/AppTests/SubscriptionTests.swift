@@ -25,6 +25,22 @@ struct SubscriptionTests {
     }
 }
 
+/// « Noter Shreddish » (spec 017, FR-1719) : lien d'Apple, seulement pour une app venue de l'App Store.
+struct StoreReviewTests {
+    @Test func opensTheReviewPageOfThePublishedApp() {
+        #expect(StoreReview.page(appID: 1_234_567_890, environment: .production)?.absoluteString
+            == "https://apps.apple.com/app/id1234567890?action=write-review")
+    }
+
+    @Test func hiddenBeforeRelease() {
+        for environment in [AppStore.Environment.sandbox, .xcode] {
+            #expect(StoreReview.page(appID: 1_234_567_890, environment: environment) == nil)
+        }
+        #expect(StoreReview.page(appID: nil, environment: .production) == nil)
+        #expect(StoreReview.page(appID: 0, environment: .production) == nil)
+    }
+}
+
 /// Faux backend : réponses par chemin, requêtes gardées.
 final class BackendStub: AITransport, @unchecked Sendable {
     private let lock = NSLock()
